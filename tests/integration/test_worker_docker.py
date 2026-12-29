@@ -146,7 +146,8 @@ def micros(stamp: str) -> int:
     )
 
 
-def test_worker_lifecycle() -> None:
+@pytest.mark.parametrize("blocked", [False, True], ids=["outages", "wrong-queue"])
+def test_worker_lifecycle(blocked: bool) -> None:
     assert os.getenv("TUVI_WORKER_TEST") == "1"
     test_worker_profile()
     project = "tuviqa" + uuid4().hex
@@ -174,6 +175,21 @@ def test_worker_lifecycle() -> None:
     print(sha, project, directory, flush=True)
     run(sys.executable, "ops/scripts/init-secrets.py")
 
+    # Reproduce a routing mistake without adding fault switches to production.
+    # The real Worker is responsive and sends heartbeats but consumes another queue.
+    override: tuple[str, ...] = ()
+    if blocked:
+        env["WORKER_ENABLED"] = "1"
+        alternate = directory.parent / "wrong-queue.yaml"
+        command = [
+            "python",
+            "-c",
+            "from apps.worker import celery_app as app; app.QUEUE='qa.idle'; "
+            "raise SystemExit(app.run_cli('worker', app.main))",
+        ]
+        alternate.write_text(yaml.safe_dump({"services": {WORKER: {"command": command}}}))
+        override = ("-f", str(alternate))
+
     def compose(*args: str, timeout: int = 60) -> str:
         return run(
             "docker",
@@ -182,6 +198,7 @@ def test_worker_lifecycle() -> None:
             os.devnull,
             "-f",
             "compose.yaml",
+            *override,
             "-p",
             project,
             "--profile",
@@ -225,7 +242,8 @@ def test_worker_lifecycle() -> None:
         success = micros(stamp) if stamp is not None else 0
         # Redis TIME is sampled just after HTTP. Both times use the same local host.
         checked = micros(row["checked"])
-        age = (checked - success) / 1e6 if success else 0
+        origin = success or int(row.get("signals", {}).get("started_us", 0))
+        age = (checked - origin) / 1e6 if origin else 0
         if success:
             assert success <= checked <= row["now"]
         sample = Sample(
@@ -241,7 +259,7 @@ def test_worker_lifecycle() -> None:
             phase,
             sample.status,
             stamp,
-            f"age={age:.3f}s" if success else "age=n/a",
+            f"age={age:.3f}s" if origin else "age=n/a",
             "worker_connections",
             sample.connections,
             "queued",
@@ -314,6 +332,28 @@ def test_worker_lifecycle() -> None:
     try:
         compose("build", "migrate", "api", WORKER, timeout=900)
         started = time.monotonic()
+        if blocked:
+            up("api", "redis", WORKER, MONITOR)
+            worker_ip = address()
+            first_sample = current = observe("wrong-queue")
+            assert current.status == "starting" and current.queued and not current.success
+            for target, expected in ((61, "degraded"), (91, "unavailable")):
+                time.sleep(max(0, target - current.age))
+                current = observe("wrong-queue")
+                assert current.status == expected and not current.success and current.queued
+                assert current.signals["session"] == first_sample.signals["session"]
+                for signal in ("published_us", "heartbeat_us"):
+                    assert int(current.signals[signal]) > int(first_sample.signals[signal])
+            override = ()
+            started = time.monotonic()
+            up("--no-deps", WORKER)
+            worker_ip = address()
+            restored_queue = recovered("correct-queue", started, 0)
+            assert restored_queue.signals["session"] != first_sample.signals["session"]
+            assert not restored_queue.queued
+            logs("api", compose("ps", "-q", "api"))
+            return
+
         up("api")
         observe("redis-down")
         up("redis", WORKER, MONITOR)

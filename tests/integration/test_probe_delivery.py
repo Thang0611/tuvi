@@ -113,6 +113,16 @@ try:
         results = db.lrange("qa:results",0,-1)
         assert sorted(results) == ["duplicate"]*5 + ["expired","success"], results
         before = db.hget(key, "success_us")
+        # Keep both consumer processes busy without touching business data.
+        # Account for short-lived task sockets by waiting for the idle count.
+        baseline = len(db.client_list())
+        for _ in range(32):
+            send(dict(make_probe(now()), ttl_seconds=11, extra="qa-private-marker"))
+        wait(lambda: db.llen("qa:results") == 39, 5)
+        assert db.lrange("qa:results", 7, -1) == ["invalid"] * 32
+        assert db.hget(key, "success_us") == before
+        wait(lambda: len(db.client_list()) <= baseline, 2)
+        print(f"32 rejected payloads. Redis clients: {baseline} before, {len(db.client_list())} after.")
         slow = make_probe(now())
         db.set("qa:slow", slow["id"])
         send(slow)
@@ -127,7 +137,8 @@ try:
         assert not db.exists("qa:overrun") and db.hget(key,"success_us") == before
         send(make_probe(now()))
         wait(lambda: db.hget(key,"success_us") != before, 5)
-        assert db.llen("qa:results") == 8
+        wait(lambda: db.llen("qa:results") == 40, 1)
+        assert db.lindex("qa:results",-1) == "success"
         print(f"Celery: 1 success, 5 duplicate, 1 expired. Soft {soft:.2f}s, hard {hard:.2f}s. Recovered.")
 finally:
     worker.terminate()
@@ -189,6 +200,9 @@ def test_probe_delivery() -> None:
     try:
         run(*cli, "up", "-d", "--wait", "redis")
         script = STORE + f"\nINSTRUMENT = {INSTRUMENT!r}\n" + DELIVERY
-        print(run(*cli, "run", "--rm", "-T", "--no-deps", "worker", "python", "-", script=script))
+        output = run(*cli, "run", "--rm", "-T", "--no-deps", "worker", "python", "-", script=script)
+        if "qa-private-marker" in output or (directory / "redis").read_text().strip() in output:
+            pytest.fail("Sensitive task log", pytrace=False)
+        print(output)
     finally:
         run(*cli, "stop")
