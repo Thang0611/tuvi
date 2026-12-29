@@ -1,6 +1,6 @@
 # Sổ bàn giao
 
-Đang làm S00.04, nhánh feature/S00-platform-foundation từ efde9f5. Chưa có mốc được duyệt. D01 chờ chủ kỹ thuật. Xem quyết định đề xuất trong ops/local.md.
+Đã tích hợp S00.05 local, nhánh feature/S00-platform-foundation từ efde9f5. Chưa có mốc được duyệt. D01 chờ chủ kỹ thuật. Xem quyết định đề xuất trong ops/local.md.
 
 | Mốc và FR | Nhánh và commit | Tệp và người ghi | Hợp đồng | Test và bằng chứng | Điểm chặn | Bước tiếp |
 |---|---|---|---|---|---|---|
@@ -56,3 +56,11 @@ Project tuviqa538893840e1ad5b8a278c44641d200ee đã dừng cả hai container v�
 - tuvi-qa giữ tests/integration/test_api_docker.py. Kiểm thử Docker project mới riêng, không dùng volume sẵn có, không xóa volume. Không publish cổng. Gọi qua docker compose exec -T api python (stdlib). Auth Basic username admin đọc được, viewer xác thực đúng trả 403, sai 401. HTTP nội mạng chỉ local/test, staging cần HTTPS. Không sửa OpenAPI. Mọi phản hồi có Request ID UUID và no-store. Kiểm thời gian, outage và khôi phục, crash-free shutdown, log.
 
 Tích hợp sau bàn giao do phiên chính giữ các tệp nêu trên, bổ sung healthcheck API, đối chiếu contract và QA Docker. Báo cáo tổng thể degraded khi chưa có worker, DB sai revision trả SCHEMA_NOT_READY, lỗi truy vấn do mất kết nối hoặc timeout trả DEPENDENCY_UNAVAILABLE.
+
+### Bàn giao S00.05 · Dừng sau Backend Foundation
+
+- 14be7e9 triển khai factory, cấu hình, logging, lifespan, xác thực, DB, Redis và Docker. Test đỏ ban đầu thiếu ứng dụng, sau đó 404 ở ready và status. Lần đầu tích hợp đọc sai số trường kết quả probe, sửa tại 24dec40. Hai ca Docker sau đó đạt trong 54,33 giây.
+- 7d606bb bổ sung nâng cấp từ sáu secret cũ bằng --add-status, xử lý các tác vụ còn chờ sau ba timeout khi shutdown và kiểm tra ba lần khóa bảng thật. Review độc lập tuvi-review xác nhận các sửa P0/P1/P2 và không phát hiện điểm chặn mới trong phạm vi diff và log. Chưa có phê duyệt chính thức.
+- Bằng chứng local ngoài Git tại docs/tuvi/evidence/S00/api-7d606bb-evHcpRSb/ gồm docker.log, regression.log, review-regression.log và log build lớp phụ thuộc worker/web. Kết quả 35 ca đơn vị + 7 ca con, 2 kiểm thử tích hợp opt-in, 7 tiền kiểm, 2 Node đều đạt. Ruff, format, mypy trong phạm vi Backend, npm lint, typecheck, smoke S00.04 và Docker build thành công. Quét Ruff toàn kho còn 22 cảnh báo trước S00.05 ở hai bộ kit gốc, tools và tests/test_preflight.py, không thay đổi ngoài phạm vi.
+- Docker PostgreSQL 17.12 và Redis 7.4.12, 91 request, 57,54 giây. Live độc lập. Ready 503 khi sai revision, DB mất hoặc khóa bảng quá hạn (1702–1711 ms), 200 khi Redis dừng. Admin 200, viewer 403, thiếu hoặc sai thông tin 401. Ba đợt 15 request đồng thời. Sau tải và khi phục hồi khóa bảng không còn session DB bận. Khi dịch vụ khởi động lại, thời gian từ lệnh up qua kiểm tra Redis 6,22 giây, PostgreSQL 6,32 giây, API 6,34 giây. Không phát hiện secret thử trong log API, có log startup/shutdown. Đã dừng project thử, giữ volume và khóa riêng.
+- Dừng tại S00.05. Chưa chạy worker, trạng thái unknown và tổng thể degraded là dự kiến. HTTPS qua proxy, UI, NF-06, giám sát NF-04 theo tháng, D01 và chữ ký nghiệm thu vẫn chờ. Khi được giao S00.06, dùng worker.probe.v1, không thay đổi readiness khi broker lỗi. Không init lại review.json.
