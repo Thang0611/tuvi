@@ -10,6 +10,8 @@ from uuid import uuid4
 
 import pytest
 
+from tests.integration.worker_network import release_network
+
 ROOT = Path(__file__).resolve().parents[2]
 
 # Executed under the built worker's UID, without mounting the test suite or exposing Redis.
@@ -223,3 +225,4 @@ def test_probe_delivery() -> None:
         print(output)
     finally:
         run(*cli, "stop")
+        release_network(run, project)

@@ -96,3 +96,7 @@ Giao diện chung do phiên chính cung cấp. src.adapters.probe_store.ProbeSto
 #### S00.06 · Sau review lần 1
 
 tuvi-review đọc e0b73ba..7178ee3 và bằng chứng, chưa đạt. Phiên chính xử lý P1 mất mã thoát Celery, P2 tín hiệu cũ sau dừng có kiểm soát, bảo vệ biến broker và kiểm log hai luồng. Phiên chính tiếp quản apps/worker/*.py và tests/unit/test_worker_runtime.py. Thử thêm tự restart sau tiến trình thoát lỗi, nhiều đợt kết nối, TTL số nguyên 10.0 theo JSON Schema. Không thay đổi hợp đồng, không ký.
+
+#### S00.06 · Tài nguyên Docker thử nghiệm
+
+Lượt api-committed trên b5c2580 lỗi exit 1 vì Docker báo hết dải subnet mặc định. Lượt review-outages bị ngắt sau quan sát degraded. Phiên chính đã dừng đúng project 2ae5fdce…, giải phóng sáu network rỗng của sáu ca delivery trong phiên sau khi đối chiếu nhãn, xác minh volume Redis còn nguyên. Phiên chính sở hữu thêm tests/integration/worker_network.py và tests/unit/test_worker_network.py để kiểm tra, trả lại riêng network rỗng của từng lần chạy S00.06, không đụng volume, secret, database hay project khác.

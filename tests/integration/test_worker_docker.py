@@ -20,6 +20,7 @@ import pytest
 import yaml
 
 from tests.integration.test_api_docker import check_logs
+from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
 pytestmark = pytest.mark.skipif(os.getenv("TUVI_WORKER_TEST") != "1", reason="Worker opt-in")
@@ -507,6 +508,7 @@ raise SystemExit(app.run_cli('worker', start))
     finally:
         started = time.monotonic()
         compose("stop", timeout=120)
+        release_network(run, project)
         print(project, f"shutdown={time.monotonic() - started:.3f}s", flush=True)
 
         if completed:
