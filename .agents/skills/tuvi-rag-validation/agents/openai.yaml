@@ -1,0 +1,3 @@
+interface:
+  display_name: "Tuvi Rag Validation"
+  short_description: "Đánh giá QA-03 khi sửa truy xuất hoặc luận giải."

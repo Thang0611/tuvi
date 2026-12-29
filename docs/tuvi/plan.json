@@ -1,0 +1,458 @@
+[
+  {
+    "id": "S00",
+    "title": "Nền tảng chạy được",
+    "phase": "P0",
+    "previous": null,
+    "owners": [
+      "tuvi-api",
+      "tuvi-web",
+      "tuvi-reports"
+    ],
+    "requirements": [],
+    "qa": [
+      "NF-04",
+      "NF-06"
+    ]
+  },
+  {
+    "id": "S01",
+    "title": "Trang chủ và lá số mẫu",
+    "phase": "P0",
+    "previous": "S00",
+    "owners": [
+      "tuvi-web",
+      "tuvi-api"
+    ],
+    "requirements": [
+      "FR-01",
+      "FR-02",
+      "FR-77"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-02",
+      "QA-08"
+    ]
+  },
+  {
+    "id": "S02",
+    "title": "Nhập ngày giờ và xác nhận",
+    "phase": "P0",
+    "previous": "S01",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-api",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-03",
+      "FR-04",
+      "FR-05",
+      "FR-06",
+      "FR-07",
+      "FR-08",
+      "FR-09"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-01"
+    ]
+  },
+  {
+    "id": "S03",
+    "title": "Lập và đọc 12 cung",
+    "phase": "P0",
+    "previous": "S02",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-api",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-10",
+      "FR-11",
+      "FR-12",
+      "FR-13",
+      "FR-14"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-01",
+      "QA-02"
+    ]
+  },
+  {
+    "id": "S04",
+    "title": "Đổi năm và xuất ảnh riêng tư",
+    "phase": "P0",
+    "previous": "S03",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-web",
+      "tuvi-api"
+    ],
+    "requirements": [
+      "FR-15",
+      "FR-16"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-02"
+    ]
+  },
+  {
+    "id": "S05",
+    "title": "Đăng nhập, lưu và xóa hồ sơ",
+    "phase": "P0",
+    "previous": "S04",
+    "owners": [
+      "tuvi-api",
+      "tuvi-web",
+      "tuvi-reports"
+    ],
+    "requirements": [
+      "FR-17",
+      "FR-19",
+      "FR-20",
+      "FR-22",
+      "FR-23"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-04"
+    ]
+  },
+  {
+    "id": "S06",
+    "title": "Quản trị, quy tắc và phục hồi",
+    "phase": "P0",
+    "previous": "S05",
+    "owners": [
+      "tuvi-api",
+      "tuvi-reports",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-73",
+      "FR-74",
+      "FR-79",
+      "FR-80"
+    ],
+    "qa": [
+      "NF-01",
+      "NF-02",
+      "NF-03",
+      "NF-04",
+      "NF-05",
+      "NF-06",
+      "NF-07",
+      "QA-08"
+    ]
+  },
+  {
+    "id": "S07",
+    "title": "Tổng quan miễn phí và kho tri thức",
+    "phase": "P0",
+    "previous": "S06",
+    "owners": [
+      "tuvi-rag",
+      "tuvi-api",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-25",
+      "FR-30",
+      "FR-31",
+      "FR-75"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-03",
+      "QA-08"
+    ]
+  },
+  {
+    "id": "S08",
+    "title": "Đọc sâu, chat và báo lỗi",
+    "phase": "P0",
+    "previous": "S07",
+    "owners": [
+      "tuvi-rag",
+      "tuvi-web",
+      "tuvi-api"
+    ],
+    "requirements": [
+      "FR-26",
+      "FR-28",
+      "FR-29",
+      "FR-32",
+      "FR-72"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-03",
+      "QA-04",
+      "QA-06"
+    ]
+  },
+  {
+    "id": "S09",
+    "title": "Mua trực tiếp và đối soát",
+    "phase": "P0",
+    "previous": "S08",
+    "owners": [
+      "tuvi-billing",
+      "tuvi-api",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-57",
+      "FR-58",
+      "FR-59",
+      "FR-60",
+      "FR-64",
+      "FR-76"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-05",
+      "QA-08"
+    ]
+  },
+  {
+    "id": "S10",
+    "title": "Giao báo cáo PDF và thông báo",
+    "phase": "P0",
+    "previous": "S09",
+    "owners": [
+      "tuvi-reports",
+      "tuvi-web",
+      "tuvi-api"
+    ],
+    "requirements": [
+      "FR-65",
+      "FR-66",
+      "FR-67",
+      "FR-68",
+      "FR-69"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-06"
+    ]
+  },
+  {
+    "id": "S11",
+    "title": "Đăng nhập Google, chia sẻ và kiến thức",
+    "phase": "P1",
+    "previous": "S10",
+    "owners": [
+      "tuvi-api",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-18",
+      "FR-21",
+      "FR-24",
+      "FR-78"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-04",
+      "QA-08"
+    ]
+  },
+  {
+    "id": "S12",
+    "title": "Tra sao và diễn tiến theo kỳ",
+    "phase": "P1",
+    "previous": "S11",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-web",
+      "tuvi-rag"
+    ],
+    "requirements": [
+      "FR-27",
+      "FR-33",
+      "FR-34",
+      "FR-35",
+      "FR-36"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-01",
+      "QA-03",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S13",
+    "title": "Sổ xu, thẻ và giỏ sản phẩm",
+    "phase": "P1",
+    "previous": "S12",
+    "owners": [
+      "tuvi-billing",
+      "tuvi-api",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-61",
+      "FR-62",
+      "FR-63",
+      "FR-70"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-05",
+      "QA-06"
+    ]
+  },
+  {
+    "id": "S14",
+    "title": "Lịch chung và Nhật hạn cá nhân",
+    "phase": "P1",
+    "previous": "S13",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-web",
+      "tuvi-rag"
+    ],
+    "requirements": [
+      "FR-37",
+      "FR-38"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S15",
+    "title": "So sánh hai hồ sơ và hỏi đáp",
+    "phase": "P1",
+    "previous": "S14",
+    "owners": [
+      "tuvi-api",
+      "tuvi-engine",
+      "tuvi-web",
+      "tuvi-rag"
+    ],
+    "requirements": [
+      "FR-41",
+      "FR-42",
+      "FR-43",
+      "FR-44",
+      "FR-45",
+      "FR-46"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-04",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S16",
+    "title": "Tìm và so sánh ngày theo công việc",
+    "phase": "P2",
+    "previous": "S15",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-39",
+      "FR-40"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S17",
+    "title": "Đối chiếu nhóm có quyền chia sẻ",
+    "phase": "P2",
+    "previous": "S16",
+    "owners": [
+      "tuvi-api",
+      "tuvi-engine",
+      "tuvi-rag"
+    ],
+    "requirements": [
+      "FR-47",
+      "FR-48"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-04",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S18",
+    "title": "Bát Tự và báo cáo kết hợp",
+    "phase": "P2",
+    "previous": "S17",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-rag",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-49",
+      "FR-50",
+      "FR-51",
+      "FR-52"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-01",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S19",
+    "title": "Gieo quẻ và tra 64 quẻ",
+    "phase": "P2",
+    "previous": "S18",
+    "owners": [
+      "tuvi-engine",
+      "tuvi-web",
+      "tuvi-api"
+    ],
+    "requirements": [
+      "FR-53",
+      "FR-54",
+      "FR-55",
+      "FR-56"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-07"
+    ]
+  },
+  {
+    "id": "S20",
+    "title": "Thư viện mẫu báo cáo nâng cao",
+    "phase": "P2",
+    "previous": "S19",
+    "owners": [
+      "tuvi-reports",
+      "tuvi-rag",
+      "tuvi-billing",
+      "tuvi-web"
+    ],
+    "requirements": [
+      "FR-71"
+    ],
+    "qa": [
+      "NF-06",
+      "QA-05",
+      "QA-06",
+      "QA-07"
+    ]
+  }
+]

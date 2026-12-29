@@ -1,0 +1,3 @@
+interface:
+  display_name: "Lunar Calendar Validation"
+  short_description: "Kiểm tra chuyển đổi lịch Việt Nam ở S02 theo D03."

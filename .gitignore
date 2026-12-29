@@ -1,0 +1,12 @@
+.env*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+docs/tuvi/evidence/
+*.pem
+*.key
+.coverage
+.pytest_cache/

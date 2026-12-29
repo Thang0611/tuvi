@@ -1,0 +1,1802 @@
+[
+  {
+    "id": "G001",
+    "input": {
+      "date": "2000-02-04",
+      "time": "00:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G002",
+    "input": {
+      "date": "2000-02-04",
+      "time": "00:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G003",
+    "input": {
+      "date": "2000-02-04",
+      "time": "00:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G004",
+    "input": {
+      "date": "2000-02-04",
+      "time": "00:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G005",
+    "input": {
+      "date": "2000-02-04",
+      "time": "01:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G006",
+    "input": {
+      "date": "2000-02-04",
+      "time": "01:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G007",
+    "input": {
+      "date": "2000-02-04",
+      "time": "03:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G008",
+    "input": {
+      "date": "2000-02-04",
+      "time": "03:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G009",
+    "input": {
+      "date": "2000-02-04",
+      "time": "05:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G010",
+    "input": {
+      "date": "2000-02-04",
+      "time": "05:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G011",
+    "input": {
+      "date": "2000-02-04",
+      "time": "07:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G012",
+    "input": {
+      "date": "2000-02-04",
+      "time": "07:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G013",
+    "input": {
+      "date": "2000-02-04",
+      "time": "09:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G014",
+    "input": {
+      "date": "2000-02-04",
+      "time": "09:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G015",
+    "input": {
+      "date": "2000-02-04",
+      "time": "11:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G016",
+    "input": {
+      "date": "2000-02-04",
+      "time": "11:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G017",
+    "input": {
+      "date": "2000-02-04",
+      "time": "13:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G018",
+    "input": {
+      "date": "2000-02-04",
+      "time": "13:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G019",
+    "input": {
+      "date": "2000-02-04",
+      "time": "15:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G020",
+    "input": {
+      "date": "2000-02-04",
+      "time": "15:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G021",
+    "input": {
+      "date": "2000-02-04",
+      "time": "17:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G022",
+    "input": {
+      "date": "2000-02-04",
+      "time": "17:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G023",
+    "input": {
+      "date": "2000-02-04",
+      "time": "19:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G024",
+    "input": {
+      "date": "2000-02-04",
+      "time": "19:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G025",
+    "input": {
+      "date": "2000-02-04",
+      "time": "21:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G026",
+    "input": {
+      "date": "2000-02-04",
+      "time": "21:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G027",
+    "input": {
+      "date": "2000-02-04",
+      "time": "22:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G028",
+    "input": {
+      "date": "2000-02-04",
+      "time": "22:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G029",
+    "input": {
+      "date": "2000-02-04",
+      "time": "23:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G030",
+    "input": {
+      "date": "2000-02-04",
+      "time": "23:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G031",
+    "input": {
+      "date": "2000-02-04",
+      "time": "23:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G032",
+    "input": {
+      "date": "2000-02-04",
+      "time": "23:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G033",
+    "input": {
+      "date": "2000-02-04",
+      "time": "06:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G034",
+    "input": {
+      "date": "2000-02-04",
+      "time": "06:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G035",
+    "input": {
+      "date": "2000-02-04",
+      "time": "12:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G036",
+    "input": {
+      "date": "2000-02-04",
+      "time": "12:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G037",
+    "input": {
+      "date": "2000-02-04",
+      "time": "18:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G038",
+    "input": {
+      "date": "2000-02-04",
+      "time": "18:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G039",
+    "input": {
+      "date": "2000-02-04",
+      "time": "20:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G040",
+    "input": {
+      "date": "2000-02-04",
+      "time": "20:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G041",
+    "input": {
+      "date": "2000-02-05",
+      "time": "00:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G042",
+    "input": {
+      "date": "2000-02-05",
+      "time": "00:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G043",
+    "input": {
+      "date": "2000-02-05",
+      "time": "00:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G044",
+    "input": {
+      "date": "2000-02-05",
+      "time": "00:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G045",
+    "input": {
+      "date": "2000-02-05",
+      "time": "01:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G046",
+    "input": {
+      "date": "2000-02-05",
+      "time": "01:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G047",
+    "input": {
+      "date": "2000-02-05",
+      "time": "03:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G048",
+    "input": {
+      "date": "2000-02-05",
+      "time": "03:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G049",
+    "input": {
+      "date": "2000-02-05",
+      "time": "05:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G050",
+    "input": {
+      "date": "2000-02-05",
+      "time": "05:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G051",
+    "input": {
+      "date": "2000-02-05",
+      "time": "07:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G052",
+    "input": {
+      "date": "2000-02-05",
+      "time": "07:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G053",
+    "input": {
+      "date": "2000-02-05",
+      "time": "09:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G054",
+    "input": {
+      "date": "2000-02-05",
+      "time": "09:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G055",
+    "input": {
+      "date": "2000-02-05",
+      "time": "11:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G056",
+    "input": {
+      "date": "2000-02-05",
+      "time": "11:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G057",
+    "input": {
+      "date": "2000-02-05",
+      "time": "13:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G058",
+    "input": {
+      "date": "2000-02-05",
+      "time": "13:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G059",
+    "input": {
+      "date": "2000-02-05",
+      "time": "15:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G060",
+    "input": {
+      "date": "2000-02-05",
+      "time": "15:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G061",
+    "input": {
+      "date": "2000-02-05",
+      "time": "17:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G062",
+    "input": {
+      "date": "2000-02-05",
+      "time": "17:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G063",
+    "input": {
+      "date": "2000-02-05",
+      "time": "19:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G064",
+    "input": {
+      "date": "2000-02-05",
+      "time": "19:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G065",
+    "input": {
+      "date": "2000-02-05",
+      "time": "21:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G066",
+    "input": {
+      "date": "2000-02-05",
+      "time": "21:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G067",
+    "input": {
+      "date": "2000-02-05",
+      "time": "22:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G068",
+    "input": {
+      "date": "2000-02-05",
+      "time": "22:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G069",
+    "input": {
+      "date": "2000-02-05",
+      "time": "23:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G070",
+    "input": {
+      "date": "2000-02-05",
+      "time": "23:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G071",
+    "input": {
+      "date": "2000-02-05",
+      "time": "23:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G072",
+    "input": {
+      "date": "2000-02-05",
+      "time": "23:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G073",
+    "input": {
+      "date": "2000-02-05",
+      "time": "06:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G074",
+    "input": {
+      "date": "2000-02-05",
+      "time": "06:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G075",
+    "input": {
+      "date": "2000-02-05",
+      "time": "12:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G076",
+    "input": {
+      "date": "2000-02-05",
+      "time": "12:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G077",
+    "input": {
+      "date": "2000-02-05",
+      "time": "18:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G078",
+    "input": {
+      "date": "2000-02-05",
+      "time": "18:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G079",
+    "input": {
+      "date": "2000-02-05",
+      "time": "20:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G080",
+    "input": {
+      "date": "2000-02-05",
+      "time": "20:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G081",
+    "input": {
+      "date": "2023-03-21",
+      "time": "00:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G082",
+    "input": {
+      "date": "2023-03-21",
+      "time": "00:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G083",
+    "input": {
+      "date": "2023-03-21",
+      "time": "00:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G084",
+    "input": {
+      "date": "2023-03-21",
+      "time": "00:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G085",
+    "input": {
+      "date": "2023-03-21",
+      "time": "01:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G086",
+    "input": {
+      "date": "2023-03-21",
+      "time": "01:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G087",
+    "input": {
+      "date": "2023-03-21",
+      "time": "03:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G088",
+    "input": {
+      "date": "2023-03-21",
+      "time": "03:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G089",
+    "input": {
+      "date": "2023-03-21",
+      "time": "05:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G090",
+    "input": {
+      "date": "2023-03-21",
+      "time": "05:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G091",
+    "input": {
+      "date": "2023-03-21",
+      "time": "07:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G092",
+    "input": {
+      "date": "2023-03-21",
+      "time": "07:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G093",
+    "input": {
+      "date": "2023-03-21",
+      "time": "09:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G094",
+    "input": {
+      "date": "2023-03-21",
+      "time": "09:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G095",
+    "input": {
+      "date": "2023-03-21",
+      "time": "11:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G096",
+    "input": {
+      "date": "2023-03-21",
+      "time": "11:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G097",
+    "input": {
+      "date": "2023-03-21",
+      "time": "13:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G098",
+    "input": {
+      "date": "2023-03-21",
+      "time": "13:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G099",
+    "input": {
+      "date": "2023-03-21",
+      "time": "15:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G100",
+    "input": {
+      "date": "2023-03-21",
+      "time": "15:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G101",
+    "input": {
+      "date": "2023-03-21",
+      "time": "17:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G102",
+    "input": {
+      "date": "2023-03-21",
+      "time": "17:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G103",
+    "input": {
+      "date": "2023-03-21",
+      "time": "19:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G104",
+    "input": {
+      "date": "2023-03-21",
+      "time": "19:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G105",
+    "input": {
+      "date": "2023-03-21",
+      "time": "21:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G106",
+    "input": {
+      "date": "2023-03-21",
+      "time": "21:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G107",
+    "input": {
+      "date": "2023-03-21",
+      "time": "22:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G108",
+    "input": {
+      "date": "2023-03-21",
+      "time": "22:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G109",
+    "input": {
+      "date": "2023-03-21",
+      "time": "23:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G110",
+    "input": {
+      "date": "2023-03-21",
+      "time": "23:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G111",
+    "input": {
+      "date": "2023-03-21",
+      "time": "23:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G112",
+    "input": {
+      "date": "2023-03-21",
+      "time": "23:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G113",
+    "input": {
+      "date": "2023-03-21",
+      "time": "06:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G114",
+    "input": {
+      "date": "2023-03-21",
+      "time": "06:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G115",
+    "input": {
+      "date": "2023-03-21",
+      "time": "12:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G116",
+    "input": {
+      "date": "2023-03-21",
+      "time": "12:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G117",
+    "input": {
+      "date": "2023-03-21",
+      "time": "18:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G118",
+    "input": {
+      "date": "2023-03-21",
+      "time": "18:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G119",
+    "input": {
+      "date": "2023-03-21",
+      "time": "20:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G120",
+    "input": {
+      "date": "2023-03-21",
+      "time": "20:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G121",
+    "input": {
+      "date": "2023-03-22",
+      "time": "00:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G122",
+    "input": {
+      "date": "2023-03-22",
+      "time": "00:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G123",
+    "input": {
+      "date": "2023-03-22",
+      "time": "00:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G124",
+    "input": {
+      "date": "2023-03-22",
+      "time": "00:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G125",
+    "input": {
+      "date": "2023-03-22",
+      "time": "01:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G126",
+    "input": {
+      "date": "2023-03-22",
+      "time": "01:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G127",
+    "input": {
+      "date": "2023-03-22",
+      "time": "03:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G128",
+    "input": {
+      "date": "2023-03-22",
+      "time": "03:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G129",
+    "input": {
+      "date": "2023-03-22",
+      "time": "05:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G130",
+    "input": {
+      "date": "2023-03-22",
+      "time": "05:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G131",
+    "input": {
+      "date": "2023-03-22",
+      "time": "07:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G132",
+    "input": {
+      "date": "2023-03-22",
+      "time": "07:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G133",
+    "input": {
+      "date": "2023-03-22",
+      "time": "09:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G134",
+    "input": {
+      "date": "2023-03-22",
+      "time": "09:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G135",
+    "input": {
+      "date": "2023-03-22",
+      "time": "11:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G136",
+    "input": {
+      "date": "2023-03-22",
+      "time": "11:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G137",
+    "input": {
+      "date": "2023-03-22",
+      "time": "13:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G138",
+    "input": {
+      "date": "2023-03-22",
+      "time": "13:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G139",
+    "input": {
+      "date": "2023-03-22",
+      "time": "15:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G140",
+    "input": {
+      "date": "2023-03-22",
+      "time": "15:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G141",
+    "input": {
+      "date": "2023-03-22",
+      "time": "17:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G142",
+    "input": {
+      "date": "2023-03-22",
+      "time": "17:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G143",
+    "input": {
+      "date": "2023-03-22",
+      "time": "19:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G144",
+    "input": {
+      "date": "2023-03-22",
+      "time": "19:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G145",
+    "input": {
+      "date": "2023-03-22",
+      "time": "21:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G146",
+    "input": {
+      "date": "2023-03-22",
+      "time": "21:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G147",
+    "input": {
+      "date": "2023-03-22",
+      "time": "22:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G148",
+    "input": {
+      "date": "2023-03-22",
+      "time": "22:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G149",
+    "input": {
+      "date": "2023-03-22",
+      "time": "23:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G150",
+    "input": {
+      "date": "2023-03-22",
+      "time": "23:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G151",
+    "input": {
+      "date": "2023-03-22",
+      "time": "23:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G152",
+    "input": {
+      "date": "2023-03-22",
+      "time": "23:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G153",
+    "input": {
+      "date": "2023-03-22",
+      "time": "06:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G154",
+    "input": {
+      "date": "2023-03-22",
+      "time": "06:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G155",
+    "input": {
+      "date": "2023-03-22",
+      "time": "12:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G156",
+    "input": {
+      "date": "2023-03-22",
+      "time": "12:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G157",
+    "input": {
+      "date": "2023-03-22",
+      "time": "18:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G158",
+    "input": {
+      "date": "2023-03-22",
+      "time": "18:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G159",
+    "input": {
+      "date": "2023-03-22",
+      "time": "20:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G160",
+    "input": {
+      "date": "2023-03-22",
+      "time": "20:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G161",
+    "input": {
+      "date": "2024-02-10",
+      "time": "00:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G162",
+    "input": {
+      "date": "2024-02-10",
+      "time": "00:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G163",
+    "input": {
+      "date": "2024-02-10",
+      "time": "00:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G164",
+    "input": {
+      "date": "2024-02-10",
+      "time": "00:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G165",
+    "input": {
+      "date": "2024-02-10",
+      "time": "01:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G166",
+    "input": {
+      "date": "2024-02-10",
+      "time": "01:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G167",
+    "input": {
+      "date": "2024-02-10",
+      "time": "03:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G168",
+    "input": {
+      "date": "2024-02-10",
+      "time": "03:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G169",
+    "input": {
+      "date": "2024-02-10",
+      "time": "05:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G170",
+    "input": {
+      "date": "2024-02-10",
+      "time": "05:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G171",
+    "input": {
+      "date": "2024-02-10",
+      "time": "07:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G172",
+    "input": {
+      "date": "2024-02-10",
+      "time": "07:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G173",
+    "input": {
+      "date": "2024-02-10",
+      "time": "09:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G174",
+    "input": {
+      "date": "2024-02-10",
+      "time": "09:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G175",
+    "input": {
+      "date": "2024-02-10",
+      "time": "11:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G176",
+    "input": {
+      "date": "2024-02-10",
+      "time": "11:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G177",
+    "input": {
+      "date": "2024-02-10",
+      "time": "13:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G178",
+    "input": {
+      "date": "2024-02-10",
+      "time": "13:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G179",
+    "input": {
+      "date": "2024-02-10",
+      "time": "15:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G180",
+    "input": {
+      "date": "2024-02-10",
+      "time": "15:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G181",
+    "input": {
+      "date": "2024-02-10",
+      "time": "17:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G182",
+    "input": {
+      "date": "2024-02-10",
+      "time": "17:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G183",
+    "input": {
+      "date": "2024-02-10",
+      "time": "19:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G184",
+    "input": {
+      "date": "2024-02-10",
+      "time": "19:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G185",
+    "input": {
+      "date": "2024-02-10",
+      "time": "21:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G186",
+    "input": {
+      "date": "2024-02-10",
+      "time": "21:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G187",
+    "input": {
+      "date": "2024-02-10",
+      "time": "22:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G188",
+    "input": {
+      "date": "2024-02-10",
+      "time": "22:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G189",
+    "input": {
+      "date": "2024-02-10",
+      "time": "23:00",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G190",
+    "input": {
+      "date": "2024-02-10",
+      "time": "23:00",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G191",
+    "input": {
+      "date": "2024-02-10",
+      "time": "23:59",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G192",
+    "input": {
+      "date": "2024-02-10",
+      "time": "23:59",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G193",
+    "input": {
+      "date": "2024-02-10",
+      "time": "06:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G194",
+    "input": {
+      "date": "2024-02-10",
+      "time": "06:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G195",
+    "input": {
+      "date": "2024-02-10",
+      "time": "12:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G196",
+    "input": {
+      "date": "2024-02-10",
+      "time": "12:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G197",
+    "input": {
+      "date": "2024-02-10",
+      "time": "18:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G198",
+    "input": {
+      "date": "2024-02-10",
+      "time": "18:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G199",
+    "input": {
+      "date": "2024-02-10",
+      "time": "20:30",
+      "sex": "nam",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  {
+    "id": "G200",
+    "input": {
+      "date": "2024-02-10",
+      "time": "20:30",
+      "sex": "nữ",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  }
+]

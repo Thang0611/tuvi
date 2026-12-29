@@ -1,0 +1,162 @@
+{
+  "info": [
+    {
+      "src": "vercel-labs/agent-skills",
+      "name": "vercel-react-best-practices",
+      "v": "1.0M",
+      "url": "https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices",
+      "use": "Giảm tải JS, giới hạn Client Components và vòng render của lưới 12 cung.",
+      "group": "start"
+    },
+    {
+      "src": "anthropics/skills",
+      "name": "frontend-design",
+      "v": "1.3M",
+      "url": "https://skills.sh/anthropics/skills/frontend-design",
+      "use": "Tạo giao diện có bản sắc, dễ đọc tiếng Việt ở 360 px. Không sao chép website tham khảo.",
+      "group": "start"
+    },
+    {
+      "src": "wshobson/agents",
+      "name": "fastapi-templates",
+      "v": "28.1K",
+      "url": "https://skills.sh/wshobson/agents/fastapi-templates",
+      "use": "Khởi tạo router, schema và lỗi xác thực cho /v1/charts/preview. Điều chỉnh theo phiên bản đã khóa.",
+      "group": "start"
+    },
+    {
+      "src": "wshobson/agents",
+      "name": "python-testing-patterns",
+      "v": "44.9K",
+      "url": "https://skills.sh/wshobson/agents/python-testing-patterns",
+      "use": "Dùng pytest cho mốc giờ Tý, đổi lịch hai chiều, cờ nhuận và dữ liệu đối chứng.",
+      "group": "start"
+    },
+    {
+      "src": "wshobson/agents",
+      "name": "llm-evaluation",
+      "v": "14.8K",
+      "url": "https://skills.sh/wshobson/agents/llm-evaluation",
+      "use": "Kiểm tra căn cứ, gán nhầm sao, mâu thuẫn và chi phí của 160 câu thử.",
+      "group": "later"
+    },
+    {
+      "src": "obra/superpowers",
+      "name": "test-driven-development",
+      "v": "325.7K",
+      "url": "https://skills.sh/obra/superpowers/test-driven-development",
+      "use": "Viết phép thử thất bại có ý nghĩa trước khi sửa hoặc triển khai một quy tắc.",
+      "group": "start"
+    },
+    {
+      "src": "obra/superpowers",
+      "name": "systematic-debugging",
+      "v": "392.0K",
+      "url": "https://skills.sh/obra/superpowers/systematic-debugging",
+      "use": "Tái hiện và cô lập lỗi khác nhau giữa dữ liệu, giao diện và PDF.",
+      "group": "later"
+    },
+    {
+      "src": "obra/superpowers",
+      "name": "writing-plans",
+      "v": "349.3K",
+      "url": "https://skills.sh/obra/superpowers/writing-plans",
+      "use": "Chia FR thành thay đổi có kích thước nhỏ, có phụ thuộc và điều kiện hoàn tất.",
+      "group": "later"
+    },
+    {
+      "src": "obra/superpowers",
+      "name": "verification-before-completion",
+      "v": "330.0K",
+      "url": "https://skills.sh/obra/superpowers/verification-before-completion",
+      "use": "Chạy lại kiểm thử liên quan và lưu bằng chứng trước khi công bố hoàn thành.",
+      "group": "start"
+    },
+    {
+      "src": "wshobson/agents",
+      "name": "e2e-testing-patterns",
+      "v": "26.6K",
+      "url": "https://skills.sh/wshobson/agents/e2e-testing-patterns",
+      "use": "Thử hành trình di động từ nhập liệu đến xem lại bài, hai tab và tải PDF.",
+      "group": "later"
+    },
+    {
+      "src": "wshobson/agents",
+      "name": "postgresql-table-design",
+      "v": "30.9K",
+      "url": "https://skills.sh/wshobson/agents/postgresql-table-design",
+      "use": "Tạo lược đồ PostgreSQL có ràng buộc duy nhất cho quyền, đơn và mã chuyển tiền.",
+      "group": "start"
+    },
+    {
+      "src": "wshobson/agents",
+      "name": "prompt-engineering-patterns",
+      "v": "26.4K",
+      "url": "https://skills.sh/wshobson/agents/prompt-engineering-patterns",
+      "use": "Tách dữ liệu, nguồn, hướng dẫn và cấu trúc JSON đầu ra. Thử khi thiếu căn cứ.",
+      "group": "later"
+    }
+  ],
+  "agents": [
+    [
+      "architect-reviewer",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/04-quality-security/architect-reviewer.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/04-quality-security/architect-reviewer.toml"
+    ],
+    [
+      "python-pro",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/02-language-specialists/python-pro.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/02-language-specialists/python-pro.toml"
+    ],
+    [
+      "nextjs-developer",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/02-language-specialists/nextjs-developer.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/02-language-specialists/nextjs-developer.toml"
+    ],
+    [
+      "fastapi-developer",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/02-language-specialists/fastapi-developer.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/02-language-specialists/fastapi-developer.toml"
+    ],
+    [
+      "postgres-pro",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/05-data-ai/postgres-pro.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/05-data-ai/postgres-pro.toml"
+    ],
+    [
+      "llm-architect",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/05-data-ai/llm-architect.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/05-data-ai/llm-architect.toml"
+    ],
+    [
+      "payment-integration",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/07-specialized-domains/payment-integration.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/07-specialized-domains/payment-integration.toml"
+    ],
+    [
+      "devops-engineer",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/03-infrastructure/devops-engineer.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/03-infrastructure/devops-engineer.toml"
+    ],
+    [
+      "accessibility-tester",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/04-quality-security/accessibility-tester.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/04-quality-security/accessibility-tester.toml"
+    ],
+    [
+      "test-automator",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/04-quality-security/test-automator.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/04-quality-security/test-automator.toml"
+    ],
+    [
+      "code-reviewer",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/04-quality-security/code-reviewer.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/04-quality-security/code-reviewer.toml"
+    ],
+    [
+      "qa-expert",
+      "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/main/categories/04-quality-security/qa-expert.md",
+      "https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/04-quality-security/qa-expert.toml"
+    ]
+  ]
+}

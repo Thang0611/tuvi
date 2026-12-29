@@ -1,0 +1,10 @@
+# Điều phối Tử Vi AI
+
+Nguồn làm việc là docs/tuvi, tools, .agents/skills và cấu hình trong thư mục gốc. Hai thư mục TuVi-AI-*-Kit là bản tham khảo gốc. Đọc README.md và docs/tuvi/decisions.md trước khi nhận việc. Chỉ làm mốc người dùng giao. Không tự chuyển mốc, dùng dữ liệu thật, cấp quyền thật, thu tiền hay phát hành.
+
+1. Phiên chính xem git status, tools/tuvi_gate.py status, sổ bàn giao và phiếu flows/Sxx.md. So sánh plan.json, requirements.md, architecture.md và HLD trang 24, 26. Báo sai lệch. tuvi-planner chỉ đọc, trả phạm vi, hợp đồng, rủi ro, tiêu chí và danh sách tệp.
+2. Phiên chính ghi chủ từng tệp vào docs/tuvi/handoff.md trước khi giao việc. Một tệp chỉ có một người ghi. Chốt OpenAPI, lỗi, sự kiện và migration trước khi chạy song song. Khi có xung đột, dừng tệp liên quan và bàn giao diff cho phiên chính. Không ghi đè sửa đổi người khác.
+3. Chọn vai trò theo owners. API giữ apps/api, src/application, db và contracts. Web giữ apps/web. Engine giữ src/domain. Reports giữ apps/worker. Chia src/adapters theo billing, rag, reports hoặc api. DevOps giữ ops và .github. Design giữ docs/design. QA giữ tests/stages, tests/golden và tests/ai. Chỉ phiên chính tích hợp thay đổi dùng chung. Chỉ phân công thêm nếu phạm vi cần.
+4. Viết ca lỗi tái hiện được trước, chạy và ghi nguyên nhân, sửa tối thiểu, chạy lại cùng ca và hồi quy. API kiểm cấu trúc, quyền từng đối tượng và giao dịch. Web kiểm bàn phím và bốn viewport. E2E đi từ UI qua API đến DB, thử mất phụ thuộc, gửi trùng, phục hồi. Báo số ca, mã thoát, lỗi và phần chưa chạy.
+5. Engine dùng lunar-calendar-validation, tuvi-domain-rules và tuvi-golden-tests. RAG dùng tuvi-rag-validation. Web và Design dùng tuvi-ui-system. Dùng tuvi-privacy khi xử lý hồ sơ. Nếu công cụ không tự nạp, đọc SKILL.md trong .agents/skills tương ứng. Không tự cài nguồn ngoài.
+6. tuvi-review chỉ đọc, đối chiếu commit, diff và bằng chứng độc lập. Không tự phê duyệt. Ghi điểm chặn, phần chưa kiểm chứng và bước tiếp theo vào sổ qua phiên chính. Kiểm thử lại sau sửa. Chỉ đóng mốc khi check đạt và có người chịu trách nhiệm chấp thuận. Giữ bằng chứng ngoài Git.
