@@ -68,3 +68,25 @@ def test_invalid_project_is_inert() -> None:
     with pytest.raises(RuntimeError):
         release_network(run, "tuvi-local")
     run.assert_not_called()
+
+
+@pytest.mark.parametrize("internal", [True, False])
+def test_isolated_web_bridge(internal: bool) -> None:
+    project = "tuviqa" + uuid4().hex
+    item = {
+        "Name": project + "_frontend",
+        "Id": "bridge-id",
+        "Driver": "bridge",
+        "Scope": "local",
+        "Containers": {},
+        "Internal": internal,
+        "Labels": {"com.docker.compose.project": project, "com.docker.compose.network": "frontend"},
+    }
+    run = Mock(side_effect=["bridge-id", json.dumps([item]), "bridge-id", ""])
+    if internal:
+        with pytest.raises(RuntimeError):
+            release_network(run, project, frontend=True)
+        assert all("rm" not in call.args for call in run.call_args_list)
+    else:
+        release_network(run, project, frontend=True)
+        assert run.call_args_list[-2].args == ("docker", "network", "rm", "bridge-id")

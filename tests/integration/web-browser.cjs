@@ -1,0 +1,131 @@
+// Opt-in Chromium test, controlled over stdin by test_web_docker.py.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {createInterface} = require('node:readline');
+const {chromium} = require('playwright');
+const [origin, secrets, evidence, sha] = process.argv.slice(2);
+const secret = user => fs.readFileSync(secrets + '/status_' + user, 'utf8').trim();
+const viewports = [360,390,768,1440];
+
+async function main() {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM || '/usr/bin/chromium'});
+  try {
+    const page = await browser.newPage({reducedMotion:'reduce', locale:'vi-VN'});
+    page.setDefaultTimeout(8000);
+    const errors = [], codes = [];
+    page.on('pageerror', () => errors.push('page error'));
+    page.on('request', r => {
+      if(new URL(r.url()).origin !== origin || r.url().includes(secret('admin'))) errors.push('unexpected URL');
+    });
+    page.on('response', r => {
+      if (r.url().endsWith('/v1/internal/status')) {
+        codes.push(r.status());
+        if(!r.headers()['cache-control']?.includes('no-store') || !r.headers()['x-request-id']) errors.push('response headers');
+      }
+    });
+    const title = name => page.getByRole('heading',{name,exact:true}).waitFor();
+    const button = name => page.getByRole('button',{name,exact:true});
+    const user = page.getByLabel('Tài khoản',{exact:true});
+    const password = page.getByLabel('Mật khẩu',{exact:true});
+    const login = async (role, value=secret(role)) => {
+      await user.fill(role);
+      await password.fill(value);
+      await password.press('Enter');
+    };
+    async function fit() {
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    async function snap(name) {
+      for (const width of viewports) {
+        await page.setViewportSize({width,height:width === 1440 ? 960 : 844});
+        await fit();
+        await page.screenshot({path:evidence+'/'+name+'-'+width+'.png',fullPage:true});
+      }
+      await page.setViewportSize({width:360,height:844});
+      await page.evaluate(() => document.documentElement.style.fontSize = '200%');
+      await fit();
+      await page.evaluate(() => document.documentElement.style.fontSize = '');
+      await page.setViewportSize({width:1440,height:960});
+    }
+    const status = (key,value) =>
+      page.locator(`[data-service="${key}"][data-status="${value}"]`).waitFor();
+    async function refresh() {
+      const response = page.waitForResponse(r=>r.url().endsWith('/v1/internal/status'));
+      await button('Làm mới').click();
+      await response;
+    }
+    for await (const phase of createInterface({input:process.stdin})) {
+      if(phase==='baseline') {
+        await page.goto(origin+'/');
+        await title('Đăng nhập nội bộ');
+        assert.equal(new URL(page.url()).pathname,'/internal/status');
+        assert(!(await page.content()).includes(sha));
+        assert.equal(codes.length,0);
+        await snap('login');
+        await user.focus();
+        await page.keyboard.press('Tab');
+        assert(await password.evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle !== 'none'));
+        await page.keyboard.press('Enter');
+        await page.getByRole('alert').waitFor();
+        assert(await user.evaluate(e=>e===document.activeElement));
+        await login('admin','incorrect');
+        await page.getByText(/chưa đúng/i).waitFor();
+        assert.equal(codes.at(-1),401);
+        await login('viewer');
+        await page.getByText(/không có quyền/i).waitFor();
+        assert.equal(codes.at(-1),403);
+        await login('admin');
+        await title('Trạng thái hệ thống');
+        await status('worker','healthy');
+        assert.equal(codes.at(-1),200);
+        assert((await page.locator('body').innerText()).includes(sha.slice(0,8)));
+        assert(!(await page.content()).includes(secret('admin')));
+        assert(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie));
+        await snap('status');
+        await button('Chi tiết bản dựng').click();
+        await page.getByRole('dialog').waitFor();
+        assert((await page.getByRole('dialog').innerText()).includes(sha));
+        await page.keyboard.press('Escape');
+        assert(await button('Chi tiết bản dựng').evaluate(e=>e===document.activeElement));
+        let resume;
+        const pause = new Promise(resolve=>{resume=resolve});
+        await page.route('**/v1/internal/status',async route=>{await pause;await route.continue()},{times:1});
+        const before=codes.length;
+        const pending=refresh();
+        await page.getByText('Đang kiểm tra…',{exact:true}).first().waitFor();
+        await snap('loading');
+        resume();
+        await pending;
+        assert.equal(codes.length,before+1);
+      } else if(phase==='redis') {
+        await refresh();
+        await status('redis','unavailable');
+        await status('worker','unknown');
+        await snap('redis');
+      } else if(phase==='db') {
+        await refresh();
+        await status('database','unavailable');
+        await snap('database');
+      } else if(phase==='api') {
+        await refresh();
+        await button('Thử lại').waitFor();
+        assert.equal(await page.locator('[data-service]').count(),0);
+        await snap('error');
+      } else if(phase==='recover') {
+        await button('Thử lại').click();
+        await status('database','healthy');
+        await status('worker','healthy');
+        await button('Đăng xuất').click();
+        await title('Đăng nhập nội bộ');
+        assert(!(await page.content()).includes(sha));
+        assert.equal(await password.inputValue(),'');
+        const res = await page.goto(origin+'/missing');
+        assert.equal(res.status(),404);
+        await snap('404');
+      }
+      assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({phase,codes}));
+    }
+  } finally { await browser.close() }
+}
+main().catch(e=>{console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exitCode=1});

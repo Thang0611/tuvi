@@ -17,3 +17,4 @@ docs/tuvi/evidence/
 .test-dist/
 .secrets/
 .secrets-tuviqa*/
+/apps/web/next-env.d.ts

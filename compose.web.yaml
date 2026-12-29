@@ -1,0 +1,28 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runtime
+    user: node
+    networks: [backend, frontend]
+    ports:
+      - "127.0.0.1::3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/internal/status',
+          {redirect: 'error', signal: AbortSignal.timeout(2000)})
+          .then(response => process.exit(response.status === 200 ? 0 : 1))
+          .catch(() => process.exit(1))
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+
+networks:
+  frontend:
+    driver: bridge

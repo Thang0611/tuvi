@@ -7,6 +7,10 @@
 !apps/worker/*.py
 !apps/web/package.json
 !apps/web/tsconfig.json
+!apps/web/next.config.mjs
+!apps/web/app/**/*.tsx
+!apps/web/app/**/*.ts
+!apps/web/app/**/*.css
 !apps/web/lib/**/*.ts
 !src/**/__init__.py
 !apps/web/tsconfig.test.json
