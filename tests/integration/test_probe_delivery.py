@@ -53,6 +53,10 @@ fresh = store.claim()
 assert store.record(payload, other) == "stale"
 assert store.record(fresh, session) == "stale"
 assert store.record(fresh, other) == "success"
+store.retire(session)
+assert db.hexists(store.key, "success_us")
+store.retire(other)
+assert not db.hexists(store.key, "success_us") and not store.recent("worker")
 print("12 claims: 1 winner. 12 concurrent writes: 1 success, 11 duplicates. Fencing OK.",flush=True)
 """
 
@@ -115,14 +119,26 @@ try:
         before = db.hget(key, "success_us")
         # Keep both consumer processes busy without touching business data.
         # Account for short-lived task sockets by waiting for the idle count.
-        baseline = len(db.client_list())
-        for _ in range(32):
-            send(dict(make_probe(now()), ttl_seconds=11, extra="qa-private-marker"))
-        wait(lambda: db.llen("qa:results") == 39, 5)
-        assert db.lrange("qa:results", 7, -1) == ["invalid"] * 32
-        assert db.hget(key, "success_us") == before
-        wait(lambda: len(db.client_list()) <= baseline, 2)
-        print(f"32 rejected payloads. Redis clients: {baseline} before, {len(db.client_list())} after.")
+        def idle_clients():
+            from collections import Counter
+            return Counter(c["addr"].rsplit(":", 1)[0] for c in db.client_list())
+        for _ in range(10):
+            baseline = idle_clients()
+            time.sleep(.2)
+            if idle_clients() == baseline:
+                break
+        else:
+            raise AssertionError("Redis connections did not settle")
+        total = 7
+        for batch in range(3):
+            for _ in range(32):
+                send(dict(make_probe(now()), ttl_seconds=11, extra="qa-private-marker"))
+            total += 32
+            wait(lambda: db.llen("qa:results") == total, 5)
+            assert db.lrange("qa:results", total-32, -1) == ["invalid"] * 32
+            assert db.hget(key, "success_us") == before
+            wait(lambda: idle_clients() <= baseline, 2)
+            print(f"Batch {batch+1}: 32 rejected. Clients {baseline.total()} -> {idle_clients().total()}")
         slow = make_probe(now())
         db.set("qa:slow", slow["id"])
         send(slow)
@@ -137,7 +153,7 @@ try:
         assert not db.exists("qa:overrun") and db.hget(key,"success_us") == before
         send(make_probe(now()))
         wait(lambda: db.hget(key,"success_us") != before, 5)
-        wait(lambda: db.llen("qa:results") == 40, 1)
+        wait(lambda: db.llen("qa:results") == total+1, 1)
         assert db.lindex("qa:results",-1) == "success"
         print(f"Celery: 1 success, 5 duplicate, 1 expired. Soft {soft:.2f}s, hard {hard:.2f}s. Recovered.")
 finally:
@@ -160,6 +176,7 @@ def test_probe_delivery() -> None:
             text=True,
             input=script,
             stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT if script else None,
             check=True,
             timeout=120,
         ).stdout.strip()
