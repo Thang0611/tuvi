@@ -76,7 +76,7 @@ module.exports = async function content({page,phase,origin,snap,button,title,err
         link('/mau').click()
       ]);
       assert.equal(response.status(),503);
-      assert.equal((await response.json()).code,'CONTENT_UNAVAILABLE');
+      assert.equal(response.headers()["retry-after"],"5");
       await alert.filter({hasText:'Chưa tải được'}).waitFor();
       await snap('unavailable');
       break;
