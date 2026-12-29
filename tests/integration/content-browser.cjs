@@ -66,12 +66,21 @@ module.exports = async function content({page,phase,origin,snap,button,title,err
       await title('QA huong-dan');
       await page.getByText('Phiên bản 1').waitFor();
       assert.equal((await page.goto(origin+'/thong-tin/unknown')).status(),404);
+      await title('Không tìm thấy trang');
+      await page.getByRole('link',{name:'Về trang chủ'}).click();
+      await link('/mau').waitFor();
       break;
-    case 'content-down':
-      await page.goto(origin+'/mau');
+    case 'content-down': {
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url() === origin+'/v1/examples/default'),
+        link('/mau').click()
+      ]);
+      assert.equal(response.status(),503);
+      assert.equal((await response.json()).code,'CONTENT_UNAVAILABLE');
       await alert.filter({hasText:'Chưa tải được'}).waitFor();
       await snap('unavailable');
       break;
+    }
     case 'content-retry':
       await button('Thử lại').click();
       await chart();
