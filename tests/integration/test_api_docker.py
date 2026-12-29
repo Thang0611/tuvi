@@ -192,7 +192,8 @@ def test_api_lifecycle() -> None:
         rows = json.loads(
             compose("exec", "-T", "api", "python", "-c", CLIENT, phase, sha, timeout=20)
         )
-        for path, role, code, seconds, rid in rows:
+        for observed, path, role, code, seconds, rid in rows:
+            assert observed == phase
             print(phase, path, role, code, round(seconds * 1000, 2), "ms", rid)
             assert rid not in ids
             ids[rid] = (path, code)
@@ -318,6 +319,8 @@ while True:
             if logs.count(event) != 1:
                 pytest.fail(f"Expected one lifecycle event: {event}", pytrace=False)
         check_logs(logs, ids, directory)
+        recover("api")
+        assert compose("ps", "-q", "api") == api
     finally:
         compose("stop", timeout=120)
 
