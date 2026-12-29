@@ -1,6 +1,7 @@
 """Exercise the Compose startup command without a daemon or any published port."""
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -19,7 +20,19 @@ def test_redis_restart(tmp_path: Path) -> None:
     init = [sys.executable, str(ROOT / "ops/scripts/init-secrets.py")]
     subprocess.run(init, env=env, check=True)
     password = (secrets / "redis").read_text().strip()
-    assert len({p.read_text() for p in secrets.iterdir()}) == 6
+    credentials = {p.name: p.read_text() for p in secrets.iterdir()}
+    assert set(credentials) == {
+        "postgres",
+        "migrator",
+        "api",
+        "worker",
+        "backup",
+        "redis",
+        "status_admin",
+        "status_viewer",
+    }
+    assert len(set(credentials.values())) == 8
+    assert all(re.fullmatch(r"[0-9a-f]{64}\n", value) for value in credentials.values())
     assert secrets.stat().st_mode & 0o077 == 0
     assert subprocess.run(init, env=env, capture_output=True).returncode != 0
     assert (secrets / "redis").read_text().strip() == password

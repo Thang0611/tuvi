@@ -12,9 +12,18 @@ except FileExistsError:
 
 # Different container UIDs read individual bind mounts. On the host the
 # enclosing 0700 directory limits traversal to the generating user.
-for role in ("postgres", "migrator", "api", "worker", "backup", "redis"):
+for role in (
+    "postgres",
+    "migrator",
+    "api",
+    "worker",
+    "backup",
+    "redis",
+    "status_admin",
+    "status_viewer",
+):
     path = directory / role
     with path.open("x", encoding="ascii") as handle:
         handle.write(secrets.token_hex(32) + "\n")
     path.chmod(0o444)
-print(f"Đã tạo sáu tệp bí mật tại {directory}.")
+print(f"Đã tạo tám tệp bí mật tại {directory}.")

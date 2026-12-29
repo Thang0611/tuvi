@@ -43,7 +43,7 @@ compose config --format json | python3 -c '
 import json, sys
 c = json.load(sys.stdin)
 project = sys.argv[1]
-if c["name"] != project or set(c["services"]) != {"postgres", "redis", "migrate"}:
+if c["name"] != project or set(c["services"]) != {"postgres", "redis", "migrate", "api"}:
     sys.exit("Unexpected project")
 for kind in ("networks", "volumes"):
     for key, item in c[kind].items():

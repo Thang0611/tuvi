@@ -16,3 +16,7 @@
 !db/migrate.py
 !db/migrations/env.py
 !db/migrations/versions/*.py
+!apps/api/*.py
+!src/application/*.py
+!src/adapters/*.py
+!contracts/openapi.yaml

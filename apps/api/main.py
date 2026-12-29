@@ -1,0 +1,113 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated, Any
+
+import yaml
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from apps.api.auth import require_admin
+from apps.api.observability import RequestLog, failure
+from apps.api.settings import Settings
+from src.application.system_health import Health
+
+
+class ContractAPI(FastAPI):
+    """Use the versioned contract rather than inferring it from JSONResponse."""
+
+    def openapi(self) -> dict[str, Any]:
+        if self.openapi_schema is None:
+            spec: dict[str, Any] = yaml.safe_load(
+                (Path(__file__).resolve().parents[2] / "contracts/openapi.yaml").read_text()
+            )
+            self.openapi_schema = spec
+        return self.openapi_schema
+
+
+async def get_health(request: Request) -> Health:
+    health: Health = request.app.state.health
+    return health
+
+
+Probe = Annotated[Health, Depends(get_health)]
+
+
+def connect(config: Settings) -> Health:
+    return Health(
+        config.db_host,
+        config.api.get_secret_value(),
+        config.redis_host,
+        config.redis.get_secret_value(),
+        config.pool_size,
+        config.max_overflow,
+        config.timeout,
+    )
+
+
+def create_app(config: Settings | None = None) -> FastAPI:
+    settings = config or Settings.load()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        health = connect(settings)
+        app.state.health = health
+        try:
+            yield
+        finally:
+            await health.close()
+
+    app = ContractAPI(lifespan=lifespan, openapi_url=None, redirect_slashes=False)
+    app.add_middleware(RequestLog, config=settings)
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        if exc.status_code == 401:
+            return JSONResponse(
+                {"code": "UNAUTHENTICATED"},
+                401,
+                headers={"WWW-Authenticate": 'Basic realm="tuvi-internal"'},
+            )
+        if exc.status_code == 403:
+            return JSONResponse({"code": "FORBIDDEN"}, 403)
+        code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(exc.status_code, "HTTP_ERROR")
+        response = failure(request, exc.status_code, code)
+        if exc.status_code == 405 and exc.headers:
+            response.headers["Allow"] = exc.headers.get("Allow", "GET")
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return failure(request, 422, "VALIDATION_ERROR")
+
+    @app.get("/health/live", operation_id="live")
+    async def live() -> dict[str, str]:
+        return {"status": "alive"}
+
+    @app.get("/health/ready", operation_id="ready")
+    async def ready(health: Probe) -> JSONResponse:
+        code = await health.readiness()
+        if code:
+            return JSONResponse(
+                {"status": "not_ready", "code": code}, 503, headers={"Retry-After": "5"}
+            )
+        return JSONResponse({"status": "ready"})
+
+    @app.get("/v1/internal/status", operation_id="internalStatus")
+    async def status(request: Request, health: Probe) -> JSONResponse:
+        require_admin(request, settings)
+        services = await health.services()
+        healthy = all(service["status"] == "healthy" for service in services.values())
+        return JSONResponse(
+            {
+                "status": "healthy" if healthy else "degraded",
+                "build": {"commit": settings.build, "environment": settings.environment},
+                "checked_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                "services": services,
+            }
+        )
+
+    return app

@@ -3,16 +3,29 @@ name = "tuvi-platform"
 version = "0.1.0"
 requires-python = ">=3.14,<3.15"
 dependencies = [
-    "fastapi>=0.135,<1", "uvicorn>=0.40,<1",
-    "celery[redis]>=5.6,<6", "redis>=5,<7",
-    "sqlalchemy>=2.0,<2.1", "alembic>=1.18,<2", "psycopg[binary]>=3.3,<4",
+    "fastapi>=0.135,<1",
+    "uvicorn>=0.40,<1",
+    "celery[redis]>=5.6,<6",
+    "redis>=5,<7",
+    "sqlalchemy>=2.0,<2.1",
+    "alembic>=1.18,<2",
+    "psycopg[binary]>=3.3,<4",
+    "pydantic>=2.14,<3",
+    "pyyaml>=6,<7",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=9,<10", "ruff>=0.14,<1", "mypy>=1.19,<2",
-    "pillow==12.2.0", "openapi-spec-validator>=0.7,<1",
-    "jsonschema[format]>=4.25,<5", "pyyaml>=6,<7", "types-pyyaml", "types-jsonschema",
+    "pytest>=9,<10",
+    "ruff>=0.14,<1",
+    "mypy>=1.19,<2",
+    "pillow==12.2.0",
+    "openapi-spec-validator>=0.7,<1",
+    "jsonschema[format]>=4.25,<5",
+    "pyyaml>=6,<7",
+    "types-pyyaml",
+    "types-jsonschema",
+    "httpx2>=2.18.4",
 ]
 
 [tool.uv]

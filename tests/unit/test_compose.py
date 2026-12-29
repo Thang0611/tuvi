@@ -1,4 +1,4 @@
-"""S00.04: render only. Never contact the engine or load the checkout's .env."""
+"""S00.05: render only. Never contact the engine or load the checkout's .env."""
 
 import json
 import os
@@ -33,7 +33,7 @@ def test_compose(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     config = json.loads(result.stdout)
     services = config["services"]
-    assert set(services) == {"postgres", "redis", "migrate"}
+    assert set(services) == {"postgres", "redis", "migrate", "api"}
     assert config["networks"]["backend"]["internal"]
     for kind, names in (("networks", {"backend"}), ("volumes", {"pgdata", "redisdata"})):
         assert set(config[kind]) == names
@@ -63,6 +63,22 @@ def test_compose(tmp_path: Path) -> None:
     assert pg["environment"]["POSTGRES_PASSWORD_FILE"] == "/run/secrets/postgres"
     assert migrate["depends_on"]["postgres"]["condition"] == "service_healthy"
     assert migrate["build"]["target"] == "migration"
+    api = services["api"]
+    assert api["build"]["target"] == "runtime"
+    assert "/health/live" in " ".join(api["healthcheck"]["test"])
+    assert api["user"] == "10001:10001"
+    assert set(api["depends_on"]) == {"migrate"}
+    assert api["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
+    assert api["environment"] == {"APP_ENV": "local", "BUILD_SHA": ""}
+    assert {s["source"] for s in api["secrets"]} == {
+        "api",
+        "redis",
+        "status_admin",
+        "status_viewer",
+    }
+    for secret in api["secrets"]:
+        name = secret["source"]
+        assert Path(config["secrets"][name]["file"]) == tmp_path / name
     names = {"postgres", "migrator", "api", "worker", "backup"}
     for service, expected in ((pg, names), (redis, {"redis"}), (migrate, {"migrator"})):
         assert {s["source"] for s in service["secrets"]} == expected
@@ -111,3 +127,22 @@ def test_build_inputs() -> None:
     assert "FROM dependencies AS migration" in api
     assert "COPY db/ ./db/" in api
     assert 'CMD ["python", "-m", "db.migrate"]' in api
+    assert "!contracts/openapi.yaml" in allowlist
+    for pattern in ("apps/api/*.py", "src/application/*.py", "src/adapters/*.py"):
+        assert "!" + pattern in allowlist
+    runtime = api.split("FROM dependencies AS runtime", 1)[1]
+    assert "COPY apps/api/ ./apps/api/" in runtime
+    assert "COPY contracts/openapi.yaml ./contracts/" in runtime
+    assert "COPY src/ ./src/" in api
+    command = json.loads(runtime.split("CMD ", 1)[1])
+    assert command == [
+        "uvicorn",
+        "apps.api.main:create_app",
+        "--factory",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--no-access-log",
+        "--no-proxy-headers",
+    ]

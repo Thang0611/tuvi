@@ -11,3 +11,8 @@ USER 10001:10001
 FROM dependencies AS migration
 COPY db/ ./db/
 CMD ["python", "-m", "db.migrate"]
+
+FROM dependencies AS runtime
+COPY apps/api/ ./apps/api/
+COPY contracts/openapi.yaml ./contracts/
+CMD ["uvicorn", "apps.api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]

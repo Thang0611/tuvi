@@ -39,6 +39,28 @@ services:
     secrets: [migrator]
     restart: "no"
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    user: "10001:10001"
+    networks: [backend]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      BUILD_SHA: ${BUILD_SHA:-}
+    secrets: [api, redis, status_admin, status_viewer]
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live',timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+
   redis:
     image: redis:7.4-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
     networks: [backend]
@@ -86,3 +108,7 @@ secrets:
     file: ${TUVI_SECRETS_DIR:-./.secrets}/backup
   redis:
     file: ${TUVI_SECRETS_DIR:-./.secrets}/redis
+  status_admin:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/status_admin
+  status_viewer:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/status_viewer

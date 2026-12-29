@@ -1,0 +1,53 @@
+"""Only read known environment keys and Docker secrets."""
+
+import os
+import re
+from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
+
+    environment: Literal["local", "test", "staging"]
+    build: str = Field(pattern="^[a-f0-9]{40}$")
+    db_host: str = Field(min_length=1)
+    redis_host: str = Field(min_length=1)
+    pool_size: int = Field(ge=1, le=50)
+    max_overflow: int = Field(ge=0, le=50)
+    timeout: float = Field(gt=0, le=2)
+    api: SecretStr
+    redis: SecretStr
+    status_admin: SecretStr
+    status_viewer: SecretStr
+
+    @classmethod
+    def load(cls) -> Self:
+        path = Path(os.getenv("SECRETS_DIR", "/run/secrets"))
+
+        def secret(key: str) -> SecretStr:
+            try:
+                raw = (path / key).read_bytes()
+            except OSError:
+                raise ValueError(f"Missing secret: {key}") from None
+            if not re.fullmatch(rb"[a-f0-9]{64}\n?", raw):
+                raise ValueError(f"Invalid secret: {key}")
+            return SecretStr(raw.decode("ascii").strip())
+
+        cfg = cls.model_validate(
+            {
+                "environment": os.getenv("APP_ENV", "local"),
+                "build": os.getenv("BUILD_SHA", ""),
+                "db_host": os.getenv("DB_HOST", "postgres"),
+                "redis_host": os.getenv("REDIS_HOST", "redis"),
+                "pool_size": os.getenv("DB_POOL_SIZE", "5"),
+                "max_overflow": os.getenv("DB_MAX_OVERFLOW", "5"),
+                "timeout": os.getenv("HEALTH_TIMEOUT_SECONDS", "1.7"),
+                **{k: secret(k) for k in ("api", "redis", "status_admin", "status_viewer")},
+            }
+        )
+        if len({cfg.api, cfg.redis, cfg.status_admin, cfg.status_viewer}) != 4:
+            raise ValueError("Secrets must be distinct")
+        return cfg
