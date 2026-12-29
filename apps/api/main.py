@@ -45,6 +45,8 @@ def connect(config: Settings) -> Health:
         config.pool_size,
         config.max_overflow,
         config.timeout,
+        worker_enabled=config.worker_enabled,
+        environment=config.environment,
     )
 
 
