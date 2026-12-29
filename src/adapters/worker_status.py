@@ -6,6 +6,8 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
+from src.application.probe import TTL
+
 MAX_UTC_SECOND = 253_402_300_799  # 9999-12-31T23:59:59Z
 
 
@@ -65,6 +67,11 @@ async def read_worker(client: Redis, environment: str) -> WorkerSnapshot | None:
     if started is None or not all(started <= stamp <= now for stamp in times.values()):
         return None
     success = times.get("success_us")
-    if success is not None and times.get("sent_us", started) > success:
+    sent = times.get("sent_us")
+    # The consumer writes both fields atomically. A partial pair or an
+    # impossible delivery duration must never be presented as healthy.
+    if (sent is None) != (success is None):
+        return None
+    if sent is not None and success is not None and not 0 <= success - sent < TTL * 1_000_000:
         return None
     return WorkerSnapshot(now, started, times.get("heartbeat_us"), success)

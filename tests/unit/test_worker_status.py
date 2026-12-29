@@ -20,6 +20,7 @@ FIELDS = {
     "started_us": str(NOW - 120_000_000),
     "heartbeat_us": str(NOW),
     "success_us": str(NOW - 1),
+    "sent_us": str(NOW - 2),
 }
 UNKNOWN = {"status": "unknown", "last_success_at": None}
 
@@ -74,7 +75,10 @@ class WorkerStatusTests(IsolatedAsyncioTestCase):
                 (90_000_000, "unavailable"),
             ):
                 with self.subTest(field=field, age=age):
-                    self.read.return_value = snapshot({**FIELDS, field: str(NOW - age)})
+                    fields = {**FIELDS, field: str(NOW - age)}
+                    if field == "success_us":
+                        fields["sent_us"] = str(NOW - age - 1)
+                    self.read.return_value = snapshot(fields)
                     worker = (await self.health.services())["worker"]
                     self.assertEqual(worker["status"], expected)
                     self.assertIsNotNone(worker["last_success_at"])
@@ -82,8 +86,8 @@ class WorkerStatusTests(IsolatedAsyncioTestCase):
     async def test_incomplete_signals_use_start_time(self) -> None:
         for missing in (
             {"heartbeat_us"},
-            {"success_us"},
-            {"session", "heartbeat_us", "success_us"},
+            {"success_us", "sent_us"},
+            {"session", "heartbeat_us", "success_us", "sent_us"},
         ):
             for age, expected in (
                 (59_999_999, "starting"),
@@ -118,6 +122,9 @@ class WorkerStatusTests(IsolatedAsyncioTestCase):
             snapshot({**FIELDS, "heartbeat_us": str(NOW + 1)}),
             snapshot({**FIELDS, "success_us": str(NOW + 1)}),
             snapshot({**FIELDS, "sent_us": str(NOW)}),
+            snapshot({**FIELDS, "sent_us": str(NOW - 10_000_001)}),
+            snapshot({k: v for k, v in FIELDS.items() if k != "sent_us"}),
+            snapshot({k: v for k, v in FIELDS.items() if k != "success_us"}),
             snapshot({**FIELDS, "success_us": "1.7e15"}),
             snapshot({**FIELDS, "started_us": "-1"}),
             snapshot({**FIELDS, "success_us": "9" * 100}),
