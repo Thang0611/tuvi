@@ -60,7 +60,7 @@ test("Missing content and upstream failures expose only safe codes", async () =>
   }
 });
 
-for (const alias of [" Mệnh ", "Mệnh".normalize("NFD"), "Tài   Bạch"]) {
+for (const alias of [" Mệnh ", "Mệnh".normalize("NFD"), "Tài   Bạch", "Mệnh\ufeff", "Mệnh\u0085"]) {
   test("Reject duplicate palace display name " + JSON.stringify(alias), () => {
     const names = ["Mệnh", "Tài Bạch", alias, ...palaces.slice(3).map(p => p.name)];
     const sample = {...example, palaces:names.map(name => ({name,stars:[]}))};

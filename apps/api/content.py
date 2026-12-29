@@ -1,6 +1,7 @@
 """Return only published, validated fields. Never trust metadata in the payload."""
 
 import asyncio
+import re
 import unicodedata
 from typing import Annotated
 
@@ -39,14 +40,20 @@ class Palace(Content):
     stars: list[Label] = Field(max_length=100)
 
 
+# Unicode White_Space plus BOM, matching the browser including U+0085.
+_NAME_SPACE = re.compile(r"(?:[^\S\x1c-\x1f]|\ufeff)+")
+
+
 class Example(Content):
     palaces: list[Palace] = Field(min_length=12, max_length=12)
 
     @field_validator("palaces")
     @classmethod
     def distinct_names(cls, palaces: list[Palace]) -> list[Palace]:
-        names = {unicodedata.normalize("NFC", " ".join(p.name.split())) for p in palaces}
-        if len(names) != len(palaces):
+        names = {
+            unicodedata.normalize("NFC", _NAME_SPACE.sub(" ", p.name).strip(" ")) for p in palaces
+        }
+        if "" in names or len(names) != len(palaces):
             raise ValueError("Duplicate palace")
         return palaces
 
