@@ -1,0 +1,14 @@
+**
+!pyproject.toml
+!uv.lock
+!package.json
+!package-lock.json
+!apps/api/__init__.py
+!apps/worker/__init__.py
+!apps/web/package.json
+!apps/web/tsconfig.json
+!apps/web/lib/**/*.ts
+!src/**/__init__.py
+!apps/web/tsconfig.test.json
+!apps/web/eslint.config.mjs
+!contracts/examples/*.json

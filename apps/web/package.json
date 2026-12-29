@@ -1,0 +1,25 @@
+{
+  "name": "@tuvi/web",
+  "private": true,
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/*.test.js"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0",
+    "@next/eslint-plugin-next": "^16.0.0",
+    "@eslint/js": "^10.0.0"
+  },
+  "type": "module"
+}

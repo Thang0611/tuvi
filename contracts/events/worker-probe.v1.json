@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "sent_at",
+    "ttl_seconds"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "type": "string",
+      "const": "worker.probe.v1"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "const": 10
+    }
+  },
+  "examples": [
+    {
+      "id": "42ca7220-957f-4caa-b576-aaaf32442735",
+      "type": "worker.probe.v1",
+      "sent_at": "2026-12-29T08:00:00Z",
+      "ttl_seconds": 10
+    }
+  ]
+}

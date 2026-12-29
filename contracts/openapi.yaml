@@ -1,0 +1,293 @@
+openapi: 3.1.0
+info:
+  title: Tử Vi AI · S00
+  version: 1.0.0
+paths:
+  /health/live:
+    get:
+      operationId: live
+      description: Chỉ kiểm tiến trình. Không truy vấn DB, Redis hoặc worker.
+      security: []
+      responses:
+        '200':
+          description: Tiến trình đang chạy
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    const: alive
+              examples:
+                live:
+                  externalValue: examples/live.json
+  /health/ready:
+    get:
+      operationId: ready
+      description: Kiểm kết nối PostgreSQL và revision Alembic trong tổng cộng 2 giây.
+        Không phụ thuộc Redis hay worker.
+      security: []
+      responses:
+        '200':
+          description: DB và schema sẵn sàng
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    const: ready
+              examples:
+                ready:
+                  externalValue: examples/ready.json
+        '503':
+          description: DB lỗi, timeout hoặc schema chưa tương thích
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Retry-After:
+              required: true
+              schema:
+                type: integer
+                const: 5
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - code
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    const: not_ready
+                  code:
+                    type: string
+                    enum:
+                    - DEPENDENCY_UNAVAILABLE
+                    - SCHEMA_NOT_READY
+              examples:
+                database:
+                  externalValue: examples/database.json
+                schema:
+                  externalValue: examples/schema_error.json
+  /v1/internal/status:
+    get:
+      operationId: internalStatus
+      description: Chỉ người có quyền nội bộ qua HTTPS. Trả báo cáo kể cả khi dịch
+        vụ suy giảm.
+      security:
+      - internalAuth: []
+      responses:
+        '200':
+          description: Báo cáo nội bộ
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - build
+                - checked_at
+                - services
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - healthy
+                    - degraded
+                    - unavailable
+                    - unknown
+                    - starting
+                  build:
+                    type: object
+                    required:
+                    - commit
+                    - environment
+                    additionalProperties: false
+                    properties:
+                      commit:
+                        type: string
+                        pattern: ^[0-9a-f]{40}$
+                      environment:
+                        type: string
+                        enum:
+                        - local
+                        - test
+                        - staging
+                  checked_at:
+                    type: string
+                    format: date-time
+                    pattern: Z$
+                  services:
+                    type: object
+                    required:
+                    - api
+                    - database
+                    - redis
+                    - worker
+                    additionalProperties: false
+                    properties:
+                      api:
+                        type: object
+                        required:
+                        - status
+                        additionalProperties: false
+                        properties:
+                          status:
+                            type: string
+                            enum:
+                            - healthy
+                            - degraded
+                            - unavailable
+                            - unknown
+                            - starting
+                      database:
+                        type: object
+                        required:
+                        - status
+                        - schema
+                        additionalProperties: false
+                        properties:
+                          status:
+                            type: string
+                            enum:
+                            - healthy
+                            - degraded
+                            - unavailable
+                            - unknown
+                            - starting
+                          schema:
+                            type: string
+                            enum:
+                            - compatible
+                            - incompatible
+                            - unknown
+                      redis:
+                        type: object
+                        required:
+                        - status
+                        additionalProperties: false
+                        properties:
+                          status:
+                            type: string
+                            enum:
+                            - healthy
+                            - degraded
+                            - unavailable
+                            - unknown
+                            - starting
+                      worker:
+                        type: object
+                        required:
+                        - status
+                        - last_success_at
+                        additionalProperties: false
+                        properties:
+                          status:
+                            type: string
+                            enum:
+                            - healthy
+                            - degraded
+                            - unavailable
+                            - unknown
+                            - starting
+                          last_success_at:
+                            oneOf:
+                            - type: string
+                              format: date-time
+                              pattern: Z$
+                            - type: 'null'
+              examples:
+                internal:
+                  externalValue: examples/internal.json
+        '401':
+          description: Thiếu hoặc sai xác thực
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+                const: Basic realm="tuvi-internal"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    const: UNAUTHENTICATED
+              examples:
+                unauthorized:
+                  externalValue: examples/unauthorized.json
+        '403':
+          description: Thiếu quyền nội bộ
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    const: FORBIDDEN
+              examples:
+                forbidden:
+                  externalValue: examples/forbidden.json
+components:
+  securitySchemes:
+    internalAuth:
+      type: http
+      scheme: basic
+  headers:
+    X-Request-ID:
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cache-Control:
+      required: true
+      schema:
+        type: string
+        const: no-store

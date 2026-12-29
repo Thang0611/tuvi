@@ -27,3 +27,31 @@ CI trên push và pull request chỉ kiểm tra công cụ. Tệp ops/skills.loc
 Đặt TUVI_TRUST là đường dẫn tuyệt đối tới thư mục tin cậy do vận hành quản lý ngoài checkout. Mỗi vai trò có tệp allowed_signers tên review, ci, D01 đến D10. Mỗi dòng gồm định danh chữ thường, khoảng trắng và khóa công khai OpenSSH. Dùng danh tính riêng từng người, tách người viết, người duyệt và dịch vụ CI. Không nhận danh sách khóa từ pull request.
 
 Chủ khóa ký trên máy riêng bằng `ssh-keygen -Y sign -f KEY -n tuvi-ROLE FILE`. Thay ROLE bằng tên tệp tin cậy. Đặt FILE.sig cạnh FILE. Ví dụ D10-S11 dùng tuvi-D10. Chữ ký xác thực người sở hữu khóa theo danh sách tin cậy. Chủ dự án vẫn phải kiểm tra nội dung báo cáo, quyền hạn và nguồn mẫu. Không đưa khóa cá nhân vào dự án.
+
+## S00.01–03 · Kiểm tra khung dự án
+
+Dùng uv 0.13.12 với Python 3.14, Node 24 và npm 11–12. Lockfile của npm ở gốc do apps/web là workspace. Chạy từ gốc, không cần Docker cho các bước sau.
+
+```sh
+uv lock --check
+uv sync --frozen
+uv pip check
+uv run --frozen ruff check apps db src tests/unit
+uv run --frozen ruff format --check apps db src tests/unit
+uv run --frozen mypy
+uv run --frozen pytest -q tests/unit/test_contracts.py
+uv run --frozen python tools/ci.py
+npm ci --engine-strict --strict-peer-deps --ignore-scripts --no-audit --no-fund
+npm run lint
+npm run typecheck
+npm test
+```
+
+Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl cùng phiên bản. Chạy `uv run --frozen pytest -q tests/unit/test_db_foundation.py` bằng người dùng thường. Mỗi lần tạo cluster rỗng qua socket riêng trong thư mục tạm, không nghe TCP. Đích S00.04 là PostgreSQL 17. Để chạy toàn bộ test nền tảng dùng `uv run --frozen pytest -q tests/unit`.
+
+### Hợp đồng cho bước tích hợp
+
+- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0001_platform_foundation. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
+- [Probe v1](contracts/events/worker-probe.v1.json) chỉ do bộ giám sát nội bộ phát 30 giây một lần. Worker gửi heartbeat 15 giây một lần, bỏ qua probe trùng ID hoặc quá 10 giây, chỉ ghi thời điểm thành công mới nhất và ID có TTL giới hạn. Đọc trạng thái gần nhất khi tải trang. Chưa có tín hiệu là starting, tín hiệu cũ từ 60 giây là degraded, từ 90 giây là unavailable khi broker còn quan sát được. Redis lỗi thì worker unknown. Không để thông tin cũ báo healthy.
+- [Bootstrap](db/bootstrap.sql) chạy một lần bằng quản trị viên trên cluster thử mới với DB tuvi trống. Cấp bí mật riêng từng tài khoản ngoài Git. Chỉ job migration nhận MIGRATION_DATABASE_URL từ kho bí mật. Chạy `uv run --frozen alembic -c db/alembic.ini upgrade head`. Phiên bản lưu ở tuvi.alembic_version. API, worker và backup chỉ đọc bảng phiên bản, không sở hữu schema. Downgrade nền thu hồi quyền, giữ vai trò và schema do bootstrap quản lý.
+- Ba Dockerfile dùng build context gốc và chỉ chuẩn bị lớp phụ thuộc. Chưa có Compose, lệnh chạy dịch vụ hoặc trang web. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. S00.04 kiểm tra PostgreSQL 17, Redis 7.4, cổng loopback, digest ảnh và kết nối mạng nội bộ sau khi có quyền Docker.
