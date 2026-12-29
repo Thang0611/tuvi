@@ -15,3 +15,5 @@ docs/tuvi/evidence/
 .mypy_cache/
 *.tsbuildinfo
 .test-dist/
+.secrets/
+.secrets-tuviqa*/

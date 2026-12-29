@@ -19,6 +19,7 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests/unit", "tests/integration"]
 addopts = "-ra"
 

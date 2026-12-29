@@ -1,6 +1,6 @@
 # Sổ bàn giao
 
-Đang làm S00.01–03, nhánh feature/S00-platform-foundation từ efde9f5. Chưa có mốc được duyệt. D01 chờ chủ kỹ thuật. Xem quyết định đề xuất trong ops/local.md.
+Đang làm S00.04, nhánh feature/S00-platform-foundation từ efde9f5. Chưa có mốc được duyệt. D01 chờ chủ kỹ thuật. Xem quyết định đề xuất trong ops/local.md.
 
 | Mốc và FR | Nhánh và commit | Tệp và người ghi | Hợp đồng | Test và bằng chứng | Điểm chặn | Bước tiếp |
 |---|---|---|---|---|---|---|
@@ -22,3 +22,22 @@ Phiên chính tích hợp sau bàn giao DevOps, giữ apps/web/tsconfig.test.jso
 Đã chạy lại từ bản sao sạch của Git index. uv sync cả runtime và dev, kiểm import, uv pip check, Ruff, mypy, pytest 9 ca và 3 ca con, tiền kiểm 7 ca, npm ci, ESLint, tsc và 2 test Node đều trả 0. Ban đầu thiếu hợp đồng nên 6 test đỏ. Bổ sung OpenAPI và schema để khắc phục. Node hệ thống thiếu hỗ trợ TypeScript trực tiếp nên dùng tsc trước node --test. PostgreSQL 18.4 tạm qua socket riêng đã thử quyền, chạy migration đồng thời và downgrade rồi upgrade. Đây là kiểm tra nền tảng, chưa phải nghiệm thu S00.
 
 S00.04 còn chờ quyền Docker. Kiểm chứng PostgreSQL 17 và Redis 7.4, build ba image và cấu hình Compose sau khi được giao. Chưa kiểm dịch vụ HTTP, worker thật, UI, staging, phục hồi hạ tầng hay NF-04 theo tháng. D01 và review độc lập vẫn chờ. Không init lại hồ sơ, không ghi PASS thay người duyệt.
+
+### S00.04 · Phân công từ 9158eaf
+
+Giữ nguyên OpenAPI, probe và revision 0001_platform_foundation. Compose gồm postgres:17-bookworm, redis:7.4-bookworm và migrate (stage migration trong apps/api/Dockerfile). Dùng network backend internal, volume pgdata và redisdata, không có ports. Chỉ thử local với dữ liệu giả. Không khởi động API, worker hoặc web.
+- tuvi-devops giữ apps/{api,web,worker}/Dockerfile và .dockerignore. Xác minh digest registry và bàn giao digest postgres, redis cho phiên chính.
+- tuvi-api giữ db/init.sh, db/migrate.py và tests/unit/test_db_foundation.py. Mount db/init.sh vào /docker-entrypoint-initdb.d/10-init.sh và db/bootstrap.sql vào /opt/tuvi/bootstrap.sql chỉ đọc. Đọc /run/secrets/{migrator,api,worker,backup} dạng hex 64 ký tự. python -m db.migrate chạy upgrade head với secret migrator, host postgres. Không đổi bootstrap.sql hoặc revision.
+- tuvi-qa giữ tests/unit/test_compose.py, ops/scripts/smoke-compose.sh. Smoke riêng project mới, không down -v. Kiểm tra restart và dữ liệu tổng hợp. Tên service postgres, redis, migrate. POSTGRES_USER=postgres, POSTGRES_DB=tuvi. Redis đọc /run/secrets/redis. Tạo secret riêng bằng python3 ops/scripts/init-secrets.py với TUVI_SECRETS_DIR tuyệt đối.
+- Phiên chính giữ compose.yaml, ops/scripts/init-secrets.py, ops/redis.conf, .gitignore, .env.example, README.md, ops/local.md, docs/tuvi/handoff.md và tích hợp sau bàn giao. Secrets file trong thư mục riêng, gồm postgres, migrator, api, worker, backup, redis.
+
+Sau khi nhận bàn giao ba agent, phiên chính tích hợp pyproject.toml, tests/unit/test_redis_foundation.py, tests/unit/test_compose.py và ops/scripts/smoke-compose.sh. Kiểm thử PostgreSQL 17 và Redis 7.4 độc lập qua socket tạm.
+
+### Kết quả S00.04 · Chờ kiểm chứng Docker
+
+Cấu hình từ commit nền 9158eaf. Chưa có FR riêng. HLD trang 24, 26 và plan.json giữ NF-04, NF-06, chưa đủ điều kiện đo cả hai ở S00.04. D01 chờ duyệt. API, web và worker chưa chạy.
+
+- Ban đầu thiếu compose.yaml, test Compose thất bại. Sau bổ sung, docker compose config -q và build --print migrate trả 0. Không ports, network backend internal, hai volume theo project, bí mật theo dịch vụ. Năm tham chiếu image khóa digest. Không coi render là build.
+- Đã sửa đường dẫn import db khi gọi pytest trực tiếp. PostgreSQL 17.12 từ gói Debian giải nén riêng và Redis 7.4.12 biên dịch tạm qua Unix socket. Đạt kiểm tra SCRAM bốn role, giới hạn quyền, hai migration đồng thời, downgrade/upgrade, restart giữ dữ liệu tổng hợp và Redis AOF có xác thực. Không dùng DB hiện hữu. Chạy lại cùng bộ trên PostgreSQL 18.4 và Redis 8.0.6 cũng đạt.
+- pytest 14 ca và 7 ca con, preflight 7, Node 2. uv lock --check, sync --frozen, pip check, Ruff, mypy, npm ci, lint, typecheck, bash -n, git diff --check đều trả 0. SHA-256 review.json giữ nguyên.
+- docker version và smoke-compose.sh --run trả 1 do tài khoản hiện tại không truy cập được /var/run/docker.sock. Chưa tạo container hoặc volume. Chờ chủ máy cung cấp quyền Docker local theo phương án đã duyệt. Giữ phạm vi S00.04, kiểm build ba Dockerfile, chạy smoke theo ops/local.md, kiểm entrypoint, healthcheck thực, cổng host và volume sau restart trước khi kết luận. Không tự chuyển S00.05.

@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: tuvi
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [postgres, migrator, api, worker, backup]
+    networks: [backend]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - type: bind
+        source: ./db/init.sh
+        target: /docker-entrypoint-initdb.d/10-init.sh
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./db/bootstrap.sql
+        target: /opt/tuvi/bootstrap.sql
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d tuvi && psql -X -U postgres -d tuvi -Atqc \"SELECT 1 FROM pg_namespace WHERE nspname='tuvi'\" | grep -qx 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migration
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets: [migrator]
+    restart: "no"
+
+  redis:
+    image: redis:7.4-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+    networks: [backend]
+    secrets: [redis]
+    volumes:
+      - redisdata:/data
+      - type: bind
+        source: ./ops/redis.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+        bind: {create_host_path: false}
+    command:
+      - sh
+      - -ec
+      - |
+        secret=$$(cat /run/secrets/redis)
+        case "$$secret" in *[!0-9a-f]*) exit 1 ;; esac
+        test "$${#secret}" -eq 64
+        exec docker-entrypoint.sh redis-server /usr/local/etc/redis/redis.conf - <<EOF
+        requirepass $$secret
+        EOF
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis) redis-cli --no-auth-warning ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+networks:
+  backend:
+    internal: true
+volumes:
+  pgdata:
+  redisdata:
+secrets:
+  postgres:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/postgres
+  migrator:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/migrator
+  api:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/api
+  worker:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/worker
+  backup:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/backup
+  redis:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/redis

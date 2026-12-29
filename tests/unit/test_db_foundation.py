@@ -1,6 +1,7 @@
 """Run against a private, disposable PostgreSQL cluster only."""
 
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,7 @@ REVISION = "0001_platform_foundation"
 
 
 class FoundationTest(unittest.TestCase):
+    ctl: ClassVar[list[str | Path]]
     socket: ClassVar[str]
     env: ClassVar[dict[str, str]]
 
@@ -59,23 +61,53 @@ class FoundationTest(unittest.TestCase):
             env=env,
         )
         cls.addClassCleanup(subprocess.run, [*ctl, "stop", "-m", "fast"], check=True, env=env)
+        cls.ctl = ctl
+        directory = Path(temp.name)
+        for role in ("migrator", "api", "worker", "backup"):
+            (directory / role).write_text(secrets.token_hex(32) + "\n")
+        (data / "pg_hba.conf").write_text(
+            "local all bootstrap trust\nlocal all all scram-sha-256\n"
+        )
+        subprocess.run([*ctl, "reload"], check=True, env=env)
+        password = (directory / "migrator").read_text().strip()
         cls.env = dict(
             env,
             MIGRATION_DATABASE_URL=(
-                f"postgresql+psycopg://tuvi_migrator@/tuvi?host={temp.name}&port=5432"
+                f"postgresql+psycopg://tuvi_migrator:{password}@/tuvi?host={temp.name}&port=5432"
             ),
         )
         with cls.connect("bootstrap", "postgres") as conn:
             conn.execute("CREATE DATABASE tuvi")
-        with cls.connect("bootstrap") as conn:
-            conn.execute((ROOT / "db/bootstrap.sql").read_text())
-        cls.migrate("upgrade", "head")
+        subprocess.run(
+            ["bash", ROOT / "db/init.sh"],
+            env=dict(
+                env,
+                PGHOST=temp.name,
+                PGPORT="5432",
+                POSTGRES_USER="bootstrap",
+                POSTGRES_DB="tuvi",
+                TUVI_SECRETS_DIR=temp.name,
+                TUVI_BOOTSTRAP_SQL=str(ROOT / "db/bootstrap.sql"),
+            ),
+            check=True,
+        )
+        from db.migrate import upgrade
+
+        upgrade(directory / "migrator", socket=cls.socket)
 
     @classmethod
     def connect(cls, user: str, db: str = "tuvi") -> psycopg.Connection[tuple[Any, ...]]:
         with patch.dict(os.environ, cls.env, clear=True):
             return psycopg.connect(
-                host=cls.socket, hostaddr="", port=5432, user=user, dbname=db, autocommit=True
+                password=None
+                if user == "bootstrap"
+                else (Path(cls.socket) / user.removeprefix("tuvi_")).read_text().strip(),
+                host=cls.socket,
+                hostaddr="",
+                port=5432,
+                user=user,
+                dbname=db,
+                autocommit=True,
             )
 
     @classmethod
@@ -130,4 +162,61 @@ class FoundationTest(unittest.TestCase):
             self.assertEqual(
                 conn.execute("SELECT version_num FROM tuvi.alembic_version").fetchall(),
                 [(REVISION,)],
+            )
+
+    def test_restart_and_passwords(self) -> None:
+        with self.connect("bootstrap") as conn:
+            conn.execute("CREATE TABLE public.restart_probe AS SELECT 42 AS marker")
+        subprocess.run(
+            [*self.ctl, "restart", "-m", "fast", "-l", Path(self.socket) / "log"],
+            env={k: v for k, v in self.env.items() if k != "MIGRATION_DATABASE_URL"},
+            check=True,
+        )
+        with self.connect("bootstrap") as conn:
+            self.assertEqual(
+                conn.execute("SELECT marker FROM public.restart_probe").fetchone(), (42,)
+            )
+            conn.execute("DROP TABLE public.restart_probe")
+        for role in ("tuvi_migrator", "tuvi_api", "tuvi_worker", "tuvi_backup"):
+            with self.subTest(role=role), self.connect(role) as conn:
+                self.assertEqual(
+                    conn.execute("SELECT * FROM tuvi.alembic_version").fetchone(), (REVISION,)
+                )
+                with (
+                    patch.dict(os.environ, {}, clear=True),
+                    self.assertRaisesRegex(
+                        psycopg.OperationalError, "password authentication failed"
+                    ),
+                ):
+                    psycopg.connect(
+                        host=self.socket, port=5432, dbname="tuvi", user=role, password="wrong"
+                    )
+
+
+class MigrationTest(unittest.TestCase):
+    def test_secret_scope_and_target(self) -> None:
+        from sqlalchemy.engine import make_url
+
+        from db.migrate import upgrade
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, {}, clear=True),
+            patch("db.migrate.subprocess.run") as run,
+        ):
+            secret = Path(tmp) / "migrator"
+            secret.write_bytes(b"a" * 64 + b"\n\n")
+            with self.assertRaises(ValueError):
+                upgrade(secret)
+            run.assert_not_called()
+            password = secrets.token_hex(32)
+            secret.write_text(password)
+            upgrade(secret)
+            self.assertNotIn("MIGRATION_DATABASE_URL", os.environ)
+            self.assertNotIn(password, str(run.call_args.args))
+            url = make_url(run.call_args.kwargs["env"]["MIGRATION_DATABASE_URL"])
+            self.assertTrue(url.password == password)
+            self.assertEqual(
+                (url.drivername, url.host, url.database, url.username),
+                ("postgresql+psycopg", "postgres", "tuvi", "tuvi_migrator"),
             )

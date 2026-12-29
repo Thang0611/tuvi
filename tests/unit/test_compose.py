@@ -1,0 +1,113 @@
+"""S00.04: render only. Never contact the engine or load the checkout's .env."""
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_compose(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            "/dev/null",
+            "-p",
+            "staticqa",
+            "-f",
+            "compose.yaml",
+            "config",
+            "--format",
+            "json",
+        ],
+        cwd=ROOT,
+        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path), "TUVI_SECRETS_DIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    config = json.loads(result.stdout)
+    services = config["services"]
+    assert set(services) == {"postgres", "redis", "migrate"}
+    assert config["networks"]["backend"]["internal"]
+    for kind, names in (("networks", {"backend"}), ("volumes", {"pgdata", "redisdata"})):
+        assert set(config[kind]) == names
+        for name, spec in config[kind].items():
+            assert spec["name"] == f"staticqa_{name}"
+            assert not spec.get("external") and not spec.get("driver_opts")
+
+    pg, redis, migrate = (services[key] for key in ("postgres", "redis", "migrate"))
+    for service in services.values():
+        assert set(service["networks"]) == {"backend"}
+        assert not service.get("ports") and "container_name" not in service
+    for service, image, probe, volume, target in (
+        (pg, "postgres:17-bookworm", "pg_isready", "pgdata", "/var/lib/postgresql/data"),
+        (redis, "redis:7.4-bookworm", "redis-cli", "redisdata", "/data"),
+    ):
+        assert re.fullmatch(re.escape(image) + r"@sha256:[0-9a-f]{64}", service["image"])
+        health = service["healthcheck"]
+        assert not health.get("disable") and probe in " ".join(health["test"])
+        mounts = {item["target"]: item for item in service["volumes"]}
+        assert mounts[target]["source"] == volume and mounts[target]["type"] == "volume"
+        assert not mounts[target].get("read_only")
+        for mount in mounts.values():
+            if mount["type"] == "bind":
+                assert mount["read_only"]
+    assert pg["environment"]["POSTGRES_DB"] == "tuvi"
+    assert pg["environment"]["POSTGRES_USER"] == "postgres"
+    assert pg["environment"]["POSTGRES_PASSWORD_FILE"] == "/run/secrets/postgres"
+    assert migrate["depends_on"]["postgres"]["condition"] == "service_healthy"
+    assert migrate["build"]["target"] == "migration"
+    names = {"postgres", "migrator", "api", "worker", "backup"}
+    for service, expected in ((pg, names), (redis, {"redis"}), (migrate, {"migrator"})):
+        assert {s["source"] for s in service["secrets"]} == expected
+        for name in expected:
+            assert Path(config["secrets"][name]["file"]).parent == tmp_path
+    sources = {v["target"]: v["source"] for v in pg["volumes"]}
+    assert sources["/docker-entrypoint-initdb.d/10-init.sh"] == str(ROOT / "db/init.sh")
+    assert sources["/opt/tuvi/bootstrap.sql"] == str(ROOT / "db/bootstrap.sql")
+    command = " ".join(redis.get("command", []))
+    for mount in redis["volumes"]:
+        if mount["source"] == str(ROOT / "ops/redis.conf"):
+            assert mount["target"] in command
+            command += "\n" + (ROOT / "ops/redis.conf").read_text()
+    settings = re.findall(r"(?im)^\s*appendonly\s+(yes|no)\s*$", command)
+    flags = re.findall(r"--appendonly\s+(yes|no)\b", command)
+    assert (flags or settings or ["no"])[-1].lower() == "yes"
+
+
+def test_build_inputs() -> None:
+    allowlist = (ROOT / ".dockerignore").read_text().splitlines()
+    assert allowlist[0] == "**"
+    assert not any(".secrets" in line or ".env" in line for line in allowlist)
+    for path in (
+        "db/migrate.py",
+        "db/alembic.ini",
+        "db/migrations/env.py",
+        "pyproject.toml",
+        "uv.lock",
+        "package.json",
+        "package-lock.json",
+        "apps/web/package.json",
+    ):
+        assert "!" + path in allowlist
+        assert (ROOT / path).is_file()
+    assert "!db/migrations/versions/*.py" in allowlist
+    for name in ("api", "worker", "web"):
+        text = (ROOT / "apps" / name / "Dockerfile").read_text()
+        refs = re.findall(r"^(?:FROM |COPY --from=)(\S+)", text, re.M)
+        assert refs
+        for ref in refs:
+            if ref != "dependencies":
+                assert re.fullmatch(r"[^@]+@sha256:[0-9a-f]{64}", ref)
+        assert "USER node" in text if name == "web" else "USER 10001:10001" in text
+        assert "npm ci " in text if name == "web" else "uv sync --frozen --no-dev" in text
+    api = (ROOT / "apps/api/Dockerfile").read_text()
+    assert "FROM dependencies AS migration" in api
+    assert "COPY db/ ./db/" in api
+    assert 'CMD ["python", "-m", "db.migrate"]' in api

@@ -12,3 +12,7 @@
 !apps/web/tsconfig.test.json
 !apps/web/eslint.config.mjs
 !contracts/examples/*.json
+!db/alembic.ini
+!db/migrate.py
+!db/migrations/env.py
+!db/migrations/versions/*.py
