@@ -51,10 +51,43 @@ class Preparation(unittest.TestCase):
     def test_skills(self):
         root=gate.ROOT.parents[1]
         locks=json.loads((root/'ops/skills.lock.json').read_text())
+        installed = json.loads((root / "skills-lock.json").read_text())
+        self.assertEqual(installed["version"], 2)
+        skills = root / ".agents/skills"
+        active = {item["name"] for item in locks if item["group"] == "start"}
+        self.assertEqual(len(active), 9)
+        self.assertEqual(set(installed["skills"]), active)
+        self.assertEqual(len(locks), 12)
         self.assertEqual(len({x['name'] for x in locks}),12)
         for item in locks:
             self.assertRegex(item['commit'],'^[a-f0-9]{40}$')
-            self.assertFalse(item['enabled'])
+            name = item["name"]
+            folder = skills / name
+            self.assertIn(item["group"], {"start", "later"})
+            self.assertIs(item["enabled"], name in active, name)
+            self.assertFalse(folder.is_symlink(), name)
+            self.assertEqual(folder.exists(), item["enabled"], name)
+            if not item["enabled"]:
+                continue
+            entry = installed["skills"][name]
+            self.assertEqual(entry["sourceType"], "github")
+            self.assertEqual(entry["source"], item["src"])
+            self.assertEqual(entry["commit"], item["commit"])
+            upstream_name = name.removeprefix("vercel-")
+            self.assertTrue(entry["skillPath"].endswith(f"/{upstream_name}/SKILL.md"))
+            header = (folder / "SKILL.md").read_text().split("---", 2)[1]
+            self.assertIn(f"name: {name}", header.splitlines())
+            # skills-lock.json v2 hashes paths and LF-normalized file contents in byte order.
+            digest = hashlib.sha256()
+            for path in sorted(folder.rglob("*"), key=lambda p: p.as_posix().encode()):
+                self.assertFalse(path.is_symlink(), path)
+                if path.is_dir():
+                    continue
+                self.assertFalse(path.stat().st_mode & 0o111, path)
+                data = path.read_bytes().replace(b"\r\n", b"\n")
+                digest.update(path.relative_to(folder).as_posix().encode() + b"\0")
+                digest.update(str(len(data)).encode() + b"\0" + data)
+            self.assertEqual(digest.hexdigest(), entry["computedHash"], name)
         for agent in (root/'.codex/agents').glob('*.toml'):
             self.assertTrue((root/'.claude/agents'/agent.with_suffix('.md').name).exists())
 

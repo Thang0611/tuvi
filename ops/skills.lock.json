@@ -6,7 +6,7 @@
     "use": "Giảm tải JS, giới hạn Client Components và vòng render của lưới 12 cung.",
     "group": "start",
     "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "anthropics/skills",
@@ -15,7 +15,7 @@
     "use": "Tạo giao diện có bản sắc, dễ đọc tiếng Việt ở 360 px. Không sao chép website tham khảo.",
     "group": "start",
     "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "wshobson/agents",
@@ -24,7 +24,7 @@
     "use": "Khởi tạo router, schema và lỗi xác thực cho /v1/charts/preview. Điều chỉnh theo phiên bản đã khóa.",
     "group": "start",
     "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "wshobson/agents",
@@ -33,7 +33,7 @@
     "use": "Dùng pytest cho mốc giờ Tý, đổi lịch hai chiều, cờ nhuận và dữ liệu đối chứng.",
     "group": "start",
     "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "wshobson/agents",
@@ -51,7 +51,7 @@
     "use": "Viết phép thử thất bại có ý nghĩa trước khi sửa hoặc triển khai một quy tắc.",
     "group": "start",
     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "obra/superpowers",
@@ -60,7 +60,7 @@
     "use": "Tái hiện và cô lập lỗi khác nhau giữa dữ liệu, giao diện và PDF.",
     "group": "start",
     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "obra/superpowers",
@@ -78,7 +78,7 @@
     "use": "Chạy lại kiểm thử liên quan và lưu bằng chứng trước khi công bố hoàn thành.",
     "group": "start",
     "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "wshobson/agents",
@@ -87,7 +87,7 @@
     "use": "Thử hành trình di động từ nhập liệu đến xem lại bài, hai tab và tải PDF.",
     "group": "start",
     "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "wshobson/agents",
@@ -96,7 +96,7 @@
     "use": "Tạo lược đồ PostgreSQL có ràng buộc duy nhất cho quyền, đơn và mã chuyển tiền.",
     "group": "start",
     "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
-    "enabled": false
+    "enabled": true
   },
   {
     "src": "wshobson/agents",
