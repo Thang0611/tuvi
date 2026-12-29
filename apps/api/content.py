@@ -1,6 +1,7 @@
 """Return only published, validated fields. Never trust metadata in the payload."""
 
 import asyncio
+import unicodedata
 from typing import Annotated
 
 from fastapi import Request
@@ -44,7 +45,8 @@ class Example(Content):
     @field_validator("palaces")
     @classmethod
     def distinct_names(cls, palaces: list[Palace]) -> list[Palace]:
-        if len({palace.name for palace in palaces}) != len(palaces):
+        names = {unicodedata.normalize("NFC", " ".join(p.name.split())) for p in palaces}
+        if len(names) != len(palaces):
             raise ValueError("Duplicate palace")
         return palaces
 

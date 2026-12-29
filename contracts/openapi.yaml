@@ -306,6 +306,7 @@ paths:
                     type: array
                     minItems: 12
                     maxItems: 12
+                    description: Tên cung phải khác nhau sau khi chuẩn hóa NFC, bỏ khoảng trắng hai đầu và gộp khoảng trắng liên tiếp.
                     uniqueItems: true
                     items:
                       type: object

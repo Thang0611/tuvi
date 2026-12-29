@@ -271,3 +271,13 @@ def test_public_content_limits(client: TestClient) -> None:
             assert client.get(url).status_code == 503
         store.return_value = (2_147_483_647, valid)
         assert client.get(url).status_code == 200
+
+
+@pytest.mark.parametrize("alias", [" Mệnh ", "Me\u0323\u0302nh", "Tài   Bạch"])
+def test_duplicate_display_name(client: TestClient, alias: str) -> None:
+    names = ["Mệnh", "Tài Bạch", alias, *(f"Cung {i}" for i in range(4, 13))]
+    store = client.app.state.health.db.published  # type: ignore[attr-defined]
+    store.return_value = (1, {"palaces": [{"name": name, "stars": []} for name in names]})
+    response = client.get("/v1/examples/default")
+    assert response.status_code == 503
+    assert response.json()["code"] == "CONTENT_UNAVAILABLE"

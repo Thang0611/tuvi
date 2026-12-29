@@ -32,7 +32,7 @@ export function parseContent(slug:Topic | null, value:unknown): Example | Page |
   }
   const {palaces} = value;
   if (value.is_example !== true || !Array.isArray(palaces) || palaces.length !== 12 ||
-      !palaces.every(isPalace) || new Set(palaces.map(p => p.name)).size !== 12) return null;
+      !palaces.every(isPalace) || new Set(palaces.map(p => p.name.trim().replace(/\s+/gu," ").normalize("NFC"))).size !== 12) return null;
   return {is_example:true,version,palaces};
 }
 
