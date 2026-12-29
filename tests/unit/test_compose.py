@@ -75,6 +75,7 @@ def test_compose(tmp_path: Path) -> None:
         "DB_POOL_SIZE": "5",
         "DB_MAX_OVERFLOW": "5",
         "HEALTH_TIMEOUT_SECONDS": "1.7",
+        "WORKER_ENABLED": "0",
     }
     assert {s["source"] for s in api["secrets"]} == {
         "api",
@@ -171,3 +172,86 @@ def test_upgrade_existing_secrets(tmp_path: Path) -> None:
     assert len(set(after.values())) == 8
     subprocess.run(command, env=env, check=True)
     assert after == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+
+def test_workers_profile(tmp_path: Path) -> None:
+    sha = "a" * 40
+    for project in ("staticqa", "staticqb"):
+        result = subprocess.run(
+            [
+                "docker",
+                "compose",
+                "--env-file",
+                "/dev/null",
+                "-p",
+                project,
+                "-f",
+                "compose.yaml",
+                "--profile",
+                "workers",
+                "config",
+                "--format",
+                "json",
+            ],
+            cwd=ROOT,
+            env={
+                "PATH": os.environ["PATH"],
+                "HOME": str(tmp_path),
+                "DOCKER_HOST": "unix:///dev/null",
+                "TUVI_SECRETS_DIR": str(tmp_path),
+                "APP_ENV": "test",
+                "BUILD_SHA": sha,
+                "WORKER_ENABLED": "1",
+            },
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert result.returncode == 0, result.stderr
+        config = json.loads(result.stdout)
+        services = config["services"]
+        assert set(services) == {"postgres", "redis", "migrate", "api", "worker", "worker-monitor"}
+        assert services["api"]["environment"]["WORKER_ENABLED"] == "1"
+        assert set(services["api"]["depends_on"]) == {"migrate"}
+
+        worker = services["worker"]
+        monitor = services["worker-monitor"]
+        assert worker["build"]["context"] == str(ROOT)
+        assert worker["build"]["dockerfile"] == "apps/worker/Dockerfile"
+        assert worker["build"]["target"] == "runtime"
+        assert "build" not in monitor
+        assert monitor["image"] == worker["image"] == f"{project}-worker:local"
+        for service, module, kind, cpus, memory in (
+            (worker, "celery_app", "worker", 1, 512),
+            (monitor, "monitor", "monitor", 0.25, 128),
+        ):
+            assert service["profiles"] == ["workers"]
+            assert service["pull_policy"] == "never"
+            assert service["restart"] == "on-failure:5"
+            assert service["user"] == "10001:10001"
+            assert service["command"] == ["python", "-m", f"apps.worker.{module}"]
+            health = service["healthcheck"]
+            assert not health.get("disable")
+            assert health["test"] == ["CMD", "python", "-m", "apps.worker.healthcheck", kind]
+            assert float(service["cpus"]) == cpus
+            assert int(service["mem_limit"]) == memory * 1024**2
+            assert set(service["depends_on"]) == {"redis"}
+            assert service["depends_on"]["redis"]["condition"] == "service_healthy"
+            assert set(service["networks"]) == {"backend"}
+            assert not service.get("ports") and "container_name" not in service
+            assert not service.get("volumes")
+            assert service["environment"] == {"APP_ENV": "test", "BUILD_SHA": sha}
+            assert [s["source"] for s in service["secrets"]] == ["redis"]
+
+
+def test_worker_build_inputs() -> None:
+    allowlist = (ROOT / ".dockerignore").read_text().splitlines()
+    assert "!apps/worker/*.py" in allowlist
+    assert "!contracts/events/*.json" in allowlist
+    dockerfile = (ROOT / "apps/worker/Dockerfile").read_text()
+    assert "COPY src/ ./src/" in dockerfile
+    assert "groupadd --gid 10001" in dockerfile
+    runtime = dockerfile.split("FROM dependencies AS runtime", 1)[1]
+    assert "COPY apps/worker/*.py ./apps/worker/" in runtime
+    assert "COPY contracts/events/*.json ./contracts/events/" in runtime
+    assert "WORKER_ENABLED=0" in (ROOT / ".env.example").read_text().splitlines()

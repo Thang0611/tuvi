@@ -1,3 +1,19 @@
+x-worker: &worker
+  profiles: [workers]
+  image: ${COMPOSE_PROJECT_NAME}-worker:local
+  pull_policy: never
+  restart: "on-failure:5"
+  user: "10001:10001"
+  networks: [backend]
+  depends_on:
+    redis:
+      condition: service_healthy
+  environment:
+    APP_ENV: ${APP_ENV:-local}
+    BUILD_SHA: ${BUILD_SHA:-}
+  secrets: [redis]
+  stop_grace_period: 15s
+
 services:
   postgres:
     image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
@@ -55,6 +71,7 @@ services:
       DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
       DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-5}
       HEALTH_TIMEOUT_SECONDS: ${HEALTH_TIMEOUT_SECONDS:-1.7}
+      WORKER_ENABLED: ${WORKER_ENABLED:-0}
     secrets: [api, redis, status_admin, status_viewer]
     stop_grace_period: 15s
     healthcheck:
@@ -63,6 +80,32 @@ services:
       timeout: 3s
       retries: 6
       start_period: 5s
+
+  # Only worker builds the shared image, including during parallel builds.
+  worker:
+    <<: *worker
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+      target: runtime
+    command: ["python", "-m", "apps.worker.celery_app"]
+    cpus: 1
+    mem_limit: 512m
+    healthcheck: &worker-health
+      test: ["CMD", "python", "-m", "apps.worker.healthcheck", "worker"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+  worker-monitor:
+    <<: *worker
+    command: ["python", "-m", "apps.worker.monitor"]
+    cpus: 0.25
+    mem_limit: 128m
+    healthcheck:
+      <<: *worker-health
+      test: ["CMD", "python", "-m", "apps.worker.healthcheck", "monitor"]
 
   redis:
     image: redis:7.4-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
