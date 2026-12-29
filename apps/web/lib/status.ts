@@ -37,6 +37,14 @@ function after(success: string, checked: string): boolean {
   return comparable(success) > comparable(checked);
 }
 
+// Compare against the server snapshot, never the browser's local clock.
+// Shift the whole seconds only so the original fractional precision survives.
+function stale(success: string, checked: string, seconds: number) {
+  const whole = Date.parse(checked.slice(0, 19) + "Z");
+  const limit = new Date(whole - seconds * 1000).toISOString().slice(0, 19) + checked.slice(19);
+  return !after(success, limit);
+}
+
 export function parseStatus(input: unknown): SystemStatus | null {
   if (!exact(input, "status", "build", "checked_at", "services")) return null;
   const { status, build, checked_at, services } = input;
@@ -58,6 +66,10 @@ export function parseStatus(input: unknown): SystemStatus | null {
   if (last_success_at !== null && (!isUtc(last_success_at) || after(last_success_at, checked_at))) return null;
   if (database.status === "healthy" && schema !== "compatible") return null;
   if (worker.status === "healthy" && (redis.status !== "healthy" || last_success_at === null)) return null;
+  if (last_success_at !== null) {
+    if (worker.status === "healthy" && stale(last_success_at, checked_at, 60)) return null;
+    if (worker.status === "degraded" && stale(last_success_at, checked_at, 90)) return null;
+  }
   if (worker.status === "unknown" && last_success_at !== null) return null;
   const allHealthy = [api, database, redis, worker].every(service => service.status === "healthy");
   if ((status === "healthy") !== allHealthy) return null;

@@ -94,6 +94,7 @@ input {
   color: var(--ink);
 }
 input:focus { outline: 2px solid transparent }
+.field:has([aria-invalid=true]) { border-color: var(--warn) }
 input::placeholder { color: #64747a }
 .primary,.plain {
   min-height: 44px;
@@ -184,7 +185,8 @@ dialog::backdrop { background: #092e3680 }
   .center { padding: 16px }
   .login { grid-template-columns: minmax(0,1fr); max-width: 480px; min-height: auto }
   .illustration { display: flex; align-items: center; min-height: 112px; border-radius: 21px 21px 0 0 }
-  .illustration .brand { margin: 18px 22px; font-size: 1.55rem }
+  .illustration .brand { margin: 18px 22px; font-size: 1.55rem; text-shadow: 0 1px 5px #0a3037 }
+  .sky { mask-image: linear-gradient(90deg, transparent 0%, black 35%) }
   .sky { left: auto; right: -36px; width: 236px; height: 310px; top: calc(50% - 146px) }
   .brand { font-size: 1.4rem; gap: 8px }
   .brand svg { width: 32px; height: 32px }

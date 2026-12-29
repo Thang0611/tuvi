@@ -60,3 +60,27 @@ test("upstream failures and malformed success fail closed without details", asyn
     assert.doesNotMatch(await out.text(),/private|redis|api:8000/i);
   }
 });
+
+test("timeout becomes a private 504", async () => {
+  const out = await relay(request, "/v1/internal/status", async () => {
+    throw new DOMException("private", "TimeoutError");
+  });
+  assert.equal(out.status, 504);
+  assert.deepEqual(await out.json(), {code: "GATEWAY_TIMEOUT"});
+});
+
+test("readiness enforces its end-to-end deadline and retry contract", async () => {
+  const before = performance.now();
+  const out = await relay(request,"/health/ready", async (_, options) => {
+    const signal = options?.signal;
+    if (!signal) throw new Error("missing deadline");
+    return new Promise((_, reject) => {
+      const timer = setTimeout(()=>reject(new Error("hung")),3000);
+      signal.addEventListener("abort",()=>{clearTimeout(timer); reject(signal.reason)});
+    });
+  });
+  assert.equal(out.status,503);
+  assert.ok(performance.now()-before < 2000);
+  assert.equal(out.headers.get("retry-after"),"5");
+  assert.deepEqual(await out.json(),fixture("database"));
+});

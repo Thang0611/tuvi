@@ -141,3 +141,21 @@ test("rejects healthy services without supporting schema, probe or Redis", () =>
   report.services.redis.status = "unavailable";
   assert.equal(parseStatus(report), null);
 });
+
+test("rejects stale successful worker signals without rounding microseconds", () => {
+  const report = healthy();
+  for (const second of ["07:59:00.000001", "07:59:59"]) {
+    report.services.worker.last_success_at = "2026-12-29T" + second + "Z";
+    assert.deepEqual(parseStatus(report),report);
+  }
+  for (const second of ["07:59:00", "07:58:30", "07:00:00"]) {
+    report.services.worker.last_success_at = "2026-12-29T" + second + "Z";
+    assert.equal(parseStatus(report), null);
+  }
+  report.status = "degraded";
+  report.services.worker.status = "degraded";
+  report.services.worker.last_success_at = "2026-12-29T07:58:30Z";
+  assert.equal(parseStatus(report), null);
+  report.services.worker.status = "unavailable";
+  assert.deepEqual(parseStatus(report),report);
+});

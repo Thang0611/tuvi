@@ -28,7 +28,9 @@ function Report({ data }: { data: SystemStatus }) {
     api: "Giao tiếp với ứng dụng",
     database: "Lược đồ dữ liệu · " + schema[state.database.schema],
     redis: "Bộ nhớ đệm và hàng đợi",
-    worker: last ? <>Lần xử lý thành công gần nhất · {stamp(last)}</> : "Chưa có lần xử lý thành công trong phiên",
+    worker: last ? <>Lần xử lý thành công gần nhất · {stamp(last)}</> :
+      state.worker.status === "unknown" ? "Chưa xác định được lần xử lý thành công gần nhất" :
+      "Chưa có lần xử lý thành công trong phiên",
   };
   return <>
     <section className={ok ? "summary" : "summary warning"}>
@@ -65,6 +67,7 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [offline,setOffline] = useState(false);
+  const [invalid,setInvalid] = useState<"account" | "password" | null>(null);
   const [visible,setVisible] = useState(false);
   const credentials = useRef("");
   const active = useRef<AbortController | null>(null);
@@ -80,6 +83,7 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
     setData(null);
     setOffline(false);
     setVisible(false);
+    setInvalid(null);
     setBusy(false);
     setError("");
   }
@@ -124,6 +128,12 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
       setData(next);
     } catch {
       if (active.current === controller) {
+        if (!data && !offline) {
+          clear();
+          setError("Không thể kết nối với API. Hãy nhập lại mật khẩu và thử lại.");
+          requestAnimationFrame(()=>password.current?.focus());
+          return;
+        }
         setData(null);
         setOffline(true);
         requestAnimationFrame(()=>heading.current?.focus());
@@ -143,16 +153,19 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
     const account = user.current?.value.trim() || "";
     const secret = password.current?.value || "";
     if (!account || !secret) {
+      setInvalid(!account ? "account" : "password");
       setError(!account ? "Vui lòng nhập tài khoản." : "Vui lòng nhập mật khẩu.");
       (!account ? user : password).current?.focus();
       return;
     }
     const bytes = new TextEncoder().encode(account + ":" + secret);
     if (account.includes(":") || bytes.length > 192) {
+      setInvalid("account");
       setError("Vui lòng kiểm tra lại tài khoản và mật khẩu.");
       user.current?.focus();
       return;
     }
+    setInvalid(null);
     credentials.current = "Basic " + btoa(String.fromCharCode(...bytes));
     if (password.current) password.current.value = "";
     setVisible(false);
@@ -168,17 +181,17 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
         <p>Dùng tài khoản quản trị để kiểm tra trạng thái các dịch vụ.</p>
         <label htmlFor="account">Tài khoản</label>
         <div className="field"><Icon name="user"/>
-          <input id="account" ref={user} placeholder="Nhập tài khoản" required maxLength={96}
+          <input id="account" aria-invalid={invalid === "account"} aria-describedby={invalid === "account" ? "signin-error" : undefined} ref={user} placeholder="Nhập tài khoản" required maxLength={96}
             autoCapitalize="none" autoComplete="username" spellCheck={false} readOnly={busy}/>
         </div>
         <label htmlFor="password">Mật khẩu</label>
         <div className="field"><Icon name="lock"/>
-          <input id="password" type={visible ? "text":"password"} ref={password}
+          <input id="password" aria-invalid={invalid === "password"} aria-describedby={invalid === "password" ? "signin-error" : undefined} type={visible ? "text":"password"} ref={password}
             placeholder="Nhập mật khẩu" required maxLength={192} autoComplete="current-password" readOnly={busy}/>
           <button className="plain" type="button" aria-label={visible ? "Ẩn mật khẩu":"Hiện mật khẩu"}
             onClick={()=>setVisible(!visible)}><Icon name={visible ? "hide":"eye"}/></button>
         </div>
-        {error && <div className="error" role="alert">{error}</div>}
+        {error && <div className="error" id="signin-error" role="alert">{error}</div>}
         <button disabled={busy} type="submit" className="primary">{busy ? "Đang kiểm tra…" : "Đăng nhập"}<Icon name="arrow"/></button>
         <small><Icon name="shield"/>Phiên kết thúc khi tải lại hoặc rời trang.</small>
       </form>

@@ -12,7 +12,7 @@ export async function relay(request: Request, path: Route, send: typeof fetch = 
   if (path === "/v1/internal/status" && auth && /^Basic [a-z0-9+/=]{1,256}$/i.test(auth)) {
     forward.set("Authorization", auth);
   }
-  const signal = AbortSignal.timeout(2500);
+  const signal = AbortSignal.timeout(path === "/health/ready" ? 1850 : 2500);
   try {
     const response = await send("http://api:8000" + path, {
       cache: "no-store", redirect: "error", headers: forward, signal
@@ -43,8 +43,14 @@ export async function relay(request: Request, path: Route, send: typeof fetch = 
         return reply(503, { status: "not_ready", code: data.code });
       }
     }
-  } catch {
-    if (signal.aborted) return reply(504, { code: "GATEWAY_TIMEOUT" });
+  } catch (error) {
+    if (path === "/health/ready") {
+      headers.set("Retry-After", "5");
+      return reply(503, { status: "not_ready", code: "DEPENDENCY_UNAVAILABLE" });
+    }
+    if (signal.aborted || (error instanceof DOMException && error.name === "TimeoutError")) {
+      return reply(504, { code: "GATEWAY_TIMEOUT" });
+    }
   }
   return reply(502, { code: "BAD_GATEWAY" });
 }

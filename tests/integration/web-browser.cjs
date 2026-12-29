@@ -44,6 +44,10 @@ async function main() {
       await page.setViewportSize({width:360,height:844});
       await page.evaluate(() => document.documentElement.style.fontSize = '200%');
       await fit();
+      if(name==='login') {
+        const brand = await page.locator('.brand').boundingBox();
+        assert(brand && brand.y + brand.height <= (await page.locator('form').boundingBox()).y);
+      }
       await page.evaluate(() => document.documentElement.style.fontSize = '');
       await page.setViewportSize({width:1440,height:960});
     }
@@ -62,12 +66,26 @@ async function main() {
         assert(!(await page.content()).includes(sha));
         assert.equal(codes.length,0);
         await snap('login');
+        await user.fill('Quản trị viên thử nghiệm '.repeat(4));
+        await password.fill('test');
+        await button('Hiện mật khẩu').click();
+        assert.equal(await password.getAttribute('type'),'text');
+        await button('Ẩn mật khẩu').click();
+        assert.equal(await password.getAttribute('type'),'password');
+        await user.clear();
+        await password.clear();
         await user.focus();
         await page.keyboard.press('Tab');
         assert(await password.evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle !== 'none'));
         await page.keyboard.press('Enter');
-        await page.getByRole('alert').waitFor();
+        await page.getByRole('alert').filter({hasText:'Vui lòng nhập tài khoản.'}).waitFor();
         assert(await user.evaluate(e=>e===document.activeElement));
+        assert.equal(await user.getAttribute('aria-invalid'),'true');
+        await page.route('**/v1/internal/status',r=>r.abort(),{times:1});
+        await login('admin');
+        await page.getByRole('alert').filter({hasText:'Không thể kết nối'}).waitFor();
+        await title('Đăng nhập nội bộ');
+        assert.equal(await button('Đăng xuất').count(),0);
         await login('admin','incorrect');
         await page.getByText(/chưa đúng/i).waitFor();
         assert.equal(codes.at(-1),401);
@@ -101,6 +119,7 @@ async function main() {
         await refresh();
         await status('redis','unavailable');
         await status('worker','unknown');
+        await page.getByText('Chưa xác định được lần xử lý thành công gần nhất').waitFor();
         await snap('redis');
       } else if(phase==='db') {
         await refresh();
@@ -115,7 +134,36 @@ async function main() {
         await button('Thử lại').click();
         await status('database','healthy');
         await status('worker','healthy');
+        // API degrades, revokes access or returns after logout. No stale state may reappear.
+        await page.route('**/v1/internal/status',route=>route.continue({
+          headers:{...route.request().headers(),authorization:'Basic '+Buffer.from('viewer:'+secret('viewer')).toString('base64')}
+        }),{times:1});
+        await refresh();
+        await page.getByText(/không có quyền/i).waitFor();
+        assert.equal(await page.locator('[data-service]').count(),0);
+        await login('admin');
+        await status('worker','healthy');
+        await page.goto(origin+'/missing');
+        await page.goBack();
+        await title('Đăng nhập nội bộ');
+        await login('admin');
+        await status('worker','healthy');
+        await page.reload();
+        await title('Đăng nhập nội bộ');
+        assert.equal(await page.locator('[data-service]').count(),0);
+        await login('admin');
+        await status('worker','healthy');
+        let release;
+        const wait = new Promise(resolve=>{release=resolve});
+        await page.route('**/v1/internal/status',async route=>{
+          const response = await route.fetch();
+          await wait;
+          await route.fulfill({response}).catch(()=>{});
+        },{times:1});
+        await button('Làm mới').click();
+        await button('Đang kiểm tra…').waitFor();
         await button('Đăng xuất').click();
+        release();
         await title('Đăng nhập nội bộ');
         assert(!(await page.content()).includes(sha));
         assert.equal(await password.inputValue(),'');
@@ -128,4 +176,4 @@ async function main() {
     }
   } finally { await browser.close() }
 }
-main().catch(e=>{console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exitCode=1});
+main().catch(e=>{console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});
