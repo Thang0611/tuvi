@@ -54,11 +54,11 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 - [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0001_platform_foundation. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
 - [Probe v1](contracts/events/worker-probe.v1.json) chỉ do bộ giám sát nội bộ phát 30 giây một lần. Worker gửi heartbeat 15 giây một lần, bỏ qua probe trùng ID hoặc quá 10 giây, chỉ ghi thời điểm thành công mới nhất và ID có TTL giới hạn. Đọc trạng thái gần nhất khi tải trang. Chưa có tín hiệu là starting, tín hiệu cũ từ 60 giây là degraded, từ 90 giây là unavailable khi broker còn quan sát được. Redis lỗi thì worker unknown. Không để thông tin cũ báo healthy.
 - [Bootstrap](db/bootstrap.sql) chạy một lần bằng quản trị viên trên cluster thử mới với DB tuvi trống. Cấp bí mật riêng từng tài khoản ngoài Git. Chỉ job migration nhận MIGRATION_DATABASE_URL từ kho bí mật. Chạy `uv run --frozen alembic -c db/alembic.ini upgrade head`. Phiên bản lưu ở tuvi.alembic_version. API, worker và backup chỉ đọc bảng phiên bản, không sở hữu schema. Downgrade nền thu hồi quyền, giữ vai trò và schema do bootstrap quản lý.
-- Ba Dockerfile dùng build context gốc và chỉ chuẩn bị lớp phụ thuộc. S00.04 bổ sung Compose cho hạ tầng và target migration. Chưa có tiến trình API, worker hoặc trang web. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. Xem [hướng dẫn S00.04](ops/local.md) trước khi khởi động hạ tầng.
+- Ba Dockerfile dùng build context gốc. S00.04 bổ sung Compose cho hạ tầng và target migration. API và Worker có hướng dẫn riêng bên dưới. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. Xem [hướng dẫn S00.04](ops/local.md) trước khi khởi động hạ tầng.
 
 ## S00.04 · Hạ tầng local
 
-Compose chỉ có postgres, redis và migrate. Không công bố cổng host. Kiểm tra cấu hình không cần quyền daemon bằng `docker compose config -q` và `docker compose build --print migrate`. Kiểm tra migration và Redis trực tiếp bằng `uv run --frozen pytest -q tests/unit` khi có Docker Compose CLI, pg_config cùng bộ công cụ PostgreSQL server, redis-server trong PATH và tài khoản thường. Các test dùng socket Unix và dữ liệu tạm. Không tính là đã thử container.
+Hạ tầng ban đầu gồm postgres, redis và migrate. Không công bố cổng host. Kiểm tra cấu hình không cần quyền daemon bằng `docker compose config -q` và `docker compose build --print migrate`. Kiểm tra migration và Redis trực tiếp bằng `uv run --frozen pytest -q tests/unit` khi có Docker Compose CLI, pg_config cùng bộ công cụ PostgreSQL server, redis-server trong PATH và tài khoản thường. Các test dùng socket Unix và dữ liệu tạm. Không tính là đã thử container.
 
 Khi có quyền Docker local, chạy `bash ops/scripts/smoke-compose.sh --run` để thử một project mới ngẫu nhiên. Script giữ lại volume, tệp bí mật và container đã dừng. Chi tiết về khởi động, bảo toàn dữ liệu và xử lý lỗi trong [ops/local.md](ops/local.md).
 
@@ -91,7 +91,7 @@ Khi nâng cấp từ S00.04, thay lệnh khởi tạo bằng `python3 ops/script
 | /health/ready | 200 nếu DB truy cập được và revision tương thích. Lỗi kết nối hoặc quá hạn trả 503 DEPENDENCY_UNAVAILABLE. Sai hoặc thiếu bảng phiên bản trả 503 SCHEMA_NOT_READY. Cả hai có Retry-After 5. |
 | /v1/internal/status | Basic Auth admin qua status_admin. Viewer đúng mật khẩu status_viewer nhận 403. Thiếu hoặc sai thông tin trả 401. Admin nhận 200 với trạng thái từng thành phần kể cả khi DB lỗi. |
 
-S00.05 chỉ đọc tình trạng API, DB và Redis. Worker chưa kết nối, luôn unknown, last_success_at bằng null và tổng thể degraded. Không phát probe. HTTP nội bộ chỉ dùng cho local/test. Staging từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Chưa cấu hình đường HTTPS tin cậy của S00.08. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
+Khi WORKER_ENABLED=0, API chỉ đọc tình trạng API, DB và Redis. Worker trả unknown, last_success_at bằng null và tổng thể degraded. HTTP không phát probe. HTTP nội bộ chỉ dùng cho local/test. Staging từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Chưa cấu hình đường HTTPS tin cậy của S00.08. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
 
 Pool mặc định 5 kết nối giữ lại và tối đa 5 kết nối bổ sung. DB_POOL_SIZE, DB_MAX_OVERFLOW và HEALTH_TIMEOUT_SECONDS có thể chỉnh qua Compose. Thời hạn mặc định 1,7 giây, service giới hạn tối đa 1,8 giây để có dư thời gian trả HTTP. Log request dạng JSON chỉ ghi tên route, method đã lọc, mã HTTP, thời lượng, mã phiên bản, môi trường, thời gian và request ID. Dùng UUID hợp lệ của client hoặc sinh mới. Mọi phản hồi ứng dụng có Cache-Control no-store.
 
@@ -107,3 +107,54 @@ TUVI_DOCKER_TEST=1 uv run --frozen pytest -qs tests/integration/test_api_docker.
 ```
 
 Test Docker cần quyền daemon local, sử dụng project ngẫu nhiên mới, xác minh không dùng chung volume, chạy cả khi Redis chưa có, thử sai revision, khóa bảng, mất từng dịch vụ và restart. Kiểm tra log cùng mã yêu cầu. Cuối bài dừng container, giữ volume và thư mục .secrets-tuviqa* để điều tra. Không chạy trên môi trường thật. Chưa phải hồ sơ đóng S00.
+
+## S00.06 · Celery Worker và Monitor
+
+Dùng Docker local và dữ liệu giả. Chạy từ gốc với Git SHA đầy đủ. Ví dụ dưới đây tạo project và thư mục riêng cho từng lần thử. Giữ cặp tên project và đường dẫn secret khi khởi động lại. Không chạy lại bước tạo secret trên thư mục cũ.
+
+```sh
+export COMPOSE_PROJECT_NAME="tuviqa$(python3 -c 'import uuid;print(uuid.uuid4().hex)')"
+export TUVI_SECRETS_DIR="$PWD/.secrets-$COMPOSE_PROJECT_NAME"
+export BUILD_SHA="$(git rev-parse HEAD)"
+export APP_ENV=test WORKER_ENABLED=1
+python3 ops/scripts/init-secrets.py
+docker compose --env-file /dev/null -f compose.yaml --profile workers build migrate api worker
+docker compose --env-file /dev/null -f compose.yaml --profile workers up -d --wait
+docker compose --env-file /dev/null -f compose.yaml --profile workers ps
+```
+
+Worker và Monitor dùng chung image theo project. Chỉ worker có bước build. Cả hai chạy UID/GID 10001, chỉ nhận tệp secret Redis, chỉ nối mạng backend nội bộ và không mở cổng host. Chạy một Worker với hai tiến trình con prefork cho mỗi project. Worker dùng tối đa 1 CPU và 512 MiB, Monitor 0,75 CPU và 128 MiB. Compose thử khởi động lại tối đa 5 lần khi tiến trình thoát lỗi. Healthcheck kiểm tra tín hiệu riêng của mỗi tiến trình. Trạng thái unhealthy đơn thuần không kích hoạt restart.
+
+Đọc trạng thái ngay bên trong API. Lệnh không đặt mật khẩu trên dòng lệnh. Nếu chỉ thấy starting, đợi một lượt phát và đọc lại.
+
+```sh
+docker compose --env-file /dev/null -f compose.yaml exec -T api python - <<'PY'
+from base64 import b64encode
+from pathlib import Path
+from urllib.request import Request, urlopen
+password = Path("/run/secrets/status_admin").read_bytes().strip()
+token = b64encode(b"admin:" + password).decode()
+req = Request("http://127.0.0.1:8000/v1/internal/status", headers={"Authorization": "Basic " + token})
+with urlopen(req, timeout=2) as response:
+    print(response.read().decode())
+PY
+docker compose --env-file /dev/null -f compose.yaml --profile workers stop
+```
+
+Để thử API riêng sau khi dừng cả profile, đặt `WORKER_ENABLED=0` rồi chạy `docker compose --env-file /dev/null -f compose.yaml up -d --wait api redis`. Cờ này chỉ điều khiển việc API đọc tín hiệu. Profile điều khiển việc chạy hai tiến trình.
+
+### Diễn giải trạng thái
+
+- Worker ghi heartbeat mỗi 15 giây. Monitor độc lập đặt lượt phát mỗi 30 giây và phát ngay khi nhận phiên mới. Chỉ task `worker.probe.v1` trên `tuvi.monitor` được dùng để đo khả năng xử lý. Không có tác vụ nghiệp vụ hay result backend.
+- Payload JSON có UUID, thời gian UTC kết thúc bằng Z và TTL 10 giây. Redis TIME là đồng hồ chung. Lua so khớp phiên, loại task hết hạn, trùng ID hoặc đến muộn trong cùng thao tác ghi. TTL chống trùng 300 giây, trạng thái tự hết hạn sau 600 giây nếu không được cập nhật. Mỗi lần đổi phiên hoặc Redis run_id cần probe mới.
+- Worker giới hạn mềm 5 giây và cứng 8 giây. Không thử lại task cũ. Broker thử kết nối lại tối đa 5 lần. Nếu gửi lỗi, Monitor chờ lượt mới. Cờ published chỉ cập nhật sau khi gửi được. Chỉ consumer cập nhật last_success_at.
+- API đọc thời điểm cũ hơn giữa heartbeat và lần xử lý thành công. Tín hiệu thiếu được tính từ lúc bắt đầu phiên. Khi chưa có hash, dùng thời gian API đã chạy. Đủ cả hai tín hiệu dưới 60 giây trả healthy. Thiếu tín hiệu ban đầu trả starting. Từ 60 giây trả degraded, từ 90 giây trả unavailable. Mất Redis, dữ liệu sai, khác epoch hoặc tắt đọc trả unknown với last_success_at bằng null. Khi Worker chưa healthy, trạng thái tổng thể degraded. Live và ready giữ nguyên hợp đồng S00.05.
+- Nếu heartbeat vẫn mới nhưng last_success_at cũ, kiểm tra log của worker-monitor và worker cùng độ dài hàng đợi. Không ghi thủ công trạng thái thành công. Sau SIGKILL, API có thể còn thấy tín hiệu cũ trong cửa sổ phát hiện cho tới khi phiên mới được ghi nhận.
+
+### Kiểm thử Docker
+
+```sh
+TUVI_WORKER_TEST=1 uv run --frozen pytest -qs tests/integration/test_probe_delivery.py tests/integration/test_worker_docker.py
+```
+
+Các ca dùng project ngẫu nhiên riêng, giữ volume và thư mục secret sau khi dừng. Ca đo timeout chèn độ trễ trong tiến trình thử nghiệm. Ca định tuyến sai tạm cho Worker nghe một queue riêng rồi khôi phục cấu hình chuẩn. Bài kiểm tra vòng đời dùng image nguyên bản, đo chu kỳ thật, dừng Monitor qua mốc 60/90 giây, khởi động lại, ngắt Redis và gửi SIGKILL cho Worker. Không dùng các lệnh này trên hệ thống thật.

@@ -85,3 +85,10 @@ Giao diện chung do phiên chính cung cấp. src.adapters.probe_store.ProbeSto
 - E. tuvi-devops bàn giao 5 tệp. Profile đỏ 2 ca, sau sửa đạt 5. Phiên chính tiếp quản các tệp này để chốt restart và bổ sung tên nhóm UID/GID 10001 trong image sau cảnh báo Celery. Không đổi quyền host.
 - D. tuvi-api bàn giao 7 tệp. Ban đầu 8 lỗi, sau sửa 37 đạt và 33 ca con. Đọc một transaction Redis trong deadline chung với DB, không đổi live, ready, OpenAPI hoặc quyền. Cờ chỉ nhận 0/1. Phiên chính tiếp quản tệp API và tests/integration/test_worker_docker.py sau bàn giao QA.
 - E/F. Lần chạy đầu Docker phát hiện Monitor có publish thật nhưng healthcheck vượt 3s khi import Python với 0,25 CPU. Bật compile bytecode khi build, giữ timeout. Đã thêm restart on-failure:5, UID/GID có tên trong image. Ba ca đỏ về restart, GID và xác nhận publish đã xanh. Giữ bằng chứng cục bộ trong docs/tuvi/evidence/S00/worker-e0b73ba-befuVkTt.
+
+#### S00.06 · Kiểm thử sự cố và tích hợp tiếp
+
+- A/C. tuvi-reports bàn giao Worker và runtime test cho phiên chính. 21 ca worker đạt. Chỉ log các sự kiện cho phép, không ghi args, traceback hay địa chỉ broker. Worker prefork 2, JSON, không backend, không remote control. Monitor gửi với expires=10, không retry task cũ. Docker kiểm chứng sau nâng cấp.
+- D. Bổ sung kiểm tra cặp sent_us và success_us trong adapter. Ba ca đỏ khi mất một trường hoặc khoảng xử lý từ 10s, sau sửa 11 ca cùng 36 ca con đạt. Không chấp nhận kết quả không thể xuất hiện trong giao dịch Redis hợp lệ.
+- E. Compile bytecode chưa đủ. Quan sát redis.asyncio import mất 5,31s khi Monitor 0,25 CPU bị tranh chấp. Tăng giới hạn lên 0,75 CPU, giữ timeout 3s và RAM 128 MiB. Trên f5bef11 ba lần healthcheck đầu 0,72–0,80s và Monitor khởi động bình thường. Worker 1 CPU và 512 MiB.
+- F. 32 task sai có trường riêng đều bị từ chối, số client Redis giữ 12 trước và sau, không thấy giá trị đánh dấu trong log. S00.04 smoke đạt, kiểm tra Redis và PostgreSQL sau dừng/khởi động mất 6/7s. Hồi quy S00.05 Docker 2 ca đạt, 58,34s. Kiểm tra bổ sung tình huống Worker vẫn heartbeat nhưng nghe sai hàng đợi, giữ Monitor chạy thật.
