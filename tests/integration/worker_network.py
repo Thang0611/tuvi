@@ -10,16 +10,22 @@ def release_network(run: Callable[..., str], project: str) -> None:
         raise RuntimeError("Not an isolated test project")
     name = project + "_backend"
     network_id = run("docker", "network", "ls", "--no-trunc", "-q", "--filter", f"name=^{name}$")
-    if not network_id:
-        return
-    (network,) = json.loads(run("docker", "network", "inspect", network_id))
-    labels = network.get("Labels") or {}
-    if (
-        network["Name"] != name
-        or labels.get("com.docker.compose.project") != project
-        or labels.get("com.docker.compose.network") != "backend"
-        or not network["Internal"]
-        or network["Containers"]
-    ):
-        raise RuntimeError("Refusing to release a shared or active network")
-    run("docker", "network", "rm", network["Id"])
+    if network_id:
+        (network,) = json.loads(run("docker", "network", "inspect", network_id))
+        labels = network.get("Labels") or {}
+        if (
+            network["Name"] != name
+            or network["Id"] != network_id
+            or network["Scope"] != "local"
+            or network["Driver"] != "bridge"
+            or labels.get("com.docker.compose.project") != project
+            or labels.get("com.docker.compose.network") != "backend"
+            or not network["Internal"]
+            or network["Containers"]
+        ):
+            raise RuntimeError("Refusing to release a shared or active network")
+        run("docker", "network", "rm", network["Id"])
+    # Verify independently of the filtered ID lookup, including when it returned nothing.
+    if name in run("docker", "network", "ls", "--format", "{{.Name}}").splitlines():
+        raise RuntimeError("Test network still exists")
+    print(f"Verified absent network {name}", flush=True)

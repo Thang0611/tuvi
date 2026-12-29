@@ -226,3 +226,6 @@ def test_probe_delivery() -> None:
     finally:
         run(*cli, "stop")
         release_network(run, project)
+    volume = config["volumes"]["redisdata"]["name"]
+    assert run("docker", "volume", "inspect", "-f", "{{.Name}}", volume) == volume
+    print(f"Verified retained volume {volume}", flush=True)
