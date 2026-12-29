@@ -1,0 +1,34 @@
+# Local/test only. Layer after compose.yaml and compose.web.yaml.
+services:
+  web:
+    ports: !reset []
+    networks: !override [backend]
+  edge:
+    image: nginx:stable-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682
+    entrypoint: ["nginx", "-e", "stderr", "-g", "daemon off;"]
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+    networks: [backend, frontend]
+    ports: ["127.0.0.1::8443"]
+    volumes:
+      - type: bind
+        source: ./ops/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}
+    secrets: [tls_ca, tls_cert, tls_key]
+    healthcheck:
+      test: ["CMD", "nginx", "-t", "-q", "-e", "stderr"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+secrets:
+  tls_ca:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/tls/ca.crt
+  tls_cert:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/tls/server.crt
+  tls_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/tls/server.key

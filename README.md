@@ -1,4 +1,4 @@
-# Tử Vi AI · Chuẩn bị trước S00
+# Tử Vi AI · Nền tảng S00
 
 Dùng hướng dẫn tại gốc thay cho các lệnh cài từ bộ kit gốc. Xem AGENTS.md, ops/local.md và docs/tuvi/handoff.md. Kế hoạch 21 mốc nằm trong docs/tuvi/plan.json. Trường qa là danh sách mã QA và NF. P0 chia thành S00–04, S05–08 và S09–10. P1 và P2 giữ nguyên.
 
@@ -11,7 +11,23 @@ python3 tools/ci.py
 python3 tools/tuvi_gate.py status
 ```
 
-CI trên push và pull request chỉ kiểm tra công cụ. Tệp ops/skills.lock.json ghi nguồn và commit của 12 skill tham khảo, 9 đầu kỳ và 3 về sau. Tất cả đang tắt. Không dùng lệnh npx không khóa phiên bản từ kit. Khi muốn nhập, kiểm lại giấy phép, toàn bộ tài nguyên và script tại commit, đưa phần cần thiết vào thay đổi được review, cập nhật kiểm thử. Sáu skill nội bộ được quản lý bằng Git.
+CI trên push và pull request chỉ kiểm tra công cụ.
+
+### Skill dùng trong dự án
+
+Thư mục `.agents/skills` có 6 skill nội bộ và 9 skill mã nguồn mở nhóm `start`. Các skill được lưu trực tiếp trong kho, không cần cài toàn máy. Xem [ma trận FR](docs/tuvi/requirements.md) để chọn theo công việc.
+
+| Công việc | Skill bổ trợ | Nguồn và giấy phép |
+|---|---|---|
+| Giao diện tiếng Việt cùng `tuvi-ui-system` | `frontend-design` | anthropics/skills · [Apache-2.0](.agents/skills/frontend-design/LICENSE.txt) |
+| Hiệu năng Next.js và React | `vercel-react-best-practices` | vercel-labs/agent-skills · [MIT](ops/licenses/skills/vercel-react-best-practices.txt) |
+| API và dữ liệu | `fastapi-templates`, `postgresql-table-design` | wshobson/agents · [MIT](ops/licenses/skills/wshobson-agents.txt) |
+| pytest và kiểm thử trình duyệt | `python-testing-patterns`, `e2e-testing-patterns` | wshobson/agents · [MIT](ops/licenses/skills/wshobson-agents.txt) |
+| Viết ca lỗi trước, tìm nguyên nhân, xác minh kết quả | `test-driven-development`, `systematic-debugging`, `verification-before-completion` | obra/superpowers · [MIT](ops/licenses/skills/obra-superpowers.txt) |
+
+[Danh mục](ops/skills.lock.json) ghi nguồn, commit và trạng thái cho 12 skill ngoài. Nhóm `later` gồm `llm-evaluation`, `prompt-engineering-patterns` và `writing-plans` vẫn tắt và chưa cài. [Khóa cài đặt](skills-lock.json) ghi đường dẫn và mã băm của từng thư mục đã nhập. Chạy `python3 tools/ci.py` để đối chiếu ngoại tuyến.
+
+Chỉ cập nhật khi được yêu cầu. Kiểm lại giấy phép, toàn bộ tài nguyên và script tại commit đã chọn, cập nhật hai tệp khóa và ca kiểm thử rồi gửi thay đổi để rà soát. Không dùng lệnh npx không khóa phiên bản từ kit. Script và ví dụ TypeScript trong `systematic-debugging` chỉ là tài liệu tham khảo.
 
 ## Nghiệm thu
 
@@ -91,7 +107,7 @@ Khi nâng cấp từ S00.04, thay lệnh khởi tạo bằng `python3 ops/script
 | /health/ready | 200 nếu DB truy cập được và revision tương thích. Lỗi kết nối hoặc quá hạn trả 503 DEPENDENCY_UNAVAILABLE. Sai hoặc thiếu bảng phiên bản trả 503 SCHEMA_NOT_READY. Cả hai có Retry-After 5. |
 | /v1/internal/status | Basic Auth admin qua status_admin. Viewer đúng mật khẩu status_viewer nhận 403. Thiếu hoặc sai thông tin trả 401. Admin nhận 200 với trạng thái từng thành phần kể cả khi DB lỗi. |
 
-Khi WORKER_ENABLED=0, API chỉ đọc tình trạng API, DB và Redis. Worker trả unknown, last_success_at bằng null và tổng thể degraded. HTTP không phát probe. HTTP nội bộ chỉ dùng cho local/test. Staging từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Chưa cấu hình đường HTTPS tin cậy của S00.08. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
+Khi WORKER_ENABLED=0, API chỉ đọc tình trạng API, DB và Redis. Worker trả unknown, last_success_at bằng null và tổng thể degraded. HTTP không phát probe. HTTP nội bộ chỉ dùng cho local/test. Staging từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Xem S00.08 để thử HTTPS trên máy local. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
 
 Pool mặc định 5 kết nối giữ lại và tối đa 5 kết nối bổ sung. DB_POOL_SIZE, DB_MAX_OVERFLOW và HEALTH_TIMEOUT_SECONDS có thể chỉnh qua Compose. Thời hạn mặc định 1,7 giây, service giới hạn tối đa 1,8 giây để có dư thời gian trả HTTP. Log request dạng JSON chỉ ghi tên route, method đã lọc, mã HTTP, thời lượng, mã phiên bản, môi trường, thời gian và request ID. Dùng UUID hợp lệ của client hoặc sinh mới. Mọi phản hồi ứng dụng có Cache-Control no-store.
 
@@ -193,7 +209,7 @@ Web chỉ chuyển tiếp GET đến ba đường dẫn cố định của FastA
 
 Lỗi HTTP 401 và 403 trở về đăng nhập. Gateway cục bộ trả 502 khi trạng thái không đọc được, 504 khi hết thời gian. Readiness dùng ngân sách 1.850 ms ở gateway, lỗi phụ thuộc trả 503 cùng Retry-After 5. Healthcheck của container Web chỉ kiểm tra giao diện có thể phục vụ trang đăng nhập. Không dùng nó thay thế readiness của API.
 
-Đây là HTTP trên loopback cho local/test. Chưa triển khai HTTPS, proxy biên hay kiểm soát truy cập staging. Không chuyển tiếp cổng này ra mạng ngoài. Bộ màu và font hệ thống theo mục 07 là đề xuất chờ D02.
+Đây là HTTP trên loopback cho local/test. Dùng cấu hình S00.08 riêng cho HTTPS. Chưa mở staging. Không chuyển tiếp cổng này ra mạng ngoài. Bộ màu và font hệ thống theo mục 07 là đề xuất chờ D02.
 
 ### Kiểm tra Web
 
@@ -210,7 +226,21 @@ NEXT_TELEMETRY_DISABLED=1 npm run build
 Bài thử dưới cần Python đã sync bằng uv, Docker local, Chromium và Playwright Node có sẵn trong môi trường kiểm thử. Đặt NODE_PATH đến thư mục node_modules của runner nếu cần và CHROMIUM đến tệp thực thi trình duyệt nếu khác /usr/bin/chromium. Không cài Playwright vào image ứng dụng.
 
 ```sh
-TUVI_WEB_TEST=1 .venv/bin/pytest -qs tests/integration/test_web_docker.py
+TUVI_WEB_TEST=1 .venv/bin/pytest -qs tests/integration/test_web_docker.py::test_web_lifecycle
 ```
 
 Bài thử tự tạo project, không dùng dữ liệu thật. Ảnh của mỗi lượt nằm ngoài Git tại docs/tuvi/evidence/S00/web-&lt;SHA ngắn&gt;-&lt;mã lượt&gt;/. Sau khi dừng, bộ thử kiểm tra hai mạng riêng đã được giải phóng và giữ lại các volume.
+
+## S00.08 · HTTPS và phục hồi trên máy thử
+
+Xem [hướng dẫn vận hành](ops/local.md#s0008--https-nội-bộ-và-diễn-tập-phục-hồi). Ghép ba tệp Compose theo đúng thứ tự để chỉ mở Nginx trên loopback. Trang và API yêu cầu chứng thư máy khách. FastAPI còn kiểm tra tài khoản quản trị khi đọc trạng thái. D01 đang chờ duyệt, chỉ dùng dữ liệu tổng hợp.
+
+Chạy từ checkout sạch đã đồng bộ uv, với Docker local, OpenSSL, Chromium và Playwright Node như S00.07. Bài thử HTTPS cần Playwright hỗ trợ clientCertificates. Đã thử với Playwright 1.62.1. Đặt NODE_PATH nếu runner cung cấp module ngoài dự án.
+
+```sh
+docker compose --env-file /dev/null -f compose.yaml -f compose.web.yaml -f compose.edge.yaml --profile workers config -q
+.venv/bin/python tools/ci.py
+TUVI_S00_TEST=1 .venv/bin/python tools/ci.py S00 --issuer local-qa --run "local-$(date +%s)"
+```
+
+Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao probe Celery. Bài thử tạo các project riêng, dừng container, giữ volume và thư mục bí mật, kiểm tra mạng thử đã được trả lại. Ảnh lưu trong docs/tuvi/evidence/S00. stdout của lệnh cuối chỉ chứa biên nhận JSON khi đạt, log kiểm thử đi tới stderr. Kết quả local chưa có chữ ký CI. Giữ riêng với ci.json và review.json của quy trình nghiệm thu.

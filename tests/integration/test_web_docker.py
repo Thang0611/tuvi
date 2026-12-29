@@ -1,4 +1,4 @@
-"""S00.07 NF-04/NF-06. Opt-in loopback project, synthetic users, real API and worker."""
+"""S00.07–08 NF-04/NF-06. Opt-in loopback project, synthetic users, real API and worker."""
 
 import json
 import os
@@ -15,6 +15,8 @@ from uuid import uuid4
 
 import pytest
 
+from tests.integration.platform_db import exercise_database
+from tests.integration.platform_edge import Edge, rollback, verify_logs
 from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +30,15 @@ def test_web_entrypoint() -> None:
 
 @pytest.mark.skipif(os.getenv("TUVI_WEB_TEST") != "1", reason="Web Docker opt-in")
 def test_web_lifecycle() -> None:
+    lifecycle(https=False)
+
+
+@pytest.mark.skipif(os.getenv("TUVI_EDGE_TEST") != "1", reason="HTTPS Docker opt-in")
+def test_https_lifecycle() -> None:
+    lifecycle(https=True)
+
+
+def lifecycle(*, https: bool) -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
@@ -56,6 +67,11 @@ def test_web_lifecycle() -> None:
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
 
+    if https:
+        run(sys.executable, "ops/scripts/init-tls.py")
+        env["NODE_EXTRA_CA_CERTS"] = str(directory / "tls/ca.crt")
+    public, target = ("edge", 8443) if https else ("web", 3000)
+
     def compose(*args: str, timeout: int = 60) -> str:
         return run(
             "docker",
@@ -68,6 +84,7 @@ def test_web_lifecycle() -> None:
             "compose.yaml",
             "-f",
             "compose.web.yaml",
+            *(["-f", "compose.edge.yaml"] if https else []),
             "--profile",
             "workers",
             *args,
@@ -88,21 +105,35 @@ def test_web_lifecycle() -> None:
     for name, service in config["services"].items():
         assert not service.get("network_mode") and not service.get("container_name")
         if name == "web":
-            (port,) = service["ports"]
-            assert port["host_ip"] == "127.0.0.1" and port["target"] == 3000
             assert not service.get("secrets") and not service.get("volumes")
+        if name == public:
+            (port,) = service["ports"]
+            assert port["host_ip"] == "127.0.0.1" and port["target"] == target
         else:
             assert not service.get("ports")
     compose("build", "migrate", "api", "worker", "web", timeout=900)
     try:
-        compose("up", "-d", "--wait", "api", "web", "worker", "worker-monitor", timeout=180)
-        address = compose("port", "web", "3000")
+        compose(
+            "up",
+            "-d",
+            "--wait",
+            "api",
+            "web",
+            "worker",
+            "worker-monitor",
+            *(["edge"] if https else []),
+            timeout=180,
+        )
+        address = compose("port", public, str(target))
         assert address.startswith("127.0.0.1:")
-        origin = "http://" + address
+        origin = ("https://" if https else "http://") + address
+        edge = Edge(address, directory, sha) if https else None
         password = (directory / "status_admin").read_text().strip()
         token = b64encode(f"admin:{password}".encode()).decode()
 
         def check(path: str, expected: int) -> bytes:
+            if edge:
+                return edge.check(path, expected)
             headers = {"Authorization": "Basic " + token} if path.startswith("/v1") else {}
             try:
                 with urlopen(Request(origin + path, headers=headers), timeout=5) as res:
@@ -119,7 +150,32 @@ def test_web_lifecycle() -> None:
                 time.sleep(1)
             print("healthy after", round(time.monotonic() - start, 3), flush=True)
 
+        def check_logs() -> None:
+            secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
+            services = ["web", "api"]
+            if edge:
+                edge.check("/health/live", 200)
+                services.append("edge")
+                secrets.extend(edge.tokens.values())
+            logs = "\n".join(
+                subprocess.check_output(
+                    ["docker", "logs", compose("ps", "-q", service)],
+                    env=env,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=30,
+                )
+                for service in services
+            )
+            verify_logs(logs, secrets, edge.last_id if edge else "", sha)
+
         healthy()
+        if edge:
+            edge.permissions()
+            edge.measure_ready()
+            exercise_database(compose, check)
+            rollback(run, compose, edge, project, directory.parent, check_logs)
+            healthy()
         with subprocess.Popen(
             [
                 "node",
@@ -156,9 +212,14 @@ def test_web_lifecycle() -> None:
                 compose("stop", "postgres")
                 check("/health/live", 200)
                 assert json.loads(check("/health/ready", 503))["code"] == "DEPENDENCY_UNAVAILABLE"
+                if edge:
+                    edge.permissions()
                 phase("db")
                 compose("up", "-d", "--wait", "--no-deps", "postgres")
                 compose("stop", "api")
+                if edge:
+                    check("/health/ready", 503)
+                    edge.check("/v1/internal/status", "upstream_error")
                 phase("api")
                 compose("up", "-d", "--wait", "--no-deps", "api")
                 healthy()
@@ -167,17 +228,7 @@ def test_web_lifecycle() -> None:
                 assert browser.stdin
                 browser.stdin.close()
             assert browser.wait(timeout=10) == 0
-        logs = compose("logs", "--no-color", "web", "api")
-        if any(
-            marker in logs
-            for marker in [
-                token,
-                "Basic ",
-                "incorrect",
-                *(f.read_text().strip() for f in directory.iterdir()),
-            ]
-        ):
-            pytest.fail("Sensitive value logged", pytrace=False)
+        check_logs()
     finally:
         compose("stop", timeout=120)
         release_network(run, project)

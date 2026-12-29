@@ -30,3 +30,40 @@ docker compose -f compose.yaml ps -a
 - Dừng bằng `docker compose -f compose.yaml stop`. Dùng lại đúng thư mục secret, tên project, volume và lệnh up ở trên để chạy lại. Không dùng down -v. Không hạ revision trên DB hiện hữu. Diễn tập rollback trên cluster tạm bằng test_db_foundation.py.
 - Để kiểm tra ba lớp dependencies với daemon local, dùng `docker build --target dependencies -f apps/api/Dockerfile .`, lặp lại cho worker và web. Compose chỉ build target migration. Chưa triển khai endpoint web hoặc API.
 - Smoke riêng dùng project tuviqa ngẫu nhiên và thư mục .secrets-tuviqa* được loại khỏi Git. Xem tên project và đường dẫn in ra để kiểm tra lại sau khi stop. Script tạo hai ID giả, kiểm tra cả hai kho, dừng rồi khởi động từng dịch vụ và kiểm tra lại. Không dùng để nhập dữ liệu vào môi trường khác.
+
+## S00.08 · HTTPS nội bộ và diễn tập phục hồi
+
+Chạy trong shell riêng từ checkout sạch. Dùng Docker daemon local qua Unix socket, Compose v2 hỗ trợ `!reset` và `!override` (đã thử 2.40.3), OpenSSL và curl. Kiểm tra context trước khi chạy. Dừng ngay nếu có lệnh lỗi. Tạo project mới mỗi lần chạy trình khởi tạo. Giữ lại tên project và thư mục bí mật đi kèm nếu cần mở lại.
+
+```sh
+export COMPOSE_PROJECT_NAME="tuviqa$(python3 -c 'import uuid;print(uuid.uuid4().hex)')"
+export TUVI_SECRETS_DIR="$PWD/.secrets-$COMPOSE_PROJECT_NAME"
+export BUILD_SHA="$(git rev-parse HEAD)"
+export APP_ENV=test WORKER_ENABLED=1
+tuvi_s00_compose() {
+  docker compose --env-file /dev/null -p "$COMPOSE_PROJECT_NAME" -f compose.yaml \
+    -f compose.web.yaml -f compose.edge.yaml --profile workers "$@"
+}
+tuvi_s00_compose config -q
+python3 ops/scripts/init-secrets.py
+python3 ops/scripts/init-tls.py
+tuvi_s00_compose build migrate api worker web
+tuvi_s00_compose up -d --wait --wait-timeout 180 api web worker worker-monitor edge
+tuvi_s00_compose ps -a
+origin="https://$(tuvi_s00_compose port edge 8443)"
+tls="$TUVI_SECRETS_DIR/tls"
+tuvi_s00_get() {
+  curl --noproxy '*' --cacert "$tls/ca.crt" --cert "$tls/client.crt" \
+    --key "$tls/client.key" --max-time 5 --fail-with-body -i "$origin$1"
+}
+tuvi_s00_get /health/live
+tuvi_s00_get /health/ready
+tuvi_s00_compose stop
+```
+
+- Chỉ edge công bố cổng ngẫu nhiên trên 127.0.0.1. Tránh chạy lại project này bằng cấu hình HTTP hai tệp. Healthcheck của edge kiểm cấu hình Nginx, của API kiểm live. Đọc ready qua HTTPS để xác nhận DB và revision. Kiểm thêm trạng thái worker sau một chu kỳ probe.
+- Chứng thư chỉ dùng trong project này, hạn 7 ngày. Khóa CA chỉ tồn tại khi cấp chứng thư. Khi hết hạn hãy tạo project thử mới. Không bỏ xác minh TLS, không nhập CA vào kho tin cậy toàn máy, không cấp khóa client cho container. Bài thử Chromium dùng client.crt và client.key riêng cho origin của project. Thiếu chứng thư trả 403. Với chứng thư hợp lệ, GET /v1/internal/status thiếu tài khoản trả 401, viewer trả 403, admin trả 200. Không ghi mật khẩu vào lệnh, URL hay log.
+- Edge sinh X-Request-ID mới, chỉ chuyển Authorization tới đúng đường dẫn trạng thái API. Log truy cập JSON chỉ ghi thời gian, dịch vụ, ID, mã HTTP và thời lượng. Tắt log lỗi Nginx chứa dòng yêu cầu thô trong cấu hình thử. Tra ID ở log API để biết route và build.
+- Để thử lỗi tự động, chạy lệnh S00 trong README trên checkout sạch. Khi DB sai revision, bị khóa hoặc dừng, ready phải trả 503 trong 2 giây, có Retry-After 5. Redis dừng thì ready vẫn 200. Khi API dừng, proxy trả 503 cho ready và API trạng thái trả 502 khi kết nối thất bại hoặc 504 khi hết thời gian chờ. Sau mỗi lần bật lại, xác nhận dữ liệu mới và quyền truy cập.
+- Bài thử dùng tuvi_backup để sao lưu schema tuvi và pg_restore trong một giao dịch vào DB mới cùng cluster thử. Áp lại quyền CONNECT theo bootstrap và thu hồi quyền công cộng trước khi phục hồi. Kiểm tra một dòng phiên bản, quyền chỉ đọc và đăng nhập qua socket bằng tuvi_api, tuvi_worker và tuvi_backup. Không sửa DB đang dùng để phục hồi. Phép thử sai revision và khóa bảng chỉ chạy riêng trên DB nguồn tổng hợp của project ngẫu nhiên. Không dùng bước này cho DB hiện hữu.
+- Trước khi thay ảnh API, lưu ID ảnh tốt và kiểm ready 200. Bài thử tạo ảnh lỗi từ cùng mã với DB_HOST sai. Khi live 200 nhưng ready 503, chạy lại đúng cấu hình ban đầu bằng `tuvi_s00_compose up -d --no-build --no-deps --pull never --wait api` với tag gốc còn trỏ đến ảnh tốt. Đối chiếu ID ảnh, ready và trạng thái các dịch vụ. Dừng nếu sai ID hoặc chưa phục hồi. Không hạ migration hay xóa volume. Bài thử không chuyển giữa hai bản phát hành Git và chưa đo mất cả cluster, RPO, RTO hay độ sẵn sàng theo tháng.

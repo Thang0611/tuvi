@@ -1,0 +1,144 @@
+"""S00.08 local HTTPS overlay and per-project mTLS material, without the Docker daemon."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_only_edge_publishes_a_loopback_port(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            os.devnull,
+            "-p",
+            "edgeqa",
+            "-f",
+            "compose.yaml",
+            "-f",
+            "compose.web.yaml",
+            "-f",
+            "compose.edge.yaml",
+            "--profile",
+            "workers",
+            "config",
+            "--format",
+            "json",
+        ],
+        cwd=ROOT,
+        env={
+            "PATH": os.environ["PATH"],
+            "HOME": str(tmp_path),
+            "DOCKER_HOST": "unix:///dev/null",
+            "TUVI_SECRETS_DIR": str(tmp_path),
+        },
+        text=True,
+        capture_output=True,
+        timeout=20,
+    )
+    assert result.returncode == 0, result.stderr
+    config = json.loads(result.stdout)
+    services = config["services"]
+    edge = services.pop("edge")
+    assert all(not service.get("ports") for service in services.values())
+    assert set(services["web"]["networks"]) == {"backend"}
+    assert set(edge["networks"]) == {"frontend", "backend"}
+    (port,) = edge["ports"]
+    assert port["host_ip"] == "127.0.0.1" and port["target"] == 8443 and not port.get("published")
+    assert "@sha256:" in edge["image"]
+    assert edge["user"] == "10001:10001" and edge["read_only"] and not edge.get("privileged")
+    assert edge["cap_drop"] == ["ALL"]
+    (mount,) = edge["volumes"]
+    assert mount["read_only"] and mount["source"] == str(ROOT / "ops/nginx.conf")
+    files = {config["secrets"][secret["source"]]["file"] for secret in edge["secrets"]}
+    assert files == {
+        str(tmp_path / "tls" / name) for name in ("ca.crt", "server.crt", "server.key")
+    }
+    for service in services.values():
+        for secret in service.get("secrets", []):
+            assert config["secrets"][secret["source"]]["file"] not in files
+
+
+def issue(folder: Path, environment: str = "test") -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "ops/scripts/init-tls.py"],
+        cwd=ROOT,
+        env={"PATH": os.environ["PATH"], "TUVI_SECRETS_DIR": str(folder), "APP_ENV": environment},
+        text=True,
+        capture_output=True,
+        timeout=20,
+    )
+
+
+def test_local_certificates_and_no_replacement(tmp_path: Path) -> None:
+    result = issue(tmp_path)
+    assert result.returncode == 0, result.stderr
+    tls = tmp_path / "tls"
+    assert {f.name for f in tls.iterdir()} == {
+        "ca.crt",
+        "server.crt",
+        "server.key",
+        "client.crt",
+        "client.key",
+    }
+    assert tls.stat().st_mode & 0o077 == 0
+    assert (tls / "client.key").stat().st_mode & 0o077 == 0
+    assert "PRIVATE KEY" not in result.stdout + result.stderr
+    original = {f.name: f.read_bytes() for f in tls.iterdir()}
+    assert issue(tmp_path).returncode != 0
+    assert original == {f.name: f.read_bytes() for f in tls.iterdir()}
+    for role in ("server", "client"):
+        verify = ["openssl", "verify", "-CAfile", "ca.crt", "-purpose", "ssl" + role]
+        leaf = role + ".crt"
+        subprocess.run([*verify, leaf], cwd=tls, check=True)
+        other = "client.crt" if role == "server" else "server.crt"
+        assert subprocess.run([*verify, other], cwd=tls, capture_output=True).returncode != 0
+    for kind, host in [("-verify_ip", "127.0.0.1"), ("-verify_hostname", "localhost")]:
+        subprocess.run(
+            ["openssl", "verify", "-CAfile", "ca.crt", kind, host, "server.crt"],
+            cwd=tls,
+            check=True,
+        )
+
+
+@pytest.mark.parametrize("case", ["shared", "link", "staging"])
+def test_refuse_non_local_or_unsafe_tls_directory(tmp_path: Path, case: str) -> None:
+    folder = tmp_path / "secrets"
+    folder.mkdir(mode=0o700)
+    if case == "link":
+        folder = tmp_path / "link"
+        folder.symlink_to(tmp_path / "secrets")
+    elif case == "shared":
+        folder.chmod(0o755)
+    result = issue(folder, "staging" if case == "staging" else "local")
+    assert result.returncode != 0 and "init-tls:" in result.stderr
+    assert not (folder / "tls").exists()
+
+
+def test_correlate_only_matching_edge_and_api_logs() -> None:
+    from tests.integration.platform_edge import verify_logs
+
+    entry = {"request_id": "example", "status_code": 200}
+    edge = json.dumps(dict(entry, service="edge"))
+    api = json.dumps(dict(entry, service="tuvi-api", route="/health/live", build="abc"))
+    logs = edge + "\n" + api
+    verify_logs(logs, ["secret"], "example", "abc")
+    for invalid in (
+        edge,
+        api,
+        logs + "\n" + api,
+        logs.replace("/health/live", "/health/ready"),
+        logs.replace("abc", "stale"),
+        logs.replace("200", "503"),
+        logs + "\nsecret",
+        logs + "\nredis://",
+    ):
+        with pytest.raises(AssertionError):
+            verify_logs(invalid, ["secret"], "example", "abc")

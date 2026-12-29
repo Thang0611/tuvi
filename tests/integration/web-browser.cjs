@@ -10,7 +10,10 @@ const viewports = [360,390,768,1440];
 async function main() {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || '/usr/bin/chromium'});
   try {
-    const page = await browser.newPage({reducedMotion:'reduce', locale:'vi-VN'});
+    const clientCertificates = origin.startsWith('https://') ? [{
+      origin, certPath: secrets+'/tls/client.crt', keyPath: secrets+'/tls/client.key'
+    }] : undefined;
+    const page = await browser.newPage({reducedMotion:'reduce', locale:'vi-VN', clientCertificates});
     page.setDefaultTimeout(8000);
     const errors = [], codes = [];
     page.on('pageerror', () => errors.push('page error'));
