@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { parseStatus, type SystemStatus, type ServiceStatus } from "../../../lib/status";
+import { basicHeader } from "../../../lib/signin";
 import { Brand, Icon } from "../../symbols";
 
 const labels: Record<ServiceStatus, string> = {
@@ -37,7 +38,8 @@ function Report({ data }: { data: SystemStatus }) {
       <Icon name={ok ? "shield" : "alert"}/>
       <div>
         <h2>{ok ? "Tất cả dịch vụ hoạt động tốt" : "Hệ thống cần kiểm tra"}</h2>
-        <p>{keys.filter(key => state[key].status === "healthy").length}/4 dịch vụ hoạt động tốt</p>
+        <p>{ok ? "Tự cập nhật mỗi 30 giây" :
+          keys.filter(key => state[key].status === "healthy").length + "/4 dịch vụ hoạt động tốt"}</p>
       </div>
       <div className="timestamp">Kiểm tra lúc (GMT+7)<br/>{stamp(data.checked_at)}</div>
     </section>
@@ -147,26 +149,35 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
     }
   }
 
+  // Read only while visible. Failed requests require an explicit retry.
+  const refresh = useEffectEvent(() => {
+    if (!document.hidden) void load();
+  });
+  useEffect(() => {
+    if (!data) return;
+    const onVisible = () => refresh();
+    const timer = window.setTimeout(onVisible, 30000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [data]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (active.current) return;
     const account = user.current?.value.trim() || "";
     const secret = password.current?.value || "";
-    if (!account || !secret) {
-      setInvalid(!account ? "account" : "password");
-      setError(!account ? "Vui lòng nhập tài khoản." : "Vui lòng nhập mật khẩu.");
-      (!account ? user : password).current?.focus();
-      return;
-    }
-    const bytes = new TextEncoder().encode(account + ":" + secret);
-    if (account.includes(":") || bytes.length > 192) {
-      setInvalid("account");
-      setError("Vui lòng kiểm tra lại tài khoản và mật khẩu.");
-      user.current?.focus();
+    const result = basicHeader(account, secret);
+    if ("field" in result) {
+      setInvalid(result.field);
+      setError(result.message);
+      (result.field === "account" ? user : password).current?.focus();
       return;
     }
     setInvalid(null);
-    credentials.current = "Basic " + btoa(String.fromCharCode(...bytes));
+    credentials.current = result.header;
     if (password.current) password.current.value = "";
     setVisible(false);
     void load();

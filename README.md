@@ -158,3 +158,59 @@ TUVI_WORKER_TEST=1 uv run --frozen pytest -qs tests/integration/test_probe_deliv
 ```
 
 Các ca dùng project ngẫu nhiên riêng. Khi dừng, bộ thử S00.06 trả lại mạng nội bộ trống của project để tránh cạn dải địa chỉ Docker. Volume và thư mục secret được giữ nguyên. Ca đo timeout chèn độ trễ trong tiến trình thử nghiệm. Ca định tuyến sai tạo một lỗi thoát có kiểm soát để kiểm tra chính sách restart, tạm cho Worker nghe một queue riêng rồi khôi phục cấu hình chuẩn. Bài kiểm tra vòng đời dùng image nguyên bản, đo chu kỳ thật, dừng Monitor qua mốc 60/90 giây, khởi động lại, ngắt Redis và gửi SIGKILL cho Worker. Không dùng các lệnh này trên hệ thống thật.
+
+## S00.07 · Trang trạng thái nội bộ
+
+Ứng dụng Next.js dùng App Router và giao diện tiếng Việt. Đường dẫn `/` chuyển đến `/internal/status`. Trang ban đầu chỉ chứa biểu mẫu đăng nhập. Dữ liệu trạng thái lấy từ API qua cùng origin. Dùng tài khoản và mật khẩu thử của đúng project. Không dùng mật khẩu cá nhân.
+
+### Chạy bản local có đủ dịch vụ
+
+Cần Docker Compose v2 trên máy local, Git và Python. Lệnh dưới tạo một project thử mới và đặt secret trong thư mục riêng đã được Git bỏ qua. Khi bật lại, dùng đúng tên project, đường dẫn secret và bản dựng trước đó, bỏ qua lệnh tạo secret.
+
+```sh
+export COMPOSE_PROJECT_NAME="tuviqa$(python3 -c 'import uuid;print(uuid.uuid4().hex)')"
+export TUVI_SECRETS_DIR="$PWD/.secrets-$COMPOSE_PROJECT_NAME"
+export BUILD_SHA="$(git rev-parse HEAD)"
+export APP_ENV=test WORKER_ENABLED=1
+python3 ops/scripts/init-secrets.py
+tuvi_web_compose() {
+  docker compose --env-file /dev/null -f compose.yaml -f compose.web.yaml --profile workers "$@"
+}
+tuvi_web_compose build migrate api worker web
+tuvi_web_compose up -d --wait api web worker worker-monitor
+printf 'http://%s/internal/status\n' "$(tuvi_web_compose port web 3000)"
+```
+
+- Mở địa chỉ vừa in bằng trình duyệt trên máy này. Dùng tài khoản `admin` và mật khẩu trong tệp `status_admin` tại thư mục secret vừa tạo. Mở tệp bằng trình quản lý bí mật hoặc trình soạn thảo local. Không đưa giá trị vào dòng lệnh, ảnh hay báo cáo. Tài khoản `viewer` dùng tệp `status_viewer` để thử lỗi 403.
+- Sau đăng nhập, xem thời điểm kiểm tra theo giờ Việt Nam, môi trường, phiên bản Git do API báo, lược đồ PostgreSQL, Redis và lần xử lý thành công gần nhất của Worker. Khi trang đang hiển thị, Web đọc lại báo cáo sau 30 giây và khi quay lại tab. Nút **Làm mới** cho phép kiểm tra ngay. Khi lỗi kết nối, tự cập nhật tạm dừng đến khi thử lại. Hộp thoại **Chi tiết bản dựng** hiển thị toàn bộ SHA, đóng bằng Escape. Khi mất kết nối, thử lại sau khi dịch vụ đã phục hồi.
+- Kết thúc bằng **Đăng xuất** và `tuvi_web_compose stop`. Các volume và secret vẫn được giữ. Để quay lại cấu hình không có Web, dừng Web rồi dùng Compose gốc như S00.06. Việc này không thay thế diễn tập rollback image theo D01.
+
+### Giới hạn truy cập
+
+`compose.web.yaml` chỉ mở cổng động trên 127.0.0.1. Web chạy bằng user node, không nhận Docker Secrets. Hai mạng tách cổng trình duyệt và các dịch vụ nội bộ. Không mở cổng host cho API, PostgreSQL, Redis hoặc Worker.
+
+Web chỉ chuyển tiếp GET đến ba đường dẫn cố định của FastAPI. Chỉ đường dẫn trạng thái nhận Basic Auth. FastAPI quyết định quyền ở từng lần đọc. Không chuyển tiếp cookie, tham số URL hay header nhận dạng của client. Thông tin xác thực chỉ giữ trong bộ nhớ của trang. Đăng xuất, tải lại, rời trang hoặc bị từ chối quyền sẽ xóa phiên giao diện. Không dùng Web Storage. Phản hồi trạng thái có no-store và mã yêu cầu.
+
+Lỗi HTTP 401 và 403 trở về đăng nhập. Gateway cục bộ trả 502 khi trạng thái không đọc được, 504 khi hết thời gian. Readiness dùng ngân sách 1.850 ms ở gateway, lỗi phụ thuộc trả 503 cùng Retry-After 5. Healthcheck của container Web chỉ kiểm tra giao diện có thể phục vụ trang đăng nhập. Không dùng nó thay thế readiness của API.
+
+Đây là HTTP trên loopback cho local/test. Chưa triển khai HTTPS, proxy biên hay kiểm soát truy cập staging. Không chuyển tiếp cổng này ra mạng ngoài. Bộ màu và font hệ thống theo mục 07 là đề xuất chờ D02.
+
+### Kiểm tra Web
+
+```sh
+npm ci --engine-strict --strict-peer-deps --ignore-scripts --no-audit --no-fund
+npm run lint
+npm run typecheck
+npm test
+NEXT_TELEMETRY_DISABLED=1 npm run build
+```
+
+`npm run dev` chỉ dùng để phát triển giao diện. Gateway gọi tên dịch vụ `api` trong Docker. Dùng cấu hình Compose ở trên để kiểm tra toàn tuyến.
+
+Bài thử dưới cần Python đã sync bằng uv, Docker local, Chromium và Playwright Node có sẵn trong môi trường kiểm thử. Đặt NODE_PATH đến thư mục node_modules của runner nếu cần và CHROMIUM đến tệp thực thi trình duyệt nếu khác /usr/bin/chromium. Không cài Playwright vào image ứng dụng.
+
+```sh
+TUVI_WEB_TEST=1 .venv/bin/pytest -qs tests/integration/test_web_docker.py
+```
+
+Bài thử tự tạo project, không dùng dữ liệu thật. Ảnh của mỗi lượt nằm ngoài Git tại docs/tuvi/evidence/S00/web-&lt;SHA ngắn&gt;-&lt;mã lượt&gt;/. Sau khi dừng, bộ thử kiểm tra hai mạng riêng đã được giải phóng và giữ lại các volume.

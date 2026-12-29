@@ -60,6 +60,7 @@ async function main() {
     }
     for await (const phase of createInterface({input:process.stdin})) {
       if(phase==='baseline') {
+        await page.clock.install();
         await page.goto(origin+'/');
         await title('Đăng nhập nội bộ');
         assert.equal(new URL(page.url()).pathname,'/internal/status');
@@ -86,6 +87,9 @@ async function main() {
         await page.getByRole('alert').filter({hasText:'Không thể kết nối'}).waitFor();
         await title('Đăng nhập nội bộ');
         assert.equal(await button('Đăng xuất').count(),0);
+        await login('admin','a'.repeat(187));
+        await page.getByText(/186 byte/).waitFor();
+        assert(await password.evaluate(e=>e.getAttribute('aria-invalid')==='true' && e===document.activeElement));
         await login('admin','incorrect');
         await page.getByText(/chưa đúng/i).waitFor();
         assert.equal(codes.at(-1),401);
@@ -100,6 +104,10 @@ async function main() {
         assert(!(await page.content()).includes(secret('admin')));
         assert(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie));
         await snap('status');
+        const updated = page.waitForResponse(r=>r.url().endsWith('/v1/internal/status'));
+        await page.clock.fastForward(31000);
+        await updated;
+        await status('worker','healthy');
         await button('Chi tiết bản dựng').click();
         await page.getByRole('dialog').waitFor();
         assert((await page.getByRole('dialog').innerText()).includes(sha));
@@ -153,17 +161,22 @@ async function main() {
         assert.equal(await page.locator('[data-service]').count(),0);
         await login('admin');
         await status('worker','healthy');
-        let release;
+        let release, finish;
+        const settled = new Promise(resolve=>{finish=resolve});
         const wait = new Promise(resolve=>{release=resolve});
         await page.route('**/v1/internal/status',async route=>{
           const response = await route.fetch();
           await wait;
           await route.fulfill({response}).catch(()=>{});
+          finish();
         },{times:1});
         await button('Làm mới').click();
         await button('Đang kiểm tra…').waitFor();
         await button('Đăng xuất').click();
         release();
+        await settled;
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        assert.equal(await page.locator('[data-service]').count(),0);
         await title('Đăng nhập nội bộ');
         assert(!(await page.content()).includes(sha));
         assert.equal(await password.inputValue(),'');
