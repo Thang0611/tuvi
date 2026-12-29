@@ -91,18 +91,19 @@ def test_worker_config(config: Settings) -> None:
 
 
 def test_worker_start_prefork(config: Settings) -> None:
-    with celery_app.create_app() as app, patch.object(app, "start", return_value=1) as start:
+    with celery_app.create_app() as app, patch.object(app, "Worker") as factory:
+        factory.return_value.exitcode = 1
         assert celery_app.worker_start(app) == 1
-        args = start.call_args.kwargs["argv"]
-        assert args.index("--quiet") < args.index("worker")
-        assert {
-            "--pool=prefork",
-            "--concurrency=2",
-            "--queues=tuvi.monitor",
-            "--without-mingle",
-            "--without-gossip",
-            "--without-heartbeat",
-        } <= set(args)
+        factory.assert_called_once_with(
+            quiet=True,
+            pool_cls="prefork",
+            concurrency=2,
+            queues=["tuvi.monitor"],
+            without_mingle=True,
+            without_gossip=True,
+            without_heartbeat=True,
+        )
+        factory.return_value.start.assert_called_once_with()
 
 
 def test_parent_ready_recovers_and_shares_session_with_task(config: Settings) -> None:
@@ -247,3 +248,40 @@ def test_publish_confirmation_outage_waits_for_next_claim() -> None:
     assert stop.wait.call_args_list == [call(1)] * 2
     assert app.send_task.call_count == 1
     store.published.assert_called_once_with(PAYLOAD)
+
+
+def test_worker_real_entrypoint_preserves_failure(config: Settings) -> None:
+    # Exercise the actual Celery entry, replacing only the service loop.
+    script = """
+from apps.worker.celery_app import create_app, worker_start, run_cli
+with create_app() as app:
+    app.Worker.start = lambda worker: setattr(worker, "exitcode", 1)
+    raise SystemExit(run_cli("worker", lambda: worker_start(app)))
+"""
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, timeout=5)
+    assert result.returncode == 1
+    assert not result.stderr
+    assert json.loads(result.stdout)["event"] == "failed"
+
+
+@pytest.mark.parametrize("name", ["BROKER_URL", "RESULT_BACKEND", "CONFIG_MODULE"])
+def test_cli_overrides_rejected(config: Settings, name: str) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "apps.worker.celery_app"],
+        env={**os.environ, name: "memory://"},
+        capture_output=True,
+        timeout=4,
+    )
+    assert result.returncode == 1 and not result.stderr
+    assert json.loads(result.stdout)["event"] == "failed"
+
+
+def test_shutdown_retires_own_session(config: Settings) -> None:
+    with (
+        patch.object(ProbeStore, "heartbeat") as beat,
+        patch.object(ProbeStore, "retire") as retire,
+        celery_app.create_app() as app,
+    ):
+        signals.worker_ready.send(sender=Mock(app=app))
+        signals.worker_shutdown.send(sender=Mock(app=app))
+        retire.assert_called_once_with(beat.call_args.args[0])

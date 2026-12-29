@@ -24,7 +24,7 @@ def parse_probe(payload: object) -> tuple[str, int] | None:
     if not isinstance(payload, dict) or payload.keys() != {"id", "sent_at", "ttl_seconds", "type"}:
         return None
     identifier, stamp, ttl = payload["id"], payload["sent_at"], payload["ttl_seconds"]
-    if payload["type"] != KIND or type(ttl) is not int or ttl != TTL:
+    if payload["type"] != KIND or type(ttl) not in (int, float) or ttl != TTL:
         return None
     if (
         not isinstance(identifier, str)

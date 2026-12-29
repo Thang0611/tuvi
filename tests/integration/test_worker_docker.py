@@ -184,8 +184,19 @@ def test_worker_lifecycle(blocked: bool) -> None:
         command = [
             "python",
             "-c",
-            "from apps.worker import celery_app as app; app.QUEUE='qa.idle'; "
-            "raise SystemExit(app.run_cli('worker', app.main))",
+            """
+from pathlib import Path
+from apps.worker import celery_app as app
+app.QUEUE = 'qa.idle'
+def start():
+    with app.create_app() as instance:
+        flag = Path('/tmp/qa-fail-once')
+        if not flag.exists():
+            flag.touch()
+            instance.Worker.start = lambda worker: setattr(worker, 'exitcode', 1)
+        return app.worker_start(instance)
+raise SystemExit(app.run_cli('worker', start))
+""",
         ]
         alternate.write_text(yaml.safe_dump({"services": {WORKER: {"command": command}}}))
         override = ("-f", str(alternate))
@@ -301,7 +312,7 @@ def test_worker_lifecycle(blocked: bool) -> None:
         assert ip
         return ip
 
-    def logs(name: str, cid: str) -> None:
+    def logs(name: str, cid: str, *, wrong_queue: bool = False) -> None:
         output = subprocess.check_output(
             ["docker", "logs", cid], env=env, stderr=subprocess.STDOUT, text=True, timeout=30
         )
@@ -313,12 +324,16 @@ def test_worker_lifecycle(blocked: bool) -> None:
         else:
             events = set()
             for line in output.splitlines():
-                if line.startswith("{"):
-                    entry = json.loads(line)
-                    if set(entry) - {"timestamp", "service", "event", "build", "environment"}:
-                        pytest.fail("Unexpected worker log fields", pytrace=False)
-                    events.add((entry["service"], entry["event"]))
-            if name == WORKER:
+                if not line.startswith("{"):
+                    pytest.fail("Non-JSON worker output", pytrace=False)
+                entry = json.loads(line)
+                if set(entry) - {"timestamp", "service", "event", "build", "environment"}:
+                    pytest.fail("Unexpected worker log fields", pytrace=False)
+                events.add((entry["service"], entry["event"]))
+            if wrong_queue:
+                assert {("worker", "failed"), ("worker", "ready"), ("worker", "stopped")} <= events
+                assert ("worker", "success") not in events
+            elif name == WORKER:
                 assert {("worker", "ready"), ("worker", "success")} <= events
             else:
                 assert ("monitor", "published") in events
@@ -329,12 +344,17 @@ def test_worker_lifecycle(blocked: bool) -> None:
         assert final["ExitCode"] in ((137,) if killed else (0, 143))
         print(cid[:12], "exit", final["ExitCode"], flush=True)
 
+    completed = False
     try:
         compose("build", "migrate", "api", WORKER, timeout=900)
         started = time.monotonic()
         if blocked:
             up("api", "redis", WORKER, MONITOR)
             worker_ip = address()
+            misrouted = compose("ps", "-q", WORKER)
+            count = run("docker", "inspect", "-f", "{{.RestartCount}}", misrouted)
+            assert count == "1"
+            print("worker automatic restart count", count, flush=True)
             first_sample = current = observe("wrong-queue")
             assert current.status == "starting" and current.queued and not current.success
             for target, expected in ((61, "degraded"), (91, "unavailable")):
@@ -344,6 +364,9 @@ def test_worker_lifecycle(blocked: bool) -> None:
                 assert current.signals["session"] == first_sample.signals["session"]
                 for signal in ("published_us", "heartbeat_us"):
                     assert int(current.signals[signal]) > int(first_sample.signals[signal])
+            compose("stop", WORKER)
+            stopped(misrouted)
+            logs(WORKER, misrouted, wrong_queue=True)
             override = ()
             started = time.monotonic()
             up("--no-deps", WORKER)
@@ -351,7 +374,8 @@ def test_worker_lifecycle(blocked: bool) -> None:
             restored_queue = recovered("correct-queue", started, 0)
             assert restored_queue.signals["session"] != first_sample.signals["session"]
             assert not restored_queue.queued
-            logs("api", compose("ps", "-q", "api"))
+            containers = {name: compose("ps", "-q", name) for name in ("api", WORKER, MONITOR)}
+            completed = True
             return
 
         up("api")
@@ -431,7 +455,11 @@ def test_worker_lifecycle(blocked: bool) -> None:
         worker_ip = address()
         while True:
             fresh = observe("worker-restart")
-            if fresh.signals.get("session") != resumed.signals["session"] and not fresh.success:
+            assert fresh.status == "starting" and not fresh.success
+            if (
+                "session" in fresh.signals
+                and fresh.signals["session"] != resumed.signals["session"]
+            ):
                 break
             assert time.monotonic() - started < 45
             time.sleep(1)
@@ -475,16 +503,19 @@ def test_worker_lifecycle(blocked: bool) -> None:
         assert not final.queued
         assert containers["api"] == compose("ps", "-q", "api")
         assert state(containers["api"])["StartedAt"] == running["api"]
+        completed = True
     finally:
         started = time.monotonic()
         compose("stop", timeout=120)
         print(project, f"shutdown={time.monotonic() - started:.3f}s", flush=True)
 
-    assert not compose("ps", "-q", "--status", "running")
-    for name, cid in containers.items():
-        stopped(cid)
-        logs(name, cid)
-    for volume in config["volumes"].values():
-        assert (
-            run("docker", "volume", "inspect", "-f", "{{.Name}}", volume["name"]) == volume["name"]
-        )
+        if completed:
+            assert not compose("ps", "-q", "--status", "running")
+            for name, cid in containers.items():
+                stopped(cid)
+                logs(name, cid)
+            for volume in config["volumes"].values():
+                assert (
+                    run("docker", "volume", "inspect", "-f", "{{.Name}}", volume["name"])
+                    == volume["name"]
+                )

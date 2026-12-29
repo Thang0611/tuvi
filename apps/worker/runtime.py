@@ -48,7 +48,7 @@ class Settings:
             or not re.fullmatch("[a-f0-9]{40}", build)
             or not re.fullmatch("[a-zA-Z0-9.-]+", host)
             or not 1 <= port <= 65535
-            or any(os.getenv("CELERY_" + key) for key in overrides)
+            or any(os.getenv(key) or os.getenv("CELERY_" + key) for key in overrides)
         ):
             raise ValueError("Invalid worker configuration")
         secret = (Path(os.getenv("SECRETS_DIR", "/run/secrets")) / "redis").read_bytes()

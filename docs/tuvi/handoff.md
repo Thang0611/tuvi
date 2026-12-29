@@ -92,3 +92,7 @@ Giao diện chung do phiên chính cung cấp. src.adapters.probe_store.ProbeSto
 - D. Bổ sung kiểm tra cặp sent_us và success_us trong adapter. Ba ca đỏ khi mất một trường hoặc khoảng xử lý từ 10s, sau sửa 11 ca cùng 36 ca con đạt. Không chấp nhận kết quả không thể xuất hiện trong giao dịch Redis hợp lệ.
 - E. Compile bytecode chưa đủ. Quan sát redis.asyncio import mất 5,31s khi Monitor 0,25 CPU bị tranh chấp. Tăng giới hạn lên 0,75 CPU, giữ timeout 3s và RAM 128 MiB. Trên f5bef11 ba lần healthcheck đầu 0,72–0,80s và Monitor khởi động bình thường. Worker 1 CPU và 512 MiB.
 - F. 32 task sai có trường riêng đều bị từ chối, số client Redis giữ 12 trước và sau, không thấy giá trị đánh dấu trong log. S00.04 smoke đạt, kiểm tra Redis và PostgreSQL sau dừng/khởi động mất 6/7s. Hồi quy S00.05 Docker 2 ca đạt, 58,34s. Kiểm tra bổ sung tình huống Worker vẫn heartbeat nhưng nghe sai hàng đợi, giữ Monitor chạy thật.
+
+#### S00.06 · Sau review lần 1
+
+tuvi-review đọc e0b73ba..7178ee3 và bằng chứng, chưa đạt. Phiên chính xử lý P1 mất mã thoát Celery, P2 tín hiệu cũ sau dừng có kiểm soát, bảo vệ biến broker và kiểm log hai luồng. Phiên chính tiếp quản apps/worker/*.py và tests/unit/test_worker_runtime.py. Thử thêm tự restart sau tiến trình thoát lỗi, nhiều đợt kết nối, TTL số nguyên 10.0 theo JSON Schema. Không thay đổi hợp đồng, không ký.

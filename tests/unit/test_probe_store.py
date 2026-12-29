@@ -58,3 +58,8 @@ def test_publish_requires_valid_claim() -> None:
     assert client.mock_calls == []
     store.published(EXAMPLE)
     client.eval.assert_called_once()
+
+
+def test_integral_json_number_ttl() -> None:
+    assert parse_probe({**EXAMPLE, "ttl_seconds": 10.0}) == parse_probe(EXAMPLE)
+    assert parse_probe({**EXAMPLE, "ttl_seconds": 10.1}) is None

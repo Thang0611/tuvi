@@ -36,6 +36,15 @@ class WorkerProbe:
         except RedisError:
             event("worker", "heartbeat_failed", self.settings)
 
+    def shutdown(self, sender: Any, **kwargs: object) -> None:
+        if sender.app is not self.app or os.getpid() != self.parent:
+            return
+        try:
+            with self.settings.store() as store:
+                store.retire(self.session)
+        except RedisError:
+            event("worker", "retire_failed", self.settings)
+
     def record(self, payload: object) -> None:
         try:
             with self.settings.store() as store:
@@ -88,6 +97,7 @@ def create_app() -> Celery:
     )
     probe = WorkerProbe(app, settings)
     signals.worker_ready.connect(probe.ready)
+    signals.worker_shutdown.connect(probe.shutdown)
 
     def record(payload: object) -> None:
         probe.record(payload)
@@ -97,22 +107,19 @@ def create_app() -> Celery:
 
 
 def worker_start(app: Celery) -> int:
-    # app.start preserves the CLI exit code, unlike worker_main.
-    return int(
-        app.start(
-            argv=[
-                "--quiet",
-                "worker",
-                "--pool=prefork",
-                "--concurrency=2",
-                f"--queues={QUEUE}",
-                "--without-gossip",
-                "--without-mingle",
-                "--without-heartbeat",
-            ]
-        )
-        or 0
+    # Celery.start discards the return value of Click in non-standalone mode.
+    # Read the controller exit code directly for Docker's on-failure policy.
+    worker = app.Worker(
+        quiet=True,
+        pool_cls="prefork",
+        concurrency=2,
+        queues=[QUEUE],
+        without_mingle=True,
+        without_gossip=True,
+        without_heartbeat=True,
     )
+    worker.start()
+    return int(worker.exitcode) if worker.exitcode is not None else 1
 
 
 def main() -> int:

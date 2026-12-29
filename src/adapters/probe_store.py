@@ -31,6 +31,14 @@ return 1
 """
 )
 
+_RETIRE = (
+    _CLOCK
+    + """
+if read('epoch') == epoch and read('session') == ARGV[1] then reset() end
+return 1
+"""
+)
+
 _CLAIM = (
     _CLOCK
     + """
@@ -84,6 +92,10 @@ class ProbeStore:
 
     def heartbeat(self, session: str) -> None:
         self.client.eval(_HEARTBEAT, 1, self.key, session)
+
+    def retire(self, session: str) -> None:
+        # A delayed shutdown must not erase the replacement worker's signals.
+        self.client.eval(_RETIRE, 1, self.key, session)
 
     def claim(self) -> dict[str, object] | None:
         stamp = self.client.eval(_CLAIM, 1, self.key)
