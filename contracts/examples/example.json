@@ -1,0 +1,56 @@
+{
+  "is_example": true,
+  "version": 1,
+  "palaces": [
+    {
+      "name": "Cung 1",
+      "stars": [
+        "Sao thử"
+      ]
+    },
+    {
+      "name": "Cung 2",
+      "stars": []
+    },
+    {
+      "name": "Cung 3",
+      "stars": []
+    },
+    {
+      "name": "Cung 4",
+      "stars": []
+    },
+    {
+      "name": "Cung 5",
+      "stars": []
+    },
+    {
+      "name": "Cung 6",
+      "stars": []
+    },
+    {
+      "name": "Cung 7",
+      "stars": []
+    },
+    {
+      "name": "Cung 8",
+      "stars": []
+    },
+    {
+      "name": "Cung 9",
+      "stars": []
+    },
+    {
+      "name": "Cung 10",
+      "stars": []
+    },
+    {
+      "name": "Cung 11",
+      "stars": []
+    },
+    {
+      "name": "Cung 12",
+      "stars": []
+    }
+  ]
+}

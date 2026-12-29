@@ -3,6 +3,7 @@ import logging
 import secrets
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
@@ -159,3 +160,114 @@ def test_staging_requires_https(config: Settings) -> None:
             "X-Forwarded-Proto": "https",
         }
         assert session.get(STATUS, headers=headers).status_code == 403
+
+
+@pytest.mark.parametrize("slug", ["default", "unknown", "rieng-tu!"])
+def test_unknown_page_is_not_an_example(client: TestClient, slug: str) -> None:
+    r = client.get(f"/v1/pages/{slug}")
+    assert r.status_code == 404
+    assert r.json() == {"code": "NOT_FOUND", "request_id": r.headers["x-request-id"]}
+    client.app.state.health.db.published.assert_not_awaited()  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("slug", ["default", "rieng-tu"])
+def test_published_only(client: TestClient, slug: str) -> None:
+    path = "/v1/examples/default" if slug == "default" else "/v1/pages/" + slug
+    store = client.app.state.health.db.published  # type: ignore[attr-defined]
+    store.return_value = None
+    assert client.get(path).status_code == 404
+    palaces = [{"name": f"Cung {number}", "stars": []} for number in range(12)]
+    payload = {"palaces": palaces} if slug == "default" else {"title": "Mẫu", "body": "Nội dung"}
+    store.return_value = (2, payload)
+    r = client.get(path + "?version=1")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-store"
+    fields = {"is_example": True} if slug == "default" else {"slug": slug}
+    assert r.json() == {**fields, **payload, "version": 2}
+    store.assert_awaited_with(slug)
+    assert client.post(path).status_code == 405
+    for bad in [
+        {**payload, "private": "SECRET"},
+        {"palaces": palaces[:-1]},
+        {"palaces": [palaces[0]] * 12},
+        {"palaces": [*palaces[1:], {**palaces[0], "dob": "SECRET"}]},
+        {"title": " ", "body": "SECRET"},
+    ]:
+        store.return_value = (2, bad)
+        r = client.get(path)
+        assert r.status_code == 503
+        assert r.json() == {"code": "CONTENT_UNAVAILABLE", "request_id": r.headers["x-request-id"]}
+        assert r.headers["retry-after"] == "5"
+    store.side_effect = OSError("SECRET")
+    r = client.get(path)
+    assert r.status_code == 503 and "SECRET" not in r.text
+
+
+@pytest.mark.parametrize("slug", ["default", "huong-dan"])
+def test_public_response_matches_openapi(client: TestClient, slug: str) -> None:
+    import yaml
+    from jsonschema import Draft202012Validator, FormatChecker
+    from sqlalchemy.exc import OperationalError
+
+    root = Path("contracts")
+    spec = yaml.safe_load((root / "openapi.yaml").read_text())
+    path = "/v1/examples/default" if slug == "default" else "/v1/pages/{slug}"
+    responses = spec["paths"][path]["get"]["responses"]
+    fixture = responses["200"]["content"]["application/json"]["examples"]
+    filename = next(iter(fixture.values()))["externalValue"]
+    expected = json.loads((root / filename).read_text())
+    payload = {k: v for k, v in expected.items() if k not in {"version", "slug", "is_example"}}
+    store = client.app.state.health.db.published  # type: ignore[attr-defined]
+    store.side_effect = [
+        (expected["version"], payload),
+        None,
+        OperationalError(None, None, Exception("SECRET")),
+        TimeoutError("SECRET"),
+        (1, payload),
+    ]
+    for status in (200, 404, 503, 503, 200):
+        r = client.get(path.format(slug=slug))
+        assert r.status_code == status
+        assert r.headers["cache-control"] == "no-store"
+        assert "SECRET" not in r.text
+        if status == 200:
+            assert r.json() == expected
+        else:
+            assert r.json()["request_id"] == r.headers["x-request-id"]
+        schema = responses[str(status)]["content"]["application/json"]["schema"]
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(r.json())
+
+
+def test_public_content_limits(client: TestClient) -> None:
+    store = client.app.state.health.db.published  # type: ignore[attr-defined]
+    page = {"title": "T" * 200, "body": "ệ" * 20_000}
+    label = "S" * 80
+    palaces = [{"name": str(i), "stars": []} for i in range(11)]
+    cases: list[tuple[str, dict[str, Any], list[dict[str, Any]]]] = [
+        (
+            "/v1/pages/don-vi",
+            page,
+            [
+                {**page, "title": "T" * 201},
+                {**page, "body": "ệ" * 20_001},
+                {**page, "slug": "don-vi"},
+            ],
+        ),
+        (
+            "/v1/examples/default",
+            {"palaces": [*palaces, {"name": label, "stars": [label] * 100}]},
+            [
+                {"palaces": [*palaces, {"name": label, "stars": stars}]}
+                for stars in [[label] * 101, [label + "T"], ["  "], [9]]
+            ],
+        ),
+    ]
+    for url, valid, invalid in cases:
+        for bad_version in [True, "1", 0, 2_147_483_648]:
+            store.return_value = (bad_version, valid)
+            assert client.get(url).status_code == 503
+        for bad in [*invalid, {**valid, "version": 2}, {**valid, "is_example": False}]:
+            store.return_value = (1, bad)
+            assert client.get(url).status_code == 503
+        store.return_value = (2_147_483_647, valid)
+        assert client.get(url).status_code == 200

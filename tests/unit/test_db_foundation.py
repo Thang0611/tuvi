@@ -14,10 +14,10 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0001_platform_foundation"
+REVISION = "0002_public_content"
 
 
-class FoundationTest(unittest.TestCase):
+class TemporaryPostgres(unittest.TestCase):
     ctl: ClassVar[list[str | Path]]
     socket: ClassVar[str]
     env: ClassVar[dict[str, str]]
@@ -119,6 +119,8 @@ class FoundationTest(unittest.TestCase):
             cwd=ROOT,
         )
 
+
+class FoundationTest(TemporaryPostgres):
     def test_service_permissions(self) -> None:
         for role in ("tuvi_api", "tuvi_worker", "tuvi_backup"):
             with self.subTest(role=role), self.connect(role) as conn:
@@ -145,11 +147,12 @@ class FoundationTest(unittest.TestCase):
             ):
                 api.execute("SELECT * FROM tuvi.alembic_version")
             self.migrate("upgrade", "head")
-            self.assertEqual(
-                conn.execute(
+        with self.connect("tuvi_api") as api:
+            self.assertCountEqual(
+                api.execute(
                     "SELECT table_name FROM information_schema.tables WHERE table_schema='tuvi'"
                 ).fetchall(),
-                [("alembic_version",)],
+                [("alembic_version",), ("published_content",)],
             )
 
     def test_concurrent_upgrade(self) -> None:

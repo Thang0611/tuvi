@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from apps.api.auth import require_admin
+from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
 from apps.api.settings import Settings
 from src.application.system_health import Health
@@ -97,6 +98,16 @@ def create_app(config: Settings | None = None) -> FastAPI:
                 {"status": "not_ready", "code": code}, 503, headers={"Retry-After": "5"}
             )
         return JSONResponse({"status": "ready"})
+
+    @app.get("/v1/examples/default", operation_id="defaultExample")
+    async def example(request: Request, health: Probe) -> JSONResponse:
+        return await published_content(request, health.db, "default", settings.timeout)
+
+    @app.get("/v1/pages/{slug}", operation_id="publicPage")
+    async def page(request: Request, slug: str, health: Probe) -> JSONResponse:
+        if slug not in PAGE_SLUGS:
+            return failure(request, 404, "NOT_FOUND")
+        return await published_content(request, health.db, slug, settings.timeout)
 
     @app.get("/v1/internal/status", operation_id="internalStatus")
     async def status(request: Request, health: Probe) -> JSONResponse:

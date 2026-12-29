@@ -18,6 +18,8 @@ def test_openapi() -> None:
     spec = schema("openapi.yaml")
     validate(spec)
     expected = {
+        "/v1/examples/default": {"200", "404", "503"},
+        "/v1/pages/{slug}": {"200", "404", "503"},
         "/health/live": {"200"},
         "/health/ready": {"200", "503"},
         "/v1/internal/status": {"200", "401", "403"},
@@ -40,7 +42,7 @@ def test_openapi() -> None:
                 validator.validate(data)
                 assert not validator.is_valid({**data, "dsn": "must not be exposed"})
                 assert not validator.is_valid({})
-            if code == "503":
+            if code == "503" and path == "/health/ready":
                 assert set(examples) == {"database", "schema"}
 
 

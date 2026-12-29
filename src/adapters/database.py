@@ -4,7 +4,7 @@ from sqlalchemy import URL, text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-REVISION = "0001_platform_foundation"
+REVISION = "0002_public_content"
 
 
 class Database:
@@ -41,6 +41,16 @@ class Database:
             return None
         except SQLAlchemyError, OSError:
             return None
+
+    async def published(self, slug: str) -> tuple[int, object] | None:
+        async with self.sessions() as session:
+            row = (
+                await session.execute(
+                    text("SELECT version, payload FROM tuvi.published_content WHERE slug=:slug"),
+                    {"slug": slug},
+                )
+            ).one_or_none()
+            return None if row is None else (row.version, row.payload)
 
     async def close(self) -> None:
         await self.engine.dispose()

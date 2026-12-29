@@ -62,9 +62,11 @@ async function main() {
       await response;
     }
     for await (const phase of createInterface({input:process.stdin})) {
-      if(phase==='baseline') {
+      if(phase.startsWith('content-')) {
+        await require('./content-browser.cjs')({page,phase,origin,snap,button,title,errors});
+      } else if(phase==='baseline') {
         await page.clock.install();
-        await page.goto(origin+'/');
+        await page.goto(origin+'/internal/status');
         await title('Đăng nhập nội bộ');
         assert.equal(new URL(page.url()).pathname,'/internal/status');
         assert(!(await page.content()).includes(sha));

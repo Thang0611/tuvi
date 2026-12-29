@@ -15,6 +15,7 @@ from uuid import uuid4
 
 import pytest
 
+from tests.integration.content import exercise_content
 from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
 from tests.integration.worker_network import release_network
@@ -38,7 +39,12 @@ def test_https_lifecycle() -> None:
     lifecycle(https=True)
 
 
-def lifecycle(*, https: bool) -> None:
+@pytest.mark.skipif(os.getenv("TUVI_S01_TEST") != "1", reason="Content Docker opt-in")
+def test_content_lifecycle() -> None:
+    lifecycle(https=True, content=True)
+
+
+def lifecycle(*, https: bool, content: bool = False) -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
@@ -55,7 +61,12 @@ def lifecycle(*, https: bool) -> None:
     env.pop("DOCKER_CONTEXT", None)
     directory = Path(tempfile.mkdtemp(prefix=f".secrets-{project}-", dir=ROOT)) / "secrets"
     sha = run("git", "rev-parse", "HEAD")
-    evidence = ROOT / "docs/tuvi/evidence/S00" / f"web-{sha[:7]}-{project[6:14]}"
+    evidence = (
+        ROOT
+        / "docs/tuvi/evidence"
+        / ("S01" if content else "S00")
+        / f"web-{sha[:7]}-{project[6:14]}"
+    )
     evidence.mkdir(parents=True)
     print(sha, project, evidence, flush=True)
     env.update(
@@ -170,7 +181,7 @@ def lifecycle(*, https: bool) -> None:
             verify_logs(logs, secrets, edge.last_id if edge else "", sha)
 
         healthy()
-        if edge:
+        if edge and not content:
             edge.permissions()
             edge.measure_ready()
             exercise_database(compose, check)
@@ -203,27 +214,33 @@ def lifecycle(*, https: bool) -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                phase("baseline")
-                compose("stop", "redis")
-                check("/health/ready", 200)
-                phase("redis")
-                compose("up", "-d", "--wait", "--no-deps", "redis")
-                healthy()
-                compose("stop", "postgres")
-                check("/health/live", 200)
-                assert json.loads(check("/health/ready", 503))["code"] == "DEPENDENCY_UNAVAILABLE"
-                if edge:
-                    edge.permissions()
-                phase("db")
-                compose("up", "-d", "--wait", "--no-deps", "postgres")
-                compose("stop", "api")
-                if edge:
-                    check("/health/ready", 503)
-                    edge.check("/v1/internal/status", "upstream_error")
-                phase("api")
-                compose("up", "-d", "--wait", "--no-deps", "api")
-                healthy()
-                phase("recover")
+                if content:
+                    assert edge
+                    exercise_content(compose, edge, phase, healthy)
+                else:
+                    phase("baseline")
+                    compose("stop", "redis")
+                    check("/health/ready", 200)
+                    phase("redis")
+                    compose("up", "-d", "--wait", "--no-deps", "redis")
+                    healthy()
+                    compose("stop", "postgres")
+                    check("/health/live", 200)
+                    assert (
+                        json.loads(check("/health/ready", 503))["code"] == "DEPENDENCY_UNAVAILABLE"
+                    )
+                    if edge:
+                        edge.permissions()
+                    phase("db")
+                    compose("up", "-d", "--wait", "--no-deps", "postgres")
+                    compose("stop", "api")
+                    if edge:
+                        check("/health/ready", 503)
+                        edge.check("/v1/internal/status", "upstream_error")
+                    phase("api")
+                    compose("up", "-d", "--wait", "--no-deps", "api")
+                    healthy()
+                    phase("recover")
             finally:
                 assert browser.stdin
                 browser.stdin.close()
