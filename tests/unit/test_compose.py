@@ -223,7 +223,7 @@ def test_workers_profile(tmp_path: Path) -> None:
         assert monitor["image"] == worker["image"] == f"{project}-worker:local"
         for service, module, kind, cpus, memory in (
             (worker, "celery_app", "worker", 1, 512),
-            (monitor, "monitor", "monitor", 0.25, 128),
+            (monitor, "monitor", "monitor", 0.75, 128),
         ):
             assert service["profiles"] == ["workers"]
             assert service["pull_policy"] == "never"
