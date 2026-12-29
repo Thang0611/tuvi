@@ -104,3 +104,22 @@ class HealthTests(IsolatedAsyncioTestCase):
         result = await self.health.services()
         self.assertEqual(result["database"]["schema"], "compatible")
         self.assertEqual(result["redis"]["status"], "unavailable")
+
+    async def test_close_drains_repeated_timeouts(self) -> None:
+        release = asyncio.Event()
+
+        async def slow_cleanup(*args: object) -> None:
+            try:
+                await stalled()
+            finally:
+                await release.wait()
+
+        self.query.side_effect = slow_cleanup
+        for _ in range(3):
+            self.assertEqual(await self.health.readiness(), "DEPENDENCY_UNAVAILABLE")
+        self.assertEqual(len(self.health.pending), 3)
+        try:
+            await self.health.close()
+            self.assertFalse(self.health.pending)
+        finally:
+            release.set()

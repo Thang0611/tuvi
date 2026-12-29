@@ -28,13 +28,19 @@ class Health:
         # Driver cancellation and rollback may outlive the HTTP deadline.
         task = asyncio.create_task(check)
         self.pending.add(task)
-        task.add_done_callback(self.pending.discard)
+        task.add_done_callback(self._retire)
         try:
             done, _ = await asyncio.wait({task}, timeout=self.timeout)
             return task.result() if done else None
         finally:
             if not task.done():
                 task.cancel()
+
+    def _retire(self, task: asyncio.Task[bool | None]) -> None:
+        self.pending.discard(task)
+        # Retrieve late exceptions too. A timed-out caller no longer awaits this task.
+        if not task.cancelled():
+            task.exception()
 
     async def readiness(self) -> str | None:
         compatible = await self._probe(self.db.compatible())
@@ -61,5 +67,9 @@ class Health:
 
     async def close(self) -> None:
         if self.pending:
-            await asyncio.wait(self.pending, timeout=self.timeout)
+            _, unfinished = await asyncio.wait(self.pending.copy(), timeout=self.timeout)
+            for task in unfinished:
+                task.cancel()
+            if unfinished:
+                await asyncio.gather(*unfinished, return_exceptions=True)
         await asyncio.gather(self.db.close(), self.cache.close())

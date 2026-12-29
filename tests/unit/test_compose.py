@@ -69,7 +69,13 @@ def test_compose(tmp_path: Path) -> None:
     assert api["user"] == "10001:10001"
     assert set(api["depends_on"]) == {"migrate"}
     assert api["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
-    assert api["environment"] == {"APP_ENV": "local", "BUILD_SHA": ""}
+    assert api["environment"] == {
+        "APP_ENV": "local",
+        "BUILD_SHA": "",
+        "DB_POOL_SIZE": "5",
+        "DB_MAX_OVERFLOW": "5",
+        "HEALTH_TIMEOUT_SECONDS": "1.7",
+    }
     assert {s["source"] for s in api["secrets"]} == {
         "api",
         "redis",
@@ -146,3 +152,22 @@ def test_build_inputs() -> None:
         "--no-access-log",
         "--no-proxy-headers",
     ]
+
+
+def test_upgrade_existing_secrets(tmp_path: Path) -> None:
+    import secrets
+    import sys
+
+    env = dict(os.environ, TUVI_SECRETS_DIR=str(tmp_path))
+    legacy = ("postgres", "migrator", "api", "worker", "backup", "redis")
+    for role in legacy:
+        (tmp_path / role).write_text(secrets.token_hex(32) + "\n")
+    original = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    command = [sys.executable, str(ROOT / "ops/scripts/init-secrets.py"), "--add-status"]
+    subprocess.run(command, env=env, check=True)
+    after = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    assert original.items() <= after.items()
+    assert set(after) == {*legacy, "status_admin", "status_viewer"}
+    assert len(set(after.values())) == 8
+    subprocess.run(command, env=env, check=True)
+    assert after == {path.name: path.read_bytes() for path in tmp_path.iterdir()}

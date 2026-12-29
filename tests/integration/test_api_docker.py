@@ -131,7 +131,7 @@ def test_api_lifecycle() -> None:
     )
     assert endpoint.startswith("unix:///")
     env.pop("DOCKER_CONTEXT", None)
-    directory = Path(tempfile.mkdtemp(prefix=f"{project}-")) / "secrets"
+    directory = Path(tempfile.mkdtemp(prefix=f".secrets-{project}-", dir=ROOT)) / "secrets"
     env.update(DOCKER_HOST=endpoint, TUVI_SECRETS_DIR=str(directory), BUILD_SHA=sha, APP_ENV="test")
     print(sha, project, directory)
     run(sys.executable, "ops/scripts/init-secrets.py")
@@ -289,7 +289,8 @@ while True:
             while not (pid := sql(lock)):
                 assert time.monotonic() < deadline, "Lock not acquired"
                 time.sleep(0.1)
-            probe("lock")
+            for _ in range(3):
+                probe("lock")
             assert sql(lock) == pid
         finally:
             sql(

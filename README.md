@@ -61,3 +61,49 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 Compose chỉ có postgres, redis và migrate. Không công bố cổng host. Kiểm tra cấu hình không cần quyền daemon bằng `docker compose config -q` và `docker compose build --print migrate`. Kiểm tra migration và Redis trực tiếp bằng `uv run --frozen pytest -q tests/unit` khi có Docker Compose CLI, pg_config cùng bộ công cụ PostgreSQL server, redis-server trong PATH và tài khoản thường. Các test dùng socket Unix và dữ liệu tạm. Không tính là đã thử container.
 
 Khi có quyền Docker local, chạy `bash ops/scripts/smoke-compose.sh --run` để thử một project mới ngẫu nhiên. Script giữ lại volume, tệp bí mật và container đã dừng. Chi tiết về khởi động, bảo toàn dữ liệu và xử lý lỗi trong [ops/local.md](ops/local.md).
+
+## S00.05 · Backend FastAPI
+
+`apps.api.main:create_app` tạo ứng dụng. Lifespan cấp một pool SQLAlchemy async dùng Psycopg và một Redis client cho mỗi tiến trình, rồi đóng chúng khi dừng. Mỗi probe DB có session riêng dùng tuvi_api. Không chạy migration trong request. Compose chạy job migrate trước API, không yêu cầu Redis để khởi động. API không có cổng host. Docker healthcheck dùng live, hệ thống điều phối cần dùng ready trước khi nhận lưu lượng.
+
+### Chạy trong project local riêng
+
+Dùng Docker context local. Chọn tên project và thư mục bí mật mới hoặc dùng lại đúng cặp đã cấp. Chỉ tạo bí mật lần đầu.
+
+```sh
+export COMPOSE_PROJECT_NAME=tuvi-s00-local
+export TUVI_SECRETS_DIR="$PWD/.secrets"
+export BUILD_SHA="$(git rev-parse HEAD)"
+export APP_ENV=local
+python3 ops/scripts/init-secrets.py
+docker compose -f compose.yaml up -d --build --wait api redis
+docker compose -f compose.yaml exec -T api python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/health/ready').read())"
+docker compose -f compose.yaml stop
+```
+
+Khi nâng cấp từ S00.04, thay lệnh khởi tạo bằng `python3 ops/scripts/init-secrets.py --add-status`. Lệnh này yêu cầu thư mục riêng của chủ hiện tại và đủ sáu tệp cũ. Chỉ thêm status_admin và status_viewer nếu còn thiếu. Giữ nguyên mọi mật khẩu cũ và volume. Kiểm tra SHA đầy đủ 40 ký tự và cây sạch trước khi lấy bằng chứng. Không đưa thư mục bí mật vào Git.
+
+### Quy ước HTTP
+
+| GET | Hành vi |
+|---|---|
+| /health/live | 200 nếu tiến trình phục vụ được HTTP. Không gọi dịch vụ ngoài. |
+| /health/ready | 200 nếu DB truy cập được và revision tương thích. Lỗi kết nối hoặc quá hạn trả 503 DEPENDENCY_UNAVAILABLE. Sai hoặc thiếu bảng phiên bản trả 503 SCHEMA_NOT_READY. Cả hai có Retry-After 5. |
+| /v1/internal/status | Basic Auth admin qua status_admin. Viewer đúng mật khẩu status_viewer nhận 403. Thiếu hoặc sai thông tin trả 401. Admin nhận 200 với trạng thái từng thành phần kể cả khi DB lỗi. |
+
+S00.05 chỉ đọc tình trạng API, DB và Redis. Worker chưa kết nối, luôn unknown, last_success_at bằng null và tổng thể degraded. Không phát probe. HTTP nội bộ chỉ dùng cho local/test. Staging từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Chưa cấu hình đường HTTPS tin cậy của S00.08. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
+
+Pool mặc định 5 kết nối giữ lại và tối đa 5 kết nối bổ sung. DB_POOL_SIZE, DB_MAX_OVERFLOW và HEALTH_TIMEOUT_SECONDS có thể chỉnh qua Compose. Thời hạn mặc định 1,7 giây, service giới hạn tối đa 1,8 giây để có dư thời gian trả HTTP. Log request dạng JSON chỉ ghi tên route, method đã lọc, mã HTTP, thời lượng, mã phiên bản, môi trường, thời gian và request ID. Dùng UUID hợp lệ của client hoặc sinh mới. Mọi phản hồi ứng dụng có Cache-Control no-store.
+
+### Kiểm thử
+
+Chạy từ gốc với môi trường uv đã sync. Dùng bộ công cụ PostgreSQL server, Redis và Docker Compose CLI như S00.04.
+
+```sh
+uv run --frozen pytest -q tests/unit
+uv run --frozen ruff check apps src db tests/unit tests/integration ops/scripts
+uv run --frozen mypy
+TUVI_DOCKER_TEST=1 uv run --frozen pytest -qs tests/integration/test_api_docker.py
+```
+
+Test Docker cần quyền daemon local, sử dụng project ngẫu nhiên mới, xác minh không dùng chung volume, chạy cả khi Redis chưa có, thử sai revision, khóa bảng, mất từng dịch vụ và restart. Kiểm tra log cùng mã yêu cầu. Cuối bài dừng container, giữ volume và thư mục .secrets-tuviqa* để điều tra. Không chạy trên môi trường thật. Chưa phải hồ sơ đóng S00.
