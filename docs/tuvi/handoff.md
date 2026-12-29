@@ -41,3 +41,9 @@ Cấu hình từ commit nền 9158eaf. Chưa có FR riêng. HLD trang 24, 26 và
 - Đã sửa đường dẫn import db khi gọi pytest trực tiếp. PostgreSQL 17.12 từ gói Debian giải nén riêng và Redis 7.4.12 biên dịch tạm qua Unix socket. Đạt kiểm tra SCRAM bốn role, giới hạn quyền, hai migration đồng thời, downgrade/upgrade, restart giữ dữ liệu tổng hợp và Redis AOF có xác thực. Không dùng DB hiện hữu. Chạy lại cùng bộ trên PostgreSQL 18.4 và Redis 8.0.6 cũng đạt.
 - pytest 14 ca và 7 ca con, preflight 7, Node 2. uv lock --check, sync --frozen, pip check, Ruff, mypy, npm ci, lint, typecheck, bash -n, git diff --check đều trả 0. SHA-256 review.json giữ nguyên.
 - docker version và smoke-compose.sh --run trả 1 do tài khoản hiện tại không truy cập được /var/run/docker.sock. Chưa tạo container hoặc volume. Chờ chủ máy cung cấp quyền Docker local theo phương án đã duyệt. Giữ phạm vi S00.04, kiểm build ba Dockerfile, chạy smoke theo ops/local.md, kiểm entrypoint, healthcheck thực, cổng host và volume sau restart trước khi kết luận. Không tự chuyển S00.05.
+
+### S00.04 · Kiểm chứng lại Docker tại 6840507
+
+Tài khoản đã thuộc nhóm docker, phiên cũ chưa nhận nhóm. Dùng sg docker theo từng lệnh, không đổi quyền. Docker Engine 28.5.2+dfsg4. Compose config và ba build target dependencies (api, worker, web) trả 0. Smoke Compose trả 0, build migrate, xác nhận revision 0001_platform_foundation. PostgreSQL và Redis healthy, không publish cổng, backend internal. Lần lượt dừng và khởi động lại từng dịch vụ, dịch vụ còn lại vẫn phản hồi, hai ID giả được giữ ở cả hai kho. Mỗi vòng dừng đến xác minh mất 7 giây. pytest 14 ca và 7 ca con đạt.
+
+Project tuviqa538893840e1ad5b8a278c44641d200ee đã dừng cả hai container với mã 0. Giữ nguyên volume và thư mục bí mật thử. Log local ngoài Git trong docs/tuvi/evidence/S00/docker-6840507-41d200ee/. Không còn điểm chặn Docker cho các kiểm tra này. D01 và nghiệm thu S00 vẫn chờ, chưa chuyển S00.05.
