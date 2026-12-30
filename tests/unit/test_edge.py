@@ -163,6 +163,9 @@ def test_chart_edge_boundary() -> None:
     assert "POST:/v1/charts 1;" in config
     assert "proxy_set_header Idempotency-Key $http_idempotency_key;" in config
     assert "location ~ ^/v1/charts(/preview(/delete)?)?$" in config
+    assert "location ~ ^/v1/charts/[^/]+$" in config
+    assert "default /v1/charts/invalid;" in config
+    assert "proxy_pass http://$api$chart_path;" in config
     assert config.count("proxy_set_header Cookie $guest_cookie;") == 2
     assert config.count("proxy_set_header X-Forwarded-Proto https;") == 2
     assert (

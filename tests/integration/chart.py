@@ -69,8 +69,9 @@ def exercise_chart(
     count = "SELECT count(*) FROM tuvi.chart_versions"
     assert sql(count) == "0"
     edge.check(CHARTS, 405, role="")
-    invalid = request(CHARTS + "/abc", 422)
-    assert invalid["code"] == "VALIDATION_ERROR" and invalid["field"] == "body"
+    for invalid_id in ("abc", "a.b", "foo~bar", "x%3Fy", "xx@yy"):
+        invalid = request(CHARTS + "/" + invalid_id, 422)
+        assert invalid["code"] == "VALIDATION_ERROR" and invalid["field"] == "body"
     a = request(PREVIEW, 200, data=birth)
     b = request(PREVIEW, 200, data=birth)
     owner = a.pop("cookie")
