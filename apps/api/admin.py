@@ -259,19 +259,6 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
             await record(db, request, person, "release.check", result["version"], "")
             return JSONResponse(result, 202)
 
-    @routes.post(RELEASES + "/{id}/approve", operation_id="approveRelease")
-    async def approve(request: Request, id: str) -> JSONResponse:
-        ident = object_id(id)
-        data = await _body(request, {"digest", "compared_with", "reason"})
-        seen, against = _text(data["digest"]), _text(data["compared_with"])
-        why = policy.reason(data["reason"])
-        async with member(request, "releases:approve") as (db, person):
-            store = Releases(db, settings.build)
-            await store.approve(ident, person.id, seen, against, why)
-            result = await store.detail(ident)
-            await record(db, request, person, "release.approve", result["version"], why)
-            return JSONResponse(result)
-
     @routes.post(RELEASES + "/{id}/publish", operation_id="publishRelease")
     async def publish(request: Request, id: str) -> JSONResponse:
         ident = object_id(id)
@@ -282,7 +269,11 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
             store = Releases(db, settings.build)
             await store.publish(ident, percent, revision)
             result = await store.detail(ident)
-            target = f"{result['version']} {percent}%"
+            check = result["check"]
+            target = (
+                f"{result['version']} {percent}% checked={check['done']}/{check['total']} "
+                f"book_answers={check['approved']}"
+            )
             await record(db, request, person, "release.publish", target, why)
             return JSONResponse(result)
 

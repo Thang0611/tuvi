@@ -12,7 +12,6 @@ TABLES = (
     "audit_log",
     "rule_releases",
     "rule_checks",
-    "rule_approvals",
     "rule_channel",
     "usage_counters",
     "backup_runs",
@@ -24,7 +23,7 @@ def upgrade() -> None:
         CREATE TABLE tuvi.staff_roles (
             account_id uuid NOT NULL REFERENCES tuvi.accounts(id) ON DELETE CASCADE,
             role text NOT NULL
-                CHECK (role IN ('editor','reviewer','support','finance','admin')),
+                CHECK (role IN ('editor','support','finance','admin')),
             granted_by uuid REFERENCES tuvi.accounts(id) ON DELETE SET NULL,
             granted_at timestamptz NOT NULL DEFAULT clock_timestamp(),
             PRIMARY KEY (account_id, role)
@@ -90,36 +89,6 @@ def upgrade() -> None:
     op.execute("""
         CREATE INDEX ON tuvi.rule_checks(queued_at) WHERE state IN ('queued','running')
     """)
-    op.execute("""
-        CREATE TABLE tuvi.rule_approvals (
-            release_id uuid PRIMARY KEY REFERENCES tuvi.rule_releases(id) ON DELETE CASCADE,
-            digest text NOT NULL,
-            baseline text NOT NULL,
-            approver uuid NOT NULL REFERENCES tuvi.accounts(id) ON DELETE RESTRICT,
-            reason text NOT NULL CHECK (length(reason) BETWEEN 1 AND 500),
-            approved_at timestamptz NOT NULL DEFAULT clock_timestamp()
-        )
-    """)
-    # The author check also lives in the database, so no code path can skip it.
-    op.execute("""
-        CREATE FUNCTION tuvi.check_rule_approval() RETURNS trigger
-        LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
-        BEGIN
-            IF NOT EXISTS (
-                SELECT FROM tuvi.rule_releases r
-                WHERE r.id = NEW.release_id AND r.digest = NEW.digest
-                    AND r.author <> NEW.approver
-            ) THEN RAISE EXCEPTION 'Approval needs another person and the same document'
-                USING ERRCODE = 'check_violation';
-            END IF;
-            RETURN NEW;
-        END;
-        $$
-    """)
-    op.execute("""
-        CREATE TRIGGER rule_approvals_guard BEFORE INSERT OR UPDATE ON tuvi.rule_approvals
-        FOR EACH ROW EXECUTE FUNCTION tuvi.check_rule_approval()
-    """)
     # One row. NULL means the rule set built into the running code.
     op.execute("""
         CREATE TABLE tuvi.rule_channel (
@@ -167,9 +136,8 @@ def upgrade() -> None:
     op.execute(
         "GRANT SELECT, INSERT, UPDATE, DELETE ON tuvi.staff_totp, tuvi.staff_mfa TO tuvi_api"
     )
-    op.execute("GRANT SELECT, INSERT ON tuvi.rule_releases, tuvi.rule_approvals TO tuvi_api")
+    op.execute("GRANT SELECT, INSERT ON tuvi.rule_releases TO tuvi_api")
     op.execute("GRANT UPDATE(published_at,stable_at) ON tuvi.rule_releases TO tuvi_api")
-    op.execute("GRANT UPDATE ON tuvi.rule_approvals TO tuvi_api")
     op.execute("GRANT SELECT, INSERT, UPDATE ON tuvi.rule_checks, tuvi.usage_counters TO tuvi_api")
     op.execute("GRANT SELECT, UPDATE ON tuvi.rule_channel TO tuvi_api")
     op.execute("GRANT SELECT ON tuvi.backup_runs TO tuvi_api")
@@ -241,7 +209,6 @@ def upgrade() -> None:
     op.execute(f"REVOKE ALL ON FUNCTION tuvi.{signature} FROM PUBLIC")
     op.execute(f"GRANT EXECUTE ON FUNCTION tuvi.{signature} TO tuvi_backup")
     op.execute("REVOKE ALL ON FUNCTION tuvi.close_restore() FROM PUBLIC")
-    op.execute("REVOKE ALL ON FUNCTION tuvi.check_rule_approval() FROM PUBLIC")
 
 
 def downgrade() -> None:
@@ -261,4 +228,3 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION tuvi.close_restore()")
     op.execute("DROP FUNCTION tuvi.record_backup_run(text,timestamptz,boolean,bigint,text)")
     op.execute("DROP TABLE " + ", ".join(f"tuvi.{table}" for table in TABLES))
-    op.execute("DROP FUNCTION tuvi.check_rule_approval()")

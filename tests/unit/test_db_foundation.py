@@ -172,7 +172,6 @@ class FoundationTest(TemporaryPostgres):
                     ("audit_log",),
                     ("rule_releases",),
                     ("rule_checks",),
-                    ("rule_approvals",),
                     ("rule_channel",),
                     ("usage_counters",),
                     ("backup_runs",),

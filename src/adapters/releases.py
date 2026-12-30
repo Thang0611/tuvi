@@ -1,4 +1,4 @@
-"""Rule releases in PostgreSQL: which version a visitor gets, drafts, approval, publishing."""
+"""Rule releases in PostgreSQL: which version a visitor gets, drafts, publishing."""
 
 import json
 from hashlib import sha256
@@ -15,16 +15,10 @@ _LIST = """
     SELECT r.id, r.version, r.document, r.digest, r.source, r.build, r.author, r.created_at,
         r.published_at, r.stable_at, author.email AS author_email,
         c.state, c.digest AS check_digest, c.build AS check_build, c.baseline, c.total, c.done,
-        c.report, c.finished_at,
-        a.approver, a.baseline AS approval_baseline, a.approved_at, a.reason AS approval_reason,
-        approver.email AS approver_email,
-        EXISTS (SELECT FROM tuvi.staff_roles s
-            WHERE s.account_id=a.approver AND s.role='reviewer') AS approver_active
+        c.report, c.finished_at
     FROM tuvi.rule_releases r
     JOIN tuvi.accounts author ON author.id=r.author
     JOIN tuvi.rule_checks c ON c.release_id=r.id
-    LEFT JOIN tuvi.rule_approvals a ON a.release_id=r.id
-    LEFT JOIN tuvi.accounts approver ON approver.id=a.approver
 """
 
 
@@ -80,16 +74,14 @@ def _time(value: Any) -> str | None:
 
 
 def _review(row: Row[Any], build_sha: str, serving: str) -> str:
-    """How far the checks and the approval have come, whatever visitors get right now."""
+    """How far the machine check has come, whatever visitors get right now."""
     if row.state != "passed":
         return "failed" if row.state == "failed" else "checking"
     if (row.check_build, row.check_digest, row.baseline) != (build_sha, row.digest, serving):
+        # The document lists rows against the built-in tables. After another release the same
+        # document changes other things, so a check counts for one comparison only.
         return "recheck"
-    # The document lists rows against the built-in tables. After another release the same
-    # document changes other things, so an approval counts for one comparison only.
-    if row.approver is None or row.approval_baseline != serving:
-        return "checked"
-    return "approved" if row.approver_active else "approval_void"
+    return "checked"
 
 
 def _place(row: Row[Any], channel: Row[Any]) -> str | None:
@@ -166,14 +158,6 @@ class Releases:
             "document": row.document,
             "compared_with": stable,
             "changes": compare(baseline, build(row.version, row.document)),
-            "approval": None
-            if row.approver is None
-            else {
-                "by": row.approver_email,
-                "at": _time(row.approved_at),
-                "reason": row.approval_reason,
-                "valid": row.approver_active,
-            },
         }
 
     async def create(
@@ -219,40 +203,6 @@ class Releases:
             await self._row(ident)
             raise ReleaseError(409, "CHECK_RUNNING")
 
-    async def approve(
-        self, ident: UUID, approver: UUID, digest_seen: str, compared_with: str, reason: str
-    ) -> None:
-        row, channel = await self._row(ident), await self._channel()
-        serving, _, _ = await _served(self.db)
-        if row.author == approver:
-            raise ReleaseError(403, "SELF_APPROVAL")
-        if (row.digest, serving) != (digest_seen, compared_with):
-            raise ReleaseError(409, "RELEASE_CHANGED")
-        if _place(row, channel) in {"stable", "retired"} or _review(
-            row, self.build, serving
-        ) not in {
-            "checked",
-            "approval_void",
-        }:
-            raise ReleaseError(409, "RELEASE_NOT_READY")
-        await self.db.execute(
-            text("""
-                INSERT INTO tuvi.rule_approvals(release_id,digest,baseline,approver,reason)
-                VALUES (:id,:digest,:baseline,:approver,:reason)
-                ON CONFLICT (release_id) DO UPDATE SET digest=excluded.digest,
-                    baseline=excluded.baseline,
-                    approver=excluded.approver, reason=excluded.reason,
-                    approved_at=clock_timestamp()
-            """),
-            {
-                "id": ident,
-                "digest": row.digest,
-                "baseline": serving,
-                "approver": approver,
-                "reason": reason,
-            },
-        )
-
     async def _move(
         self, channel: Row[Any], stable: UUID | None, candidate: UUID | None, percent: int
     ) -> None:
@@ -268,20 +218,16 @@ class Releases:
         channel = await self._channel(lock=True)
         if channel.revision != revision:
             raise ReleaseError(409, "CHANNEL_CHANGED")
-        # Hold the reviewer's role until commit, so a withdrawal and a publish cannot cross.
+        # The check is the only gate. Hold it until commit, so a new run and a publish cannot cross.
         await self.db.execute(
-            text("""
-                SELECT s.role FROM tuvi.staff_roles s JOIN tuvi.rule_approvals a
-                    ON a.approver=s.account_id
-                WHERE a.release_id=:id AND s.role='reviewer' FOR SHARE OF s
-            """),
+            text("SELECT state FROM tuvi.rule_checks WHERE release_id=:id FOR SHARE"),
             {"id": ident},
         )
         row = await self._row(ident)
         serving, _, _ = await _served(self.db)
         if (
             _place(row, channel) in {"stable", "retired"}
-            or _review(row, self.build, serving) != "approved"
+            or _review(row, self.build, serving) != "checked"
         ):
             raise ReleaseError(409, "RELEASE_NOT_READY")
         if percent == 100:

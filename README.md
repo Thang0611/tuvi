@@ -364,21 +364,19 @@ Người đó mở `/quan-tri`, đăng nhập, đăng ký thiết bị tạo mã
 
 | Vai trò | Được làm | Không được làm |
 |---|---|---|
-| Biên tập | Soạn thay đổi quy tắc, chạy lại mẫu | Duyệt, phát hành |
-| Duyệt | Duyệt bản của người khác | Duyệt bản mình soạn, phát hành |
+| Biên tập | Soạn thay đổi quy tắc, chạy lại mẫu | Phát hành |
 | Hỗ trợ | Tra trạng thái một yêu cầu xóa theo mã | Xem tên, ngày sinh, chủ hồ sơ |
 | Tài chính | Xem số liệu vận hành | Mọi việc khác |
-| Quản trị | Phát hành, quay lui, cấp quyền, xem nhật ký | Đổi quyền của chính mình, duyệt quy tắc |
+| Quản trị | Soạn, chạy lại mẫu, phát hành, quay lui, cấp quyền, xem nhật ký | Đổi quyền của chính mình, phát hành bản chưa đạt lượt kiểm |
 
-Không vai trò nào đọc được nội dung hồ sơ của khách. Một người giữ hai vai trò vẫn không duyệt được bản mình soạn; điều này được chặn ở cả API lẫn cơ sở dữ liệu.
+Không vai trò nào đọc được nội dung hồ sơ của khách. Theo quyết định 31/12/2026 của chủ dự án, không có người duyệt: một quản trị viên tự làm được cả vòng đời, và lượt kiểm tự động là điều kiện duy nhất để phát hành.
 
 Vòng đời một thay đổi quy tắc:
 
-1. Biên tập chọn hàng cần đổi và ghi nguồn. Bản lưu không sửa được, gắn với bản dựng và mã băm.
+1. Biên tập hoặc quản trị chọn hàng cần đổi và ghi nguồn. Bản lưu không sửa được, gắn với bản dựng và mã băm.
 2. Worker lập 240 lá số mẫu bằng quy tắc mới rồi so với bản đang phục vụ. Mẫu này do máy sinh, chỉ kiểm cấu trúc và cho biết bao nhiêu lá số thay đổi. Danh sách mẫu có đáp án từ sách (`APPROVED` trong `src/domain/rule_samples.py`) đang rỗng, nên đạt mẫu không có nghĩa quy tắc đúng.
-3. Người khác duyệt trên đúng mã băm đã đọc. Đổi bản dựng thì phải chạy lại mẫu. Người duyệt mất vai trò thì không phát hành được.
-   Phê duyệt chỉ có giá trị với bản đang phục vụ lúc duyệt. Khi bản phục vụ đổi thì phải chạy lại mẫu và duyệt lại, vì khác biệt đã khác.
-4. Quản trị phát hành cho 5–100% khách. Mỗi khách giữ một phía chừng nào còn phiên khách 48 giờ. Người duyệt mất vai trò giữa đợt thử thì người khác duyệt lại rồi mới tăng được tỷ lệ.
+3. Đạt đủ mẫu thì được phát hành, không cần ai ký. Đổi bản dựng hoặc bản phục vụ đổi thì phải chạy lại mẫu, vì khác biệt đã khác. Đối chiếu bằng AI chưa có, chờ phần AI của S07 và nguồn sách.
+4. Quản trị phát hành cho 5–100% khách. Mỗi khách giữ một phía chừng nào còn phiên khách 48 giờ. Muốn tăng tỷ lệ thì lượt kiểm phải còn hiệu lực. Nhật ký ghi số mẫu đã đạt và số mẫu có đáp án từ sách ở mỗi lần phát hành.
 5. Quay lui là đổi con trỏ về bản đã từng phục vụ toàn bộ khách hoặc bản trong mã nguồn, không phục hồi cơ sở dữ liệu. Lá số đã lập giữ nguyên quy tắc lúc lập.
 
 Số liệu vận hành là số đếm theo giờ, không có dữ liệu cá nhân. Đơn hàng, giao luận giải, chi phí AI và phản hồi chưa có nguồn dữ liệu cho tới S07–S09; trang ghi rõ là chưa có, không hiện số 0.

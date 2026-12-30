@@ -26,8 +26,13 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
 - **Lựa chọn tạm 31/12/2026 của S06 · Chờ chủ dự án xác nhận.** Phiên chính tự chọn để làm tiếp, chưa phải quyết định:
   1. D05, phần sao lưu: giữ 7 ngày, sao lưu mỗi 15 phút, diễn tập mỗi tuần. Hồ sơ khách đã xóa vì vậy còn nằm trong bản sao lưu mã hóa tối đa 7 ngày, và bị xóa lại nếu phục hồi.
   2. Chưa có nơi chứa bản sao lưu ngoài máy chủ và chưa có nơi giữ khóa riêng.
-  3. Dự án có một chủ, nên người soạn và người duyệt phải là hai tài khoản. Hệ thống phân biệt theo tài khoản, không biết hai tài khoản có cùng một người hay không.
+  3. Đã thay bằng quyết định dưới đây: không còn người duyệt.
   4. Bộ 240 mẫu của S06 do máy sinh, chỉ kiểm cấu trúc. Mẫu có đáp án chờ sách do chủ dự án chỉ định.
+- **Quyết định 31/12/2026 · Không có người duyệt quy tắc, máy duyệt.** Chủ dự án nói: triển khai hoàn toàn tự động, không có người duyệt, mặc định là code và AI. Quyết định này thay yêu cầu "cần người duyệt khác" và "chặn tự duyệt" của phiếu S06.
+  1. Phần code, đã áp dụng: gỡ vai trò Duyệt, bước duyệt và bảng `rule_approvals`. Một bản chỉ phát hành được khi worker đã chạy đủ mẫu, không mẫu nào lỗi, với đúng bản dựng và đúng bản đang phục vụ. Quản trị được soạn và phát hành.
+  2. Phần AI, chưa có: AI đối chiếu hàng đã sửa với đoạn sách cần dịch vụ AI của S07 và nguồn sách do chủ dự án chỉ định. Trước lúc đó chỉ có code kiểm.
+  3. Hệ quả chủ dự án cần biết: máy bắt được lá số hỏng cấu trúc, không bắt được một hàng gõ sai nhưng hợp lệ. Cách bắt là thêm lá số có đáp án từ sách vào `APPROVED`; worker tự so từng lần và chặn khi lệch. Danh sách này đang rỗng.
+  4. Bấm phát hành và chọn tỷ lệ vẫn là thao tác của quản trị. Chưa tự tăng tỷ lệ hay tự quay lui, vì chưa có tín hiệu nào cho biết lá số sai.
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |

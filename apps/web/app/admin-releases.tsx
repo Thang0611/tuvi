@@ -110,18 +110,15 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
   const {check}=data;
   const {review}=data;
   const open=data.state!=="stable" && data.state!=="retired";
-  const waiting=open && (review==="checked" || review==="approval_void");
   return <section className="account-card" aria-label="Chi tiết thay đổi" data-admin-release={data.state}>
     <h2>{data.version}</h2>
-    <p role="status">{releaseStates[data.state]}{data.state==="candidate" && review!=="approved" &&
+    <p role="status">{releaseStates[data.state]}{data.state==="candidate" && review!=="checked" &&
       `. ${releaseStates[review]} trước khi tăng tỷ lệ`}</p>
     {error && <AccountError message={error}/>}
     <dl className="admin-facts">
       <div><dt>Nguồn</dt><dd>{data.source}</dd></div>
       <div><dt>Người soạn</dt><dd>{data.author}, {when(data.created_at)}</dd></div>
       <div><dt>Bản dựng lúc soạn</dt><dd><code>{data.build.slice(0,8)}</code></dd></div>
-      {data.approval && <div><dt>Người duyệt</dt><dd>{data.approval.by}, {when(data.approval.at)}. {data.approval.reason}
-        {!data.approval.valid && " (không còn vai trò duyệt)"}</dd></div>}
     </dl>
     <h3>Khác biệt so với {data.compared_with}</h3>
     {data.changes.length===0?<p>Không khác bản đang phục vụ.</p>:
@@ -156,16 +153,7 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
       <button className="plain" type="button" disabled={operation.busy}
         onClick={()=>send(signal=>adminApi.recheck(id,signal))}>Chạy lại mẫu</button>
     </div>}
-    {can("releases:approve") && waiting && (data.author===staff.email?
-      <p data-admin-self="">Bạn là người soạn nên không duyệt được. Cần một người khác có vai trò Duyệt.</p>:
-      <form method="post" data-admin-approve="" onSubmit={event=>{
-        const reason=reasonOf(event);
-        send(signal=>adminApi.approve(id,data.digest,data.compared_with,reason,signal));
-      }}>
-        <label>Căn cứ duyệt<input name="reason" required maxLength={500} placeholder="Đã đối chiếu sách, trang nào"/></label>
-        <button className="primary" type="submit" disabled={operation.busy}>Duyệt thay đổi</button>
-      </form>)}
-    {can("releases:publish") && open && review==="approved" &&
+    {can("releases:publish") && open && review==="checked" &&
       <form method="post" data-admin-publish="" onSubmit={event=>{
         const percent=Number(new FormData(event.currentTarget).get("percent"));
         const reason=reasonOf(event);

@@ -10,10 +10,9 @@ type Shared={sessionLost:()=>void;guarded:Guarded};
 const roleNames=Object.keys(roles) as Role[];
 const roleWork:Record<Role,string>={
   editor:"soạn thay đổi quy tắc",
-  reviewer:"duyệt thay đổi của người khác",
   support:"tra trạng thái yêu cầu xóa",
   finance:"xem số liệu vận hành",
-  admin:"phát hành, quay lui, cấp quyền, xem nhật ký",
+  admin:"soạn, phát hành, quay lui, cấp quyền, xem nhật ký",
 };
 
 export function StaffRoles({sessionLost,guarded}:Shared) {

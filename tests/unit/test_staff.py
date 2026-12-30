@@ -32,10 +32,11 @@ def test_malformed_codes(code: object) -> None:
 def test_permissions_keep_duties_apart() -> None:
     of = {role: set(staff.granted(frozenset({role}))) for role in staff.ROLES}
     assert of["editor"] == {"releases:read", "releases:draft"}
-    assert of["reviewer"] == {"releases:read", "releases:approve"}
     assert of["support"] == {"deletions:read", "orders:read"}
     assert of["finance"] == {"metrics:read", "orders:read", "orders:refund"}
-    assert "releases:approve" not in of["admin"] and "releases:draft" not in of["admin"]
+    # One owner must be able to run a rule change alone. The machine check is the gate.
+    assert {"releases:draft", "releases:publish"} <= of["admin"]
+    assert "reviewer" not in staff.ROLES and "releases:approve" not in staff.PERMISSIONS
     assert "orders:refund" not in of["support"] | of["admin"]
     assert not any("chat" in name or "profile" in name for name in staff.PERMISSIONS)
     assert staff.granted(frozenset()) == []

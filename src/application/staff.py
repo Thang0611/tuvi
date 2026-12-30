@@ -8,14 +8,15 @@ from hashlib import sha256
 from struct import pack
 from urllib.parse import quote
 
-ROLES = ("editor", "reviewer", "support", "finance", "admin")
+ROLES = ("editor", "support", "finance", "admin")
 # A permission is granted only when a listed role needs it for its own work. Nobody gets the
 # content of a profile, a birth date or a chat from any of these. orders:read and orders:refund
 # are named now so the split is fixed before S09 builds the endpoints.
 PERMISSIONS: dict[str, frozenset[str]] = {
-    "releases:read": frozenset({"editor", "reviewer", "admin"}),
-    "releases:draft": frozenset({"editor"}),
-    "releases:approve": frozenset({"reviewer"}),
+    "releases:read": frozenset({"editor", "admin"}),
+    # The owner decided on 2026-12-31 that nobody signs a rule change: the worker's check is the
+    # gate. One admin can therefore draft and publish alone.
+    "releases:draft": frozenset({"editor", "admin"}),
     "releases:publish": frozenset({"admin"}),
     "deletions:read": frozenset({"support", "admin"}),
     "metrics:read": frozenset({"finance", "admin"}),

@@ -31,7 +31,7 @@ def test_edge_covers_every_staff_operation_and_nothing_more() -> None:
         return any(re.search(r[1:], line) if r[0] == "~" else r == line for r in rules)
 
     paths = {path: item for path, item in SPEC["paths"].items() if path.startswith("/v1/admin/")}
-    assert len(paths) == 14
+    assert len(paths) == 13
     for path, operations in paths.items():
         concrete = path.replace("{id}", IDENT)
         assert re.search(location[1], concrete), path

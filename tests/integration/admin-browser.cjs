@@ -109,24 +109,9 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
     const change = view.locator('[data-admin-changes] tbody tr');
     assert.equal(await change.count(),1);
     assert.match(await change.innerText(),/Khoa Thiên Phủ[\s\S]*Khoa Tả Phù/);
-    // The author sees no approval or publishing control at all.
-    assert.equal(await page.locator('[data-admin-approve],[data-admin-publish]').count(),0);
-    await page.locator('[data-admin-releases] li[data-state=checked]').waitFor();
-    await signOut();
-  } else if (phase === 'admin-review') {
-    await signIn('reviewer');
-    await enrol(false);
-    assert.deepEqual(await tabs(),['Quy tắc']);
-    assert.equal(await button('Soạn thay đổi mới').count(),0);
-    await open();
-    await snap('admin-review');
-    const why = page.locator('[data-admin-approve] input');
-    await why.fill('Đã đọc khác biệt, dữ liệu thử');
-    const approved = reply('POST','/approve');
-    await why.press('Enter');
-    assert.equal((await approved).status(),200);
-    await page.locator('[data-admin-release=approved]').waitFor();
+    // An editor sees no publishing control at all.
     assert.equal(await page.locator('[data-admin-publish]').count(),0);
+    await page.locator('[data-admin-releases] li[data-state=checked]').waitFor();
     await signOut();
   } else if (phase === 'admin-publish') {
     await signIn('boss');
@@ -138,7 +123,8 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
     assert.deepEqual(await tabs(),['Quy tắc','Vận hành','Yêu cầu xóa','Nhân sự','Nhật ký']);
     await open();
     const form = page.locator('[data-admin-publish]');
-    assert.equal(await page.locator('[data-admin-approve]').count(),0);
+    assert.match(await page.locator('[data-admin-release=checked]').innerText(),/Đạt kiểm tra tự động/);
+    await snap('admin-ready');
     // A trial share first, then everybody.
     for (const [percent,state] of [['10','candidate'],['100','stable']]) {
       await form.locator('select').selectOption(percent);
@@ -175,8 +161,8 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
     assert.notEqual(shown,'0');
     await snap('admin-operations');
     await button('Nhân sự').press('Enter');
-    await page.locator('[data-admin-staff] li').nth(2).waitFor();
-    assert.equal(await page.locator('[data-admin-staff] li').count(),3);
+    await page.locator('[data-admin-staff] li').nth(1).waitFor();
+    assert.equal(await page.locator('[data-admin-staff] li').count(),2);
     await snap('admin-staff');
     // Changing one's own roles is refused with an explanation.
     await button('Sửa vai trò của boss@example.test').press('Enter');

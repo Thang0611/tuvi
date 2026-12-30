@@ -1,4 +1,4 @@
-"""S06. Two people release a rule set, roll it back, then the database is lost and restored."""
+"""S06. A rule set is released after the machine check, rolled back, then the database is lost and restored."""
 
 import json
 import re
@@ -17,7 +17,7 @@ from tests.integration.platform_edge import Edge
 
 ROOT = Path(__file__).resolve().parents[2]
 ADMIN = "/v1/admin"
-PEOPLE = {name: f"{name}@example.test" for name in ("boss", "editor", "reviewer", "guest")}
+PEOPLE = {name: f"{name}@example.test" for name in ("boss", "editor", "guest")}
 VERSION = "sach-thu-01"
 STORE = "/var/lib/postgresql/data"
 SCRIPT = ("bash", "/opt/tuvi/backup.sh")
@@ -43,9 +43,8 @@ def exercise_admin(
     boss.request("GET", ADMIN + "/me", 403)
     bootstrap(compose)
     enrol(boss, private, directory / "boss_totp")
-    for name in ("editor", "reviewer"):
-        body = {"email": PEOPLE[name], "roles": [name], "reason": "Bộ thử S06"}
-        boss.request("PUT", ADMIN + "/staff", 200, body)
+    body = {"email": PEOPLE["editor"], "roles": ["editor"], "reason": "Bộ thử S06"}
+    boss.request("PUT", ADMIN + "/staff", 200, body)
     guest.request("GET", ADMIN + "/me", 403)
     guest.request("GET", ADMIN + "/releases", 403)
     Client(edge).request("GET", ADMIN + "/me", 401)
@@ -63,9 +62,8 @@ def exercise_admin(
     original = guest.request("GET", f"/v1/profiles/{kept}", 200)["chart"]
     assert original["rules_version"] == BUILTIN.version
 
-    # The browser drafts as the editor, approves as the reviewer, then publishes as the admin.
+    # The browser drafts as the editor and publishes as the admin once the worker passed it.
     phase("admin-draft")
-    phase("admin-review")
     phase("admin-publish")
     released = preview(guest, birth)
     assert released["rules_version"] == VERSION
@@ -95,7 +93,7 @@ def exercise_admin(
     assert metrics["alerts"] == [] and metrics["requests"]["errors"] == 0, metrics["alerts"]
     trail = boss.request("GET", ADMIN + "/audit", 200)["items"]
     actions = [item["action"] for item in trail]
-    for action in ("release.create", "release.approve", "release.publish", "release.rollback"):
+    for action in ("release.create", "release.publish", "release.rollback"):
         assert action in actions
     session = dict(guest.cookies)
 
@@ -112,8 +110,8 @@ def exercise_admin(
     restore = ("run", "--rm", "--no-deps", "-T", "restore", "restore", archive)
     report = compose("--profile", "recovery", *restore, timeout=300)
     print(report, flush=True)
-    # Four people, three profiles at backup time and one removed again by the list.
-    assert "reapplied=1 staff_revoked=3" in report and "accounts=4 profiles=2" in report
+    # Three people, three profiles at backup time and one removed again by the list.
+    assert "reapplied=1 staff_revoked=2" in report and "accounts=3 profiles=2" in report
     try:
         compose("--profile", "recovery", *restore, timeout=60)
     except subprocess.CalledProcessError:

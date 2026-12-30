@@ -21,7 +21,7 @@ test("S06 sends staff writes as same-origin JSON with the account header", async
 
 test("S06 refuses path injection before any request", async () => {
   const client=adminClient(async()=>assert.fail("must not send"));
-  for (const call of [client.release("../staff"),client.approve("x","","goc","a"),client.publish("",1,1,"a"),client.deletion("me")])
+  for (const call of [client.release("../staff"),client.publish("",1,1,"a"),client.deletion("me")])
     await assert.rejects(call,AccountRequestError);
 });
 
@@ -31,7 +31,7 @@ test("S06 explains known refusals and never shows text from the reply", async ()
     assert.ok(error instanceof AdminRequestError);
     return error;
   });
-  assert.match((await failure(403,{code:"SELF_APPROVAL"})).message,/không được tự duyệt/);
+  assert.match((await failure(409,{code:"RELEASE_NOT_READY"})).message,/lượt kiểm tự động/);
   assert.equal((await failure(403,{code:"MFA_REQUIRED"})).code,"MFA_REQUIRED");
   assert.match((await failure(422,{code:"RULE_INVALID",field:"tables.tu_hoa.Nhâm"})).message,/tables\.tu_hoa\.Nhâm/);
   assert.doesNotMatch((await failure(422,{code:"RULE_INVALID",field:"<b>x</b>"})).message,/<b>/);

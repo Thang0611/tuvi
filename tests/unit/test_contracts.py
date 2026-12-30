@@ -55,7 +55,6 @@ def test_openapi() -> None:
         "/v1/admin/releases/rollback": {"post"},
         "/v1/admin/releases/{id}": {"get"},
         "/v1/admin/releases/{id}/check": {"post"},
-        "/v1/admin/releases/{id}/approve": {"post"},
         "/v1/admin/releases/{id}/publish": {"post"},
         "/v1/admin/metrics": {"get"},
         "/v1/admin/audit": {"get"},

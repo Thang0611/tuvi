@@ -4,7 +4,6 @@ export const adminEnabled=process.env.NEXT_PUBLIC_ADMIN_ENABLED==="1";
 
 export const roles={
   editor:"Biên tập",
-  reviewer:"Duyệt",
   support:"Hỗ trợ",
   finance:"Tài chính",
   admin:"Quản trị",
@@ -18,9 +17,7 @@ export const releaseStates={
   checking:"Đang chạy mẫu",
   failed:"Mẫu không đạt",
   recheck:"Cần chạy lại mẫu",
-  checked:"Chờ duyệt",
-  approved:"Đã duyệt",
-  approval_void:"Cần người khác duyệt lại",
+  checked:"Đạt kiểm tra tự động, có thể phát hành",
   candidate:"Đang thử với một phần khách",
   stable:"Đang phục vụ",
   retired:"Đã thay thế",
@@ -36,7 +33,6 @@ export type Releases={channel:Channel;approved_samples:number;items:Release[]};
 export type RuleChange={table:string;row:string;before:string[];after:string[]};
 export type ReleaseDetail=Omit<Release,"check"> & {
   digest:string;build:string;compared_with:string;changes:RuleChange[];
-  approval:{by:string;at:string;reason:string;valid:boolean}|null;
   check:Check & {baseline:string|null;finished_at:string|null;changed:number;approved:number;
     failures:{id:string;fields:string[]}[];impact:Record<string,number>};
 };
@@ -87,7 +83,6 @@ const isReleases=shape<Releases>({
 const isDetail=shape<ReleaseDetail>({
   ...summary,digest:text,build:text,compared_with:text,
   changes:list(shape<RuleChange>({table:text,row:text,before:list(text),after:list(text)})),
-  approval:maybe(shape<NonNullable<ReleaseDetail["approval"]>>({by:text,at:text,reason:text,valid:flag})),
   check:shape<ReleaseDetail["check"]>({...check,baseline:maybe(text),finished_at:maybe(text),changed:count,
     approved:count,failures:list(shape<{id:string;fields:string[]}>({id:text,fields:list(text)})),impact:record(count)}),
 });
@@ -115,9 +110,7 @@ const messages:Record<string,string>={
   REAUTH_FAILED:"Mật khẩu chưa đúng.",
   ALREADY_ENROLLED:"Tài khoản đã có thiết bị tạo mã. Hãy tải lại trang.",
   OWN_ROLES:"Bạn không đổi được quyền của chính mình. Hãy nhờ một quản trị viên khác.",
-  SELF_APPROVAL:"Người soạn không được tự duyệt. Cần một người khác.",
-  RELEASE_CHANGED:"Nội dung khác với bản bạn đã đọc. Hãy tải lại rồi xem khác biệt.",
-  RELEASE_NOT_READY:"Bản này chưa đủ điều kiện. Cần đạt mẫu với bản dựng hiện tại và còn phê duyệt.",
+  RELEASE_NOT_READY:"Bản này chưa đủ điều kiện. Cần đạt lượt kiểm tự động với bản dựng và bản đang phục vụ hiện tại.",
   CHANNEL_CHANGED:"Người khác vừa đổi bản đang phục vụ. Hãy tải lại.",
   ALREADY_STABLE:"Bản này đang phục vụ rồi.",
   CHECK_RUNNING:"Mẫu đang chạy.",
@@ -166,9 +159,6 @@ export function adminClient(send:typeof fetch=fetch) {
     },
     async recheck(ident:string,signal?:AbortSignal) {
       return json(release(ident,"/check"),{method:"POST",body:{},signal},isDetail);
-    },
-    async approve(ident:string,digest:string,compared_with:string,reason:string,signal?:AbortSignal) {
-      return json(release(ident,"/approve"),{method:"POST",body:{digest,compared_with,reason},signal},isDetail);
     },
     async publish(ident:string,percent:number,revision:number,reason:string,signal?:AbortSignal) {
       return json(release(ident,"/publish"),{method:"POST",body:{percent,revision,reason},signal},isDetail);
@@ -264,7 +254,6 @@ export const actionNames:Record<string,string>={
   "staff.bootstrap":"Cấp quyền từ máy chủ",
   "release.create":"Tạo bản quy tắc",
   "release.check":"Chạy lại mẫu",
-  "release.approve":"Duyệt",
   "release.publish":"Phát hành",
   "release.rollback":"Quay lui",
   "audit.read":"Xem nhật ký",
