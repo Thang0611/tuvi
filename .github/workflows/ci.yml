@@ -1,0 +1,59 @@
+name: CI
+"on": [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    name: Python lint, types and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      # The unit tests start their own PostgreSQL cluster and Redis on Unix sockets in a
+      # temporary directory. They need the server binaries, not a running system service.
+      - name: Install PostgreSQL 17 and Redis binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-common redis-server
+          sudo systemctl disable --now redis-server
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          echo "create_main_cluster = false" | sudo tee -a /etc/postgresql-common/createcluster.conf
+          sudo apt-get install -y --no-install-recommends postgresql-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Show tool versions
+        run: |
+          pg_config --version
+          redis-server --version
+          docker compose version
+      - run: pipx install uv==0.14.0
+      - run: uv lock --check
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check apps src db tests/unit tests/integration ops/scripts
+      - run: uv run --frozen ruff format --check apps src db tests/unit tests/integration ops/scripts
+      - run: uv run --frozen mypy
+      - run: uv run --frozen pytest -q tests/unit
+      - run: uv run --frozen python tools/ci.py
+  web:
+    name: Web lint, types, tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --engine-strict --strict-peer-deps --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -63,6 +63,8 @@ npm run typecheck
 npm test
 ```
 
+Mỗi lần push và pull request, [CI](.github/workflows/ci.yml) chạy các lệnh trên cùng `uv run --frozen pytest -q tests/unit` và `npm run build` trên GitHub, dùng uv 0.14.0, PostgreSQL 17, Redis và Node 24. CI không chạy các bài thử Docker và trình duyệt theo mốc, không ký và không thay cho nghiệm thu.
+
 Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl cùng phiên bản. Chạy `uv run --frozen pytest -q tests/unit/test_db_foundation.py` bằng người dùng thường. Mỗi lần tạo cluster rỗng qua socket riêng trong thư mục tạm, không nghe TCP. Đích S00.04 là PostgreSQL 17. Để chạy toàn bộ test nền tảng dùng `uv run --frozen pytest -q tests/unit`.
 
 ### Hợp đồng cho bước tích hợp
