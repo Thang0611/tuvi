@@ -9,8 +9,8 @@ from typing import Any
 
 from src.domain import tuvi_rules as rules
 from src.domain.lunar import BRANCHES, MAX_YEAR, MIN_YEAR, STEMS, label, year_stem_branch
+from src.domain.rulesets import BUILTIN, RuleSet
 
-PERIOD_VERSION = rules.RULES_VERSION
 MAX_AGE = 120
 
 
@@ -52,8 +52,8 @@ def tu_vi_branch(cuc: int, day: int) -> int:
     return (base - borrowed if borrowed % 2 else base + borrowed) % 12
 
 
-def _options(options: dict[str, str] | None) -> dict[str, str]:
-    chosen = {**rules.DEFAULT_OPTIONS, **(options or {})}
+def _options(ruleset: RuleSet, options: dict[str, str] | None) -> dict[str, str]:
+    chosen = {**ruleset.options, **(options or {})}
     if chosen.keys() != rules.OPTIONS.keys() or any(
         chosen[key] not in allowed for key, allowed in rules.OPTIONS.items()
     ):
@@ -64,8 +64,8 @@ def _options(options: dict[str, str] | None) -> dict[str, str]:
 class _Chart:
     """Working state for one calculation. Positions are branch indexes."""
 
-    def __init__(self, basis: Basis, options: dict[str, str]):
-        self.basis, self.options = basis, options
+    def __init__(self, basis: Basis, options: dict[str, str], ruleset: RuleSet):
+        self.basis, self.options, self.ruleset = basis, options, ruleset
         self.stem, self.branch = year_stem_branch(basis.lunar_year)
         self.forward = (self.stem % 2 == 0) == basis.male
         self.menh = (2 + basis.month - 1 - basis.hour) % 12
@@ -77,7 +77,7 @@ class _Chart:
 
     def put(self, name: str, branch: int, kind: str = "minor", ring: str | None = None) -> None:
         branch %= 12
-        table = rules.BRIGHTNESS.get(name)
+        table = self.ruleset.brightness_row(name)
         self.where[name] = branch
         self.stars[branch].append(
             {
@@ -129,16 +129,16 @@ class _Chart:
         self.put("Đà La", loc_ton - 1)
         for index, name in enumerate(rules.BAC_SI_RING):
             self.put(name, loc_ton + step * index, ring="bac_si")
-        khoi, viet = rules.KHOI_VIET[stem]
+        khoi, viet = self.ruleset.stem_row("khoi_viet", stem)
         self.put("Thiên Khôi", khoi)
         self.put("Thiên Việt", viet)
         self.put("Quốc Ấn", loc_ton + 8)
         self.put("Đường Phù", loc_ton - 7)
         self.put("Văn Tinh", loc_ton + 3)
-        self.put("Lưu Hà", rules.LUU_HA[stem])
-        self.put("Thiên Trù", rules.THIEN_TRU[stem])
-        self.put("Thiên Quan", rules.THIEN_QUAN[stem])
-        self.put("Thiên Phúc", rules.THIEN_PHUC[stem])
+        self.put("Lưu Hà", self.ruleset.stem_row("luu_ha", stem)[0])
+        self.put("Thiên Trù", self.ruleset.stem_row("thien_tru", stem)[0])
+        self.put("Thiên Quan", self.ruleset.stem_row("thien_quan", stem)[0])
+        self.put("Thiên Phúc", self.ruleset.stem_row("thien_phuc", stem)[0])
 
         # By year branch.
         for index, name in enumerate(rules.THAI_TUE_RING):
@@ -178,7 +178,7 @@ class _Chart:
 
     def hoa(self, stem: int) -> list[tuple[str, str, int]]:
         """Type, star and branch of the four transformations of a stem."""
-        row = rules.TU_HOA[self.options["tu_hoa"]][stem]
+        row = self.ruleset.hoa_row(stem, self.options["tu_hoa"])
         return [
             (kind, star, self.where[star]) for kind, star in zip(rules.HOA_TYPES, row, strict=True)
         ]
@@ -190,11 +190,12 @@ def cast(
     *,
     calendar_version: str,
     options: dict[str, str] | None = None,
+    ruleset: RuleSet = BUILTIN,
 ) -> dict[str, Any]:
     """Return the chart facts for one birth. target_year only sets the displayed age."""
-    chosen = _options(options)
+    chosen = _options(ruleset, options)
     age = _age(basis.lunar_year, target_year)
-    chart = _Chart(basis, chosen)
+    chart = _Chart(basis, chosen, ruleset)
     chart.place()
     natal = chart.hoa(chart.stem)
     for kind, star, branch in natal:
@@ -244,7 +245,7 @@ def cast(
     return {
         "is_example": False,
         "status": "unverified",
-        "rules_version": rules.RULES_VERSION,
+        "rules_version": ruleset.version,
         "calendar_version": calendar_version,
         "target_year": target_year,
         "options": chosen,
@@ -299,8 +300,11 @@ def _age(lunar_year: int, year: int) -> int:
     return year - lunar_year + 1
 
 
-def period(facts: dict[str, Any], year: int) -> dict[str, Any]:
-    """Major period, minor period and transit stars of one viewing year for chart facts."""
+def period(facts: dict[str, Any], year: int, ruleset: RuleSet = BUILTIN) -> dict[str, Any]:
+    """Major period, minor period and transit stars of one viewing year for chart facts.
+
+    ruleset must be the one the chart was cast with, so a chart keeps one transformation table.
+    """
     basis = facts["basis"]
     age = _age(basis["lunar_year"], year)
     male = basis["sex"] == "male"
@@ -339,12 +343,12 @@ def period(facts: dict[str, Any], year: int) -> dict[str, Any]:
         ("Lưu Đà La", loc_ton - 1),
         ("Lưu Thiên Mã", rules.THIEN_MA[branch]),
     )
-    table = rules.TU_HOA[facts["options"]["tu_hoa"]][stem]
+    table = ruleset.hoa_row(stem, facts["options"]["tu_hoa"])
     return {
         "year": year,
         "age": age,
-        "period_id": f"{PERIOD_VERSION}-{year}",
-        "version": PERIOD_VERSION,
+        "period_id": f"{ruleset.version}-{year}",
+        "version": ruleset.version,
         "is_example": False,
         "can_chi": label(stem, branch),
         "direction": facts["heaven"]["direction"],

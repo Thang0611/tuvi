@@ -20,6 +20,7 @@
 !contracts/events/*.json
 !db/alembic.ini
 !db/migrate.py
+!db/staff.py
 !db/migrations/env.py
 !db/migrations/versions/*.py
 !apps/api/*.py

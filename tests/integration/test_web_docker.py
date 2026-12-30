@@ -16,6 +16,7 @@ from uuid import uuid4
 import pytest
 
 from tests.integration.accounts import exercise_accounts
+from tests.integration.admin import exercise_admin
 from tests.integration.chart import exercise_chart
 from tests.integration.content import exercise_content
 from tests.integration.platform_db import exercise_database
@@ -67,6 +68,11 @@ def test_account_lifecycle() -> None:
     lifecycle(https=True, stage="S05")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S06_TEST") != "1", reason="Admin Docker opt-in")
+def test_admin_lifecycle() -> None:
+    lifecycle(https=True, stage="S06")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
@@ -98,11 +104,13 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_EXPORT_ENABLED="1",
-        CHART_ENABLED="1" if stage in {"S03", "S04", "S05"} else "0",
+        CHART_ENABLED="1" if stage in {"S03", "S04", "S05", "S06"} else "0",
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
-    if stage == "S05":
+    if stage in {"S05", "S06"}:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s05")
+    if stage == "S06":
+        run(sys.executable, "ops/scripts/init-secrets.py", "--add-s06")
 
     if https:
         run(sys.executable, "ops/scripts/init-tls.py")
@@ -122,7 +130,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "-f",
             "compose.web.yaml",
             *(["-f", "compose.edge.yaml"] if https else []),
-            *(["-f", "compose.accounts.yaml"] if stage == "S05" else []),
+            *(["-f", "compose.accounts.yaml"] if stage in {"S05", "S06"} else []),
+            *(["-f", "compose.admin.yaml"] if stage == "S06" else []),
             "--profile",
             "workers",
             *args,
@@ -160,6 +169,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "worker",
             "worker-monitor",
             *(["edge"] if https else []),
+            *(["backup"] if stage == "S06" else []),
             timeout=180,
         )
         address = compose("port", public, str(target))
@@ -193,7 +203,9 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         def check_logs() -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
-            if stage in {"S02", "S03", "S04", "S05"}:
+            if stage == "S06":
+                services.extend(["worker", "backup"])
+            if stage in {"S02", "S03", "S04", "S05", "S06"}:
                 secrets.extend(chart_private)
                 services.append("postgres")
                 secrets.extend(["2023-03-22", "2023-04-31", "2023-03-24"])
@@ -247,7 +259,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage == "S05":
+                if stage == "S06":
+                    assert edge
+                    exercise_admin(run, compose, edge, phase, healthy, chart_private, directory)
+                elif stage == "S05":
                     assert edge
                     exercise_accounts(compose, edge, phase, chart_private)
                 elif stage in {"S03", "S04"}:

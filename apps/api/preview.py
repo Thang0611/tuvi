@@ -115,6 +115,7 @@ async def handle(
         fresh = secrets.token_hex(32)
         async with asyncio.timeout(settings.timeout):
             ident, expiry, rotated = await db.save_preview(previous, fresh, data, nickname, context)
+        request.state.rules_version = data["result"]["rules_version"]
         result = JSONResponse(
             {
                 "preview_id": str(ident),

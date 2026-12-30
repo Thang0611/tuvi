@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0007_real_charts"
+REVISION = "0008_admin"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -165,6 +165,17 @@ class FoundationTest(TemporaryPostgres):
                     ("profile_claims",),
                     ("profile_consents",),
                     ("profile_deletions",),
+                    # S06 staff area. Only backup_runs is read-only for the API.
+                    ("staff_roles",),
+                    ("staff_totp",),
+                    ("staff_mfa",),
+                    ("audit_log",),
+                    ("rule_releases",),
+                    ("rule_checks",),
+                    ("rule_approvals",),
+                    ("rule_channel",),
+                    ("usage_counters",),
+                    ("backup_runs",),
                 ],
             )
 

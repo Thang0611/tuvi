@@ -125,13 +125,13 @@ def test_status_contract(
     spec = yaml.safe_load(Path("contracts/openapi.yaml").read_text())
     app = create_app(config)
     assert app.openapi() == spec
-    # The contract documents the S05 account routes, which the API registers only on opt-in.
+    # The contract documents the account and staff routes, registered only on opt-in.
     account = {
         path
         for path in spec["paths"]
-        if path.startswith(("/v1/auth/", "/v1/sessions", "/v1/me", "/v1/profiles"))
+        if path.startswith(("/v1/auth/", "/v1/sessions", "/v1/me", "/v1/profiles", "/v1/admin/"))
     }
-    assert len(account) == 14
+    assert len(account) == 28
     assert routes(app) == set(spec["paths"]) - account
     calls = [
         (method.upper(), path.replace("{id}", str(uuid4())))
@@ -139,14 +139,16 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 18
+    assert len(calls) == 34
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     (Path(os.environ["SECRETS_DIR"]) / "profile_key").write_text(secrets.token_hex(32) + "\n")
     monkeypatch.setenv("ACCOUNTS_ENABLED", "1")
+    monkeypatch.setenv("ADMIN_ENABLED", "1")
     with (
         patch("apps.api.main.connect", return_value=AsyncMock()),
         patch("apps.api.accounts.cleanup", new=AsyncMock()),
+        patch("apps.api.main.Usage.flush", new=AsyncMock()),
         TestClient(create_app(config)) as enabled,
     ):
         # Registered, and refused over plain HTTP before a handler touches the database.

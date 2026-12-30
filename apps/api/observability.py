@@ -12,6 +12,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from apps.api.settings import Settings
+from src.adapters.usage import Usage
 
 logger = logging.getLogger("tuvi.request")
 logger.setLevel(logging.INFO)
@@ -24,9 +25,10 @@ def failure(request: Request, status: int, code: str) -> JSONResponse:
 
 
 class RequestLog:
-    def __init__(self, app: ASGIApp, config: Settings) -> None:
+    def __init__(self, app: ASGIApp, config: Settings, usage: Usage | None = None) -> None:
         self.app = app
         self.config = config
+        self.usage = usage
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -57,6 +59,13 @@ class RequestLog:
             await failure(Request(scope), 500, "INTERNAL_ERROR")(scope, receive, respond)
         finally:
             method = scope["method"]
+            if method not in {"GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"}:
+                method = "OTHER"
+            route = getattr(scope.get("route"), "path", "unmatched")
+            duration = round((time.monotonic() - started) * 1000, 2)
+            if self.usage:
+                rules = scope["state"].get("rules_version")
+                self.usage.request(method, route, status, duration, rules)
             logger.info(
                 json.dumps(
                     {
@@ -65,12 +74,10 @@ class RequestLog:
                         "environment": self.config.environment,
                         "build": self.config.build,
                         "request_id": rid,
-                        "method": method
-                        if method in {"GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"}
-                        else "OTHER",
-                        "route": getattr(scope.get("route"), "path", "unmatched"),
+                        "method": method,
+                        "route": route,
                         "status_code": status,
-                        "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                        "duration_ms": duration,
                     }
                 )
             )

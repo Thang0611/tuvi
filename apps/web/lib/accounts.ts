@@ -27,9 +27,9 @@ export class AccountRequestError extends Error {
   }
 }
 
-const hasId=(value:unknown):value is string=>typeof value==="string" &&
+export const hasId=(value:unknown):value is string=>typeof value==="string" &&
   /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
-const object=(value:unknown):value is Record<string,unknown>=>typeof value==="object" &&
+export const object=(value:unknown):value is Record<string,unknown>=>typeof value==="object" &&
   value!==null && !Array.isArray(value);
 function isAccount(value:unknown):value is Account {
   return object(value) && hasId(value.id) && typeof value.email==="string";
@@ -59,16 +59,18 @@ function isReceipt(value:unknown):value is Receipt {
   return object(value) && hasId(value.id) && (value.status==="pending" || value.status==="completed");
 }
 const accepted=(value:unknown):value is {accepted:true}=>object(value) && value.accepted===true;
-const ok=(value:unknown):value is {ok:true}=>object(value) && value.ok===true;
+export const ok=(value:unknown):value is {ok:true}=>object(value) && value.ok===true;
 
 type Method="POST"|"GET"|"DELETE"|"PUT"|"PATCH";
-type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal};
+export type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal};
 function profilePath(id:string,tail="" ) {
   if (!hasId(id)) throw new AccountRequestError(422);
   return `/v1/profiles/${id}${tail}`;
 }
 
-export function accountClient(send:typeof fetch=fetch) {
+/** Same-origin JSON calls with the session cookie. refuse turns a failed reply into an error. */
+export function accountRequests(send:typeof fetch,
+  refuse:(response:Response)=>Promise<AccountRequestError>=async response=>new AccountRequestError(response.status)) {
   async function request(path:string,{method="GET",body,signal}:Options):Promise<Response> {
     const timeout=AbortSignal.timeout(10000);
     let response:Response;
@@ -81,7 +83,7 @@ export function accountClient(send:typeof fetch=fetch) {
     } catch {
       throw new AccountRequestError(503);
     }
-    if (!response.ok) throw new AccountRequestError(response.status);
+    if (!response.ok) throw await refuse(response);
     return response;
   }
 
@@ -91,7 +93,11 @@ export function accountClient(send:typeof fetch=fetch) {
     if (!accept(data)) throw new AccountRequestError(502);
     return data;
   }
+  return {request,json};
+}
 
+export function accountClient(send:typeof fetch=fetch) {
+  const {request,json}=accountRequests(send);
   return {
     async me(signal?:AbortSignal) {
       try {

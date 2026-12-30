@@ -8,9 +8,11 @@ from sqlalchemy import URL, text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from src.adapters import releases
 from src.application import charts
+from src.domain.rulesets import BUILTIN, RuleSet
 
-REVISION = "0007_real_charts"
+REVISION = "0008_admin"
 
 
 class Database:
@@ -68,6 +70,8 @@ class Database:
         context: dict[str, str] | None,
     ) -> tuple[UUID, datetime, bool]:
         async with self.sessions.begin() as session:
+            # Pin the version now, so confirming later uses the rules this visitor was shown.
+            data["result"]["rules_version"] = await releases.version_for(session, previous or fresh)
             result = await session.execute(
                 text("SELECT * FROM tuvi.save_preview(:prior,:fresh,:birth,:nick,:context)"),
                 {
@@ -103,13 +107,18 @@ class Database:
             )
             row = result.one()
             charts.check_access(row.state)
-            birth = charts.confirmed_birth(json.loads(row.draft), expected, enabled)
             existing: UUID | None = row.existing_id
+            # A chart already created stays reachable after its version is withdrawn.
+            served = existing is not None or await releases.is_served(session, expected)
+            birth = charts.confirmed_birth(json.loads(row.draft), expected, enabled, served)
             if existing is not None:
                 # Never replay a success for a damaged or expired snapshot.
                 await self._read_chart(session, secret, existing)
                 return existing
-            facts = charts.snapshot(birth)
+            ruleset = await releases.load(session, expected)
+            if ruleset is None:
+                raise charts.ChartError("RULES_CHANGED")
+            facts = charts.snapshot(birth, ruleset)
             ident: UUID | None = await session.scalar(
                 text("SELECT tuvi.save_chart(:secret,:target,:facts)"),
                 {
@@ -136,6 +145,11 @@ class Database:
     async def read_chart(self, secret: str, ident: UUID) -> dict[str, Any]:
         async with self.sessions() as session:
             return await self._read_chart(session, secret, ident)
+
+    async def rules(self, version: str) -> RuleSet:
+        """Rules a stored chart was cast with. Older built-in versions use the current tables."""
+        async with self.sessions() as session:
+            return await releases.load(session, version) or BUILTIN
 
     async def close(self) -> None:
         await self.engine.dispose()

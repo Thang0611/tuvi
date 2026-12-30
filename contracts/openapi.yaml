@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S05 và bộ lập lá số E01
-  version: 1.6.0
+  title: Tử Vi AI · S06, quản trị và phát hành quy tắc
+  version: 1.7.0
 paths:
   /health/live:
     get:
@@ -1690,6 +1690,552 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/admin/me:
+    get:
+      operationId: readStaff
+      description: Vai trò và quyền của phiên. Đọc được khi chưa nhập mã một lần.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/mfa/enrolment:
+    post:
+      operationId: enrolStaffDevice
+      description: Tạo khóa cho ứng dụng tạo mã. Cần mật khẩu. Khóa chỉ trả một lần.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPassword'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffEnrolment'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '429':
+          $ref: '#/components/responses/StaffError429'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/mfa:
+    post:
+      operationId: passStaffCode
+      description: Nhập mã một lần. Có hiệu lực một giờ cho phiên này, mỗi mã dùng một lần.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffCode'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountOK'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '429':
+          $ref: '#/components/responses/StaffError429'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/staff:
+    get:
+      operationId: listStaff
+      description: Danh sách người có quyền.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+    put:
+      operationId: setStaffRoles
+      description: Đặt lại toàn bộ vai trò của một tài khoản khác. Không ai đổi được quyền của chính mình.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRoles'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases:
+    get:
+      operationId: listReleases
+      description: Bản đang phục vụ và các thay đổi quy tắc.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+    post:
+      operationId: createRelease
+      description: Lưu bản nháp và xếp hàng chạy mẫu. Tài liệu không sửa được sau khi lưu.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseCreate'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases/tables:
+    get:
+      operationId: readRuleTables
+      description: Bảng quy tắc trong mã nguồn, dùng để soạn thay đổi.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleTables'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases/rollback:
+    post:
+      operationId: rollbackRelease
+      description: Trỏ về bản đã từng phát hành hoặc bản trong mã nguồn. Không phục hồi DB, lá số cũ giữ
+        nguyên.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseRollback'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases/{id}:
+    get:
+      operationId: readRelease
+      description: Khác biệt, kết quả chạy mẫu và phê duyệt.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases/{id}/check:
+    post:
+      operationId: recheckRelease
+      description: Chạy lại toàn bộ mẫu với bản dựng hiện tại.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+      responses:
+        '202':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases/{id}/approve:
+    post:
+      operationId: approveRelease
+      description: Người duyệt phải khác người soạn và đã đọc đúng tài liệu.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseApprove'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/releases/{id}/publish:
+    post:
+      operationId: publishRelease
+      description: Phát hành bản đã duyệt cho một phần hoặc toàn bộ khách. Người duyệt phải còn vai trò.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleasePublish'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseDetail'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/metrics:
+    get:
+      operationId: readMetrics
+      description: Số đếm theo giờ, tình trạng sao lưu và cảnh báo. Không có dữ liệu cá nhân.
+      security:
+      - accountSession: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 90
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metrics'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/audit:
+    get:
+      operationId: readAudit
+      description: 50 dòng nhật ký mới nhất, hoặc trước mã đã cho.
+      security:
+      - accountSession: []
+      parameters:
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 4611686018427387904
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditTrail'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/deletions/{id}:
+    get:
+      operationId: readDeletionStatus
+      description: Trạng thái một yêu cầu xóa. Không trả chủ sở hữu hay nội dung hồ sơ.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffDeletion'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
 components:
   securitySchemes:
     previewHeader:
@@ -2054,6 +2600,1064 @@ components:
           - type: 'null'
         birth:
           type: object
+    StaffError:
+      type: object
+      required:
+      - code
+      - request_id
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - UNAUTHENTICATED
+          - RATE_LIMITED
+          - MFA_REQUIRED
+          - INVALID_CODE
+          - REAUTH_FAILED
+          - ALREADY_ENROLLED
+          - OWN_ROLES
+          - SELF_APPROVAL
+          - RELEASE_CHANGED
+          - RELEASE_NOT_READY
+          - CHANNEL_CHANGED
+          - ALREADY_STABLE
+          - CHECK_RUNNING
+          - VERSION_EXISTS
+          - NO_CHANGES
+          - RULE_INVALID
+          - FORBIDDEN
+          - NOT_FOUND
+          - VALIDATION_ERROR
+          - DEPENDENCY_UNAVAILABLE
+        field:
+          type: string
+          description: Chỉ có với RULE_INVALID. Tên phần sai trong tài liệu quy tắc.
+        request_id:
+          type: string
+          format: uuid
+    Staff:
+      type: object
+      required:
+      - email
+      - roles
+      - mfa
+      - permissions
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+        roles:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum:
+            - editor
+            - reviewer
+            - support
+            - finance
+            - admin
+        mfa:
+          type: string
+          enum:
+          - enrol
+          - required
+          - ok
+          description: enrol là chưa có thiết bị, required là phiên này chưa nhập mã, ok là còn hạn.
+        permissions:
+          type: array
+          items:
+            type: string
+    StaffEnrolment:
+      type: object
+      required:
+      - secret
+      - uri
+      additionalProperties: false
+      properties:
+        secret:
+          type: string
+          pattern: ^[A-Z2-7]{32}$
+        uri:
+          type: string
+    StaffCode:
+      type: object
+      required:
+      - code
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+    StaffRoles:
+      type: object
+      required:
+      - email
+      - roles
+      - reason
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          maxLength: 77
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - editor
+            - reviewer
+            - support
+            - finance
+            - admin
+          description: Danh sách rỗng là rút toàn bộ quyền.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    StaffList:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - email
+            - roles
+            - mfa
+            additionalProperties: false
+            properties:
+              email:
+                type: string
+              roles:
+                type: array
+                items:
+                  type: string
+                  enum:
+                  - editor
+                  - reviewer
+                  - support
+                  - finance
+                  - admin
+              mfa:
+                type: boolean
+    RuleDocument:
+      type: object
+      required:
+      - options
+      - tables
+      additionalProperties: false
+      properties:
+        options:
+          type: object
+          required:
+          - tu_hoa
+          - hoa_linh
+          additionalProperties: false
+          properties:
+            tu_hoa:
+              type: string
+              enum:
+              - vn
+              - trung_chau
+            hoa_linh:
+              type: string
+              enum:
+              - vn
+              - forward
+        tables:
+          type: object
+          additionalProperties: false
+          properties:
+            tu_hoa:
+              type: object
+              minProperties: 1
+              propertyNames:
+                type: string
+                enum:
+                - Giáp
+                - Ất
+                - Bính
+                - Đinh
+                - Mậu
+                - Kỷ
+                - Canh
+                - Tân
+                - Nhâm
+                - Quý
+              additionalProperties:
+                type: array
+                minItems: 4
+                maxItems: 4
+                uniqueItems: true
+                items:
+                  type: string
+            khoi_viet:
+              type: object
+              minProperties: 1
+              propertyNames:
+                type: string
+                enum:
+                - Giáp
+                - Ất
+                - Bính
+                - Đinh
+                - Mậu
+                - Kỷ
+                - Canh
+                - Tân
+                - Nhâm
+                - Quý
+              additionalProperties:
+                type: array
+                minItems: 2
+                maxItems: 2
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                  - Tý
+                  - Sửu
+                  - Dần
+                  - Mão
+                  - Thìn
+                  - Tỵ
+                  - Ngọ
+                  - Mùi
+                  - Thân
+                  - Dậu
+                  - Tuất
+                  - Hợi
+            luu_ha:
+              type: object
+              minProperties: 1
+              propertyNames:
+                type: string
+                enum:
+                - Giáp
+                - Ất
+                - Bính
+                - Đinh
+                - Mậu
+                - Kỷ
+                - Canh
+                - Tân
+                - Nhâm
+                - Quý
+              additionalProperties:
+                type: array
+                minItems: 1
+                maxItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                  - Tý
+                  - Sửu
+                  - Dần
+                  - Mão
+                  - Thìn
+                  - Tỵ
+                  - Ngọ
+                  - Mùi
+                  - Thân
+                  - Dậu
+                  - Tuất
+                  - Hợi
+            thien_tru:
+              type: object
+              minProperties: 1
+              propertyNames:
+                type: string
+                enum:
+                - Giáp
+                - Ất
+                - Bính
+                - Đinh
+                - Mậu
+                - Kỷ
+                - Canh
+                - Tân
+                - Nhâm
+                - Quý
+              additionalProperties:
+                type: array
+                minItems: 1
+                maxItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                  - Tý
+                  - Sửu
+                  - Dần
+                  - Mão
+                  - Thìn
+                  - Tỵ
+                  - Ngọ
+                  - Mùi
+                  - Thân
+                  - Dậu
+                  - Tuất
+                  - Hợi
+            thien_quan:
+              type: object
+              minProperties: 1
+              propertyNames:
+                type: string
+                enum:
+                - Giáp
+                - Ất
+                - Bính
+                - Đinh
+                - Mậu
+                - Kỷ
+                - Canh
+                - Tân
+                - Nhâm
+                - Quý
+              additionalProperties:
+                type: array
+                minItems: 1
+                maxItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                  - Tý
+                  - Sửu
+                  - Dần
+                  - Mão
+                  - Thìn
+                  - Tỵ
+                  - Ngọ
+                  - Mùi
+                  - Thân
+                  - Dậu
+                  - Tuất
+                  - Hợi
+            thien_phuc:
+              type: object
+              minProperties: 1
+              propertyNames:
+                type: string
+                enum:
+                - Giáp
+                - Ất
+                - Bính
+                - Đinh
+                - Mậu
+                - Kỷ
+                - Canh
+                - Tân
+                - Nhâm
+                - Quý
+              additionalProperties:
+                type: array
+                minItems: 1
+                maxItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                  - Tý
+                  - Sửu
+                  - Dần
+                  - Mão
+                  - Thìn
+                  - Tỵ
+                  - Ngọ
+                  - Mùi
+                  - Thân
+                  - Dậu
+                  - Tuất
+                  - Hợi
+            brightness:
+              type: object
+              minProperties: 1
+              additionalProperties:
+                type: string
+                pattern: ^[MVĐBH]{12}$
+      description: Lựa chọn và các hàng khác với bảng trong mã nguồn. Hàng tu_hoa theo thứ tự Lộc, Quyền,
+        Khoa, Kỵ. Độ sáng theo thứ tự Tý đến Hợi.
+    RuleTables:
+      type: object
+      required:
+      - version
+      - tables
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+        tables:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+    ReleaseCreate:
+      type: object
+      required:
+      - version
+      - document
+      - source
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$
+        document:
+          $ref: '#/components/schemas/RuleDocument'
+        source:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Sách, trang hoặc lý do của thay đổi.
+    ReleaseApprove:
+      type: object
+      required:
+      - digest
+      - reason
+      additionalProperties: false
+      properties:
+        digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          description: Mã băm của tài liệu người duyệt đã đọc.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ReleasePublish:
+      type: object
+      required:
+      - percent
+      - revision
+      - reason
+      additionalProperties: false
+      properties:
+        percent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: 100 là thay bản ổn định. Thấp hơn là bản thử cho một phần khách.
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ReleaseRollback:
+      type: object
+      required:
+      - version
+      - revision
+      - reason
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ReleaseSummary:
+      type: object
+      required:
+      - id
+      - version
+      - state
+      - source
+      - author
+      - created_at
+      - published_at
+      - check
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$
+        state:
+          type: string
+          enum:
+          - checking
+          - failed
+          - recheck
+          - checked
+          - approved
+          - approval_void
+          - candidate
+          - stable
+          - retired
+        source:
+          type: string
+          minLength: 1
+          maxLength: 500
+        author:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        check:
+          type: object
+          required:
+          - state
+          - done
+          - total
+          - build
+          additionalProperties: false
+          properties:
+            state:
+              type: string
+              enum:
+              - queued
+              - running
+              - passed
+              - failed
+            done:
+              type: integer
+              minimum: 0
+            total:
+              type: integer
+              minimum: 0
+            build:
+              type:
+              - string
+              - 'null'
+    ReleaseList:
+      type: object
+      required:
+      - channel
+      - approved_samples
+      - items
+      additionalProperties: false
+      properties:
+        channel:
+          type: object
+          required:
+          - stable
+          - candidate
+          - percent
+          - revision
+          - builtin
+          additionalProperties: false
+          properties:
+            stable:
+              type: string
+            candidate:
+              type:
+              - string
+              - 'null'
+            percent:
+              type: integer
+              minimum: 0
+              maximum: 99
+            revision:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            builtin:
+              type: string
+        approved_samples:
+          type: integer
+          minimum: 0
+          description: Số mẫu có đáp án từ nguồn đã duyệt. 0 nghĩa là lượt chạy chỉ kiểm cấu trúc và mức ảnh
+            hưởng.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReleaseSummary'
+    ReleaseDetail:
+      type: object
+      required:
+      - id
+      - version
+      - state
+      - source
+      - author
+      - created_at
+      - published_at
+      - check
+      - digest
+      - build
+      - document
+      - compared_with
+      - changes
+      - approval
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{2,59}$
+        state:
+          type: string
+          enum:
+          - checking
+          - failed
+          - recheck
+          - checked
+          - approved
+          - approval_void
+          - candidate
+          - stable
+          - retired
+        source:
+          type: string
+          minLength: 1
+          maxLength: 500
+        author:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        check:
+          type: object
+          required:
+          - state
+          - done
+          - total
+          - build
+          - baseline
+          - finished_at
+          - failures
+          - changed
+          - impact
+          - approved
+          additionalProperties: false
+          properties:
+            state:
+              type: string
+              enum:
+              - queued
+              - running
+              - passed
+              - failed
+            done:
+              type: integer
+              minimum: 0
+            total:
+              type: integer
+              minimum: 0
+            build:
+              type:
+              - string
+              - 'null'
+            baseline:
+              type:
+              - string
+              - 'null'
+            finished_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            failures:
+              type: array
+              items:
+                type: object
+                required:
+                - id
+                - fields
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                  fields:
+                    type: array
+                    items:
+                      type: string
+            changed:
+              type: integer
+              minimum: 0
+            impact:
+              type: object
+              additionalProperties:
+                type: integer
+                minimum: 0
+            approved:
+              type: integer
+              minimum: 0
+        digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        build:
+          type: string
+          pattern: ^[a-f0-9]{40}$
+        document:
+          $ref: '#/components/schemas/RuleDocument'
+        compared_with:
+          type: string
+        changes:
+          type: array
+          items:
+            type: object
+            required:
+            - table
+            - row
+            - before
+            - after
+            additionalProperties: false
+            properties:
+              table:
+                type: string
+              row:
+                type: string
+              before:
+                type: array
+                items:
+                  type: string
+              after:
+                type: array
+                items:
+                  type: string
+        approval:
+          oneOf:
+          - type: object
+            required:
+            - by
+            - at
+            - reason
+            - valid
+            additionalProperties: false
+            properties:
+              by:
+                type: string
+              at:
+                type: string
+                format: date-time
+              reason:
+                type: string
+                minLength: 1
+                maxLength: 500
+              valid:
+                type: boolean
+          - type: 'null'
+    Metrics:
+      type: object
+      required:
+      - days
+      - requests
+      - daily
+      - events
+      - routes
+      - operations
+      - alerts
+      - not_available
+      additionalProperties: false
+      properties:
+        days:
+          type: integer
+          minimum: 1
+          maximum: 90
+        requests:
+          type: object
+          required:
+          - total
+          - errors
+          - error_rate
+          additionalProperties: false
+          properties:
+            total:
+              type: integer
+              minimum: 0
+            errors:
+              type: integer
+              minimum: 0
+            error_rate:
+              type:
+              - number
+              - 'null'
+        daily:
+          type: array
+          items:
+            type: object
+            required:
+            - day
+            - requests
+            - errors
+            - preview
+            - chart
+            additionalProperties: false
+            properties:
+              day:
+                type: string
+                format: date
+              requests:
+                type: integer
+                minimum: 0
+              errors:
+                type: integer
+                minimum: 0
+              preview:
+                type: integer
+                minimum: 0
+              chart:
+                type: integer
+                minimum: 0
+        events:
+          type: array
+          items:
+            type: object
+            required:
+            - rules_version
+            - preview
+            - chart
+            - chart_read
+            - period_read
+            - profile
+            - profile_read
+            additionalProperties: false
+            properties:
+              rules_version:
+                type: string
+              preview:
+                type: integer
+                minimum: 0
+              chart:
+                type: integer
+                minimum: 0
+              chart_read:
+                type: integer
+                minimum: 0
+              period_read:
+                type: integer
+                minimum: 0
+              profile:
+                type: integer
+                minimum: 0
+              profile_read:
+                type: integer
+                minimum: 0
+        routes:
+          type: array
+          items:
+            type: object
+            required:
+            - route
+            - build
+            - requests
+            - errors
+            - p95_ms
+            additionalProperties: false
+            properties:
+              route:
+                type: string
+              build:
+                type: string
+              requests:
+                type: integer
+                minimum: 0
+              errors:
+                type: integer
+                minimum: 0
+              p95_ms:
+                type:
+                - integer
+                - 'null'
+                minimum: 0
+        operations:
+          type: object
+          required:
+          - deletions_pending
+          - deletion_oldest_seconds
+          - check_oldest_seconds
+          - backup
+          - drill
+          additionalProperties: false
+          properties:
+            deletions_pending:
+              type: integer
+              minimum: 0
+            deletion_oldest_seconds:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+            check_oldest_seconds:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+            backup:
+              oneOf:
+              - type: object
+                required:
+                - finished_at
+                - ok
+                - bytes
+                - seconds
+                - detail
+                - last_success_age_seconds
+                additionalProperties: false
+                properties:
+                  finished_at:
+                    type: string
+                    format: date-time
+                  ok:
+                    type: boolean
+                  bytes:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+                  seconds:
+                    type: number
+                  detail:
+                    type: string
+                  last_success_age_seconds:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+              - type: 'null'
+            drill:
+              oneOf:
+              - type: object
+                required:
+                - finished_at
+                - ok
+                - bytes
+                - seconds
+                - detail
+                - last_success_age_seconds
+                additionalProperties: false
+                properties:
+                  finished_at:
+                    type: string
+                    format: date-time
+                  ok:
+                    type: boolean
+                  bytes:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+                  seconds:
+                    type: number
+                  detail:
+                    type: string
+                  last_success_age_seconds:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+              - type: 'null'
+        alerts:
+          type: array
+          items:
+            type: string
+            enum:
+            - DATABASE_DOWN
+            - REDIS_DOWN
+            - WORKER_DOWN
+            - BACKUP_MISSING
+            - BACKUP_STALE
+            - BACKUP_FAILED
+            - DRILL_MISSING
+            - DRILL_STALE
+            - DRILL_FAILED
+            - DELETION_QUEUE_SLOW
+            - CHECK_QUEUE_SLOW
+            - ERROR_RATE_HIGH
+        not_available:
+          type: array
+          items:
+            type: string
+          description: Chỉ số chưa có nguồn dữ liệu. Không được hiểu là bằng 0.
+    AuditTrail:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - at
+            - actor
+            - action
+            - object
+            - reason
+            - request_id
+            additionalProperties: false
+            properties:
+              id:
+                type: integer
+                minimum: 0
+              at:
+                type: string
+                format: date-time
+              actor:
+                type:
+                - string
+                - 'null'
+              action:
+                type: string
+              object:
+                type: string
+              reason:
+                type: string
+              request_id:
+                type: string
+    StaffDeletion:
+      type: object
+      required:
+      - id
+      - status
+      - requested_at
+      - completed_at
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - pending
+          - completed
+        requested_at:
+          type: string
+          format: date-time
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
   responses:
     AccountError401:
       description: Hết phiên hoặc thông tin đăng nhập sai
@@ -2151,3 +3755,88 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/AccountError'
+    StaffError401:
+      description: Chưa đăng nhập hoặc hết phiên
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'
+    StaffError403:
+      description: Không có quyền, chưa nhập mã một lần hoặc tự duyệt
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'
+    StaffError404:
+      description: Không tìm thấy
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'
+    StaffError409:
+      description: Trạng thái đã đổi hoặc chưa đủ điều kiện
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'
+    StaffError422:
+      description: Dữ liệu sai
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'
+    StaffError429:
+      description: Quá số lần nhập mã
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'
+    StaffError503:
+      description: Phụ thuộc chưa sẵn sàng
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/StaffError'

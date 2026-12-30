@@ -47,7 +47,7 @@ port=$(tuvi_public port edge 8443 | sed 's/.*://')
 curl --noproxy '*' --cacert "$tls/ca.crt" -i "https://localhost:$port/health/ready"
 ```
 
-`/health/ready` phải trả 200 và migration phải ở `0007_real_charts`. `https://localhost:$port/internal/status` phải trả 404.
+`/health/ready` phải trả 200 và migration phải ở `0008_admin`. `https://localhost:$port/internal/status` phải trả 404.
 
 ## Nối tunnel
 

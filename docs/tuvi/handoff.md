@@ -258,3 +258,15 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 - Sửa chú thích. `src/domain/tuvi_rules.py` trước đây ghi bảng Tứ Hóa mặc định là bảng của Thái Thứ Lang; tra cứu cho thấy không đúng. Chỉ sửa chú thích, đầu ra của bộ lập không đổi: ca kiểm băm `RULES_VERSION` vẫn đạt.
 - Chạy lại sau khi sửa chú thích và điền sổ, 31/12/2026: tiền kiểm 9 ca, `pytest tests/unit` 478 ca và 43 ca con, ruff, mypy và `tools/ci.py all` 6 mốc 7 ca đều đạt, mã thoát 0. Sau lần chạy này chỉ sửa thêm ba tệp tài liệu: sổ bàn giao, sổ kiến thức (mục L02 và H01, cho khớp báo cáo tra cứu) và decisions.md (điểm 3 về lịch). Không tệp mã nào đổi; tiền kiểm chạy lại 9 ca đạt.
 - Chưa làm. Chưa có sách giấy nên chưa mục nào trong sổ được kiểm chứng. Nhãn "Bảng Trung Châu" trên giao diện còn theo tên cũ. Các thay đổi của mục này chưa commit, chưa đẩy, nên CI GitHub chưa chạy cho chúng.
+
+### S06 · Quản trị, quy tắc và phục hồi, 31/12/2026, từ 784809a
+
+- Chủ dự án giao commit và đẩy phần quy trình, rồi triển khai S06. Nhánh `feature/S06-admin-recovery`.
+- Chủ tệp. Phiên chính giữ toàn bộ tệp của mốc: `src`, `apps/api`, `apps/worker`, `apps/web`, `db`, `contracts`, `ops`, Compose, tests và sổ. Không giao tác tử nào ghi song song.
+- Đã làm. Bộ quy tắc có phiên bản (`src/domain/rulesets.py`), bản nháp, chạy mẫu ở worker, duyệt bởi người khác, phát hành theo tỷ lệ và quay lui. Năm vai trò, mã một lần, nhật ký chỉ thêm. Số đếm vận hành và cảnh báo. Sao lưu mã hóa, danh sách xóa ngoài DB, diễn tập và phục hồi. Trang `/quan-tri`. Migration `0008_admin`, hợp đồng API 1.7.0. Hướng dẫn trực ở [ops/recovery.md](../../ops/recovery.md).
+- Đầu ra bộ lập lá số không đổi khi chưa phát hành bản nào: ca so mã băm đầu ra với `RULES_VERSION` vẫn đạt.
+- Lỗi tìm thấy khi chạy thật và đã sửa, đều có ca giữ lại:
+  1. Bước kiểm bản sao lưu dùng `pg_restore --list`, chỉ đọc mục lục rồi đóng ống. Khi tệp lớn hơn bộ đệm, `gpg` bị ngắt và sao lưu báo lỗi. Đã đổi sang đọc tới khối cuối.
+  2. Bản sao lưu không có bảng `account_test_mail` nên đăng ký tài khoản hỏng sau khi phục hồi. Bước phục hồi tạo lại bảng rỗng.
+  3. Khóa dòng `FOR SHARE` cần một quyền UPDATE, thiếu quyền này thì mọi yêu cầu quản trị trả 503.
+- Giới hạn. 240 mẫu do máy sinh, chưa có mẫu nào có đáp án từ sách. Bản sao lưu nằm cùng máy với DB, chưa có nơi chứa ngoài. Cảnh báo chưa gửi đi đâu ngoài trang quản trị. FR-73 phần đơn hàng và hoàn tiền, FR-79 phần mua, chi phí AI, phản hồi và đối soát sổ thanh toán chờ S07–S09. "Khôi phục tệp" mới có danh sách xóa, vì chưa có tệp nào của khách. Khi một bản quy tắc sửa vài ô Tứ Hóa, lá số vẫn ghi tên lựa chọn "Bảng Việt Nam" kèm mã phiên bản quy tắc.

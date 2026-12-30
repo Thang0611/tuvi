@@ -13,6 +13,7 @@ from apps.api.settings import Settings
 from src.adapters.database import Database
 from src.application.charts import ChartError
 from src.domain.periods import for_year
+from src.domain.rulesets import BUILTIN
 
 _ERRORS = {
     "NOT_FOUND": (404, "Không tìm thấy bản nháp hoặc lá số."),
@@ -76,11 +77,18 @@ async def handle(
                 facts = await db.read_chart(secret, ident)
                 if year is not None:
                     try:
-                        facts = for_year(facts, year)
+                        ruleset = BUILTIN
+                        if facts["rules_version"] != BUILTIN.version:
+                            ruleset = await db.rules(facts["rules_version"])
+                        request.state.rules_version = facts["rules_version"]
+                        facts = for_year(facts, year, ruleset)
                     except ValueError:
                         raise ChartError("YEAR_OUT_OF_RANGE") from None
+                else:
+                    request.state.rules_version = facts.get("rules_version")
                 return JSONResponse({"chart_version_id": str(ident), **facts})
             ident = await db.create_chart(secret, preview_id, key, expected, settings.chart_enabled)
+            request.state.rules_version = expected
             return JSONResponse(
                 {
                     "chart_version_id": str(ident),

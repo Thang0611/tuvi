@@ -2,7 +2,7 @@ import asyncio
 import os
 import re
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -11,13 +11,15 @@ import yaml
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
-from apps.api import accounts, charts, preview, profiles
+from apps.api import accounts, admin, charts, preview, profiles
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
 from apps.api.settings import Settings
+from src.adapters.usage import Usage
 from src.application.system_health import Health
 
 
@@ -69,6 +71,10 @@ def create_app(config: Settings | None = None) -> FastAPI:
         settings.environment not in {"local", "test"} or settings.dev_http_enabled
     ):
         raise ValueError("S05 requires the local/test TLS overlay")
+    admin_flag = os.getenv("ADMIN_ENABLED", "0")
+    if admin_flag not in {"0", "1"} or (admin_flag == "1" and not accounts_enabled):
+        raise ValueError("Invalid ADMIN_ENABLED")
+    usage = Usage(settings.build) if admin_flag == "1" else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -79,16 +85,22 @@ def create_app(config: Settings | None = None) -> FastAPI:
             sweepers.append(asyncio.create_task(preview.cleanup(health.db, settings.timeout)))
         if accounts_enabled:
             sweepers.append(asyncio.create_task(accounts.cleanup(health.db, settings.timeout)))
+        if usage:
+            sweepers.append(asyncio.create_task(usage.run(health.db.sessions, settings.timeout)))
         try:
             yield
         finally:
             for sweeper in sweepers:
                 sweeper.cancel()
             await asyncio.gather(*sweepers, return_exceptions=True)
+            if usage:
+                with suppress(TimeoutError, SQLAlchemyError, OSError):
+                    async with asyncio.timeout(settings.timeout):
+                        await usage.flush(health.db.sessions)
             await health.close()
 
     app = ContractAPI(lifespan=lifespan, openapi_url=None, redirect_slashes=False)
-    app.add_middleware(RequestLog, config=settings)
+    app.add_middleware(RequestLog, config=settings, usage=usage)
     app.state.accounts_enabled = accounts_enabled
     if accounts_enabled:
         secrets_dir = Path(os.getenv("SECRETS_DIR", "/run/secrets"))
@@ -108,6 +120,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
             raise ValueError("Invalid S05 profile key")
         app.include_router(accounts.router(settings))
         app.include_router(profiles.router(settings, profile_key))
+        if usage:
+            app.include_router(admin.router(settings, profile_key))
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:

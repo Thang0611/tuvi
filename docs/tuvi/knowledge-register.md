@@ -9,6 +9,7 @@ Quy tắc dùng sổ:
 - Không lấy đầu ra của bộ lập làm đáp án. Lá số mẫu phải do người lập từ nguồn chuẩn rồi mới so với máy.
 - Khi sửa một bảng luật, tăng `RULES_VERSION`. Khi sửa quy ước lịch, tăng `CALENDAR_VERSION`. Lá số đã lưu giữ phiên bản lúc lập.
 - Thêm kiến thức mới vào mã thì thêm một dòng vào sổ trong cùng thay đổi.
+- Khi có sách, một hàng của bảng Tứ Hóa, Khôi Việt, Lưu Hà, Thiên Trù, Thiên Quan, Thiên Phúc hay độ sáng có thể sửa bằng một bản quy tắc ở `/quan-tri` (S06), ghi sách và trang ở ô Nguồn. Lá số lấy từ sách ghi vào `APPROVED` trong `src/domain/rule_samples.py`; danh sách này đang rỗng, và 240 mẫu còn lại do máy sinh nên không phải đáp án.
 
 ## Cách đọc cột "Đối chiếu đã có"
 

@@ -4,6 +4,7 @@ from typing import Any
 
 from src.domain import chart
 from src.domain.calendar import CALENDAR_VERSION
+from src.domain.rulesets import BUILTIN, RuleSet
 
 
 class ChartError(Exception):
@@ -25,13 +26,16 @@ def check_access(state: str) -> None:
         raise ValueError("Invalid chart state")
 
 
-def confirmed_birth(data: dict[str, Any], expected: str, enabled: bool) -> dict[str, Any]:
+def confirmed_birth(
+    data: dict[str, Any], expected: str, enabled: bool, served: bool = True
+) -> dict[str, Any]:
+    """served tells whether the confirmed rules version may still be used for new charts."""
     birth, result = data["input"], data["result"]
     if expected != result["rules_version"]:
         raise ChartError("RULES_CHANGED")
     if not enabled or result["can_create"] is not True:
         raise ChartError("RULE_PENDING")
-    if expected != chart.RULES_VERSION or result["calendar_version"] != CALENDAR_VERSION:
+    if not served or result["calendar_version"] != CALENDAR_VERSION:
         raise ChartError("RULES_CHANGED")
     if not chart.supports(birth) or "nickname" in birth or "context" in birth:
         raise ChartError("RULE_PENDING")
@@ -45,5 +49,5 @@ def validate_snapshot(facts: dict[str, Any], rules: str, calendar: str) -> dict[
     return facts
 
 
-def snapshot(birth: dict[str, Any]) -> dict[str, Any]:
-    return validate_snapshot(chart.build_chart(birth), chart.RULES_VERSION, CALENDAR_VERSION)
+def snapshot(birth: dict[str, Any], ruleset: RuleSet = BUILTIN) -> dict[str, Any]:
+    return validate_snapshot(chart.build_chart(birth, ruleset), ruleset.version, CALENDAR_VERSION)

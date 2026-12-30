@@ -17,7 +17,14 @@ from apps.api.settings import Settings
 from src.adapters.database import Database
 from src.adapters.profiles import Profiles
 from src.application.accounts import AccountError
-from src.application.profiles import History, ProfileError, consent_change, invalid, profile_name
+from src.application.profiles import (
+    History,
+    Profile,
+    ProfileError,
+    consent_change,
+    invalid,
+    profile_name,
+)
 
 NOT_FOUND = "NOT_FOUND"
 SESSION = "/v1/me"
@@ -58,6 +65,11 @@ def object_id(value: object) -> UUID:
         return preview.canonical_id(value)
     except ValueError:
         raise invalid() from None
+
+
+def _version(request: Request, profile: Profile) -> None:
+    chart = profile.values["chart"]
+    request.state.rules_version = chart["rules_version"] if chart else "none"
 
 
 async def password_body(request: Request) -> str:
@@ -106,6 +118,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
             if token is None:
                 raise ProfileError(404, NOT_FOUND)
             profile = await profiles.claim(ident, token, name, settings.chart_enabled)
+            _version(request, profile)
             return JSONResponse(profile.summary())
 
     @routes.get(SESSION + "/history", operation_id="profileHistory")
@@ -131,7 +144,9 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
     async def read_profile(request: Request, id: str) -> JSONResponse:
         ident = object_id(id)
         async with store(request) as profiles:
-            return JSONResponse((await profiles.read(ident)).detail())
+            profile = await profiles.read(ident)
+            _version(request, profile)
+            return JSONResponse(profile.detail())
 
     @routes.patch(PROFILES + "/{id}", operation_id="renameProfile")
     async def rename_profile(request: Request, id: str) -> JSONResponse:

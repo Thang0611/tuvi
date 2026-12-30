@@ -7,9 +7,9 @@ from uuid import UUID
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.adapters import releases
 from src.application import charts
 from src.application.profiles import NOTICE_VERSION, PURPOSES, Profile, ProfileError
-from src.domain import chart
 from src.domain.calendar import CALENDAR_VERSION
 
 PROFILE_COLUMNS = "id, created_at, tuvi.profile_decrypt(encrypted_data,:key) AS data"
@@ -87,17 +87,18 @@ class Profiles:
         if not choices["choices"]["profile_storage"]:
             raise ProfileError(403, "CONSENT_REQUIRED")
         payload = json.loads(source.draft)
+        version = payload["result"]["rules_version"]
+        # A chart already cast may be kept after its version is withdrawn. A bare draft may not.
+        served = source.facts is not None or await releases.is_served(self.session, version)
         try:
-            birth = charts.confirmed_birth(payload, chart.RULES_VERSION, enabled)
+            birth = charts.confirmed_birth(payload, version, enabled, served)
         except charts.ChartError:
             raise ProfileError(422, "RULE_PENDING") from None
         facts = None
         if source.facts is not None:
             facts = {
                 "chart_version_id": str(source.chart_id),
-                **charts.validate_snapshot(
-                    json.loads(source.facts), chart.RULES_VERSION, CALENDAR_VERSION
-                ),
+                **charts.validate_snapshot(json.loads(source.facts), version, CALENDAR_VERSION),
             }
         values = {
             "name": name,

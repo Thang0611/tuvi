@@ -46,6 +46,20 @@ def test_openapi() -> None:
         "/v1/profiles/{id}/impact": {"get"},
         "/v1/profiles/{id}/export": {"post"},
         "/v1/profiles/{id}/deletion": {"get"},
+        "/v1/admin/me": {"get"},
+        "/v1/admin/mfa/enrolment": {"post"},
+        "/v1/admin/mfa": {"post"},
+        "/v1/admin/staff": {"get", "put"},
+        "/v1/admin/releases": {"get", "post"},
+        "/v1/admin/releases/tables": {"get"},
+        "/v1/admin/releases/rollback": {"post"},
+        "/v1/admin/releases/{id}": {"get"},
+        "/v1/admin/releases/{id}/check": {"post"},
+        "/v1/admin/releases/{id}/approve": {"post"},
+        "/v1/admin/releases/{id}/publish": {"post"},
+        "/v1/admin/metrics": {"get"},
+        "/v1/admin/audit": {"get"},
+        "/v1/admin/deletions/{id}": {"get"},
     }
     assert set(spec["paths"]) == expected.keys() | account_methods.keys()
     for path, methods in account_methods.items():

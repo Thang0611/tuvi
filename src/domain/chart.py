@@ -5,6 +5,7 @@ from typing import Any
 
 from src.domain import lunar
 from src.domain.calendar import CALENDAR_VERSION, CONVENTIONS, CalendarError, resolve
+from src.domain.rulesets import BUILTIN, RuleSet
 from src.domain.tuvi_engine import MAX_AGE, cast
 from src.domain.tuvi_rules import (
     HOA_TYPES,
@@ -44,14 +45,19 @@ def supports(birth: dict[str, Any]) -> bool:
         return False
 
 
-def build_chart(birth: dict[str, Any]) -> dict[str, Any]:
+def build_chart(birth: dict[str, Any], ruleset: RuleSet = BUILTIN) -> dict[str, Any]:
     try:
         resolved = resolve(birth)
     except CalendarError:
         raise ValueError("Unsupported chart input") from None
     if resolved.basis is None:
         raise ValueError("Unsupported chart input")
-    facts = cast(resolved.basis, birth["target_year"], calendar_version=CALENDAR_VERSION)
+    facts = cast(
+        resolved.basis,
+        birth["target_year"],
+        calendar_version=CALENDAR_VERSION,
+        ruleset=ruleset,
+    )
     basis, day = resolved.basis, resolved.chart_civil
     year = lunar.year_stem_branch(basis.lunar_year)
     month = lunar.month_stem_branch(basis.lunar_year, basis.month)

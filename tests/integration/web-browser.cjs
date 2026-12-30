@@ -71,6 +71,8 @@ async function main() {
         await require('./content-browser.cjs')({page,phase,origin,snap,button,title,errors});
       } else if(phase.startsWith('account-')) {
         await require('./account-browser.cjs')({page,phase,origin,snap,button,title,errors});
+      } else if(phase.startsWith('admin-')) {
+        await require('./admin-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets});
       } else if(phase==='baseline') {
         await page.clock.install();
         await page.goto(origin+'/internal/status');
@@ -202,4 +204,4 @@ async function main() {
     await context.close();
   } finally { await browser.close() }
 }
-main().catch(e=>{console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});
+main().catch(e=>{console.error((String(e.stack).match(/integration\/[\w-]+\.cjs:\d+/g)||[]).join(' < '));console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});

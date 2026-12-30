@@ -23,6 +23,11 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   1. "Bảng Việt Nam" không phải một bảng duy nhất. Ở ô Nhâm hóa Khoa, bộ lập ghi Thiên Phủ, trong khi bốn sách Việt Nam đọc được đều ghi Tả Phụ. Ở hàng Canh, sách Việt Nam chia đôi. Cần chủ dự án chỉ rõ theo sách nào, hoặc giữ nguyên cho tới khi có sách giấy.
   2. Tên lựa chọn `trung_chau` gọi sai: đó là bảng của dòng Khâm Thiên và phần lớn sách Đài Loan, cũng là bảng trong bản đánh máy "Tử vi đẩu số tân biên". Đổi tên là đổi hợp đồng API, nên chờ chốt điểm 1 rồi làm một lần.
   3. D03: trước năm 1968, âm lịch dùng ở Việt Nam theo lịch Trung Quốc. Bộ lịch đang tính múi +7 cho cả 1900–2100. So với bảng lịch sử của Hồ Ngọc Đức, phép tính múi +7 lệch ngày mồng một ở 21 tháng và lệch tháng nhuận ở ba năm trong 1901–1967, gồm ba ngày Tết (1903, 1935, 1965); danh sách này do người tra cứu lập, chưa có sách in đối chứng. Tính lại thuần theo múi +8 thì ra 25 tháng và bốn ngày Tết, tức thừa bốn tháng so với bảng lịch sử, nên không thể sửa bằng cách đổi múi giờ. Đề xuất của phiên chính: dùng bảng lịch sử cho ngày sinh trước 1968, đối chứng với sách Lê Thành Lân và Trần Tiến Bình, ghi thành quy ước có tên và tăng `CALENDAR_VERSION`. Chưa làm vì đây là quyết định D03.
+- **Lựa chọn tạm 31/12/2026 của S06 · Chờ chủ dự án xác nhận.** Phiên chính tự chọn để làm tiếp, chưa phải quyết định:
+  1. D05, phần sao lưu: giữ 7 ngày, sao lưu mỗi 15 phút, diễn tập mỗi tuần. Hồ sơ khách đã xóa vì vậy còn nằm trong bản sao lưu mã hóa tối đa 7 ngày, và bị xóa lại nếu phục hồi.
+  2. Chưa có nơi chứa bản sao lưu ngoài máy chủ và chưa có nơi giữ khóa riêng.
+  3. Dự án có một chủ, nên người soạn và người duyệt phải là hai tài khoản. Hệ thống phân biệt theo tài khoản, không biết hai tài khoản có cùng một người hay không.
+  4. Bộ 240 mẫu của S06 do máy sinh, chỉ kiểm cấu trúc. Mẫu có đáp án chờ sách do chủ dự án chỉ định.
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |

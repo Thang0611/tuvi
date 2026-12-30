@@ -34,6 +34,7 @@ class Client:
         payload: dict[str, Any] | None = None,
         *,
         accept: bool = True,
+        key: str = "",
     ) -> dict[str, Any]:
         conn = HTTPSConnection(self.edge.address, context=self.edge.client, timeout=8)
         headers = {"Cookie": "; ".join(f"{key}={value}" for key, value in self.cookies.items())}
@@ -45,6 +46,8 @@ class Client:
                     "X-Tuvi-Preview": "1",
                 }
             )
+        if key:
+            headers["Idempotency-Key"] = key
         try:
             conn.request(method, path, None if payload is None else json.dumps(payload), headers)
             response = conn.getresponse()
@@ -82,6 +85,28 @@ class Client:
             conn.close()
 
 
+def mail_code(sql: Callable[[str], str], email: str, purpose: str, private: list[str]) -> str:
+    result = sql(
+        "SELECT m.code FROM tuvi.account_test_mail m "
+        "JOIN tuvi.accounts a ON a.id=m.account_id "
+        f"WHERE a.email='{email}' AND m.purpose='{purpose}' AND m.expires_at>clock_timestamp()"
+    )
+    assert len(result) == 32
+    private.append(result)
+    return result
+
+
+def sign_up(client: Client, sql: Callable[[str], str], email: str, private: list[str]) -> None:
+    credentials = {"email": email, "password": PASSWORD}
+    assert client.request("POST", "/v1/auth/register", 202, credentials) == {"accepted": True}
+    verification = mail_code(sql, email, "verify", private)
+    assert client.request(
+        "POST", "/v1/auth/verify", 200, {"email": email, "code": verification}
+    ) == {"ok": True}
+    assert client.request("POST", "/v1/sessions", 200, credentials)["email"] == email
+    private.append(client.cookies["tuvi_session"])
+
+
 def exercise_accounts(
     compose: Callable[..., str],
     edge: Edge,
@@ -92,25 +117,8 @@ def exercise_accounts(
     owner, other = Client(edge), Client(edge)
     private.extend([EMAIL, OTHER, PASSWORD, RESET_PASSWORD, PRIVATE_NAME])
 
-    def code(email: str, purpose: str) -> str:
-        result = sql(
-            "SELECT m.code FROM tuvi.account_test_mail m "
-            "JOIN tuvi.accounts a ON a.id=m.account_id "
-            f"WHERE a.email='{email}' AND m.purpose='{purpose}' AND m.expires_at>clock_timestamp()"
-        )
-        assert len(result) == 32
-        private.append(result)
-        return result
-
-    for client, email in ((owner, EMAIL), (other, OTHER)):
-        credentials = {"email": email, "password": PASSWORD}
-        assert client.request("POST", "/v1/auth/register", 202, credentials) == {"accepted": True}
-        verification = code(email, "verify")
-        assert client.request(
-            "POST", "/v1/auth/verify", 200, {"email": email, "code": verification}
-        ) == {"ok": True}
-        assert client.request("POST", "/v1/sessions", 200, credentials)["email"] == email
-        private.append(client.cookies["tuvi_session"])
+    sign_up(owner, sql, EMAIL, private)
+    sign_up(other, sql, OTHER, private)
 
     assert owner.request("GET", "/v1/me/history", 200)["items"] == []
     choice = owner.request(
@@ -176,7 +184,11 @@ def exercise_accounts(
     }
 
     assert owner.request("POST", "/v1/auth/recovery", 202, {"email": EMAIL}) == {"accepted": True}
-    reset = {"email": EMAIL, "password": RESET_PASSWORD, "code": code(EMAIL, "reset")}
+    reset = {
+        "email": EMAIL,
+        "password": RESET_PASSWORD,
+        "code": mail_code(sql, EMAIL, "reset", private),
+    }
     assert owner.request("POST", "/v1/auth/reset", 200, reset) == {"ok": True}
     owner.request("POST", "/v1/auth/reset", 422, reset)
     owner.request("GET", "/v1/me", 401)

@@ -9,7 +9,7 @@ import "./account.css";
 type Session=Account|null|"checking"|"unavailable"|"signing-out"|"sign-out-failed"|"insecure";
 type Draft={previewId:string;suggestedName:string};
 
-export function AccountPanel({draft}:{draft?:Draft}) {
+export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLost:()=>void)=>React.ReactNode}) {
   const [session,setSession]=useState<Session>("checking");
   const check=useRef<AbortController|null>(null);
   const signingOut=useRef<AbortController|null>(null);
@@ -132,9 +132,11 @@ export function AccountPanel({draft}:{draft?:Draft}) {
         <p>Đang đăng nhập với {session.email}</p>
         <button className="plain" type="button" onClick={()=>void logout()}>Đăng xuất</button>
       </div>
-      <AccountConsents sessionLost={sessionLost}>{draft && (consents=>
-        <DraftClaim {...draft} canSave={consents.choices.profile_storage} sessionLost={sessionLost}/>)}</AccountConsents>
-      {!draft && <AccountLibrary sessionLost={sessionLost}/>}
+      {children?children(sessionLost):<>
+        <AccountConsents sessionLost={sessionLost}>{draft && (consents=>
+          <DraftClaim {...draft} canSave={consents.choices.profile_storage} sessionLost={sessionLost}/>)}</AccountConsents>
+        {!draft && <AccountLibrary sessionLost={sessionLost}/>}
+      </>}
     </div>}
   </div>;
 }
