@@ -1,13 +1,13 @@
 # Tử Vi AI · Kế hoạch viết code và prompt thực hành
 
-Dùng ở thư mục gốc dự án. Mỗi phiên chỉ giao một mốc hoặc một phần của mốc. Với việc nhỏ, một phiên xử lý tuần tự theo vai trò. Khi hợp đồng đã ổn định, có thể giao song song các tệp độc lập. Phiên chính giữ quyền tích hợp. Xem [sổ bàn giao](handoff.md), [quyết định](decisions.md) và [quy trình ký](../../README.md).
+Dùng ở thư mục gốc dự án. Mỗi phiên chỉ giao một mốc hoặc một phần của mốc. Với việc nhỏ, một phiên xử lý tuần tự theo vai trò. Khi hợp đồng đã ổn định, có thể giao song song các tệp độc lập. Phiên chính giữ quyền tích hợp. Xem [sổ bàn giao](handoff.md), [quyết định](decisions.md) và [cách nghiệm thu](../../README.md).
 
 ## Bắt đầu từ kho chưa có commit
 
 1. Kiểm kê bằng `git status --short`, kiểm tra tệp bị bỏ qua, khóa, dữ liệu cá nhân và quyền lưu tài liệu. Chọn tệp rõ ràng trước khi tạo commit nền. Không đẩy kho ra ngoài. Bảo đảm Git có danh tính đúng của người thực hiện.
-2. Chạy `python3 tools/ci.py` và `python3 tools/tuvi_gate.py status`. Bộ tiền kiểm chỉ đánh giá công cụ. Dùng Python có Pillow, Git, OpenSSH và thư mục tạm ghi được.
+2. Chạy `python3 tools/ci.py` và `python3 tools/tuvi_gate.py status`. Bộ tiền kiểm chỉ đánh giá công cụ. Dùng Python, Git và thư mục tạm ghi được.
 3. Tạo nhánh riêng cho S00 sau khi có commit nền. Đọc [D01 local](../../ops/local.md). Chốt phiên bản qua thử tương thích, chi phí dịch vụ ngoài bằng 0. Ghi chủ tệp và các điểm cần duyệt trước khi sửa mã.
-4. Khi thực sự bắt đầu mốc, tạo hồ sơ đúng một lần bằng `python3 tools/tuvi_gate.py init S00`. Nếu đã có thì tiếp tục hồ sơ cũ. Dùng dữ liệu giả. Không tự ký thay chủ quyết định.
+4. Khi bắt đầu mốc, tạo `tests/stages/Sxx` cho bộ thử tích hợp của mốc. Dùng dữ liệu giả. Từ 30/12/2026 không còn hồ sơ `review.json` hay chữ ký; quyết định do chủ dự án đưa ra và ghi tại decisions.md.
 
 ## S00 chia thành sáu phiên
 
@@ -54,7 +54,7 @@ Chỉ tích hợp S00. Tạo tests/stages/S00/test_*.py để unittest chạy đ
 - **Lập kế hoạch.** Chốt đầu vào, đầu ra, quyền truy cập, lỗi, schema, phiên bản và chiến lược phục hồi. Ghi tệp và chủ sở hữu vào handoff.md.
 - **Viết code.** Viết test cho ca bình thường và ca lỗi trước. Chạy từng lớp rồi nối giao diện đến dữ liệu. Kiểm tra kết quả người dùng thực sự nhìn thấy.
 - **Kiểm tra.** Chạy test hồi quy mốc trước, test mốc hiện tại, thu bằng chứng và đọc diff. Sửa phát hiện rồi chạy lại trên commit cuối. Phân biệt code đã viết, test đã chạy và mốc đã duyệt.
-- **Đóng mốc.** Chốt sổ bàn giao trước khi tạo commit cần xét. Dùng checkout sạch. Chạy test theo mốc trên runner đáng tin, lưu bằng chứng và chữ ký theo README. Chỉ dùng check để kết luận. Nếu bị chặn, ghi lý do và dừng ở mốc đó.
+- **Đóng mốc.** Chốt sổ bàn giao trước khi tạo commit cần xét. Chạy `tools/ci.py all` trên commit cần xét và chờ CI xanh, lưu bằng chứng ngoài Git theo README. Chỉ kết luận khi mọi ca đạt. Nếu bị chặn, ghi lý do và dừng ở mốc đó.
 
 ## Lộ trình và prompt theo mốc
 
@@ -450,5 +450,5 @@ Chỉ sửa lỗi Sxx dưới đây. Tái hiện bằng dữ liệu giả, tạo
 ### Nghiệm thu
 
 ```text
-Kiểm tra trạng thái Sxx bằng python3 tools/tuvi_gate.py check Sxx. Đọc lỗi và phân nhóm việc cần sửa code, thiếu bằng chứng, cần chuyên gia hoặc chữ ký. Không thay đổi trạng thái PASS, tạo chữ ký hoặc chuyển mốc. Tóm tắt kết quả theo từng điều kiện.
+Kiểm tra Sxx bằng python3 tools/ci.py Sxx và kết quả CI của commit. Đọc lỗi và phân nhóm việc cần sửa code, thiếu bằng chứng hoặc cần chuyên gia. Không bỏ qua ca kiểm, không sửa ca kiểm để đạt, không tự chuyển mốc. Tóm tắt kết quả theo từng điều kiện.
 ```

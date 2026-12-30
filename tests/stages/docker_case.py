@@ -1,4 +1,4 @@
-"""Run the real Docker suites. Keep stdout reserved for the CI receipt."""
+"""Run the real Docker suites. Test output goes to stderr, the runner prints the summary."""
 
 import os
 import subprocess

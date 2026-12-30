@@ -84,7 +84,9 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
     env.pop("DOCKER_CONTEXT", None)
     directory = Path(tempfile.mkdtemp(prefix=f".secrets-{project}-", dir=ROOT)) / "secrets"
     sha = run("git", "rev-parse", "HEAD")
-    evidence = ROOT / "docs/tuvi/evidence" / stage / f"web-{sha[:7]}-{project[6:14]}"
+    # A run on uncommitted changes must not look like evidence for the commit itself.
+    dirty = "-dirty" if run("git", "status", "--porcelain") else ""
+    evidence = ROOT / "docs/tuvi/evidence" / stage / f"web-{sha[:7]}{dirty}-{project[6:14]}"
     evidence.mkdir(parents=True)
     print(sha, project, evidence, flush=True)
     env.update(

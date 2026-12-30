@@ -6,14 +6,14 @@ Dùng hướng dẫn tại gốc thay cho các lệnh cài từ bộ kit gốc. 
 
 ## Tiền kiểm
 
-Dùng Python 3.11+, Git và ssh-keygen. Trong môi trường ảo cài bằng `python -m pip install -r ops/requirements.txt`. Chạy từ gốc.
+Dùng Python 3.11+ và Git. Trong môi trường ảo cài bằng `python -m pip install -r ops/requirements.txt`. Chạy từ gốc.
 
 ```sh
 python3 tools/ci.py
 python3 tools/tuvi_gate.py status
 ```
 
-CI trên push và pull request chỉ kiểm tra công cụ.
+Workflow Preflight chạy hai lệnh này trên mỗi lần đẩy. Workflow CI chạy thêm lint, kiểu, unit và build.
 
 ### Skill dùng trong dự án
 
@@ -33,18 +33,21 @@ Chỉ cập nhật khi được yêu cầu. Kiểm lại giấy phép, toàn b�
 
 ## Nghiệm thu
 
-1. Chỉ khi bắt đầu mốc, chạy `python3 tools/tuvi_gate.py init S00` một lần. Thay S00 bằng mã cần xét. Hồ sơ nằm tại docs/tuvi/evidence/S00, bị loại khỏi Git. Lưu bản sao trong kho bằng chứng riêng. Thông tin dùng trong hồ sơ phải là dữ liệu tổng hợp.
-2. Tạo tests/stages/S00/test_*.py dùng unittest để chạy tích hợp thật. Sau khi commit và có cây sạch, runner tin cậy chạy `python3 tools/ci.py S00 --issuer ci-bot --run RUN_ID > docs/tuvi/evidence/S00/ci.json`. Thay RUN_ID bằng định danh lần chạy. Không có test, test lỗi hoặc bị bỏ qua đều bị chặn. Chỉ ký kết quả sau khi đối chiếu trạng thái runner, log và commit. Tách dịch vụ ký khỏi nơi chạy mã dự án.
-3. Điền từng check trong review.json với PASS, note, build là SHA đầy đủ, evidence là đường dẫn tương đối trong thư mục mốc và sha256 là mã băm tệp. Bốn ảnh PNG dùng đúng chiều rộng. Đính kèm biên bản theo review-template.md. Thêm bằng chứng cho từng mã QA, NF và FR theo HLD trang 24, 26. Không suy diễn số đo chưa có.
-4. Mỗi quyết định đến hạn có tệp JSON gồm id, stage, build, status bằng APPROVED, approver, date, choice, reason và rollback. D10 dùng id dạng D10-S11 cho từng mốc. Xem decisions.md để xác định chủ quyết định. S03 và S07 cần benchmark theo tests/README.md.
-5. Người duyệt độc lập kiểm nội dung, đối chiếu danh tính với lịch sử Git và hệ thống phân quyền, đặt author, reviewer, build, blocking_issues bằng 0 và decision bằng APPROVED rồi ký review.json cuối cùng. Không cấp khóa ký cho agent. Mỗi lần sửa phải băm và ký lại.
-6. Chạy `python3 tools/tuvi_gate.py check S00` trên checkout đầy đủ lịch sử và sạch của bản cần duyệt. Mốc trước phải thuộc lịch sử Git. status chỉ hiển thị hồ sơ, check mới kiểm HEAD. Mã 0 khi đạt, 1 thiếu bằng chứng, 2 lỗi cấu hình. Không tự động phát hành.
+Chủ dự án bỏ biên nhận mốc, hồ sơ `review.json` và chữ ký SSH ngày 30/12/2026. Yêu cầu còn lại: mọi kiểm thử phải đạt đủ. Một mốc được coi là đạt khi cả bốn điều sau đúng trên cùng một commit.
 
-## Chữ ký và phân quyền
+1. CI trên GitHub xanh: ruff, định dạng, mypy, toàn bộ `tests/unit`, tiền kiểm, và lint, kiểu, test, build của web.
+2. Bộ thử tích hợp trong Docker của mốc đó và của mọi mốc trước đạt, không bỏ qua ca nào:
 
-Đặt TUVI_TRUST là đường dẫn tuyệt đối tới thư mục tin cậy do vận hành quản lý ngoài checkout. Mỗi vai trò có tệp allowed_signers tên review, ci, D01 đến D10. Mỗi dòng gồm định danh chữ thường, khoảng trắng và khóa công khai OpenSSH. Dùng danh tính riêng từng người, tách người viết, người duyệt và dịch vụ CI. Không nhận danh sách khóa từ pull request.
+   ```sh
+   .venv/bin/python tools/ci.py all          # mọi mốc đã có bộ thử
+   .venv/bin/python tools/ci.py S03 S04      # hoặc từng mốc
+   ```
 
-Chủ khóa ký trên máy riêng bằng `ssh-keygen -Y sign -f KEY -n tuvi-ROLE FILE`. Thay ROLE bằng tên tệp tin cậy. Đặt FILE.sig cạnh FILE. Ví dụ D10-S11 dùng tuvi-D10. Chữ ký xác thực người sở hữu khóa theo danh sách tin cậy. Chủ dự án vẫn phải kiểm tra nội dung báo cáo, quyền hạn và nguồn mẫu. Không đưa khóa cá nhân vào dự án.
+   Lệnh tự bật `TUVI_Sxx_TEST=1` cho mốc được nêu tên. Mã thoát 0 chỉ khi mọi ca đạt. stdout in một dòng cho mỗi mốc và một dòng tổng kết có mã commit; nếu cây làm việc còn thay đổi chưa commit, dòng tổng kết và tên thư mục bằng chứng ghi rõ điều đó. Log kiểm thử đi tới stderr.
+3. Số ca, mã thoát, lỗi và phần chưa chạy được ghi vào [sổ bàn giao](docs/tuvi/handoff.md).
+4. Chủ dự án chấp thuận. Quyết định ghi tại [decisions.md](docs/tuvi/decisions.md).
+
+Ảnh chụp và log của bộ thử nằm trong `docs/tuvi/evidence/Sxx`, bị loại khỏi Git. `python3 tools/tuvi_gate.py status` liệt kê mốc nào đã có bộ thử. Hàm `quality.benchmark` vẫn giữ tiêu chí của bộ mẫu đối chứng QA-01 và QA-03 theo [tests/README.md](tests/README.md). Phần kiến thức tử vi và lịch chưa được kiểm chứng ghi tại [knowledge-register.md](docs/tuvi/knowledge-register.md).
 
 ## S00.01–03 · Kiểm tra khung dự án
 
@@ -244,10 +247,10 @@ Chạy từ checkout sạch đã đồng bộ uv, với Docker local, OpenSSL, C
 ```sh
 docker compose --env-file /dev/null -f compose.yaml -f compose.web.yaml -f compose.edge.yaml --profile workers config -q
 .venv/bin/python tools/ci.py
-TUVI_S00_TEST=1 .venv/bin/python tools/ci.py S00 --issuer local-qa --run "local-$(date +%s)"
+.venv/bin/python tools/ci.py S00
 ```
 
-Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao probe Celery. Bài thử tạo các project riêng, dừng container, giữ volume và thư mục bí mật, kiểm tra mạng thử đã được trả lại. Ảnh lưu trong docs/tuvi/evidence/S00. stdout của lệnh cuối chỉ chứa biên nhận JSON khi đạt, log kiểm thử đi tới stderr. Kết quả local chưa có chữ ký CI. Giữ riêng với ci.json và review.json của quy trình nghiệm thu.
+Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao probe Celery. Bài thử tạo các project riêng, dừng container, giữ volume và thư mục bí mật, kiểm tra mạng thử đã được trả lại. Ảnh lưu trong docs/tuvi/evidence/S00. stdout của lệnh cuối chỉ chứa dòng tóm tắt từng mốc, log kiểm thử đi tới stderr.
 
 ## S01 · Trang chủ, lá số mẫu và thông tin
 
@@ -266,7 +269,7 @@ Mỗi bản nội dung mới có khóa `(slug, version)` riêng trong `tuvi.cont
 Chạy từ checkout sạch với các công cụ của S00.08.
 
 ```sh
-TUVI_S01_TEST=1 .venv/bin/python tools/ci.py S01 --issuer local-qa --run "local-$(date +%s)"
+.venv/bin/python tools/ci.py S01
 ```
 
 Bài thử dùng project Docker cách ly, tạo bản nháp tổng hợp, kiểm tra công bố, quay lại bản cũ, rút mẫu và thử lại sau khi PostgreSQL phục hồi. Ảnh lưu trong docs/tuvi/evidence/S01. Biểu mẫu giữ nháp, trình vẽ lá số thật và lưu phiên bản chính sách vào đơn hàng phụ thuộc lần lượt vào S02, S03 và S09.
@@ -282,7 +285,7 @@ POST /v1/charts/preview và /delete bên dưới đường dẫn đó nhận JSO
 Chạy trên cây sạch với Docker, Chromium và Playwright theo S01.
 
 ```sh
-TUVI_S02_TEST=1 .venv/bin/python tools/ci.py S02 --issuer local-qa --run "local-$(date +%s)"
+.venv/bin/python tools/ci.py S02
 ```
 
 Bài thử kiểm tra phiên khách, ngày sai, tháng nhuận, gửi trùng, sửa khi đang gửi, xóa, hết hạn và phục hồi sau mất kết nối PostgreSQL. Ảnh và log local trong docs/tuvi/evidence/S02 không thay thế hồ sơ nghiệm thu.
@@ -305,10 +308,10 @@ API mặc định tắt tạo mẫu. Đặt lại `CHART_ENABLED=0` và tạo l�
 
 `fixture-s03-v1` chỉ minh họa cấu trúc dữ kiện, chưa có trường phái hay ngày hiệu lực cho quy tắc thật. Trình đọc chỉ chấp nhận dữ kiện đúng với [mẫu hợp đồng](contracts/examples/chart.json), ngoại trừ UUID do API cấp. Các vị trí sao trên mẫu không có giá trị đối chứng chuyên môn. Không dùng mẫu để điền đáp án [QA-01](tests/README.md). Cần chuyên gia duyệt D03, D04 và 200 ca độc lập trước khi mở tính năng thật. Khi nguồn mâu thuẫn, dừng và chuyển trường sai lệch kèm phiên bản cho chuyên gia.
 
-Chạy từ checkout sạch với công cụ S00.08. Bài thử tự bật cờ trên project cách ly, kiểm tra gửi đồng thời, phân quyền, mất PostgreSQL, phục hồi và giao diện qua Chromium. Kết quả local trong `docs/tuvi/evidence/S03` chưa có chữ ký nghiệm thu.
+Chạy từ checkout sạch với công cụ S00.08. Bài thử tự bật cờ trên project cách ly, kiểm tra gửi đồng thời, phân quyền, mất PostgreSQL, phục hồi và giao diện qua Chromium. Ảnh và log nằm trong `docs/tuvi/evidence/S03`.
 
 ```sh
-TUVI_S03_TEST=1 .venv/bin/python tools/ci.py S03 --issuer local-qa --run "local-$(date +%s)"
+.venv/bin/python tools/ci.py S03
 ```
 
 ## S04 · Đổi năm và xuất lá số mẫu
@@ -328,7 +331,7 @@ Các công tắc mặc định bật cho mẫu. Tắt lớp vận ở API và we
 Chạy từ checkout sạch với công cụ S00.08. Bài thử dùng Docker mTLS, Chromium, Playwright và dữ liệu tổng hợp. Ảnh và log local nằm ngoài Git.
 
 ```sh
-TUVI_S04_TEST=1 .venv/bin/python tools/ci.py S04 --issuer local-qa --run "local-$(date +%s)"
+.venv/bin/python tools/ci.py S04
 ```
 
 ## S05 · Tài khoản thử và hồ sơ đã lưu
@@ -342,7 +345,7 @@ Email chỉ nhận địa chỉ `@example.test`. Mã xác minh và mã khôi ph�
 Chạy từ checkout sạch với công cụ S00.08.
 
 ```sh
-TUVI_S05_TEST=1 .venv/bin/python tools/ci.py S05 --issuer local-qa --run "local-$(date +%s)"
+.venv/bin/python tools/ci.py S05
 ```
 
 Bài thử đăng ký, xác minh, đăng nhập, lưu, xuất và xóa hồ sơ qua API, rồi mở `/ho-so` trên Chromium để đăng nhập bằng bàn phím, đổi một quyền và đăng xuất. Trình điều khiển trình duyệt báo lỗi khi nhận một pha chưa có bước kiểm.

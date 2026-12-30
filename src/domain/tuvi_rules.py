@@ -1,10 +1,11 @@
 """Rule tables for the base chart: traditional Vietnamese Tam Hợp placement (D04, option 3).
 
 Data only. Branch indexes run Tý=0 to Hợi=11, stem indexes Giáp=0 to Quý=9.
-Tables follow the rules commonly published in Vietnam (Vân Đằng Thái Thứ Lang, "Tử vi đẩu số
-tân biên"). They were entered from the rule text and have not yet been compared line by line
-with a printed copy or signed off by an expert, hence the "dev" version and the unverified
-status the engine attaches to every chart. Points where schools differ are named options.
+Tables follow the rules commonly used in Vietnam. None has been compared with a printed book
+or signed off by an expert, hence the "dev" version and the unverified status the engine
+attaches to every chart. docs/tuvi/knowledge-register.md lists every table, what it was
+cross-checked against and where sources disagree. Points where schools differ are named
+options.
 """
 
 from typing import Final
@@ -111,6 +112,10 @@ BAC_SI_RING: Final = (
 )  # fmt: skip
 
 # Lộc, Quyền, Khoa, Kỵ by stem. Each variant replaces the rows it names.
+# "vn" is the table Vietnamese chart software commonly uses. It is NOT the table of Thái Thứ
+# Lang's "Tử vi đẩu số tân biên": the Vietnamese books read so far give Tả Phù for the Khoa of
+# Nhâm, and they are split on the Khoa and Kỵ of Canh (register item H01). The owner chose the
+# Vietnamese table on 30/12/2026, so these rows wait for a check against printed books.
 HOA_TYPES: Final = ("Lộc", "Quyền", "Khoa", "Kỵ")
 TU_HOA: Final[dict[str, tuple[tuple[str, str, str, str], ...]]] = {
     "vn": (
@@ -126,8 +131,10 @@ TU_HOA: Final[dict[str, tuple[tuple[str, str, str, str], ...]]] = {
         ("Phá Quân", "Cự Môn", "Thái Âm", "Tham Lang"),
     ),
 }
-# Mainstream Chinese table: Canh has Khoa on Thái Âm and Kỵ on Thiên Đồng, Nhâm has Khoa on
-# Tả Phù. Kept as a separate named table so a chart records which one it used.
+# Mainstream Taiwanese table, also the one of the Khâm Thiên lineage: Canh has Khoa on Thái Âm
+# and Kỵ on Thiên Đồng, Nhâm has Khoa on Tả Phù. The key "trung_chau" is a misnomer kept only
+# because stored charts and the contract carry it: the Trung Châu school proper differs again
+# (register item H02). Kept as a separate named table so a chart records which one it used.
 TU_HOA["trung_chau"] = tuple(
     {6: ("Thái Dương", "Vũ Khúc", "Thái Âm", "Thiên Đồng"),
      8: ("Thiên Lương", "Tử Vi", "Tả Phù", "Vũ Khúc")}.get(stem, row)
@@ -177,7 +184,7 @@ BAD_STARS: Final = frozenset(
 )
 
 OPTIONS: Final = {
-    # "vn": Thái Thứ Lang table. "trung_chau": mainstream Chinese table.
+    # "vn": table common in Vietnamese software. "trung_chau": mainstream Taiwanese table.
     "tu_hoa": ("vn", "trung_chau"),
     # "vn": direction depends on sex and year polarity. "forward": both count forward.
     "hoa_linh": ("vn", "forward"),

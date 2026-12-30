@@ -33,4 +33,4 @@ Viết một câu mô tả công việc có thể làm được sau thay đổi.
 
 ## Quyết định
 
-Chờ duyệt. Người duyệt ghi kết luận, số lỗi chặn, phạm vi cho phép, liên kết phê duyệt và cập nhật review.json. Tách quyết định đóng mốc khỏi quyết định phát hành.
+Chờ duyệt. Người duyệt ghi kết luận, số lỗi chặn, phạm vi cho phép và nơi ghi chấp thuận của chủ dự án. Tách quyết định đóng mốc khỏi quyết định phát hành.

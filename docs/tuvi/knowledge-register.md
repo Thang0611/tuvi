@@ -1,0 +1,236 @@
+# Sổ kiến thức chưa kiểm chứng
+
+Sổ này liệt kê mọi kiến thức về lịch và tử vi mà phần mềm đang dùng nhưng chưa được đối chiếu với nguồn chuẩn. Chủ dự án yêu cầu lập sổ ngày 30/12/2026: khi có bộ kiến thức chuẩn, chủ dự án sẽ huấn luyện và xác minh đầy đủ theo sổ này.
+
+Quy tắc dùng sổ:
+
+- Chưa mục nào ở trạng thái "đã kiểm chứng". Mọi lá số vì thế mang `status: "unverified"`.
+- Một mục chỉ được chuyển sang "đã kiểm chứng" khi có nguồn do chủ dự án chỉ định, ghi rõ tên sách, lần in, trang, ngày kiểm và người kiểm. Khớp với thư viện mã nguồn mở hay với trang web không đủ để chuyển trạng thái.
+- Không lấy đầu ra của bộ lập làm đáp án. Lá số mẫu phải do người lập từ nguồn chuẩn rồi mới so với máy.
+- Khi sửa một bảng luật, tăng `RULES_VERSION`. Khi sửa quy ước lịch, tăng `CALENDAR_VERSION`. Lá số đã lưu giữ phiên bản lúc lập.
+- Thêm kiến thức mới vào mã thì thêm một dòng vào sổ trong cùng thay đổi.
+
+## Cách đọc cột "Đối chiếu đã có"
+
+Ngày 30/12/2026, một phiên độc lập so bộ lập với hai thư viện mã nguồn mở trên 2.000 lá số ngẫu nhiên: iztro 2.7.1 (theo lối Trung Hoa) và lasotuvi 0.1.2 (theo lối Việt Nam). Bằng chứng nằm ở `docs/tuvi/evidence/lib-eval-2026-12-30/`, ngoài Git.
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| Khớp 2 | Khớp cả hai thư viện trên 2.000 lá số |
+| Khớp lasotuvi | Khớp lasotuvi, iztro không có sao này hoặc cho kết quả khác |
+| Khớp iztro | Khớp iztro, lasotuvi cho kết quả khác |
+| Lệch cả hai | Không khớp hoàn toàn thư viện nào. Ưu tiên kiểm trước |
+| Chưa so | Chưa so với thư viện nào |
+
+Cột này chỉ nói về hai thư viện. Tra cứu ngày 31/12/2026 cho thấy lasotuvi lệch sách ở nhiều chỗ, nên khớp hay lệch thư viện không nói lên đúng sai. Kết quả tra cứu sách nằm ở mục [Đối chiếu nhiều nguồn](#đối-chiếu-nhiều-nguồn); mỗi dòng dưới đây có mã để tra sang mục đó.
+
+## L · Lịch và giờ sinh
+
+Mã nằm ở `src/domain/lunar.py` và `src/domain/calendar.py`. Chi tiết cách tính ở [calendar.md](calendar.md).
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| L01 | Quy đổi âm dương lịch 1900–2100 theo thuật toán thiên văn của Jean Meeus, cách trình bày của Hồ Ngọc Đức. Tháng 11 chứa Đông chí, tháng nhuận là tháng đầu tiên không có trung khí | Khớp lunar-vn 73.384/73.384 ngày. Lệch PyEphem ở 3 tháng có điểm sóc cách nửa đêm dưới 90 giây: 06/1944, 12/2072, 11/2077 | Lịch in chính thức của Việt Nam cho 1901–2100, so riêng ba tháng trên và các năm có nhuận |
+| L02 | Múi giờ +7 cho toàn bộ 1900–2100 | Chưa so. Trước 1968, lịch in ở hai miền từng dùng múi giờ khác | Lịch in đương thời cho 1900–1967, danh sách ngày lệch |
+| L03 | Giờ Tý muộn 23:00–23:59 tính sang ngày âm hôm sau | Chưa so | Quy định của nguồn chuẩn về giờ Tý |
+| L04 | Sinh tháng nhuận an theo số của tháng nhuận đó | Chưa so | Quy định của nguồn chuẩn về tháng nhuận |
+| L05 | Giờ sinh là giờ đồng hồ Việt Nam, mỗi giờ địa chi dài hai tiếng tính từ 23:00. Không hiệu chỉnh theo kinh độ nơi sinh hay theo mùa | Chưa so | Nguồn chuẩn có dùng bảng giờ theo tháng hay giờ mặt trời thật không |
+| L06 | Tháng an sao là tháng âm lịch, năm đổi ở Tết. Không dùng tiết khí hay Lập Xuân | Chưa so | Xác nhận của nguồn chuẩn |
+| L07 | Tứ trụ hiển thị: Can Chi năm, tháng, ngày, giờ. Trụ tháng lấy theo tháng âm lịch, không theo tiết khí như Bát Tự | Một ca tính tay: 22/01/2023 giờ Sửu ra Quý Mão, Giáp Dần, Canh Thìn, Đinh Sửu | Lịch vạn niên in, so Can Chi ngày ở nhiều năm |
+| L08 | Chưa biết giờ sinh thì không lập lá số | Không phải kiến thức, là lựa chọn sản phẩm | Chủ dự án quyết |
+| L09 | Tuổi tính theo tuổi âm: năm xem trừ năm sinh âm lịch cộng một. Lá số xem được đến 120 tuổi | Chưa so | Xác nhận của nguồn chuẩn |
+
+## K · Khung lá số
+
+Mã nằm ở `src/domain/tuvi_engine.py`, bảng ở `src/domain/tuvi_rules.py`.
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| K01 | Cung Mệnh: từ Dần đếm thuận đến tháng sinh, rồi đếm nghịch đến giờ sinh. Cung Thân: từ cung tháng đếm thuận đến giờ sinh | Khớp iztro 100% | Trang quy tắc của nguồn chuẩn |
+| K02 | Mười hai cung theo chiều thuận từ Mệnh: Mệnh, Phụ Mẫu, Phúc Đức, Điền Trạch, Quan Lộc, Nô Bộc, Thiên Di, Tật Ách, Tài Bạch, Tử Tức, Phu Thê, Huynh Đệ | Khớp iztro 100% | Như trên |
+| K03 | Can của 12 cung theo ngũ hổ độn từ Can năm sinh | Khớp iztro 100% | Như trên |
+| K04 | Cục là ngũ hành nạp âm của Can Chi cung Mệnh. Bảng nạp âm 30 cặp. Thủy nhị, Mộc tam, Kim tứ, Thổ ngũ, Hỏa lục | Khớp iztro 100% | Bảng nạp âm và bảng Cục in |
+| K05 | An Tử Vi theo Cục và ngày sinh. Sáu sao nhóm Tử Vi và tám sao nhóm Thiên Phủ theo khoảng cách cố định, Thiên Phủ đối xứng Tử Vi qua trục Dần Thân | Khớp 2 cho cả 14 chính tinh | Bảng an Tử Vi in, 5 Cục nhân 30 ngày |
+| K06 | Tuần theo con giáp của năm sinh. Triệt theo Can năm: Giáp Kỷ ở Thân Dậu, Ất Canh ở Ngọ Mùi, Bính Tân ở Thìn Tỵ, Đinh Nhâm ở Dần Mão, Mậu Quý ở Tý Sửu | Khớp lasotuvi 100% | Bảng in |
+| K07 | Đại hạn khởi tại Mệnh, tuổi bắt đầu bằng số Cục, mỗi cung 10 năm, dương nam và âm nữ đi thuận, âm nam và dương nữ đi nghịch | Khớp 2 về tuổi bắt đầu | Quy tắc in |
+| K08 | Trước đại hạn đầu tiên, các tuổi từ 1 đến trước số Cục tính ở cung Mệnh | Chưa so | Quy tắc in về tuổi trước khi nhập hạn |
+| K09 | Mệnh chủ và Thân chủ đều tra theo Chi năm sinh | Mệnh chủ chỉ khớp iztro 14,2% vì iztro tra theo Chi cung Mệnh. Thân chủ khớp iztro 92,7% | Bảng in. Chủ dự án đã chốt giữ cách tra theo Chi năm sinh |
+| K10 | Âm dương theo Can năm. Câu quan hệ Mệnh và Cục so hành nạp âm năm sinh với hành của Cục: bình hòa, Mệnh sinh Cục, Cục sinh Mệnh, Mệnh khắc Cục, Cục khắc Mệnh | Chưa so | Cách phát biểu của nguồn chuẩn |
+| K11 | Vòng Tràng Sinh khởi theo Cục: Thủy và Thổ ở Thân, Mộc ở Hợi, Kim ở Tỵ, Hỏa ở Dần. Dương nam và âm nữ đi thuận, còn lại đi nghịch | Khớp iztro 100% | Quy tắc in |
+| K12 | Tam hợp là hai cung cách bốn cung, xung chiếu là cung đối diện | Chuẩn chung | Không cần |
+
+## S · Phụ tinh
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| S01 | Theo giờ sinh: Văn Xương từ Tuất nghịch, Văn Khúc từ Thìn thuận, Địa Kiếp từ Hợi thuận, Địa Không từ Hợi nghịch, Thai Phụ sau Văn Khúc hai cung, Phong Cáo trước Văn Khúc hai cung | Khớp 2 | Bảng in |
+| S02 | Theo tháng sinh: Tả Phù từ Thìn thuận, Hữu Bật từ Tuất nghịch, Thiên Hình từ Dậu thuận, Thiên Riêu từ Sửu thuận | Khớp 2 | Bảng in |
+| S03 | Thiên Y đồng cung Thiên Riêu. Địa Giải từ Mùi thuận theo tháng | Khớp lasotuvi, iztro không có | Bảng in |
+| S04 | Thiên Giải từ Thân thuận theo tháng | **Lệch cả hai**: iztro 51,0%, lasotuvi 8,6% | Bảng in |
+| S05 | Theo ngày sinh: Tam Thai từ Tả Phù thuận, Bát Tọa từ Hữu Bật nghịch, Ân Quang từ Văn Xương thuận đến ngày rồi lùi một cung | Khớp 2 | Bảng in |
+| S06 | Thiên Quý từ Văn Khúc nghịch đến ngày rồi tiến một cung | Khớp lasotuvi 100%, iztro 17,4%. Điểm trường phái còn mở | Bảng in |
+| S07 | Theo Can năm: Lộc Tồn, Kình Dương sau một cung, Đà La trước một cung, Thiên Quan, Thiên Phúc | Khớp 2 | Bảng in |
+| S08 | Thiên Khôi và Thiên Việt: Giáp Mậu ở Sửu Mùi, Ất Kỷ ở Tý Thân, Bính Đinh ở Hợi Dậu, Canh Tân ở Ngọ Dần, Nhâm Quý ở Mão Tỵ | **Lệch cả hai**: iztro 88,5%, lasotuvi 57,3%. Chủ dự án đã chốt giữ bảng này | Bảng in của sách Tam Hợp Việt Nam |
+| S09 | Lưu Hà theo Can năm: Giáp Dậu, Ất Tuất, Bính Mùi, Đinh Thân, Mậu Tỵ, Kỷ Ngọ, Canh Mão, Tân Thìn, Nhâm Hợi, Quý Dần | **Lệch**: lasotuvi 69,8%, iztro không có. Còn mở | Bảng in |
+| S10 | Thiên Trù theo Can năm: Giáp Tỵ, Ất Ngọ, Bính Tý, Đinh Tỵ, Mậu Ngọ, Kỷ Thân, Canh Dần, Tân Ngọ, Nhâm Dậu, Quý Tuất | Khớp lasotuvi 100%, iztro 89,6%. Còn mở | Bảng in |
+| S11 | Quốc Ấn cách Lộc Tồn chín cung thuận, Đường Phù tám cung nghịch, Văn Tinh bốn cung thuận, tính cả cung Lộc Tồn | Khớp lasotuvi, iztro không có | Bảng in |
+| S12 | Vòng Bác Sĩ 12 sao từ Lộc Tồn, dương nam và âm nữ đi thuận | Khớp 2 | Bảng in |
+| S13 | Vòng Thái Tuế 12 sao từ Chi năm, luôn đi thuận | Khớp 2 | Bảng in |
+| S14 | Theo Chi năm: Thiên Không sau Thái Tuế một cung, Thiên Mã, Đào Hoa, Hoa Cái, Kiếp Sát, Cô Thần, Quả Tú, Thiên Khốc, Thiên Hư, Long Trì, Phượng Các, Giải Thần, Hồng Loan, Thiên Hỷ, Thiên Đức, Nguyệt Đức | Khớp 2 | Bảng in |
+| S15 | Phá Toái: Tý Ngọ Mão Dậu ở Tỵ, Dần Thân Tỵ Hợi ở Dậu, Thìn Tuất Sửu Mùi ở Sửu | Khớp iztro 100%, lasotuvi 33,4% | Bảng in |
+| S16 | Hỏa Tinh và Linh Tinh: cung khởi theo Chi năm, đếm đến giờ sinh. Dương nam và âm nữ thì Hỏa thuận, Linh nghịch; âm nam và dương nữ thì ngược lại | **Lệch cả hai**: iztro khoảng 59%, lasotuvi 77,4%. Chủ dự án đã chốt giữ cách này | Bảng in của sách Tam Hợp Việt Nam, cả cung khởi lẫn chiều đếm |
+| S17 | Thiên Tài từ Mệnh thuận đến Chi năm, Thiên Thọ từ Thân thuận đến Chi năm. Thiên Thương ở Nô Bộc, Thiên Sứ ở Tật Ách | Khớp 2 | Bảng in |
+| S18 | Đẩu Quân: từ cung Chi năm đếm nghịch đến tháng sinh, rồi thuận đến giờ sinh. Thiên La ở Thìn, Địa Võng ở Tuất | Khớp lasotuvi, iztro không có | Bảng in |
+| S19 | Danh sách sao gồm 14 chính tinh và 55 phụ tinh cùng hai vòng. Sách khác có thể có thêm sao hoặc gọi tên khác: Tả Phù hay Tả Phụ, Thiên Riêu hay Thiên Diêu, Tràng Sinh hay Trường Sinh | Chưa so | Danh mục sao của nguồn chuẩn |
+
+## D · Miếu, vượng, đắc, hãm
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| D01 | Bảng độ sáng 14 chính tinh theo 12 cung, 168 ô, năm mức miếu, vượng, đắc, bình, hãm. Bảng `BRIGHTNESS` | Chưa so | So từng ô với bảng in |
+| D02 | Kình Dương, Đà La đắc ở Thìn Tuất Sửu Mùi. Hỏa Tinh, Linh Tinh đắc ở Dần Mão Thìn Tỵ Ngọ. Địa Không, Địa Kiếp đắc ở Dần Thân Tỵ Hợi. Các cung khác hãm | Chưa so | Bảng in |
+| D03 | Các phụ tinh khác chưa có độ sáng, giao diện để trống | Còn mở | Bảng in cho Xương, Khúc, Tả, Hữu, Khôi, Việt, Lộc Tồn, Thiên Mã và các sao khác |
+
+## H · Tứ Hóa và Phi Tinh
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| H01 | Bảng Tứ Hóa mặc định `vn` theo Can, thứ tự Lộc, Quyền, Khoa, Kỵ. Giáp: Liêm Phá Vũ Dương. Ất: Cơ Lương Vi Âm. Bính: Đồng Cơ Xương Liêm. Đinh: Âm Đồng Cơ Cự. Mậu: Tham Âm Hữu Cơ. Kỷ: Vũ Tham Lương Khúc. Canh: Dương Vũ Đồng Âm. Tân: Cự Dương Khúc Xương. Nhâm: Lương Vi Phủ Vũ. Quý: Phá Cự Âm Tham | Hóa Lộc, Hóa Quyền khớp 2. Hóa Khoa, Hóa Kỵ khớp lasotuvi 100%, iztro 77,8% và 88,5% do hàng Canh và Nhâm. Chủ dự án đã chốt bảng Việt Nam | Bảng in của sách Tam Hợp Việt Nam |
+| H02 | Bảng mang tên `trung_chau` trong mã: Canh Khoa ở Thái Âm, Kỵ ở Thiên Đồng; Nhâm Khoa ở Tả Phù. Có sẵn, không mặc định. Tên này gọi sai, xem mục đối chiếu | Với bảng này phi hóa khớp iztro 100% | Đặt lại tên khi chủ dự án chốt bảng |
+| H03 | Phi hóa: mỗi cung lấy Can của mình tra bảng Tứ Hóa, bốn hóa bay đến cung đang chứa sao tương ứng | Với bảng `vn` khớp iztro 82,4%, phần lệch do hàng Canh và Nhâm | Sách Phi Tinh do chủ dự án chỉ định |
+| H04 | Tự hóa: hóa bay về chính cung phát ra | Chưa so | Như trên, kể cả cách gọi ly tâm và hướng tâm |
+| H05 | Cung Lai Nhân: cung có Can trùng Can năm sinh, tìm từ Dần đến Hợi | Chưa so | Như trên |
+| H06 | Lớp Phi Tinh dùng chung vị trí sao của lá số Tam Hợp và dùng bảng `vn` cho cả hai lớp | Lựa chọn của chủ dự án ngày 30/12/2026 | Xem các phái Phi Tinh có chấp nhận cách ghép này không |
+
+## N · Lớp năm xem
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| N01 | Tiểu hạn: cung khởi theo Chi năm sinh, Dần Ngọ Tuất ở Thìn, Thân Tý Thìn ở Tuất, Tỵ Dậu Sửu ở Mùi, Hợi Mão Mùi ở Sửu. Nam thuận, nữ nghịch | Chưa so | Bảng in |
+| N02 | Chín lưu tinh: Lưu Thái Tuế, Lưu Tang Môn, Lưu Bạch Hổ, Lưu Thiên Khốc, Lưu Thiên Hư, Lưu Thiên Mã theo Chi năm xem; Lưu Lộc Tồn, Lưu Kình Dương, Lưu Đà La theo Can năm xem | Chưa so | Danh sách lưu tinh và cách an của nguồn chuẩn |
+| N03 | Lưu Tứ Hóa theo Can năm xem, dùng cùng bảng với H01 | Chưa so | Như H01 |
+| N04 | Chưa có nguyệt hạn, nhật hạn, lưu đại hạn | Chưa làm | Quy tắc của nguồn chuẩn nếu cần |
+
+## G · Phân loại và cách hiển thị
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| G01 | Chia phụ tinh thành cát và hung để xếp hai cột trong ô cung. Danh sách hung tinh ở `BAD_STARS`, 35 sao | Chưa so. Chỉ ảnh hưởng cách trình bày | Phân loại của nguồn chuẩn |
+| G02 | Đánh dấu "Vô chính diệu" khi cung không có chính tinh | Khớp iztro 100% | Không cần |
+
+## A · Luận giải
+
+Chưa có nội dung luận giải nào trong sản phẩm. Khi làm phần AI và kho tri thức, mỗi câu luận giải phải trỏ về một đoạn sách có quyền sử dụng, theo D06 và skill `tuvi-rag-validation`.
+
+| Mã | Tình trạng | Cần để kiểm chứng |
+|---|---|---|
+| A01 | Sáu tệp PDF hiện có trong thư mục tài liệu là giáo trình Khâm Thiên Tứ Hóa và Đẩu số tinh thành. Chủ dự án quyết định ngày 30/12/2026 không dùng làm nguồn cho bảng luật | Sách thay thế do chủ dự án chọn |
+| A02 | Chưa có đoạn văn luận giải, chưa có bộ câu hỏi đánh giá AI. `tests/ai/inputs.json` chỉ là đầu vào tổng hợp | Bộ mẫu QA-03: 100 câu có căn cứ, 30 thiếu căn cứ, 30 nhiễu, hai người chấm |
+
+## Việc cần làm khi có kiến thức chuẩn
+
+1. Chủ dự án chỉ định nguồn chuẩn cho từng nhóm L, K, S, D, H, N. Ghi tên sách, lần in vào [decisions.md](decisions.md) ở D03 và D04.
+2. So từng dòng của sổ với nguồn. Ghi kết quả vào cột mới "Đã kiểm chứng" của dòng đó: nguồn, trang, ngày, người kiểm, khớp hay phải sửa.
+3. Với dòng phải sửa: viết ca kiểm theo nguồn trước, sửa bảng luật, tăng `RULES_VERSION`.
+4. Lập bộ lá số mẫu QA-01: ít nhất 200 lá số do người lập từ nguồn chuẩn, phủ đủ giờ, giới tính, năm Cục, giờ Tý, ngày Tết, tháng nhuận và ranh giới đại hạn. Chạy `quality.benchmark("S03", ...)` theo [tests/README.md](../../tests/README.md).
+5. Khi mọi dòng nhóm L, K, S, D, H, N đã kiểm chứng và QA-01 đạt, bỏ nhãn `unverified` bằng một phiên bản luật không còn hậu tố `dev`.
+
+## Đối chiếu nhiều nguồn
+
+Tra cứu ngày 30–31/12/2026 theo yêu cầu của chủ dự án. Báo cáo đầy đủ và ghi chú có đường dẫn từng nguồn lưu ngoài Git, trong thư mục `reports` và `research_notes` cạnh kho mã. Phần này chỉ tóm tắt các nguồn nói gì. Nó không thay cho việc kiểm chứng.
+
+### Giới hạn của lần tra cứu
+
+- Không nguồn nào là sách giấy. Sách Việt Nam đọc được qua bản đánh máy lại, bản chụp hoặc OCR trên mạng, và qua trích dẫn trên diễn đàn.
+- Bản "Tử vi đẩu số tân biên" đọc được là bản đánh máy lại 277 trang, có lỗi đánh máy thấy rõ. Không dùng nó làm gốc.
+- Nhiều sách và phần mềm Việt Nam chép từ Tân Biên, nên "đa số nguồn Việt" phần lớn là Tân Biên và các sách chịu ảnh hưởng của nó. Nguồn Việt độc lập nhất là sách của Thiên Lương.
+- Không đọc được bản in của Nguyễn Phát Lộc, Việt Viêm Tử, Vũ Tài Lục.
+
+Ký hiệu nguồn: TB là "Tử vi đẩu số tân biên" của Thái Thứ Lang. KL là "Tử vi khảo luận" của Hoàng Thường và Hàm Chương. TL là "Tử vi nghiệm lý" của Thiên Lương. HS là "Tử vi hàm số" của Nguyễn Phát Lộc, chỉ có bản trích. HV là "Muốn luận đoán đúng số Tử Vi" ghi tác giả Huyền Vi. TT là "Tử vi đẩu số toàn thư" bản chữ Hán trên Wikisource. TC là phái Trung Châu của Vương Đình Chi.
+
+### Thứ tự nên kiểm bằng sách giấy
+
+| Thứ tự | Mã | Vì sao |
+|---|---|---|
+| 1 | L02 | Lịch trước 1968 có thể sai năm sinh âm lịch của người sinh sát Tết |
+| 2 | H01 | Ô Nhâm hóa Khoa trái với mọi sách Việt Nam đọc được; hàng Canh sách Việt chia đôi |
+| 3 | N03 | Lưu Tứ Hóa không có trong ba sách Tam Hợp Việt Nam đọc được |
+| 4 | S09 | Lưu Hà có ba dị bản |
+| 5 | S06 | Câu "lùi lại một cung" của Thiên Quý mơ hồ, sách không có ví dụ |
+| 6 | K09 | Mệnh chủ tra theo Chi năm hay Chi cung Mệnh |
+| 7 | S07 | Kình Dương và Đà La có đổi chỗ theo âm dương nam nữ không |
+| 8 | N01, K11 | Chiều tiểu hạn và chiều vòng Tràng Sinh |
+| 9 | D01 | Các ô độ sáng mà HV hoặc KL khác TB |
+| 10 | L05 | Giờ sinh trong các giai đoạn giờ chính thức bị đổi |
+
+### L · Lịch
+
+| Mã | Các nguồn nói gì |
+|---|---|
+| L01 | Nguồn chuẩn nên dùng: "Lịch Việt Nam thế kỷ XX–XXI (1901–2100)" của Trần Tiến Bình, Ban Lịch Nhà nước, NXB Văn hóa Thông tin 2005. Lịch dùng thực tế trong lịch sử: sách của Lê Thành Lân. Ban Lịch Nhà nước từng nêu tên ba cuốn chép số liệu Trung Quốc, không nên dùng: "Lịch vạn niên dịch học phổ thông", "Lịch vạn niên thực dụng", "Lịch và lịch vạn niên". Ba tháng 05/2054, 12/2072, 11/2077 có điểm sóc sát nửa đêm, chỉ lịch in mới phân xử được |
+| L02 | Theo Hồ Ngọc Đức, trước 1968 ở miền Bắc và trước 1976 ở miền Nam, âm lịch dùng tại Việt Nam theo lịch Trung Quốc, tức tính theo múi +8. Có hai phép so, cho hai con số khác nhau. Phép thứ nhất do phiên chính chạy trên thuật toán của kho ở múi +7 và +8 cho 1901–1967: ngày mồng một lệch ở 25 tháng; Tết lệch ở 1903, 1916, 1935, 1965; tháng nhuận khác ở 1917, 1922, 1938. Phép thứ hai do người tra cứu làm, so bảng lịch sử của Hồ Ngọc Đức với phép tính múi +7, chưa chạy trên máy của kho: 21 tháng và cũng ba năm nhuận ấy, Tết chỉ lệch ở 1903, 1935, 1965. Hai danh sách trùng nhau ở 21 tháng. Bốn tháng chỉ phép thứ nhất có là các tháng bắt đầu 24/04/1906, 18/11/1914, 04/02/1916 (Tết Bính Thìn) và 11/11/1920; ở bốn tháng này bảng lịch sử lại trùng phép tính múi +7. Nghĩa là lịch dùng thời đó không phải cứ tính lại theo múi +8 là ra, và muốn sửa thì phải dùng bảng lịch sử, không chỉ đổi múi giờ. Giai đoạn 1968–1975 có thêm bốn tháng lệch, gồm Tết 1968 và 1969, nếu miền Nam vẫn theo lịch cũ. Chưa rõ: bảng của ông ghi Tết 1925 ngày 25/01, thuật toán cho 24/01 |
+| L03 | Sách Tam Hợp Việt Nam đọc được không nói rõ. "Tử vi chỉ nam", qua bản chép trên diễn đàn, gọi đó là giờ Tý của ngày hôm sau, giống máy. Vương Đình Chi đổi ngày lúc 0 giờ. iztro tách Tý sớm, Tý muộn và mặc định tính Tý muộn sang ngày sau |
+| L04 | Theo số tháng nhuận: KL khi nói về nguyệt hạn, lasotuvi. Chia đôi ở ngày 15: Vương Đình Chi, mặc định của iztro. Tính sang tháng sau: Nghê Hải Hạ. Theo tiết khí: một số tác giả Đài Loan. TB không nói gì |
+| L05 | Sách Việt dùng giờ đồng hồ cố định. HS, qua bản chép trên diễn đàn, bảo trừ một đến hai giờ trong các giai đoạn giờ chính thức bị đổi; máy chưa làm việc này. Bảng đổi giờ trong sách tử vi lệch với lịch sử giờ của Trần Tiến Bình ở ba mốc. TB bản đọc được không có bảng giờ theo tháng; bảng đang lan truyền trên mạng tự mâu thuẫn |
+| L06 | Tháng âm lịch và đổi năm ở Tết là cách của đa số. Lập Xuân là thiểu số, có trong iztro như một tùy chọn |
+
+### K, N · Khung lá số và lớp năm xem
+
+| Mã | Các nguồn nói gì |
+|---|---|
+| K07 | Máy trùng cách thứ nhất của TB, cùng KL, HV, TC, lasotuvi, iztro. TT khởi đại hạn từ cung kế bên Mệnh, giống cách thứ hai của TB |
+| K09 | Bảng tên sao đúng. Tra theo Chi năm: TC và Quản Xuân Thịnh qua lời thuật trên diễn đàn. Tra theo Chi cung Mệnh: TT, phần mềm lyso.vn, mặc định của iztro. Thân chủ tuổi Tý là Linh Tinh ở nguồn Việt, iztro ghi Hỏa Tinh |
+| K11 | Cung khởi thống nhất ở mọi nguồn. Chiều của máy trùng TB, HV, KL, TC, lasotuvi, iztro. TT chia theo giới tính. TL cho tuổi âm nam, dương nữ khởi ở tứ chính rồi đi nghịch. Không sách nào nói "luôn đi thuận"; đó chỉ là ý một bài viết trên mạng |
+| N01 | Nam thuận, nữ nghịch: TB, HV, TT, lasotuvi, iztro. TL và KL chủ trương đi theo âm dương, dù thừa nhận cách kia là của cổ thư. TC không dùng tiểu hạn |
+| N02 | Chín lưu tinh và cách an trùng đúng danh sách của TB; KL và HV liệt kê cùng chín sao |
+| N03 | Bốn Lưu Hóa không có trong TB, KL, HV. Nguồn tiếng Việt duy nhất là một chú thích của Đằng Sơn. Còn lại là cách làm của Trung Hoa |
+
+### S · Phụ tinh
+
+| Mã | Các nguồn nói gì |
+|---|---|
+| S01, S02, S05 | Mọi nguồn trùng máy. Ví dụ của TB dùng làm ca kiểm: Văn Khúc ở Thìn thì Thai Phụ ở Ngọ, Phong Cáo ở Dần; máy cho đúng như vậy |
+| S04 | Máy trùng TB, KL, HV. lasotuvi an Thiên Giải theo cách nhảy cung, không thấy trong sách. Sao 解神 của iztro là sao khác. Mức lệch thư viện vì thế không đáng lo |
+| S06 | Sách Việt đếm nghịch từ Văn Khúc, sách Trung Hoa đếm thuận. Câu "lùi lại một cung" trong TB, KL, HV mơ hồ. Máy hiểu như lasotuvi, khiến Thiên Quý đối xứng Ân Quang qua trục Sửu Mùi; câu phú "Sửu Mùi, Ân, Quý tương phùng" ủng hộ gián tiếp |
+| S07 | Lộc Tồn, Thiên Quan, Thiên Phúc: mọi nguồn trùng. Kình, Đà cố định như máy: TB và nguồn Trung Hoa. KL và phái TL an Kình đồng cung Lực Sĩ, Đà đồng cung Quan Phủ, nên đổi chỗ với âm nam, dương nữ |
+| S08 | Máy trùng TB, TL, KL và TC. TT và mặc định của iztro an tuổi Canh ở Sửu Mùi. lasotuvi lệch ở Đinh, Mậu, Canh, Nhâm, không thấy sách nào như vậy |
+| S09 | Ba dị bản ở Đinh, Canh, Tân. Máy trùng TL và KL: Đinh Thân, Canh Mão, Tân Thìn. TB và lasotuvi: Đinh Thìn, Canh Thân, Tân Mão |
+| S10 | Quý ở Tuất trong ba sách Việt đọc được. Nguồn Trung Hoa an Quý ở Hợi |
+| S11, S12, S13, S14, S17, S18 | Mọi nguồn Việt trùng máy. Vòng Thái Tuế bên Trung Hoa chỉ khác tên năm vị trí. TC đổi chỗ Thiên Thương, Thiên Sứ cho âm nam, dương nữ |
+| S15 | Máy trùng sách. lasotuvi lệch |
+| S16 | Cung khởi và chiều theo âm dương nam nữ trùng cả ba sách Việt đọc được. Nguồn Trung Hoa cho cả hai sao đếm thuận. Ô Hỏa Tinh tuổi Hợi Mão Mùi trong bản đánh máy TB có dấu hiệu gõ sai |
+
+### D · Độ sáng
+
+| Mã | Các nguồn nói gì |
+|---|---|
+| D01 | Máy trùng bản đánh máy TB ở cả 168 ô. HS trùng, trừ ba lỗi chép. HV khác 17 ô ở sáu sao: Tử Vi, Liêm Trinh, Thái Dương, Thiên Cơ, Thái Âm, Thất Sát. KL đổi "đắc" thành "bình hòa" ở vài cung và khác ở Tử Vi. Bảng Trung Hoa dùng bảy bậc, khác khoảng 45 ô khi quy về ba mức |
+| D02 | Máy trùng TB, KL. HS cho Đà La đắc thêm ở Tỵ, Hợi. HV cho Hỏa, Linh đắc ở tám cung. Bảng Trung Hoa tách riêng Kình với Đà và Hỏa với Linh |
+| D03 | Có bảng cho nhiều phụ tinh. Thống nhất cao: Hóa Kỵ, Thiên Hình, Đại Hao, Tiểu Hao, Tang Môn, Bạch Hổ, Thiên Mã. Bất đồng: Văn Xương, Văn Khúc, Thiên Riêu, Thiên Khốc, Thiên Hư, Hóa Lộc, Hóa Quyền, Hóa Khoa. Không tìm được độ sáng cho Khôi, Việt |
+
+### H · Tứ Hóa và Phi Tinh
+
+| Mã | Các nguồn nói gì |
+|---|---|
+| H01 | Bảy Can giống nhau ở mọi nguồn. **Nhâm hóa Khoa**: máy ghi Thiên Phủ, trùng câu quyết TT, TC, lasotuvi, lyso.vn; cả bốn sách Việt đọc trực tiếp (TB bản đánh máy, TL bản OCR, KL ảnh trang 69, "Tử vi hoàn toàn khoa học" của Đằng Sơn bản OCR) ghi Tả Phụ, bảng của Bửu Đình theo lời thuật trên diễn đàn cũng vậy, và TL nói rõ Thiên Phủ là chép sai. **Canh**: máy ghi Đồng Khoa, Âm Kỵ, trùng TL và KL; bản đánh máy TB, Đằng Sơn, dòng Khâm Thiên và iztro ghi Âm Khoa, Đồng Kỵ. Các bản chép TT mâu thuẫn nhau ở hàng Canh. **Tân hóa Quyền**: TB in Thiên Lương, các sách khác và máy ghi Thái Dương; người có bản in cũ xác nhận sách in như vậy và nghi in sai. **Mậu hóa Khoa**: máy ghi Hữu Bật như đa số; TC ghi Thái Dương. Cả bảng của máy trùng lasotuvi ở mười Can. Bảng thứ hai của máy, khóa `trung_chau`, trùng bảng trong bản đánh máy TB ở chín Can và chỉ khác ô Tân hóa Quyền; nó cũng là bảng của iztro và, theo giáo trình đang có, của dòng Khâm Thiên. Nếu bản in TB đúng như bản đánh máy thì theo TB, lá số gốc và lớp Phi Tinh dùng chung một bảng. Chú thích cũ trong mã gọi bảng mặc định là bảng Thái Thứ Lang là sai và đã được sửa |
+| H02 | Bảng mang tên `trung_chau` thực ra là bảng của dòng Khâm Thiên, phần lớn sách Đài Loan, iztro, và cũng là bảng trong bản đánh máy TB. Phái Trung Châu thật ghi khác: Mậu Khoa ở Thái Dương, Canh Khoa ở Thiên Phủ, Nhâm Khoa ở Thiên Phủ |
+| H03 | Quy tắc phi hóa có nguồn ở sách hiện đại của Đài Loan, không có trong cổ thư. Lá số nào cũng có đủ mười Can trên mười hai cung, nên chọn bảng nào cũng làm đổi phi hóa Khoa, Kỵ từ cung Canh và cung Nhâm trên mọi lá số |
+| H04 | Tự hóa ly tâm là Can cung hóa sao trong chính cung, như máy đang tính. Tự hóa hướng tâm là Can cung đối diện hóa sao trong cung; chỉ có trong tài liệu dòng Khâm Thiên, máy chưa có |
+| H05 | Cung có Can trùng Can năm sinh, bỏ Tý và Sửu, như máy. Bảng cố định Giáp Tuất, Ất Dậu, Bính Thân, Đinh Mùi, Mậu Ngọ, Kỷ Tỵ, Canh Thìn, Tân Mão, Nhâm Dần, Quý Hợi; máy cho đúng bảng này |
+| H06 | Dòng Khâm Thiên chỉ dùng 18 sao: 14 chính tinh cùng Tả, Hữu, Xương, Khúc, vị trí như lá số thường. Không sách in nào bàn việc ghép bảng Việt Nam với phép phi hóa Khâm Thiên; chỉ có ý kiến trên mạng, có người khuyên không ghép |
+
+### A · Sách đề xuất
+
+| Dùng cho | Sách | Ghi chú |
+|---|---|---|
+| Chuẩn chính an sao Tam Hợp | Thái Thứ Lang, "Tử vi đẩu số tân biên", bản in Tín Đức Thư Xã hoặc bản 427 trang | Sách mà phần mềm và giới nghiên cứu Việt Nam lấy làm gốc. Phải dùng sách giấy |
+| Đối chiếu thứ hai | Nguyễn Phát Lộc, "Tử vi hàm số" | Chưa đọc được bản in |
+| Đối chiếu thứ ba | Việt Viêm Tử, "Tử vi áo bí biện chứng học"; Hoàng Thường và Hàm Chương, "Tử vi khảo luận" | Khảo luận có bản chụp trên mạng; "Hi Di khảo luận" 2007 là cùng văn bản |
+| Phân xử dị bản | "Tử vi đẩu số toàn thư", bản dịch Vũ Tài Lục và bản NXB Hồng Đức | Cổ thư |
+| Phái khác cần biết | Thiên Lương, "Tử vi nghiệm lý" | Phái riêng, không lấy làm chuẩn an sao |
+| Phi Tinh, dòng Khâm Thiên | Hai sách của 蔡明宏 (Thái Minh Hoành); 葉易 2011; 梁若瑜 thuộc Lương phái | Chưa thấy bản dịch tiếng Việt có giấy phép |
+| Lịch | Trần Tiến Bình 2005; Lê Thành Lân | Xem L01 |
+
+"Đẩu số tinh thành" đang có là 《紫微斗数精成》 của 大德山人, một sách tổng hợp theo lối Tam Hợp của Trung Quốc đại lục, không phải sách Khâm Thiên. Tệp ghi tên Lưu Kim Phủ tự nhận là bản dịch máy.
+
+Bản quyền: luật Việt Nam bảo hộ suốt đời tác giả cộng 50 năm. Chưa xác minh được năm mất của Thái Thứ Lang. Sách Thiên Lương còn bảo hộ đến khoảng 2034–2035. Các tác giả còn lại phải mặc định là cần xin phép trước khi đưa vào kho tri thức, theo D06.

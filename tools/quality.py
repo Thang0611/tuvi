@@ -1,13 +1,6 @@
-"""Các điều kiện bổ sung cho hồ sơ nghiệm thu."""
-import hashlib
+"""Điều kiện của kế hoạch 21 mốc và của bộ mẫu đối chứng QA-01, QA-03."""
 import json
-import os
-from pathlib import Path
-import re
-import subprocess
 import tomllib
-
-from PIL import Image
 
 QA = ['NF-04','02','01','01/02','02','04','08','03','03/04','05','06','04',
       '01/07','05','07','04/07','07','04/07','01/07','07','05/06/07']
@@ -87,58 +80,3 @@ def benchmark(stage, rows):
             raise ValueError('Thiếu độ phủ QA-01')
     elif any(groups[k]<n for k,n in zip(groups,(100,30,30))) or sum(scores)*10<len(rows)*9:
         raise ValueError('Thiếu độ phủ hoặc điểm QA-03')
-
-
-def verify(path, identity, role):
-    trust = Path(os.environ['TUVI_TRUST'])
-    if trust.resolve().is_relative_to(Path(__file__).resolve().parents[1]) or not trust.is_absolute() or not re.fullmatch(r'[a-z0-9][a-z0-9._@+-]*',identity):
-        raise ValueError('Sai danh tính hoặc thư mục tin cậy')
-    sig = path.with_name(path.name+'.sig')
-    if sig.is_symlink() or not sig.is_file():
-        raise ValueError('Thiếu chữ ký '+role)
-    subprocess.run(['ssh-keygen','-Y','verify','-f',str(trust/role),'-I',identity,
-                    '-n','tuvi-'+role,'-s',str(sig)],input=path.read_bytes(),
-                   capture_output=True,check=True,timeout=10)
-
-
-def validate_build(root, build, current):
-    if not re.fullmatch('[0-9a-f]{40}',build):
-        raise ValueError('Cần SHA Git đầy đủ')
-    def git(*args):
-        return subprocess.check_output(['git',*args],cwd=root,text=True,stderr=subprocess.PIPE).strip()
-    if git('rev-parse',build+'^{commit}')!=build or (current and
-            (git('rev-parse','HEAD')!=build or git('status','--porcelain'))):
-        raise ValueError('Sai commit hoặc cây làm việc chưa sạch')
-    git('merge-base','--is-ancestor',build,'HEAD')
-
-
-def validate_file(f,key,check,data):
-    if hashlib.sha256(f.read_bytes()).hexdigest()!=check['sha256']:
-        raise ValueError('Sai SHA256')
-    if key.startswith('ui_'):
-        with Image.open(f,formats=['PNG']) as im:
-            im.verify()
-        with Image.open(f,formats=['PNG']) as im:
-            im.load()
-            if im.width!=int(key[3:]) or im.height<1 or len(im.getcolors(1) or [])==1:
-                raise ValueError('Ảnh trống hoặc sai cỡ')
-    elif key=='benchmark':
-        benchmark(data['stage'],json.loads(f.read_text()))
-        if check['expert']==data['author'].strip().casefold():
-            raise ValueError('Cần chuyên gia độc lập')
-        verify(f,check['expert'],'D04' if data['stage']=='S03' else 'D06')
-    elif key=='ci' or key.startswith('D'):
-        obj=json.loads(f.read_text())
-        if not isinstance(obj,dict) or obj['stage']!=data['stage'] or obj['build']!=data['build']:
-            raise ValueError('Sai mốc hoặc build')
-        if key=='ci':
-            if (obj['result']!='PASS' or type(obj['tests'])!=int or obj['tests']<1
-                    or obj['failures']!=0 or not obj['run']):
-                raise ValueError('CI chưa đạt')
-            verify(f,obj['issuer'],'ci')
-        else:
-            if (obj['id']!=key or obj['status']!='APPROVED' or not obj['reason']
-                    or not obj['choice'] or not obj['rollback'] or not obj['date']
-                    or obj['approver']==data['author'].strip().casefold()):
-                raise ValueError('Quyết định chưa đủ điều kiện')
-            verify(f,obj['approver'],key[:3])
