@@ -19,12 +19,17 @@ from tests.integration.accounts import exercise_accounts
 from tests.integration.admin import exercise_admin
 from tests.integration.chart import exercise_chart
 from tests.integration.content import exercise_content
+from tests.integration.fake_store import ACCESS, BUCKET
 from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
 from tests.integration.preview import exercise_preview
 from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
+OFFSITE = [
+    *("-f", "compose.admin.yaml", "-f", "compose.offsite.yaml"),
+    *("-f", "tests/integration/compose.offsite.yaml"),
+]
 
 
 def test_web_entrypoint() -> None:
@@ -111,6 +116,14 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s05")
     if stage == "S06":
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s06")
+        # The bucket is a container of this project. Nothing leaves the machine.
+        env.update(
+            OFFSITE_ENDPOINT="http://store:9000",
+            OFFSITE_BUCKET=BUCKET,
+            OFFSITE_INTERVAL_SECONDS="5",
+        )
+        (directory / "offsite_key").write_text(f"{ACCESS}\nqa-offsite-secret-value\n")
+        (directory / "offsite_key").chmod(0o444)
 
     if https:
         run(sys.executable, "ops/scripts/init-tls.py")
@@ -131,7 +144,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "compose.web.yaml",
             *(["-f", "compose.edge.yaml"] if https else []),
             *(["-f", "compose.accounts.yaml"] if stage in {"S05", "S06"} else []),
-            *(["-f", "compose.admin.yaml"] if stage == "S06" else []),
+            *(OFFSITE if stage == "S06" else []),
             "--profile",
             "workers",
             *args,
@@ -158,7 +171,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             assert port["host_ip"] == "127.0.0.1" and port["target"] == target
         else:
             assert not service.get("ports")
-    compose("build", "migrate", "api", "worker", "web", timeout=900)
+    offsite = ["offsite", "offsite-fetch"] if stage == "S06" else []
+    compose("build", "migrate", "api", "worker", "web", *offsite, timeout=900)
     try:
         compose(
             "up",
@@ -169,7 +183,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "worker",
             "worker-monitor",
             *(["edge"] if https else []),
-            *(["backup"] if stage == "S06" else []),
+            *(["backup", "store", "offsite"] if stage == "S06" else []),
             timeout=180,
         )
         address = compose("port", public, str(target))
@@ -204,7 +218,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
             if stage == "S06":
-                services.extend(["worker", "backup"])
+                services.extend(["worker", "backup", "offsite"])
+                secrets.append("qa-offsite-secret-value")
             if stage in {"S02", "S03", "S04", "S05", "S06"}:
                 secrets.extend(chart_private)
                 services.append("postgres")
@@ -309,6 +324,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         compose("stop", timeout=120)
         release_network(run, project)
         release_network(run, project, frontend=True)
+        if stage == "S06":
+            release_network(run, project, kind="egress")
     for volume in config["volumes"].values():
         assert (
             run("docker", "volume", "inspect", "-f", "{{.Name}}", volume["name"]) == volume["name"]

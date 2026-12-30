@@ -19,10 +19,48 @@ Bản sao lưu bỏ qua bảng `account_test_mail` vì bảng này chứa mã x�
 
 ### Còn thiếu trước khi dùng dữ liệu thật
 
-- **Volume nằm cùng máy với cơ sở dữ liệu.** Hỏng cả máy thì mất cả hai. Cần chọn nơi chứa ngoài máy và lịch chép; chưa có quyết định.
+- **Chưa có kho ngoài thật.** Khi chưa ghép `compose.offsite.yaml`, volume nằm cùng máy với cơ sở dữ liệu, hỏng cả máy thì mất cả hai. Làm theo mục Bản sao ngoài máy chủ.
 - Khóa `backup_key` và `profile_key` phải được giữ ở một nơi khác máy chủ và khác nơi chứa bản sao lưu. Mất `backup_key` thì mọi bản sao lưu vô dụng. Mất `profile_key` thì không đọc được hồ sơ.
-- Thời hạn giữ 7 ngày là giá trị tạm, chờ D05.
+- Chính sách riêng tư phải ghi: hồ sơ khách đã xóa còn nằm trong bản sao lưu mã hóa tối đa khoảng 12 tháng, và bị xóa lại nếu phục hồi.
 - Cảnh báo chỉ hiện ở trang quản trị và trạng thái `unhealthy` của container. Chưa có kênh gửi tin.
+
+## Bản sao ngoài máy chủ
+
+Dịch vụ `offsite` gửi bản sao lưu đã mã hóa và danh sách xóa lên một kho tương thích S3, dự định là Cloudflare R2, trong khoảng một phút sau khi chúng có trên máy. Dịch vụ này không có khóa giải mã và không vào được cơ sở dữ liệu. Nó chỉ thêm tệp mới, không xóa và không ghi đè.
+
+| Thư mục trong kho | Nội dung | Giữ | Luật khóa | Luật dọn |
+|---|---|---|---|---|
+| `recent/` | Mọi bản 15 phút | 7 ngày | 7 ngày | 8 ngày |
+| `daily/` | Bản đầu tiên mỗi ngày (giờ UTC) | 90 ngày | 90 ngày | 91 ngày |
+| `monthly/` | Bản đầu tiên mỗi tháng | 12 tháng | 365 ngày | 366 ngày |
+| `deletions/` | Danh sách xóa, mỗi lần đổi và ít nhất mỗi ngày | lâu hơn bản cuối | 400 ngày | 401 ngày |
+
+Thời hạn do luật của kho giữ, không nằm trong mã. Không đặt luật dọn cho `deletions/` ngắn hơn `monthly/`: thiếu danh sách xóa thì không phục hồi được.
+
+### Cài lần đầu, chủ dự án tự làm trên trang Cloudflare
+
+1. Vào **R2 object storage**, tạo một kho riêng, không bật truy cập công khai.
+2. Mở kho, thẻ **Settings**, mục **Bucket lock rules**: thêm bốn luật theo bảng trên, mỗi luật một prefix, ví dụ `recent/`.
+3. Cũng trong **Settings**, mục **Object Lifecycle Rules**: thêm bốn luật xóa theo bảng trên.
+4. Tạo khóa truy cập loại **Object Read & Write**, giới hạn đúng một kho này. Không dùng loại Admin, vì loại đó sửa được luật khóa.
+5. Trên máy chủ, ghi hai dòng vào tệp `offsite_key` trong thư mục bí mật: dòng đầu là Access Key ID, dòng sau là Secret Access Key. Quyền tệp như các bí mật khác. Không gửi hai giá trị này qua chat hay email.
+6. Đặt `OFFSITE_ENDPOINT` (`https://<mã tài khoản>.r2.cloudflarestorage.com`) và `OFFSITE_BUCKET` trong tệp môi trường ngoài Git, ghép `compose.offsite.yaml` sau `compose.admin.yaml` rồi bật.
+7. Kiểm tra: `dc run --rm --no-deps offsite list` phải hiện bản mới. Sau đó thử xóa một tệp trong kho bằng chính khóa ở bước 4; kho phải từ chối. Chưa thử được bước này thì chưa coi luật khóa là có hiệu lực.
+
+Giữ `backup_key` và `profile_key` ở hai nơi, đều ngoài máy chủ và ngoài tài khoản chứa kho. Ví dụ một bản trong trình quản lý mật khẩu và một bản in cất riêng.
+
+### Khi mất cả máy chủ
+
+Trên máy mới: lấy mã nguồn đúng commit, đặt lại các tệp bí mật, gồm `backup_key`, `profile_key` và `offsite_key`, rồi:
+
+```sh
+dc up -d --wait --no-deps postgres
+dc --profile recovery run --rm --no-deps offsite-fetch          # bản mới nhất
+dc --profile recovery run --rm --no-deps offsite-fetch list     # hoặc xem các bản có
+dc --profile recovery run --rm --no-deps offsite-fetch fetch tuvi-YYYYMMDDTHHMMSSZ.dump.gpg
+```
+
+Lệnh này tải bản sao lưu và gộp 200 danh sách xóa gần nhất. Làm tiếp từ bước 4 của mục Phục hồi.
 
 ## Phục hồi
 
@@ -91,6 +129,8 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 | BACKUP_MISSING | Chưa có bản sao lưu nào thành công | Kiểm tra dịch vụ `backup` có chạy và có `backup_key` |
 | BACKUP_STALE | Hơn một giờ chưa có bản thành công | `dc logs backup`, kiểm tra đĩa và kết nối. Chạy tay `dc exec backup bash /opt/tuvi/backup.sh backup` |
 | BACKUP_FAILED | Lần gần nhất lỗi | Như trên. Dịch vụ tự thử lại sau một phút. Lỗi "deletion list is incomplete" là hết đĩa, mất kết nối hoặc `deletions.csv` đã hỏng; không xóa tệp này, tìm và sửa dòng hỏng |
+| OFFSITE_MISSING | Đã bật kho ngoài nhưng chưa bản nào ra khỏi máy chủ | `dc logs offsite`. Mã 403 là sai khóa, sai kho hoặc luật khóa chặn ghi đè; 404 là sai tên kho |
+| OFFSITE_STALE | Hơn một giờ chưa có bản mới ra khỏi máy chủ | Như trên. Kiểm tra cả BACKUP_STALE, vì không có bản mới thì không có gì để gửi |
 | DRILL_MISSING | Chưa có lần diễn tập nào thành công | Chạy tay `dc exec backup bash /opt/tuvi/backup.sh drill`. Chưa diễn tập được thì coi như chưa có bản sao lưu |
 | DRILL_STALE | Hơn tám ngày chưa diễn tập thành công | Như trên |
 | DRILL_FAILED | Lần diễn tập gần nhất lỗi | Đọc lỗi khi chạy tay. Kiểm tra khóa, tệp hỏng, dung lượng `/tmp` của container (512 MB) |

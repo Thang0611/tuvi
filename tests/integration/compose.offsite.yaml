@@ -1,0 +1,22 @@
+# Test only: a bucket inside the project, so nothing leaves this machine.
+services:
+  store:
+    image: python:3.14.7-slim@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+    user: "10001:10001"
+    command: ["python", "/opt/fake_store.py", "9000"]
+    networks: !override [egress]
+    cap_drop: [ALL]
+    volumes:
+      - type: bind
+        source: ./tests/integration/fake_store.py
+        target: /opt/fake_store.py
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',9000),2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+networks:
+  egress: !override
+    internal: true

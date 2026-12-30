@@ -379,6 +379,8 @@ Vòng đời một thay đổi quy tắc:
 4. Quản trị phát hành cho 5–100% khách. Mỗi khách giữ một phía chừng nào còn phiên khách 48 giờ. Muốn tăng tỷ lệ thì lượt kiểm phải còn hiệu lực. Nhật ký ghi số mẫu đã đạt và số mẫu có đáp án từ sách ở mỗi lần phát hành.
 5. Quay lui là đổi con trỏ về bản đã từng phục vụ toàn bộ khách hoặc bản trong mã nguồn, không phục hồi cơ sở dữ liệu. Lá số đã lập giữ nguyên quy tắc lúc lập.
 
+Bản sao ngoài máy chủ là lớp riêng, tắt khi không ghép: thêm `compose.offsite.yaml` sau `compose.admin.yaml`, cần tệp `offsite_key`, `OFFSITE_ENDPOINT` và `OFFSITE_BUCKET`. Giữ bản 15 phút trong 7 ngày, bản mỗi ngày trong 90 ngày, bản mỗi tháng trong 12 tháng. Cách cài và phục hồi ở [ops/recovery.md](ops/recovery.md).
+
 Số liệu vận hành là số đếm theo giờ, không có dữ liệu cá nhân. Đơn hàng, giao luận giải, chi phí AI và phản hồi chưa có nguồn dữ liệu cho tới S07–S09; trang ghi rõ là chưa có, không hiện số 0.
 
 Sao lưu, cảnh báo và các bước phục hồi nằm ở [ops/recovery.md](ops/recovery.md).

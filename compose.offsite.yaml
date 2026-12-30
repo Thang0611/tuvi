@@ -1,0 +1,59 @@
+# Opt-in: a second copy of the encrypted archives away from this server. Layer after
+# compose.admin.yaml. Needs the secret file offsite_key and the bucket rules in ops/recovery.md.
+services:
+  api:
+    environment:
+      OFFSITE_ENABLED: "1"
+  backup:
+    environment:
+      OFFSITE_STATE_DIR: /var/lib/tuvi-offsite
+    volumes:
+      - offsite_state:/var/lib/tuvi-offsite:ro
+  # The only service besides the entrance with a way out. It cannot reach the database, and it
+  # holds no key that opens an archive.
+  offsite: &offsite
+    build:
+      context: .
+      dockerfile: ops/backup/Dockerfile
+    restart: unless-stopped
+    networks: [egress]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cpus: 0.5
+    mem_limit: 128m
+    depends_on:
+      backup:
+        condition: service_started
+    environment: &offsite-env
+      APP_ENV: ${APP_ENV:-local}
+      OFFSITE_ENDPOINT: ${OFFSITE_ENDPOINT:?set the bucket endpoint}
+      OFFSITE_BUCKET: ${OFFSITE_BUCKET:?set the bucket name}
+      OFFSITE_INTERVAL_SECONDS: ${OFFSITE_INTERVAL_SECONDS:-60}
+    secrets: [offsite_key]
+    volumes:
+      - backups:/backup:ro
+      - offsite_state:/state
+    healthcheck:
+      # Unhealthy once no archive has left the server for an hour.
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/state/last-ok').st_mtime < 3600"]
+      interval: 30s
+      timeout: 3s
+      retries: 2
+      start_period: 60s
+  # One-off on a new server, before the restore. The only one that may write archives.
+  offsite-fetch:
+    <<: *offsite
+    profiles: [recovery]
+    command: ["fetch"]
+    restart: "no"
+    volumes: !override
+      - backups:/backup
+    healthcheck: {disable: true}
+networks:
+  egress:
+volumes:
+  offsite_state:
+secrets:
+  offsite_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/offsite_key

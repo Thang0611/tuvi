@@ -33,6 +33,7 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   2. Phần AI, chưa có: AI đối chiếu hàng đã sửa với đoạn sách cần dịch vụ AI của S07 và nguồn sách do chủ dự án chỉ định. Trước lúc đó chỉ có code kiểm.
   3. Hệ quả chủ dự án cần biết: máy bắt được lá số hỏng cấu trúc, không bắt được một hàng gõ sai nhưng hợp lệ. Cách bắt là thêm lá số có đáp án từ sách vào `APPROVED`; worker tự so từng lần và chặn khi lệch. Danh sách này đang rỗng.
   4. Bấm phát hành và chọn tỷ lệ vẫn là thao tác của quản trị. Chưa tự tăng tỷ lệ hay tự quay lui, vì chưa có tín hiệu nào cho biết lá số sai.
+- **Quyết định 31/12/2026 · Bản sao lưu giữ lâu, đặt ngoài máy chủ.** Phiên chính đề xuất Cloudflare R2 với hạn 7 ngày và 30 ngày. Chủ dự án trả lời: muốn khả dụng lâu, khách cần thì luôn sẵn sàng. Cách áp dụng do phiên chính chọn theo ý đó: bản 15 phút giữ 7 ngày, bản mỗi ngày giữ 90 ngày, bản mỗi tháng giữ 12 tháng. Thay điểm 1 và 2 của "Lựa chọn tạm" ở trên. Hệ quả: hồ sơ khách đã xóa còn trong bản sao lưu mã hóa tối đa khoảng 12 tháng, phải ghi trong chính sách riêng tư và rà lại theo luật trước khi dùng dữ liệu thật. Kho thật và nơi giữ khóa do chủ dự án tạo, chưa có. Hồ sơ đang lưu không có hạn: chỉ mất khi khách xóa.
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |

@@ -47,7 +47,7 @@ export type Metrics={
     profile:number;profile_read:number}[];
   routes:{route:string;build:string;requests:number;errors:number;p95_ms:number|null}[];
   operations:{deletions_pending:number;deletion_oldest_seconds:number|null;
-    check_oldest_seconds:number|null;backup:BackupRun|null;drill:BackupRun|null};
+    check_oldest_seconds:number|null;backup:BackupRun|null;offsite:BackupRun|null;drill:BackupRun|null};
   alerts:string[];not_available:string[];
 };
 export type AuditEntry={id:number;at:string;actor:string|null;action:string;object:string;reason:string;request_id:string};
@@ -97,7 +97,7 @@ const isMetrics=shape<Metrics>({
     period_read:count,profile:count,profile_read:count})),
   routes:list(shape<Metrics["routes"][number]>({route:text,build:text,requests:count,errors:count,p95_ms:maybe(count)})),
   operations:shape<Metrics["operations"]>({deletions_pending:count,deletion_oldest_seconds:maybe(count),
-    check_oldest_seconds:maybe(count),backup:run,drill:run}),
+    check_oldest_seconds:maybe(count),backup:run,offsite:run,drill:run}),
   alerts:list(text),not_available:list(text),
 });
 const isTrail=shape<{items:AuditEntry[]}>({items:list(shape<AuditEntry>({id:count,at:text,actor:maybe(text),
@@ -237,6 +237,8 @@ export const alertNames:Record<string,string>={
   BACKUP_MISSING:"Chưa có bản sao lưu nào thành công",
   BACKUP_STALE:"Hơn một giờ chưa có bản sao lưu thành công",
   BACKUP_FAILED:"Lần sao lưu gần nhất bị lỗi",
+  OFFSITE_MISSING:"Chưa có bản sao lưu nào ra khỏi máy chủ",
+  OFFSITE_STALE:"Hơn một giờ chưa có bản sao lưu mới ra khỏi máy chủ",
   DRILL_MISSING:"Chưa có lần diễn tập phục hồi nào thành công",
   DRILL_STALE:"Hơn tám ngày chưa diễn tập phục hồi thành công",
   DRILL_FAILED:"Lần diễn tập phục hồi gần nhất bị lỗi",

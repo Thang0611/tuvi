@@ -5,10 +5,12 @@ import re
 from collections.abc import Callable
 
 
-def release_network(run: Callable[..., str], project: str, *, frontend: bool = False) -> None:
+def release_network(
+    run: Callable[..., str], project: str, *, frontend: bool = False, kind: str = ""
+) -> None:
     if not re.fullmatch("tuviqa[0-9a-f]{32}", project):
         raise RuntimeError("Not an isolated test project")
-    kind = "frontend" if frontend else "backend"
+    kind = kind or ("frontend" if frontend else "backend")
     name = project + "_" + kind
     network_id = run("docker", "network", "ls", "--no-trunc", "-q", "--filter", f"name=^{name}$")
     if network_id:

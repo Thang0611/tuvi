@@ -149,7 +149,7 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
   } else if (phase === 'admin-operations') {
     await button('Vận hành').press('Enter');
     await page.locator('[data-admin-alerts]').waitFor();
-    assert.equal(await page.locator('[data-admin-run=ok]').count(),2);
+    assert.equal(await page.locator('[data-admin-run=ok]').count(),3);
     // The chart reads by keyboard and the table holds the same number.
     const plot = page.locator('[data-field=requests] .admin-plot');
     await plot.focus();

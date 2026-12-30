@@ -33,8 +33,8 @@ jobs:
       - run: pipx install uv==0.14.0
       - run: uv lock --check
       - run: uv sync --frozen
-      - run: uv run --frozen ruff check apps src db tests/unit tests/integration ops/scripts
-      - run: uv run --frozen ruff format --check apps src db tests/unit tests/integration ops/scripts
+      - run: uv run --frozen ruff check apps src db tests/unit tests/integration ops/scripts ops/backup
+      - run: uv run --frozen ruff format --check apps src db tests/unit tests/integration ops/scripts ops/backup
       - run: uv run --frozen mypy
       - run: uv run --frozen pytest -q tests/unit
       - run: uv run --frozen python tools/ci.py

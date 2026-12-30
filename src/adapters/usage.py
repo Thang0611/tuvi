@@ -124,18 +124,25 @@ async def _operations(db: AsyncSession) -> dict[str, Any]:
         "deletion_oldest_seconds": row.deletion_age,
         "check_oldest_seconds": row.check_age,
         "backup": runs.get("backup"),
+        "offsite": runs.get("offsite"),
         "drill": runs.get("drill"),
     }
 
 
-def alerts(operations: dict[str, Any], services: dict[str, Any], errors: float | None) -> list[str]:
+def alerts(
+    operations: dict[str, Any],
+    services: dict[str, Any],
+    errors: float | None,
+    offsite: bool = False,
+) -> list[str]:
     """Codes an operator must act on. ops/recovery.md has one entry for each."""
     found = [
         f"{name.upper()}_DOWN"
         for name in ("database", "redis", "worker")
         if services.get(name, {}).get("status") != "healthy"
     ]
-    for kind, limit in (("backup", 3600), ("drill", 8 * 86400)):
+    watched = [("backup", 3600), *([("offsite", 3600)] if offsite else []), ("drill", 8 * 86400)]
+    for kind, limit in watched:
         run = operations[kind]
         if run is None or run["last_success_age_seconds"] is None:
             found.append(f"{kind.upper()}_MISSING")
@@ -152,7 +159,9 @@ def alerts(operations: dict[str, Any], services: dict[str, Any], errors: float |
     return found
 
 
-async def metrics(db: AsyncSession, days: int, services: dict[str, Any]) -> dict[str, Any]:
+async def metrics(
+    db: AsyncSession, days: int, services: dict[str, Any], offsite: bool = False
+) -> dict[str, Any]:
     since = datetime.now(UTC) - timedelta(days=days)
     rows = (
         await db.execute(
@@ -206,7 +215,7 @@ async def metrics(db: AsyncSession, days: int, services: dict[str, Any]) -> dict
             for (name, version), (buckets, outcomes) in sorted(routes.items())
         ],
         "operations": operations,
-        "alerts": alerts(operations, services, rate),
+        "alerts": alerts(operations, services, rate, offsite),
         # Named so nobody reads a missing number as zero.
         "not_available": ["orders", "deliveries", "ai_cost", "feedback"],
     }

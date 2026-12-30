@@ -67,6 +67,18 @@ def test_only_backup_services_hold_the_backup_key() -> None:
         assert "ports" not in services[name] and services[name]["read_only"] is True
 
 
+def test_the_service_with_a_way_out_can_open_nothing() -> None:
+    text = (ROOT / "compose.offsite.yaml").read_text(encoding="utf-8")
+    config = yaml.safe_load(re.sub(r"!(reset|override)", "", text))
+    for name in ("offsite", "offsite-fetch"):
+        service = config["services"][name]
+        assert service["networks"] == ["egress"] and service["secrets"] == ["offsite_key"]
+        assert service["read_only"] is True and "ports" not in service
+    assert "backups:/backup:ro" in config["services"]["offsite"]["volumes"]
+    assert config["services"]["offsite-fetch"]["profiles"] == ["recovery"]
+    assert "networks" not in config["services"]["backup"]
+
+
 def test_add_s06_creates_one_key_and_keeps_the_rest(tmp_path: Path) -> None:
     folder = tmp_path / "secrets"
     script = [sys.executable, str(ROOT / "ops/scripts/init-secrets.py")]

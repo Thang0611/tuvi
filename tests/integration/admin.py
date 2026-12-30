@@ -20,6 +20,7 @@ ADMIN = "/v1/admin"
 PEOPLE = {name: f"{name}@example.test" for name in ("boss", "editor", "guest")}
 VERSION = "sach-thu-01"
 STORE = "/var/lib/postgresql/data"
+OFFSITE = ("python", "-I", "/opt/tuvi/offsite.py")
 SCRIPT = ("bash", "/opt/tuvi/backup.sh")
 
 
@@ -87,9 +88,20 @@ def exercise_admin(
     body = {"password": PASSWORD}
     guest.request("DELETE", f"/v1/profiles/{removed}", 202, body)
     wait(lambda: removed in compose("exec", "-T", "backup", "cat", f"{STORE}/deletions.csv"), 90)
+
+    # The list travels on its own, so a deletion is away from this server within seconds too.
+    def away() -> bool:
+        listed = compose("exec", "-T", "backup", "sha256sum", f"{STORE}/deletions.csv")[:12]
+        found = compose("exec", "-T", "offsite", *OFFSITE, "list")
+        return archive in found and f"-{listed}.csv" in found
+
+    wait(away, 60)
+    path = ADMIN + "/metrics?days=7"
+    wait(lambda: bool(boss.request("GET", path, 200)["operations"]["offsite"]), 90)
     phase("admin-operations")
     metrics = boss.request("GET", ADMIN + "/metrics?days=7", 200)
     assert metrics["operations"]["backup"]["ok"] and metrics["operations"]["drill"]["ok"]
+    assert metrics["operations"]["offsite"]["ok"]
     assert metrics["alerts"] == [] and metrics["requests"]["errors"] == 0, metrics["alerts"]
     trail = boss.request("GET", ADMIN + "/audit", 200)["items"]
     actions = [item["action"] for item in trail]
@@ -97,16 +109,21 @@ def exercise_admin(
         assert action in actions
     session = dict(guest.cookies)
 
-    # Lose the database server and its volume. Only the encrypted archive and the list remain.
-    volume = json.loads(compose("config", "--format", "json"))["volumes"]["pgdata"]["name"]
-    assert re.fullmatch(r"tuviqa[0-9a-f]{32}_pgdata", volume)
+    # Lose the database and the archives next to it, as with a lost server. Only the bucket and
+    # the secret files remain.
+    volumes = json.loads(compose("config", "--format", "json"))["volumes"]
+    lost = [volumes[name]["name"] for name in ("pgdata", "backups", "offsite_state")]
+    assert all(re.fullmatch(r"tuviqa[0-9a-f]{32}_[a-z_]+", name) for name in lost)
     started = time.monotonic()
     # The edge keeps its loopback port and answers with an error meanwhile.
-    compose("stop", "api", "worker", "worker-monitor", "backup", timeout=120)
+    compose("stop", "api", "worker", "worker-monitor", "backup", "offsite", timeout=120)
     edge.check("/v1/internal/status", "upstream_error")
-    compose("rm", "-sf", "postgres", timeout=60)
-    run("docker", "volume", "rm", volume)
+    compose("rm", "-sf", "postgres", "backup", "offsite", timeout=60)
+    run("docker", "volume", "rm", *lost)
     compose("up", "-d", "--wait", "--no-deps", "postgres", timeout=120)
+    fetched = compose("--profile", "recovery", "run", "--rm", "--no-deps", "-T", "offsite-fetch")
+    print(fetched, flush=True)
+    assert archive in fetched and "1 known deletions" in fetched
     restore = ("run", "--rm", "--no-deps", "-T", "restore", "restore", archive)
     report = compose("--profile", "recovery", *restore, timeout=300)
     print(report, flush=True)
@@ -118,7 +135,9 @@ def exercise_admin(
         pass
     else:
         raise AssertionError("A second restore overwrote a server that already has data")
-    compose("up", "-d", "--wait", "api", "worker", "worker-monitor", "backup", timeout=180)
+    compose(
+        "up", "-d", "--wait", "api", "worker", "worker-monitor", "backup", "offsite", timeout=180
+    )
     healthy()
     print("Restored and serving after", round(time.monotonic() - started, 1), "s", flush=True)
 

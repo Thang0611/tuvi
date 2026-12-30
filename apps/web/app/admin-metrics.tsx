@@ -62,6 +62,7 @@ export function AdminMetrics({sessionLost,guarded}:{sessionLost:()=>void;guarded
             item.p95_ms===null?"Chưa có":item.p95_ms>2000?"Trên 2.000 ms":`${number(item.p95_ms)} ms`])}/>}
       <h3>Sao lưu và phục hồi</h3>
       <Run name="Sao lưu" run={data.operations.backup}/>
+      <Run name="Bản sao ngoài máy chủ" run={data.operations.offsite}/>
       <Run name="Diễn tập phục hồi" run={data.operations.drill}/>
       <p>Chưa có số liệu về {data.not_available.map(name=>missingNames[name]??name).join(", ")}.
         {" "}Các phần đó chưa được xây dựng, không phải bằng 0.</p>

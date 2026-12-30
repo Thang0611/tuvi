@@ -118,7 +118,7 @@ def upgrade() -> None:
     op.execute("""
         CREATE TABLE tuvi.backup_runs (
             id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            kind text NOT NULL CHECK (kind IN ('backup','drill','restore')),
+            kind text NOT NULL CHECK (kind IN ('backup','offsite','drill','restore')),
             started_at timestamptz NOT NULL,
             finished_at timestamptz NOT NULL DEFAULT clock_timestamp(),
             ok boolean NOT NULL,

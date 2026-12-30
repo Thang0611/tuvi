@@ -3,6 +3,7 @@
 #   backup.sh loop      back up on a schedule and rehearse a restore every week
 #   backup.sh backup    one backup now
 #   backup.sh journal   copy the list of deletion requests out of the database now
+#   backup.sh offsite   note in the database what the offsite service has sent away
 #   backup.sh drill     restore the newest backup into a throwaway PostgreSQL in this container
 #   backup.sh restore   restore into a NEW, empty database server; see ops/recovery.md
 set -euo pipefail
@@ -79,6 +80,21 @@ backup() {
     record backup "$started" true "$size" "$name"
     find "$store" -maxdepth 1 -name 'tuvi-*.dump.gpg' -mmin "+$((keep_days * 1440))" ! -name "$name" -delete
     log backup_ok
+}
+
+# The offsite service has no database access. It leaves one line in a volume this one can read.
+offsite() {
+    local report="${OFFSITE_STATE_DIR:-}/last-ok" started name bytes seen
+    [[ -n ${OFFSITE_STATE_DIR:-} && -s $report ]] || return 0
+    read -r started name bytes < "$report"
+    [[ $started =~ ^[0-9T:Z-]{20}$ && $name =~ ^tuvi-[0-9TZ]+\.dump\.gpg$ && $bytes =~ ^[0-9]{1,15}$ ]] ||
+        { echo "The offsite report is unreadable" >&2; return 1; }
+    # Once per archive, so an old report never looks like a new copy.
+    seen=$(source_sql -v name="$name" <<'SQL'
+SELECT count(*) FROM tuvi.backup_runs WHERE kind='offsite' AND detail=:'name';
+SQL
+    )
+    if [[ $seen == 0 ]]; then record offsite "$started" true "$bytes" "$name"; fi
 }
 
 # Apply the deletion list to a copy nobody else can reach yet. Prints what to record.
@@ -185,6 +201,7 @@ loop() {
         else
             "$BASH" "$0" journal || log journal_failed
         fi
+        "$BASH" "$0" offsite || log offsite_report_failed
         if ((last_backup > 0 && clock - last_drill >= drill_interval)); then
             attempt drill || true
             last_drill=$clock
@@ -203,7 +220,7 @@ alone() {
 
 case ${1:-} in
     loop) loop ;;
-    backup | drill | journal) alone; "$1" ;;
+    backup | drill | journal | offsite) alone; "$1" ;;
     restore) alone; restore "${2:-}" ;;
-    *) echo "Usage: backup.sh loop|backup|journal|drill|restore [file]" >&2; exit 2 ;;
+    *) echo "Usage: backup.sh loop|backup|journal|offsite|drill|restore [file]" >&2; exit 2 ;;
 esac

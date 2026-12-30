@@ -212,6 +212,19 @@ class BackupTest(TemporaryPostgres):
         self.assertEqual(self.db.execute("SELECT count(*) FROM tuvi.accounts").fetchone(), (1,))
         self.assertIn("not found", self.script("restore", "../x", ok=False))
 
+    def test_a_copy_away_from_the_server_is_noted_once(self) -> None:
+        state = self.dir / uuid4().hex
+        state.mkdir()
+        self.run_env["OFFSITE_STATE_DIR"] = str(state)
+        self.script("offsite")
+        (state / "last-ok").write_text("2026-12-31T00:00:00Z tuvi-20261231T000000Z.dump.gpg 4096\n")
+        for _ in range(2):
+            self.script("offsite")
+        rows = self.db.execute("SELECT kind,ok,bytes,detail FROM tuvi.backup_runs").fetchall()
+        self.assertEqual(rows, [("offsite", True, 4096, "tuvi-20261231T000000Z.dump.gpg")])
+        (state / "last-ok").write_text("2026-12-31T00:00:00Z ';DROP 1\n")
+        self.script("offsite", ok=False)
+
     def test_backup_role_can_report_but_not_write(self) -> None:
         with self.connect("tuvi_backup") as db:
             for statement in (

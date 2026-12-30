@@ -1,6 +1,7 @@
 """S06 staff routes. Session, live role and a fresh one-time code on every request."""
 
 import asyncio
+import os
 from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import asynccontextmanager
 from typing import Any
@@ -104,6 +105,10 @@ def _query(request: Request, name: str, high: int) -> int | None:
 
 
 def router(settings: Settings, profile_key: str) -> APIRouter:
+    offsite_flag = os.getenv("OFFSITE_ENABLED", "0")
+    if offsite_flag not in {"0", "1"}:
+        raise ValueError("Invalid OFFSITE_ENABLED")
+    offsite = offsite_flag == "1"
     key = policy.secret_key(profile_key)
 
     async def boundary(request: Request) -> None:
@@ -282,7 +287,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
         days = _query(request, "days", 90) or 7
         services = await request.app.state.health.services()
         async with member(request, "metrics:read") as (db, _):
-            return JSONResponse(await usage.metrics(db, days, services))
+            return JSONResponse(await usage.metrics(db, days, services, offsite))
 
     @routes.get(ADMIN + "/audit", operation_id="readAudit")
     async def audit(request: Request) -> JSONResponse:

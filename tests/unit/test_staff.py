@@ -85,6 +85,9 @@ def test_alerts() -> None:
         "check_oldest_seconds": 10,
     }
     assert alerts(quiet, healthy, 0.0) == [] and alerts(quiet, healthy, None) == []
+    # A copy away from the server is only missed where one was set up.
+    assert alerts(quiet | {"offsite": None}, healthy, None, True) == ["OFFSITE_MISSING"]
+    assert alerts(quiet | {"offsite": good}, healthy, None, True) == []
     late = {"ok": False, "last_success_age_seconds": 4000}
     bad = quiet | {"backup": late, "drill": None, "deletion_oldest_seconds": 301}
     assert alerts(bad, healthy | {"redis": {"status": "unavailable"}}, 0.02) == [

@@ -3420,6 +3420,7 @@ components:
           - deletion_oldest_seconds
           - check_oldest_seconds
           - backup
+          - offsite
           - drill
           additionalProperties: false
           properties:
@@ -3437,6 +3438,39 @@ components:
               - 'null'
               minimum: 0
             backup:
+              oneOf:
+              - type: object
+                required:
+                - finished_at
+                - ok
+                - bytes
+                - seconds
+                - detail
+                - last_success_age_seconds
+                additionalProperties: false
+                properties:
+                  finished_at:
+                    type: string
+                    format: date-time
+                  ok:
+                    type: boolean
+                  bytes:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+                  seconds:
+                    type: number
+                  detail:
+                    type: string
+                  last_success_age_seconds:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+              - type: 'null'
+            offsite:
+              description: Bản sao ngoài máy chủ. Null khi chưa bật hoặc chưa có bản nào.
               oneOf:
               - type: object
                 required:
@@ -3511,6 +3545,8 @@ components:
             - BACKUP_MISSING
             - BACKUP_STALE
             - BACKUP_FAILED
+            - OFFSITE_MISSING
+            - OFFSITE_STALE
             - DRILL_MISSING
             - DRILL_STALE
             - DRILL_FAILED
