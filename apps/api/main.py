@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -12,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from apps.api import charts, preview
+from apps.api import accounts, charts, preview, profiles
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
@@ -60,23 +61,53 @@ def create_app(config: Settings | None = None) -> FastAPI:
     if periods_flag not in {"0", "1"}:
         raise ValueError("Invalid CHART_PERIODS_ENABLED")
 
+    accounts_flag = os.getenv("ACCOUNTS_ENABLED", "0")
+    if accounts_flag not in {"0", "1"}:
+        raise ValueError("Invalid ACCOUNTS_ENABLED")
+    accounts_enabled = accounts_flag == "1"
+    if accounts_enabled and (
+        settings.environment not in {"local", "test"} or settings.dev_http_enabled
+    ):
+        raise ValueError("S05 requires the local/test TLS overlay")
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         health = connect(settings)
         app.state.health = health
-        sweeper = None
+        sweepers = []
         if settings.environment in {"local", "test"}:
-            sweeper = asyncio.create_task(preview.cleanup(health.db, settings.timeout))
+            sweepers.append(asyncio.create_task(preview.cleanup(health.db, settings.timeout)))
+        if accounts_enabled:
+            sweepers.append(asyncio.create_task(accounts.cleanup(health.db, settings.timeout)))
         try:
             yield
         finally:
-            if sweeper:
+            for sweeper in sweepers:
                 sweeper.cancel()
-                await asyncio.gather(sweeper, return_exceptions=True)
+            await asyncio.gather(*sweepers, return_exceptions=True)
             await health.close()
 
     app = ContractAPI(lifespan=lifespan, openapi_url=None, redirect_slashes=False)
     app.add_middleware(RequestLog, config=settings)
+    app.state.accounts_enabled = accounts_enabled
+    if accounts_enabled:
+        secrets_dir = Path(os.getenv("SECRETS_DIR", "/run/secrets"))
+        try:
+            profile_key = (secrets_dir / "profile_key").read_text(encoding="ascii").rstrip("\n")
+        except OSError, UnicodeError:
+            raise ValueError("Missing or invalid S05 profile key") from None
+        if not re.fullmatch("[a-f0-9]{64}", profile_key) or profile_key in {
+            value.get_secret_value()
+            for value in (
+                settings.api,
+                settings.redis,
+                settings.status_admin,
+                settings.status_viewer,
+            )
+        }:
+            raise ValueError("Invalid S05 profile key")
+        app.include_router(accounts.router(settings))
+        app.include_router(profiles.router(settings, profile_key))
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:

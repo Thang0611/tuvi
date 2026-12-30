@@ -80,6 +80,7 @@ class ContentTest(foundation.TemporaryPostgres):
                 "tuvi",
                 "-n",
                 "tuvi",
+                "--exclude-table=tuvi.account_test_mail",
                 "-Fc",
                 "-w",
             ],

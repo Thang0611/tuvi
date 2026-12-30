@@ -69,6 +69,8 @@ async function main() {
         await require('./preview-browser.cjs')({page,phase,origin,snap,button,title,errors});
       } else if(phase.startsWith('content-')) {
         await require('./content-browser.cjs')({page,phase,origin,snap,button,title,errors});
+      } else if(phase.startsWith('account-')) {
+        await require('./account-browser.cjs')({page,phase,origin,snap,button,title,errors});
       } else if(phase==='baseline') {
         await page.clock.install();
         await page.goto(origin+'/internal/status');
@@ -193,7 +195,7 @@ async function main() {
         const res = await page.goto(origin+'/missing');
         assert.equal(res.status(),404);
         await snap('404');
-      }
+      } else throw new Error('Unknown phase');
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({phase,codes}));
     }

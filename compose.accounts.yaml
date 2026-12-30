@@ -1,0 +1,17 @@
+# S05 opt-in. Use with the local/test mTLS edge and a separate project.
+services:
+  api:
+    environment:
+      ACCOUNTS_ENABLED: "1"
+    secrets: [profile_key]
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_ACCOUNTS_ENABLED: "1"
+  worker:
+    environment:
+      PROFILE_PURGE_ENABLED: "1"
+    secrets: [worker]
+secrets:
+  profile_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/profile_key

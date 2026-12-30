@@ -14,10 +14,10 @@ const layerOptions=[
   ["major","Đại vận"],["minor","Tiểu hạn"],["transit","Lưu tinh"],
 ] as const;
 
-export function ChartReader({chart:base,children,identity}:{
-  chart:Chart;children:React.ReactNode;identity?:ExportIdentity;
+export function ChartReader({chart:base,children,identity,saved=false}:{
+  chart:Chart;children:React.ReactNode;identity?:ExportIdentity;saved?:boolean;
 }) {
-  const periodsEnabled=periodsFeature;
+  const periodsEnabled=periodsFeature && !saved;
   const [grid,setGrid]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
   const [zoom,setZoom]=useState(false);
   const [lines,setLines]=useState(true);
@@ -25,7 +25,7 @@ export function ChartReader({chart:base,children,identity}:{
   const [year,setYear]=useState(base.target_year);
   const [period,setPeriod]=useState<Period|null>(null);
   const [request,setRequest]=useState<PeriodResult|"loading"|null>(periodsEnabled?"loading":null);
-  const [layers,setLayers]=useState({major:periodsEnabled,minor:periodsEnabled,transit:periodsEnabled});
+  const [layers,setLayers]=useState({major:periodsEnabled,minor:periodsEnabled,transit:periodsEnabled || saved});
   const loader=useMemo(()=>periodRequest(base),[base]);
   const {chart,annotations}=presentPeriod(base,period,layers);
   const active=chart.palaces.find(p=>p.id===selected);
@@ -84,7 +84,7 @@ export function ChartReader({chart:base,children,identity}:{
   }}>
     <div className="chart-heading">
       <div>
-        <h1 tabIndex={-1} ref={heading}>Lá số mẫu</h1>
+        {saved?<h2 tabIndex={-1} ref={heading}>Lá số đã lưu</h2>:<h1 tabIndex={-1} ref={heading}>Lá số mẫu</h1>}
         <p>Mẫu tổng hợp để thử cách đọc 12 cung. Đây không phải lá số cá nhân.</p>
       </div>
       <div className="chart-actions">{children}</div>
@@ -159,7 +159,7 @@ export function ChartReader({chart:base,children,identity}:{
         <section className="chart-key">
           <h2>Chú giải</h2>
           <p><b>Sao gốc</b> gồm chính tinh in đậm và phụ tinh.
-            {periodsEnabled && <> <b>Lưu tinh</b> ứng với năm {chart.target_year}.</>}
+            {(periodsEnabled || saved) && <> <b>Lưu tinh</b> ứng với năm {chart.target_year}.</>}
           </p>
           <p>Chữ trong ngoặc ghi độ sáng của sao. “Vô chính diệu” nghĩa là cung không có chính tinh.</p>
           <p><b>Tam hợp</b> có viền xanh và nét liền. <b>Xung chiếu</b> có viền nâu và nét đứt.</p>

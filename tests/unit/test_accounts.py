@@ -1,0 +1,188 @@
+"""FR-17 local/test accounts over a private PostgreSQL socket."""
+
+import secrets
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import psycopg
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from apps.api.accounts import router
+from apps.api.observability import RequestLog
+from apps.api.settings import Settings
+from src.adapters.database import Database
+from tests.unit.test_db_foundation import TemporaryPostgres
+
+HEADER = {"X-Tuvi-Account": "1"}
+AUTH = "/v1/auth/"
+SESSIONS = "/v1/sessions"
+ME = "/v1/me"
+COOKIE = "tuvi_session"
+PASSWORD = "Bản thử qa password 42"
+NEW_PASSWORD = "Mật khẩu thử thay thế 83"
+EMAIL = "account-qa@example.test"
+
+
+class AccountTest(TemporaryPostgres):
+    def setUp(self) -> None:
+        self.admin = self.enterContext(self.connect("bootstrap"))
+        for table in ("accounts", "account_attempts"):
+            self.addCleanup(self.admin.execute, f"DELETE FROM tuvi.{table}")
+        self.client = self.browser()
+
+    def browser(self, url: str = "https://testserver") -> TestClient:
+        config = Settings(
+            environment="test",
+            build="b" * 40,
+            db_host=self.socket,
+            redis_host="redis",
+            pool_size=2,
+            max_overflow=2,
+            timeout=2,
+            api=SecretStr((Path(self.socket) / "api").read_text().strip()),
+            redis=SecretStr(secrets.token_hex(32)),
+            status_admin=SecretStr(secrets.token_hex(32)),
+            status_viewer=SecretStr(secrets.token_hex(32)),
+        )
+        db = Database(config.db_host, config.api.get_secret_value(), 2, 2, 2)
+        app = FastAPI()
+        app.add_middleware(RequestLog, config=config)
+        app.state.health = SimpleNamespace(db=db)
+        app.include_router(router(config))
+        client = self.enterContext(TestClient(app, base_url=url))
+        self.addCleanup(client.portal.call, db.close)  # type: ignore[union-attr]
+        return client
+
+    def post(self, path: str, **data: Any) -> Any:
+        reply = self.client.post(path, json=data, headers=HEADER)
+        self.assertEqual(reply.headers["cache-control"], "no-store")
+        return reply
+
+    def mail(self, purpose: str, email: str = EMAIL) -> str:
+        row = self.admin.execute(
+            """
+            SELECT m.code FROM tuvi.account_test_mail m JOIN tuvi.accounts a ON a.id=m.account_id
+            WHERE a.email=%s AND m.purpose=%s AND m.expires_at>clock_timestamp()
+            """,
+            (email.lower(), purpose),
+        ).fetchone()
+        assert row is not None
+        return str(row[0])
+
+    def register(self, email: str = EMAIL) -> str:
+        response = self.post(AUTH + "register", email=email, password=PASSWORD)
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json(), {"accepted": True})
+        return self.mail("verify", email)
+
+    def verified(self) -> None:
+        code = self.register()
+        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 200)
+
+    def test_register_verify_login_and_logout_revoke(self) -> None:
+        code = self.register(EMAIL.upper())
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 401)
+        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 200)
+        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 422)
+        signed_in = self.post(SESSIONS, email=EMAIL, password=PASSWORD)
+        self.assertEqual(signed_in.status_code, 200)
+        for attr in ("HttpOnly", "Secure", "SameSite=strict", "Path=/v1"):
+            self.assertIn(attr, signed_in.headers["set-cookie"])
+        token = self.client.cookies[COOKIE]
+        self.assertEqual(self.client.get(ME).json(), signed_in.json())
+        self.assertEqual(self.client.delete(SESSIONS).status_code, 403)
+        logged_out = self.client.request("DELETE", SESSIONS, json={}, headers=HEADER)
+        self.assertEqual(logged_out.status_code, 200)
+        self.assertEqual(
+            self.client.get(ME, headers={"Cookie": f"{COOKIE}={token}"}).status_code, 401
+        )
+        self.assertIsNone(self.admin.execute("SELECT 1 FROM tuvi.account_test_mail").fetchone())
+
+    def test_recovery_is_generic_and_resets_all_sessions_once(self) -> None:
+        self.verified()
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 200)
+        two = self.browser()
+        self.assertEqual(
+            two.post(
+                SESSIONS, headers=HEADER, json={"email": EMAIL, "password": PASSWORD}
+            ).status_code,
+            200,
+        )
+        existing = self.post(AUTH + "recovery", email=EMAIL)
+        absent = self.post(AUTH + "recovery", email="absent@example.test")
+        self.assertEqual((existing.status_code, absent.status_code), (202, 202))
+        self.assertEqual(existing.json(), absent.json())
+        code = self.mail("reset")
+        command = {"email": EMAIL, "code": code, "password": NEW_PASSWORD}
+
+        def redeem(_: int) -> int:
+            return self.client.post(AUTH + "reset", headers=HEADER, json=command).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertCountEqual(pool.map(redeem, range(2)), [200, 422])
+        self.assertEqual(self.client.get(ME).status_code, 401)
+        self.assertEqual(two.get(ME).status_code, 401)
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 401)
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=NEW_PASSWORD).status_code, 200)
+
+    def test_boundary_attempt_limits_expiry_and_mail_permissions(self) -> None:
+        self.assertEqual(
+            self.browser("http://testserver")
+            .post(AUTH + "register", headers=HEADER, json={"email": EMAIL, "password": PASSWORD})
+            .status_code,
+            403,
+        )
+        self.assertEqual(
+            self.post(AUTH + "register", email="person@example.com", password=PASSWORD).status_code,
+            422,
+        )
+        code = self.register()
+        self.admin.execute("UPDATE tuvi.account_challenges SET expires_at=now()-interval '1 hour'")
+        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 422)
+        for _ in range(7):
+            self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 401)
+        limit = self.post(SESSIONS, email=EMAIL, password=PASSWORD)
+        self.assertEqual(limit.status_code, 429)
+        self.assertIn("retry-after", limit.headers)
+        for role in ("tuvi_api", "tuvi_backup", "tuvi_worker"):
+            with self.connect(role) as db, self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                db.execute("SELECT code FROM tuvi.account_test_mail")
+
+    def test_rotation_expiry_and_cleanup(self) -> None:
+        self.verified()
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 200)
+        prior = self.client.cookies[COOKIE]
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 200)
+        self.assertNotEqual(prior, self.client.cookies[COOKIE])
+        self.assertEqual(
+            self.client.get(ME, headers={"Cookie": f"{COOKIE}={prior}"}).status_code,
+            401,
+        )
+        self.assertEqual(self.client.get(ME).status_code, 200)
+        self.admin.execute("UPDATE tuvi.account_sessions SET expires_at=clock_timestamp()")
+        self.assertEqual(self.client.get(ME).status_code, 401)
+
+        self.register("unclaimed@example.test")
+        self.admin.execute("""
+            UPDATE tuvi.accounts SET created_at=now()-interval '25 hours'
+            WHERE verified_at IS NULL
+        """)
+        self.assertEqual(self.post(AUTH + "recovery", email=EMAIL).status_code, 202)
+        self.admin.execute("UPDATE tuvi.account_challenges SET expires_at=clock_timestamp()")
+        self.admin.execute("UPDATE tuvi.account_attempts SET expires_at=clock_timestamp()")
+        with self.connect("tuvi_api") as db:
+            db.execute("SELECT tuvi.purge_account_state()")
+        for table in (
+            "account_sessions",
+            "account_test_mail",
+            "account_challenges",
+            "account_attempts",
+        ):
+            self.assertIsNone(self.admin.execute(f"SELECT 1 FROM tuvi.{table}").fetchone())
+        self.assertEqual(
+            self.admin.execute("SELECT email FROM tuvi.accounts").fetchall(), [(EMAIL,)]
+        )

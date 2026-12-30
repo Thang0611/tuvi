@@ -6,6 +6,7 @@ import { branches, exampleDraft, initialDraft, kinds, leapAllowed, pad, postPrev
 import { Icon } from "./symbols";
 import { chartRequest,type ChartResult } from "../lib/chart";
 import { ChartReader } from "./chart-reader";
+import { ClaimAccess } from "./account-panel";
 
 const subscribe = () => () => {};
 const canSubmit = () => location.protocol==="https:" ||
@@ -179,11 +180,16 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   </>;
   const editAction=<button type="button" className={preview?.can_create?"plain":"primary"}
     disabled={busy} onClick={()=>reset(true)}>Sửa thông tin</button>;
+  const claim=preview?.can_create?<ClaimAccess key={preview.preview_id} previewId={preview.preview_id}
+    suggestedName={draft.nickname.trim()}/>:null;
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
-    return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
-      identity={{nickname:draft.nickname.trim(),birth:`${preview.solar} · ${draft.local} (giờ Việt Nam)`}}>
-      {editAction}{clearActions}
-    </ChartReader>;
+    return <>
+      <ChartReader key={result.chart.chart_version_id} chart={result.chart}
+        identity={{nickname:draft.nickname.trim(),birth:`${preview.solar} · ${draft.local} (giờ Việt Nam)`}}>
+        {editAction}{clearActions}
+      </ChartReader>
+      {claim}
+    </>;
 
   return <div className="birth-layout">
     <div className="birth-intro">
@@ -251,5 +257,6 @@ export function BirthForm({children}:{children:React.ReactNode}) {
         <p role="status">{result==="loading"?"Đang tải lá số mẫu…":busy?"Đang xử lý…":notice}</p>
         <div className="birth-actions">{clearActions}</div>
       </form>}
+    {claim && <div className="birth-claim">{claim}</div>}
   </div>;
 }

@@ -79,6 +79,13 @@ export function readChart(data:unknown,version:string,preview:Confirmation,year:
   return chart;
 }
 
+export function readSavedChart(data:unknown):Chart|null {
+  if (!data || typeof data!=="object" || !("chart_version_id" in data)) return null;
+  const id=data.chart_version_id;
+  if (typeof id!=="string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) return null;
+  return sameExample(data,{...example,chart_version_id:id})?data as Chart:null;
+}
+
 export type ChartResult = {status:"ready";chart:Chart} | {status:"review"|"retry";message:string};
 const retry:ChartResult={status:"retry",message:"Chưa tải được lá số mẫu. Hãy kiểm tra kết nối rồi thử lại."};
 

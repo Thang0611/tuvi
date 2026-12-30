@@ -24,4 +24,4 @@ def test_smoke_and_regression_track_chart_revision() -> None:
         "tests/integration/platform_db.py",
         "tests/integration/test_api_docker.py",
     ):
-        assert "0004_charts" in (ROOT / name).read_text()
+        assert "0006_profiles" in (ROOT / name).read_text()

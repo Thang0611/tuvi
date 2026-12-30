@@ -15,6 +15,7 @@ from uuid import uuid4
 
 import pytest
 
+from tests.integration.accounts import exercise_accounts
 from tests.integration.chart import exercise_chart
 from tests.integration.content import exercise_content
 from tests.integration.platform_db import exercise_database
@@ -61,6 +62,11 @@ def test_period_lifecycle() -> None:
     lifecycle(https=True, stage="S04")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S05_TEST") != "1", reason="Accounts Docker opt-in")
+def test_account_lifecycle() -> None:
+    lifecycle(https=True, stage="S05")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
@@ -90,9 +96,11 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_EXPORT_ENABLED="1",
-        CHART_FIXTURE_ENABLED="1" if stage in {"S03", "S04"} else "0",
+        CHART_FIXTURE_ENABLED="1" if stage in {"S03", "S04", "S05"} else "0",
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
+    if stage == "S05":
+        run(sys.executable, "ops/scripts/init-secrets.py", "--add-s05")
 
     if https:
         run(sys.executable, "ops/scripts/init-tls.py")
@@ -112,6 +120,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "-f",
             "compose.web.yaml",
             *(["-f", "compose.edge.yaml"] if https else []),
+            *(["-f", "compose.accounts.yaml"] if stage == "S05" else []),
             "--profile",
             "workers",
             *args,
@@ -182,7 +191,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         def check_logs() -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
-            if stage in {"S02", "S03", "S04"}:
+            if stage in {"S02", "S03", "S04", "S05"}:
                 secrets.extend(chart_private)
                 services.append("postgres")
                 secrets.extend(["2023-03-22", "2023-04-31", "2023-03-24"])
@@ -236,7 +245,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage in {"S03", "S04"}:
+                if stage == "S05":
+                    assert edge
+                    exercise_accounts(compose, edge, phase, chart_private)
+                elif stage in {"S03", "S04"}:
                     assert edge
                     exercise_chart(
                         compose, edge, phase, healthy, chart_private, periods=stage == "S04"

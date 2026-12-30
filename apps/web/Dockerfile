@@ -9,6 +9,7 @@ COPY --chown=node:node apps/web/lib/ ./apps/web/lib/
 COPY --chown=node:node contracts/examples/ ./contracts/examples/
 
 FROM dependencies AS build
+ARG NEXT_PUBLIC_ACCOUNTS_ENABLED=0
 ARG NEXT_PUBLIC_CHART_PERIODS_ENABLED=1
 ARG NEXT_PUBLIC_CHART_EXPORT_ENABLED=1
 ENV NEXT_TELEMETRY_DISABLED=1

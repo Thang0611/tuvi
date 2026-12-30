@@ -152,7 +152,9 @@ def test_preview_edge_boundary() -> None:
     assert 'map "$request_method:$uri" $allowed_method' in config
     assert "POST:/v1/charts/preview 1;" in config
     assert "POST:/v1/charts/preview/delete 1;" in config
-    assert config.count("proxy_pass_request_body on;") == 1
+    # Guest chart commands and S05 account commands are the only routes that forward a body.
+    assert config.count("proxy_pass_request_body on;") == 2
+    assert config.count("client_max_body_size 8k;") == 2
     assert "client_max_body_size 8k;" in config
     assert "proxy_set_header X-Tuvi-Preview $http_x_tuvi_preview;" in config
     assert "proxy_set_header Cookie $guest_cookie;" in config
@@ -170,7 +172,9 @@ def test_chart_edge_boundary() -> None:
     assert "default /v1/charts/invalid;" in config
     assert "proxy_pass http://$api$chart_path;" in config
     assert config.count("proxy_set_header Cookie $guest_cookie;") == 3
-    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 3
+    # Three guest chart locations plus the two S05 account locations.
+    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 5
+    assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 2
     assert (
         "CHART_FIXTURE_ENABLED: ${CHART_FIXTURE_ENABLED:-0}" in (ROOT / "compose.yaml").read_text()
     )

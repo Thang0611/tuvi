@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S04
-  version: 1.4.0
+  title: Tử Vi AI · S05
+  version: 1.5.0
 paths:
   /health/live:
     get:
@@ -954,6 +954,632 @@ paths:
               examples:
                 invalid: {externalValue: examples/chart-422.json}
         '503': *chartDown
+  /v1/auth/register:
+    post:
+      operationId: registerAccount
+      description: Đăng ký tài khoản thử. Mã qua hộp thư thử nội bộ.
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCredentials'
+      responses:
+        '202':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAccepted'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/auth/verify:
+    post:
+      operationId: verifyAccount
+      description: Xác minh địa chỉ email thử với mã một lần.
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountVerify'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountOK'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/auth/recovery:
+    post:
+      operationId: requestAccountReset
+      description: Yêu cầu đặt lại. Phản hồi giống nhau với địa chỉ không có tài khoản.
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountEmail'
+      responses:
+        '202':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAccepted'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/auth/reset:
+    post:
+      operationId: resetAccount
+      description: Đặt lại mật khẩu và thu hồi các phiên cũ.
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountReset'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountOK'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/sessions:
+    post:
+      operationId: openAccountSession
+      description: Đăng nhập và cấp cookie phiên S05.
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCredentials'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    delete:
+      operationId: closeAccountSession
+      description: Thu hồi phiên hiện tại và xóa cookie.
+      security:
+      - accountSession: []
+        accountHeader: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountOK'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/me:
+    get:
+      operationId: readAccount
+      description: Đọc tài khoản thuộc phiên hiện tại.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/me/consents:
+    get:
+      operationId: readConsents
+      description: Đọc các lựa chọn đồng ý tách theo mục đích.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentState'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    put:
+      operationId: setConsent
+      description: Ghi lựa chọn và phiên bản thông báo hiện tại.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentChange'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentState'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/me/history:
+    get:
+      operationId: listProfiles
+      description: Đọc hồ sơ thuộc phiên hiện tại theo trang.
+      security:
+      - accountSession: []
+      parameters:
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - name
+          default: newest
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileHistory'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/me/history/search:
+    post:
+      operationId: searchProfiles
+      description: Tìm tên hoặc ngày sinh trong phần thân yêu cầu.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileSearch'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileHistory'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/profiles/claim:
+    post:
+      operationId: claimProfile
+      description: Lưu nháp mẫu của phiên khách sau khi đồng ý. Gửi trùng cùng nháp và chủ trả hồ sơ đã lưu.
+      security:
+      - accountSession: []
+        accountHeader: []
+        guestSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileClaim'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileSummary'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '410':
+          $ref: '#/components/responses/AccountError410'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/profiles/{id}:
+    get:
+      operationId: readProfile
+      description: Đọc hồ sơ mẫu của chủ sở hữu.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileDetail'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    patch:
+      operationId: renameProfile
+      description: Đổi tên hồ sơ của chủ sở hữu.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRename'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileSummary'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    delete:
+      operationId: deleteProfile
+      description: Xác thực lại, thu hồi quyền đọc và ghi yêu cầu dọn dữ liệu.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPassword'
+      responses:
+        '202':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileDeletion'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+  /v1/profiles/{id}/impact:
+    get:
+      operationId: readProfileImpact
+      description: Đếm các mục liên quan trước khi xóa.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileImpact'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/profiles/{id}/export:
+    post:
+      operationId: exportProfile
+      description: Tải trực tiếp hồ sơ của chủ sau khi xác thực lại.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPassword'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileExport'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+  /v1/profiles/{id}/deletion:
+    get:
+      operationId: readProfileDeletion
+      description: Đọc biên nhận xóa theo phiên chủ.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileDeletion'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
 components:
   securitySchemes:
     previewHeader:
@@ -968,6 +1594,14 @@ components:
     internalAuth:
       type: http
       scheme: basic
+    accountSession:
+      type: apiKey
+      in: cookie
+      name: tuvi_session
+    accountHeader:
+      type: apiKey
+      in: header
+      name: X-Tuvi-Account
   headers:
     X-Request-ID:
       required: true
@@ -979,3 +1613,431 @@ components:
       schema:
         type: string
         const: no-store
+  schemas:
+    Account:
+      type: object
+      required:
+      - id
+      - email
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          pattern: '@example\.test$'
+    AccountCredentials:
+      type: object
+      required:
+      - email
+      - password
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          pattern: '@example\.test$'
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    AccountEmail:
+      type: object
+      required:
+      - email
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          pattern: '@example\.test$'
+    AccountVerify:
+      type: object
+      required:
+      - email
+      - code
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          pattern: '@example\.test$'
+        code:
+          type: string
+          pattern: ^[0-9a-f]{32}$
+          writeOnly: true
+    AccountReset:
+      type: object
+      required:
+      - email
+      - code
+      - password
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          pattern: '@example\.test$'
+        code:
+          type: string
+          pattern: ^[0-9a-f]{32}$
+          writeOnly: true
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    AccountPassword:
+      type: object
+      required:
+      - password
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    AccountAccepted:
+      type: object
+      required:
+      - accepted
+      additionalProperties: false
+      properties:
+        accepted:
+          const: true
+    AccountOK:
+      type: object
+      required:
+      - ok
+      additionalProperties: false
+      properties:
+        ok:
+          const: true
+    AccountError:
+      type: object
+      required:
+      - code
+      - request_id
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        request_id:
+          type: string
+          format: uuid
+    ConsentChange:
+      type: object
+      required:
+      - purpose
+      - granted
+      additionalProperties: false
+      properties:
+        purpose:
+          type: string
+          enum:
+          - profile_storage
+          - ai_processing
+          - marketing
+        granted:
+          type: boolean
+    ConsentState:
+      type: object
+      required:
+      - notice_version
+      - choices
+      additionalProperties: false
+      properties:
+        notice_version:
+          type: string
+        choices:
+          type: object
+          required:
+          - profile_storage
+          - ai_processing
+          - marketing
+          additionalProperties: false
+          properties:
+            profile_storage:
+              type: boolean
+            ai_processing:
+              type: boolean
+            marketing:
+              type: boolean
+    ProfileClaim:
+      type: object
+      required:
+      - preview_id
+      - name
+      additionalProperties: false
+      properties:
+        preview_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+    ProfileRename:
+      type: object
+      required:
+      - name
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+    ProfileSummary:
+      type: object
+      required:
+      - id
+      - name
+      - birth_date
+      - created_at
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        birth_date:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+    ProfileSearch:
+      type: object
+      required:
+      - search
+      - sort
+      - page
+      additionalProperties: false
+      properties:
+        search:
+          type: string
+          maxLength: 60
+        sort:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - name
+          default: newest
+        page:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1
+    ProfileHistory:
+      type: object
+      required:
+      - items
+      - page
+      - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileSummary'
+        page:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1
+        has_more:
+          type: boolean
+    ProfileDeletion:
+      type: object
+      required:
+      - id
+      - status
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - pending
+          - completed
+    ProfileImpact:
+      type: object
+      required:
+      - chat
+      - pairs
+      - pdfs
+      additionalProperties: false
+      properties:
+        chat:
+          type: integer
+          minimum: 0
+        pairs:
+          type: integer
+          minimum: 0
+        pdfs:
+          type: integer
+          minimum: 0
+    ProfileDetail:
+      type: object
+      required:
+      - id
+      - name
+      - birth_date
+      - created_at
+      - chart
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        birth_date:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+        chart:
+          anyOf:
+          - $ref: '#/paths/~1v1~1charts~1%7Bid%7D/get/responses/200/content/application~1json/schema'
+          - type: 'null'
+    ProfileExport:
+      type: object
+      required:
+      - id
+      - name
+      - birth_date
+      - created_at
+      - chart
+      - birth
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        birth_date:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+        chart:
+          anyOf:
+          - $ref: '#/paths/~1v1~1charts~1%7Bid%7D/get/responses/200/content/application~1json/schema'
+          - type: 'null'
+        birth:
+          type: object
+  responses:
+    AccountError401:
+      description: Hết phiên hoặc thông tin đăng nhập sai
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError403:
+      description: Tính năng tắt hoặc yêu cầu không được phép
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError404:
+      description: Không tìm thấy đối tượng cho phiên hiện tại
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError409:
+      description: Trạng thái hoặc lựa chọn đã thay đổi
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError410:
+      description: Bản nháp đã hết hạn
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError422:
+      description: Dữ liệu không hợp lệ
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError429:
+      description: Vượt giới hạn thử
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'
+    AccountError503:
+      description: Phụ thuộc chưa sẵn sàng
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountError'

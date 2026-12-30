@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0004_charts"
+REVISION = "0006_profiles"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -152,7 +152,20 @@ class FoundationTest(TemporaryPostgres):
                 api.execute(
                     "SELECT table_name FROM information_schema.tables WHERE table_schema='tuvi'"
                 ).fetchall(),
-                [("alembic_version",), ("published_content",)],
+                [
+                    ("alembic_version",),
+                    ("published_content",),
+                    # S05 queries its tables directly. Drafts and charts stay behind functions.
+                    ("accounts",),
+                    ("account_sessions",),
+                    ("account_challenges",),
+                    ("account_test_mail",),
+                    ("account_attempts",),
+                    ("profiles",),
+                    ("profile_claims",),
+                    ("profile_consents",),
+                    ("profile_deletions",),
+                ],
             )
 
     def test_concurrent_upgrade(self) -> None:

@@ -128,11 +128,14 @@ async def handle(
             result.delete_cookie(
                 COOKIE, path=PATH, secure=secure_cookie, httponly=True, samesite="strict"
             )
+        accounts_enabled = getattr(request.app.state, "accounts_enabled", False) and secure_cookie
+        if accounts_enabled:
+            result.delete_cookie(COOKIE, path=CHARTS, secure=True, httponly=True, samesite="strict")
         result.set_cookie(
             COOKIE,
             fresh if rotated or previous is None else previous,
             max_age=48 * 3600,
-            path=CHARTS,
+            path="/v1" if accounts_enabled else CHARTS,
             secure=secure_cookie,
             httponly=True,
             samesite="strict",

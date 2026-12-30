@@ -1,0 +1,180 @@
+"""Owner-only S05 routes. TLS, bounded requests and reauthentication for data operations."""
+
+import asyncio
+from collections.abc import AsyncIterator, Callable, Coroutine
+from contextlib import asynccontextmanager
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, Response
+from fastapi.routing import APIRoute
+from sqlalchemy.exc import SQLAlchemyError
+
+from apps.api import accounts, preview
+from apps.api.observability import failure
+from apps.api.settings import Settings
+from src.adapters.database import Database
+from src.adapters.profiles import Profiles
+from src.application.accounts import AccountError
+from src.application.profiles import History, ProfileError, consent_change, invalid, profile_name
+
+NOT_FOUND = "NOT_FOUND"
+SESSION = "/v1/me"
+PROFILES = "/v1/profiles"
+
+
+class ProfileRoute(APIRoute):
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handle = super().get_route_handler()
+
+        async def checked(request: Request) -> Response:
+            try:
+                return await handle(request)
+            except AccountError as exc:
+                return accounts.reply_error(request, exc)
+            except ProfileError as exc:
+                return failure(request, exc.status, exc.code)
+            except SQLAlchemyError, TimeoutError, OSError:
+                response = failure(request, 503, "DEPENDENCY_UNAVAILABLE")
+                response.headers["Retry-After"] = "5"
+                return response
+
+        return checked
+
+
+async def json_body(request: Request, keys: set[str]) -> dict[str, Any]:
+    try:
+        data = await preview.body(request)
+    except ValueError:
+        raise invalid() from None
+    if data.keys() != keys:
+        raise invalid()
+    return data
+
+
+def object_id(value: object) -> UUID:
+    try:
+        return preview.canonical_id(value)
+    except ValueError:
+        raise invalid() from None
+
+
+async def password_body(request: Request) -> str:
+    data = await json_body(request, {"password"})
+    password = data["password"]
+    if not isinstance(password, str) or not 1 <= len(password) <= 128:
+        raise invalid()
+    return password
+
+
+def router(settings: Settings, profile_key: str) -> APIRouter:
+    async def boundary(request: Request) -> None:
+        if not accounts.allowed(request, settings):
+            raise ProfileError(403, "FORBIDDEN")
+        if request.query_params and not (
+            request.method == "GET" and request.url.path == SESSION + "/history"
+        ):
+            raise invalid()
+
+    routes = APIRouter(route_class=ProfileRoute, dependencies=[Depends(boundary)])
+
+    @asynccontextmanager
+    async def store(request: Request) -> AsyncIterator[Profiles]:
+        db: Database = request.app.state.health.db
+        async with asyncio.timeout(settings.timeout), db.sessions.begin() as session:
+            owner = await accounts.require_account(session, request)
+            yield Profiles(session, owner, profile_key)
+
+    @routes.get(SESSION + "/consents", operation_id="readConsents")
+    async def read_consents(request: Request) -> JSONResponse:
+        async with store(request) as profiles:
+            return JSONResponse(await profiles.choices())
+
+    @routes.put(SESSION + "/consents", operation_id="setConsent")
+    async def write_consent(request: Request) -> JSONResponse:
+        purpose, choice = consent_change(await json_body(request, {"purpose", "granted"}))
+        async with store(request) as profiles:
+            return JSONResponse(await profiles.set_choice(purpose, choice))
+
+    @routes.post(PROFILES + "/claim", operation_id="claimProfile")
+    async def claim_profile(request: Request) -> JSONResponse:
+        data = await json_body(request, {"preview_id", "name"})
+        ident, name = object_id(data["preview_id"]), profile_name(data["name"])
+        async with store(request) as profiles:
+            token = preview.guest(request)
+            if token is None:
+                raise ProfileError(404, NOT_FOUND)
+            profile = await profiles.claim(ident, token, name, settings.chart_fixture_enabled)
+            return JSONResponse(profile.summary())
+
+    @routes.get(SESSION + "/history", operation_id="profileHistory")
+    async def history(request: Request) -> JSONResponse:
+        query = request.query_params.multi_items()
+        values = dict(query)
+        if len(values) != len(query) or values.keys() - {"sort", "page"}:
+            raise invalid()
+        display = History.make("", values.get("sort", "newest"), values.get("page", "1"))
+        async with store(request) as profiles:
+            return JSONResponse(display.result(await profiles.list_active()))
+
+    @routes.post(SESSION + "/history/search", operation_id="searchProfileHistory")
+    async def search(request: Request) -> JSONResponse:
+        data = await json_body(request, {"search", "sort", "page"})
+        if type(data["page"]) is not int:
+            raise invalid()
+        display = History.make(data["search"], data["sort"], data["page"])
+        async with store(request) as profiles:
+            return JSONResponse(display.result(await profiles.list_active()))
+
+    @routes.get(PROFILES + "/{id}", operation_id="readProfile")
+    async def read_profile(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            return JSONResponse((await profiles.read(ident)).detail())
+
+    @routes.patch(PROFILES + "/{id}", operation_id="renameProfile")
+    async def rename_profile(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        name = profile_name((await json_body(request, {"name"}))["name"])
+        async with store(request) as profiles:
+            return JSONResponse((await profiles.rename(ident, name)).summary())
+
+    @routes.get(PROFILES + "/{id}/impact", operation_id="profileDeletionImpact")
+    async def impact(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            if not await profiles.active(ident):
+                raise ProfileError(404, NOT_FOUND)
+            return JSONResponse({"chat": 0, "pairs": 0, "pdfs": 0})
+
+    @routes.post(PROFILES + "/{id}/export", operation_id="exportProfile")
+    async def export_profile(request: Request, id: str) -> JSONResponse:
+        ident, password = object_id(id), await password_body(request)
+        async with store(request) as profiles:
+            if not await profiles.active(ident):
+                raise ProfileError(404, NOT_FOUND)
+            if await accounts.verify_account_password(profiles.session, profiles.owner, password):
+                return JSONResponse(
+                    (await profiles.read(ident)).export(),
+                    headers={"Content-Disposition": 'attachment; filename="tu-vi-ho-so.json"'},
+                )
+        raise ProfileError(403, "REAUTH_FAILED")
+
+    @routes.delete(PROFILES + "/{id}", operation_id="deleteProfile")
+    async def delete_profile(request: Request, id: str) -> JSONResponse:
+        ident, password = object_id(id), await password_body(request)
+        async with store(request) as profiles:
+            if not await profiles.exists(ident):
+                raise ProfileError(404, NOT_FOUND)
+            if await accounts.verify_account_password(profiles.session, profiles.owner, password):
+                return JSONResponse(await profiles.request_delete(ident), 202)
+        raise ProfileError(403, "REAUTH_FAILED")
+
+    @routes.get(PROFILES + "/{id}/deletion", operation_id="readProfileDeletion")
+    async def receipt(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            return JSONResponse(await profiles.receipt(ident))
+
+    return routes

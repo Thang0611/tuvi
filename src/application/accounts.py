@@ -1,0 +1,71 @@
+"""Account input validation and password handling for S05."""
+
+import asyncio
+import re
+import secrets
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import scrypt, sha256
+from hmac import compare_digest
+from typing import NamedTuple
+
+
+class AccountError(Exception):
+    def __init__(self, status: int, code: str) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+
+
+class PasswordRecord(NamedTuple):
+    salt: bytes
+    digest: bytes
+
+
+# Bound memory consumption independently of the number of incoming requests.
+_password_threads = ThreadPoolExecutor(max_workers=2, thread_name_prefix="tuvi-password")
+_dummy = PasswordRecord(b"\0" * 16, b"\0" * 32)
+
+
+def email(value: object) -> str:
+    if not isinstance(value, str) or not value.isascii() or len(value) > 77:
+        raise ValueError("Invalid test email")
+    address = value.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._+-]{0,63}@example[.]test", address) or ".." in address:
+        raise ValueError("Invalid test email")
+    return address
+
+
+def password(value: object) -> str:
+    if not isinstance(value, str) or not 12 <= len(value) <= 128:
+        raise ValueError("Invalid password length")
+    value.encode("utf-8")
+    return value
+
+
+def code(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch("[a-f0-9]{32}", value):
+        raise ValueError("Invalid challenge")
+    return value
+
+
+def digest(value: str) -> bytes:
+    return sha256(value.encode("utf-8")).digest()
+
+
+def _derive(value: str, salt: bytes) -> bytes:
+    return scrypt(value.encode("utf-8"), salt=salt, n=2**15, r=8, p=3, dklen=32, maxmem=64 * 2**20)
+
+
+async def _key(value: str, salt: bytes) -> bytes:
+    return await asyncio.get_running_loop().run_in_executor(_password_threads, _derive, value, salt)
+
+
+async def new_password(value: str) -> PasswordRecord:
+    salt = secrets.token_bytes(16)
+    return PasswordRecord(salt, await _key(value, salt))
+
+
+async def matches(value: str, record: PasswordRecord | None) -> bool:
+    stored = record or _dummy
+    equal = compare_digest(await _key(value, stored.salt), stored.digest)
+    return record is not None and equal

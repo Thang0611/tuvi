@@ -7,6 +7,7 @@ from uuid import uuid4
 from celery import Celery, signals  # type: ignore[import-untyped]
 from redis.exceptions import RedisError
 
+from apps.worker.profile_purge import ProfilePurge
 from apps.worker.runtime import Settings, event, run_cli
 from src.application.probe import KIND, TTL
 
@@ -19,6 +20,10 @@ class WorkerProbe:
         self.settings = settings
         self.session = str(uuid4())
         self.parent = os.getpid()
+        purge_flag = os.getenv("PROFILE_PURGE_ENABLED", "0")
+        if purge_flag not in {"0", "1"}:
+            raise ValueError("Invalid PROFILE_PURGE_ENABLED")
+        self.purge = ProfilePurge(settings) if purge_flag == "1" else None
 
     def ready(self, sender: Any, **kwargs: object) -> None:
         if sender.app is not self.app or os.getpid() != self.parent:
@@ -26,6 +31,8 @@ class WorkerProbe:
         event("worker", "ready", self.settings)
         self.heartbeat()
         sender.timer.call_repeatedly(15, self.heartbeat)
+        if self.purge:
+            sender.timer.call_repeatedly(3, self.purge.run)
 
     def heartbeat(self) -> None:
         if os.getpid() != self.parent:

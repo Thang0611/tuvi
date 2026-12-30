@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from uuid import uuid4
 
-REVISION = "0004_charts"
+REVISION = "0006_profiles"
 
 
 def exercise_database(compose: Callable[..., str], check: Callable[[str, int], bytes]) -> None:
@@ -95,7 +95,7 @@ def exercise_database(compose: Callable[..., str], check: Callable[[str, int], b
         "-euo",
         "pipefail",
         "-c",
-        "pg_dump -U tuvi_backup -d tuvi -n tuvi -Fc | "
+        "pg_dump -U tuvi_backup -d tuvi -n tuvi --exclude-table=tuvi.account_test_mail -Fc | "
         f"pg_restore -U postgres --single-transaction -d {target}",
     )
     verify(target)

@@ -31,7 +31,30 @@ def test_openapi() -> None:
         "/health/ready": {"200", "503"},
         "/v1/internal/status": {"200", "401", "403"},
     }
-    assert set(spec["paths"]) == set(expected)
+    account_methods = {
+        "/v1/auth/register": {"post"},
+        "/v1/auth/verify": {"post"},
+        "/v1/auth/recovery": {"post"},
+        "/v1/auth/reset": {"post"},
+        "/v1/sessions": {"post", "delete"},
+        "/v1/me": {"get"},
+        "/v1/me/consents": {"get", "put"},
+        "/v1/me/history": {"get"},
+        "/v1/me/history/search": {"post"},
+        "/v1/profiles/claim": {"post"},
+        "/v1/profiles/{id}": {"get", "patch", "delete"},
+        "/v1/profiles/{id}/impact": {"get"},
+        "/v1/profiles/{id}/export": {"post"},
+        "/v1/profiles/{id}/deletion": {"get"},
+    }
+    assert set(spec["paths"]) == expected.keys() | account_methods.keys()
+    for path, methods in account_methods.items():
+        assert set(spec["paths"][path]) == methods
+        for method in methods:
+            security = spec["paths"][path][method]["security"][0]
+            assert ("accountHeader" in security) == (method != "get")
+            if path == "/v1/profiles/claim":
+                assert security.keys() == {"accountHeader", "accountSession", "guestSession"}
     for path, codes in expected.items():
         post = path.startswith(preview) or path == charts
         op = spec["paths"][path]["post" if post else "get"]
