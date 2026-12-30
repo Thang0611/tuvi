@@ -4,6 +4,7 @@ import os
 import secrets
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -109,10 +110,62 @@ class BackupTest(TemporaryPostgres):
 
     def journal(self) -> None:
         # One pass of the schedule between two backups.
-        subprocess.run(
-            ["bash", "-c", f'source <(sed "/^case/,\\$d" "{SCRIPT}"); journal'],
-            env=self.run_env, check=True, timeout=30,
-        )  # fmt: skip
+        self.script("journal")
+
+    def test_interrupted_list_update_keeps_the_previous_list(self) -> None:
+        for _ in range(3):
+            self.delete(*self.profile())
+        self.journal()
+        path = self.store / "deletions.csv"
+        before = path.read_text()
+        self.assertEqual(before.count("\n"), 3)
+        # A full disk: the merge cannot be written completely.
+        self.delete(*self.profile())
+        tools = self.work / "bin"
+        tools.mkdir()
+        (tools / "sort").write_text('#!/bin/sh\n/usr/bin/sort "$@" | head -c 100\nexit 1\n')
+        (tools / "sort").chmod(0o755)
+        self.run_env["PATH"] = f"{tools}:{self.run_env['PATH']}"
+        self.script("journal", ok=False)
+        self.assertEqual(path.read_text(), before)
+        # The same with a tool that hides the failure, and with a connection cut inside a row.
+        (tools / "sort").write_text('#!/bin/sh\n/usr/bin/sort "$@" | head -c 100\n')
+        self.script("journal", ok=False)
+        self.assertEqual(path.read_text(), before)
+        (tools / "sort").unlink()
+        real = shutil.which("psql")
+        (tools / "psql").write_text(f'#!/bin/sh\n{real} "$@" | head -c 20\n')
+        (tools / "psql").chmod(0o755)
+        self.script("journal", ok=False)
+        self.assertEqual(path.read_text(), before)
+        (tools / "psql").unlink()
+        self.journal()
+        self.assertEqual(path.read_text().count("\n"), 4)
+
+    def test_schedule_reports_a_failed_list_update(self) -> None:
+        loop = SCRIPT.read_text().split("\nloop() {")[1].split("\n}")[0]
+        # Called in a condition, a shell function ignores its own failed steps.
+        self.assertIn('"$BASH" "$0" journal', loop)
+
+    def test_overlapping_backups_wait_for_each_other(self) -> None:
+        self.profile()
+        running = [
+            subprocess.Popen(["bash", str(SCRIPT), command], env=self.run_env)
+            for command in ("backup", "backup", "journal")
+        ]
+        self.assertEqual([item.wait(timeout=60) for item in running], [0, 0, 0])
+        runs = self.db.execute("SELECT ok FROM tuvi.backup_runs").fetchall()
+        self.assertEqual(runs, [(True,), (True,)])
+        self.script("drill")
+
+    def test_old_archives_leave_after_exactly_the_kept_days(self) -> None:
+        old, recent = (self.store / f"tuvi-2026010{n}T000000Z.dump.gpg" for n in (1, 2))
+        for path, hours in ((old, 7 * 24 + 1), (recent, 7 * 24 - 1)):
+            path.write_text("x")
+            stamp = time.time() - hours * 3600
+            os.utime(path, (stamp, stamp))
+        self.script("backup")
+        self.assertEqual((old.exists(), recent.exists()), (False, True))
 
     def test_list_is_merged_and_never_shortened(self) -> None:
         owner, ident = self.profile()

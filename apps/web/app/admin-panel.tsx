@@ -25,21 +25,27 @@ function StaffArea({sessionLost}:{sessionLost:()=>void}) {
     }
   },[]);
   const {data:staff,error,reload}=useAdminData<Staff|"none">(load,sessionLost);
+  // Asking for a new code must not throw away a half-written draft, so the area stays mounted.
+  const [entered,setEntered]=useState<Staff|null>(null);
+  if (staff && staff!=="none" && staff.mfa==="ok" && staff!==entered) setEntered(staff);
   const guarded=useCallback<Guarded>(request=>request.catch(failure=>{
     if (failure instanceof AdminRequestError && failure.code==="MFA_REQUIRED") reload();
     throw failure;
   }),[reload]);
 
-  if (!staff || error) return <LoadState ready={staff!==null} error={error} reload={reload}/>;
+  if (!staff) return <LoadState ready={false} error={error} reload={reload}/>;
   if (staff==="none") return <section className="account-card" aria-label="Không có quyền">
     <h2>Không có quyền quản trị</h2>
     <p>Tài khoản này chưa được cấp vai trò nào. Hãy nhờ quản trị viên cấp quyền.</p>
   </section>;
   return <>
+    <LoadState ready error={error} reload={reload}/>
     <p data-admin-roles="">Vai trò {staff.roles.map(role=>roles[role]).join(", ")}</p>
     {staff.mfa==="enrol" && <EnrolDevice sessionLost={sessionLost} onDone={reload}/>}
     {staff.mfa==="required" && <EnterCode sessionLost={sessionLost} onDone={reload}/>}
-    {staff.mfa==="ok" && <StaffTabs staff={staff} sessionLost={sessionLost} guarded={guarded}/>}
+    {entered && <div hidden={staff.mfa!=="ok"}>
+      <StaffTabs staff={entered} sessionLost={sessionLost} guarded={guarded}/>
+    </div>}
   </>;
 }
 

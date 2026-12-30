@@ -56,8 +56,9 @@ def exercise_admin(
     birth = json.loads((ROOT / "contracts/examples/preview-solar.json").read_text())
     birth |= {"date": "1992-08-15"}
     private.append(birth["date"])
-    choice = {"purpose": "profile_storage", "granted": True}
-    guest.request("PUT", "/v1/me/consents", 200, choice)
+    for purpose in ("profile_storage", "marketing"):
+        choice = {"purpose": purpose, "granted": True}
+        guest.request("PUT", "/v1/me/consents", 200, choice)
     kept, removed = (save(guest, birth, name, private) for name in ("Hồ sơ giữ", "Hồ sơ xóa"))
     original = guest.request("GET", f"/v1/profiles/{kept}", 200)["chart"]
     assert original["rules_version"] == BUILTIN.version
@@ -130,6 +131,9 @@ def exercise_admin(
     assert guest.request("GET", f"/v1/profiles/{kept}", 200)["chart"] == original
     assert guest.request("GET", f"/v1/profiles/{changed}", 200)["chart"] == new
     guest.request("GET", f"/v1/profiles/{removed}", 404)
+    # Withdrawals made after the backup are unknown, so optional consents are asked again.
+    choices = guest.request("GET", "/v1/me/consents", 200)["choices"]
+    assert choices == {"profile_storage": True, "ai_processing": False, "marketing": False}
     assert guest.request("GET", f"/v1/profiles/{removed}/deletion", 200)["status"] == "completed"
     assert preview(guest, birth)["rules_version"] == BUILTIN.version
     boss.request("POST", "/v1/sessions", 200, {"email": PEOPLE["boss"], "password": PASSWORD})

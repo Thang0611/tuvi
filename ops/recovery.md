@@ -13,7 +13,7 @@ Tài liệu cho người trực vận hành. Áp dụng khi ghép `compose.admin
 
 Khi hỏng máy chủ, dữ liệu ghi sau bản sao lưu cuối bị mất, nhiều nhất khoảng 15 phút. Yêu cầu xóa gửi trong 60 giây cuối cũng có thể chưa vào danh sách.
 
-Volume `backups` chứa `tuvi-*.dump.gpg` và `deletions.csv`. Danh sách xóa chỉ có mã hồ sơ, mã chủ và thời điểm, và chỉ dài thêm. **Luôn giữ hai loại tệp đi cùng nhau.** Bản sao lưu mà thiếu danh sách xóa thì không phục hồi được, vì hồ sơ đã xóa sẽ sống lại.
+Volume `backups` chứa `tuvi-*.dump.gpg` và `deletions.csv`. Danh sách xóa chỉ có mã hồ sơ, mã chủ và thời điểm, và chỉ dài thêm. Lần chép bị dở, ngắn hơn bản cũ hoặc có dòng hỏng thì bị bỏ và giữ bản cũ; log ghi `journal_failed`, lần sao lưu kế tiếp cũng báo lỗi nếu chưa khắc phục. **Luôn giữ hai loại tệp đi cùng nhau.** Bản sao lưu mà thiếu danh sách xóa thì không phục hồi được, vì hồ sơ đã xóa sẽ sống lại.
 
 Bản sao lưu bỏ qua bảng `account_test_mail` vì bảng này chứa mã xác minh dạng thường. Bước phục hồi tạo lại bảng rỗng.
 
@@ -34,15 +34,21 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
    dc stop api worker worker-monitor backup
    ```
 
-2. Chọn bản sao lưu.
+2. Chọn bản sao lưu. Lệnh này cũng chạy được khi dịch vụ sao lưu đã dừng.
 
    ```sh
    dc run --rm --no-deps --entrypoint ls backup -l /var/lib/postgresql/data
    ```
 
-3. Dựng một máy chủ PostgreSQL **mới, rỗng**. Giữ volume cũ lại để điều tra: đổi tên volume trong cấu hình, hoặc dùng tên project mới và gắn volume `backups` cũ vào. Lệnh phục hồi từ chối máy chủ đã có dữ liệu.
+3. Dựng một máy chủ PostgreSQL **mới, rỗng** trong cùng project. Chép volume cũ sang tên khác để điều tra trước khi xóa nó. Thay `PROJECT` bằng tên project. Kiểm tra bản chép có dữ liệu rồi mới chạy `volume rm`. Lệnh phục hồi từ chối máy chủ đã có dữ liệu.
 
    ```sh
+   dc rm -sf postgres
+   docker volume create PROJECT_pgdata_hong
+   docker run --rm --network none -v PROJECT_pgdata:/cu:ro -v PROJECT_pgdata_hong:/giu \
+     --entrypoint cp postgres:17-bookworm -a /cu/. /giu/
+   docker run --rm --network none -v PROJECT_pgdata_hong:/giu:ro --entrypoint du postgres:17-bookworm -sh /giu
+   docker volume rm PROJECT_pgdata
    dc up -d --wait --no-deps postgres
    ```
 
@@ -70,7 +76,8 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 ### Điều thay đổi sau khi phục hồi
 
 - Mọi phiên đăng nhập, mã xác minh, thiết bị tạo mã và vai trò nhân sự bị xóa có chủ ý. Người bị rút quyền sau thời điểm sao lưu không lấy lại được quyền.
-- Mật khẩu trở về thời điểm sao lưu. Ai vừa đổi mật khẩu phải dùng mật khẩu cũ hoặc khôi phục lại. Nếu sự cố là lộ mật khẩu, buộc đổi mật khẩu trước khi mở.
+- Mật khẩu trở về thời điểm sao lưu. Ai vừa đổi mật khẩu phải dùng mật khẩu cũ hoặc khôi phục lại. Chưa có công cụ buộc mọi người đổi mật khẩu; nếu sự cố là lộ mật khẩu thì chưa được mở lại bằng quy trình này.
+- Quyền xử lý bằng AI và quyền nhận tiếp thị của mọi khách về trạng thái chưa đồng ý, vì không biết ai đã rút quyền sau bản sao lưu. Khách tự bật lại. Quyền lưu hồ sơ giữ nguyên.
 - Bản quy tắc đang phục vụ cũng về thời điểm sao lưu. Xem lại mục "Bản đang phục vụ" ngay sau khi bật.
 - Khách mất phần lưu trong khoảng giữa bản sao lưu cuối và sự cố. Cần báo cho họ.
 
@@ -83,7 +90,7 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 | WORKER_DOWN | Worker không xử lý việc thử định kỳ | `dc logs worker`, bật lại. Yêu cầu xóa và lượt chạy mẫu sẽ chờ tới khi worker chạy |
 | BACKUP_MISSING | Chưa có bản sao lưu nào thành công | Kiểm tra dịch vụ `backup` có chạy và có `backup_key` |
 | BACKUP_STALE | Hơn một giờ chưa có bản thành công | `dc logs backup`, kiểm tra đĩa và kết nối. Chạy tay `dc exec backup bash /opt/tuvi/backup.sh backup` |
-| BACKUP_FAILED | Lần gần nhất lỗi | Như trên. Dịch vụ tự thử lại sau một phút |
+| BACKUP_FAILED | Lần gần nhất lỗi | Như trên. Dịch vụ tự thử lại sau một phút. Lỗi "deletion list is incomplete" là hết đĩa, mất kết nối hoặc `deletions.csv` đã hỏng; không xóa tệp này, tìm và sửa dòng hỏng |
 | DRILL_MISSING | Chưa có lần diễn tập nào thành công | Chạy tay `dc exec backup bash /opt/tuvi/backup.sh drill`. Chưa diễn tập được thì coi như chưa có bản sao lưu |
 | DRILL_STALE | Hơn tám ngày chưa diễn tập thành công | Như trên |
 | DRILL_FAILED | Lần diễn tập gần nhất lỗi | Đọc lỗi khi chạy tay. Kiểm tra khóa, tệp hỏng, dung lượng `/tmp` của container (512 MB) |

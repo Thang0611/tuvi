@@ -13,10 +13,10 @@ from src.domain.rulesets import BUILTIN, RuleSet, build, compare, digest
 
 _LIST = """
     SELECT r.id, r.version, r.document, r.digest, r.source, r.build, r.author, r.created_at,
-        r.published_at, author.email AS author_email,
+        r.published_at, r.stable_at, author.email AS author_email,
         c.state, c.digest AS check_digest, c.build AS check_build, c.baseline, c.total, c.done,
         c.report, c.finished_at,
-        a.approver, a.digest AS approval_digest, a.approved_at, a.reason AS approval_reason,
+        a.approver, a.baseline AS approval_baseline, a.approved_at, a.reason AS approval_reason,
         approver.email AS approver_email,
         EXISTS (SELECT FROM tuvi.staff_roles s
             WHERE s.account_id=a.approver AND s.role='reviewer') AS approver_active
@@ -79,20 +79,26 @@ def _time(value: Any) -> str | None:
     return value.isoformat().replace("+00:00", "Z") if value else None
 
 
-def _state(row: Row[Any], channel: Row[Any], build_sha: str) -> str:
+def _review(row: Row[Any], build_sha: str, serving: str) -> str:
+    """How far the checks and the approval have come, whatever visitors get right now."""
+    if row.state != "passed":
+        return "failed" if row.state == "failed" else "checking"
+    if (row.check_build, row.check_digest, row.baseline) != (build_sha, row.digest, serving):
+        return "recheck"
+    # The document lists rows against the built-in tables. After another release the same
+    # document changes other things, so an approval counts for one comparison only.
+    if row.approver is None or row.approval_baseline != serving:
+        return "checked"
+    return "approved" if row.approver_active else "approval_void"
+
+
+def _place(row: Row[Any], channel: Row[Any]) -> str | None:
+    """Where the release is in use. A withdrawn trial is an ordinary draft again."""
     if row.id == channel.stable:
         return "stable"
     if row.id == channel.candidate:
         return "candidate"
-    if row.published_at:
-        return "retired"
-    if row.state != "passed":
-        return "failed" if row.state == "failed" else "checking"
-    if row.check_build != build_sha or row.check_digest != row.digest:
-        return "recheck"
-    if row.approver is None:
-        return "checked"
-    return "approved" if row.approver_active else "approval_void"
+    return "retired" if row.stable_at else None
 
 
 class Releases:
@@ -103,11 +109,13 @@ class Releases:
         query = "SELECT stable,candidate,percent,revision FROM tuvi.rule_channel"
         return (await self.db.execute(text(query + (" FOR UPDATE" if lock else "")))).one()
 
-    def _summary(self, row: Row[Any], channel: Row[Any]) -> dict[str, Any]:
+    def _summary(self, row: Row[Any], channel: Row[Any], serving: str) -> dict[str, Any]:
+        review = _review(row, self.build, serving)
         return {
             "id": str(row.id),
             "version": row.version,
-            "state": _state(row, channel, self.build),
+            "state": _place(row, channel) or review,
+            "review": review,
             "source": row.source,
             "author": row.author_email,
             "created_at": _time(row.created_at),
@@ -133,7 +141,7 @@ class Releases:
                 "builtin": BUILTIN.version,
             },
             "approved_samples": len(APPROVED),
-            "items": [self._summary(row, channel) for row in rows],
+            "items": [self._summary(row, channel, stable) for row in rows],
         }
 
     async def _row(self, ident: UUID) -> Row[Any]:
@@ -146,7 +154,7 @@ class Releases:
         row, channel = await self._row(ident), await self._channel()
         stable, _, _ = await _served(self.db)
         baseline = await load(self.db, stable) or BUILTIN
-        summary = self._summary(row, channel)
+        summary = self._summary(row, channel, stable)
         summary["check"] |= {
             "baseline": row.baseline,
             "finished_at": _time(row.finished_at),
@@ -211,23 +219,38 @@ class Releases:
             await self._row(ident)
             raise ReleaseError(409, "CHECK_RUNNING")
 
-    async def approve(self, ident: UUID, approver: UUID, digest_seen: str, reason: str) -> None:
-        row = await self._row(ident)
+    async def approve(
+        self, ident: UUID, approver: UUID, digest_seen: str, compared_with: str, reason: str
+    ) -> None:
+        row, channel = await self._row(ident), await self._channel()
+        serving, _, _ = await _served(self.db)
         if row.author == approver:
             raise ReleaseError(403, "SELF_APPROVAL")
-        if row.digest != digest_seen:
+        if (row.digest, serving) != (digest_seen, compared_with):
             raise ReleaseError(409, "RELEASE_CHANGED")
-        if _state(row, await self._channel(), self.build) not in {"checked", "approval_void"}:
+        if _place(row, channel) in {"stable", "retired"} or _review(
+            row, self.build, serving
+        ) not in {
+            "checked",
+            "approval_void",
+        }:
             raise ReleaseError(409, "RELEASE_NOT_READY")
         await self.db.execute(
             text("""
-                INSERT INTO tuvi.rule_approvals(release_id,digest,approver,reason)
-                VALUES (:id,:digest,:approver,:reason)
+                INSERT INTO tuvi.rule_approvals(release_id,digest,baseline,approver,reason)
+                VALUES (:id,:digest,:baseline,:approver,:reason)
                 ON CONFLICT (release_id) DO UPDATE SET digest=excluded.digest,
+                    baseline=excluded.baseline,
                     approver=excluded.approver, reason=excluded.reason,
                     approved_at=clock_timestamp()
             """),
-            {"id": ident, "digest": row.digest, "approver": approver, "reason": reason},
+            {
+                "id": ident,
+                "digest": row.digest,
+                "baseline": serving,
+                "approver": approver,
+                "reason": reason,
+            },
         )
 
     async def _move(
@@ -255,11 +278,10 @@ class Releases:
             {"id": ident},
         )
         row = await self._row(ident)
-        state = _state(row, channel, self.build)
-        if state not in {"approved", "candidate"}:
-            raise ReleaseError(409, "RELEASE_NOT_READY")
-        if state == "candidate" and not (
-            row.approver_active and row.state == "passed" and row.check_build == self.build
+        serving, _, _ = await _served(self.db)
+        if (
+            _place(row, channel) in {"stable", "retired"}
+            or _review(row, self.build, serving) != "approved"
         ):
             raise ReleaseError(409, "RELEASE_NOT_READY")
         if percent == 100:
@@ -268,14 +290,16 @@ class Releases:
             await self._move(channel, channel.stable, ident, percent)
         await self.db.execute(
             text("""
-                UPDATE tuvi.rule_releases SET published_at=clock_timestamp()
-                WHERE id=:id AND published_at IS NULL
+                UPDATE tuvi.rule_releases SET
+                    published_at=coalesce(published_at,clock_timestamp()),
+                    stable_at=CASE WHEN :percent=100 THEN clock_timestamp() ELSE stable_at END
+                WHERE id=:id
             """),
-            {"id": ident},
+            {"id": ident, "percent": percent},
         )
 
     async def rollback(self, version: str, revision: int) -> None:
-        """Point back at a published version. Nothing is deleted and no data is restored."""
+        """Point back at a version that once served everybody. No data is restored."""
         channel = await self._channel(lock=True)
         if channel.revision != revision:
             raise ReleaseError(409, "CHANNEL_CHANGED")
@@ -284,7 +308,7 @@ class Releases:
             target = await self.db.scalar(
                 text("""
                     SELECT id FROM tuvi.rule_releases
-                    WHERE version=:version AND published_at IS NOT NULL
+                    WHERE version=:version AND stable_at IS NOT NULL
                 """),
                 {"version": version},
             )
@@ -292,6 +316,4 @@ class Releases:
                 raise ReleaseError(404, "NOT_FOUND")
         if target == channel.stable and channel.candidate is None:
             raise ReleaseError(409, "ALREADY_STABLE")
-        if target is not None and target == channel.candidate:
-            raise ReleaseError(409, "RELEASE_NOT_READY")
         await self._move(channel, target, None, 0)

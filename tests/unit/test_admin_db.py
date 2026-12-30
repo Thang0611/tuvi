@@ -100,14 +100,20 @@ class AdminTest(base.ProfileTest):
             while step(worker, build):
                 pass
 
-    def ready_release(self, editor: TestClient, reviewer: TestClient) -> dict[str, Any]:
-        release = self.draft_release(editor)
+    def approve(self, reviewer: TestClient, release: dict[str, Any], **other: str) -> Response:
+        body = {
+            "digest": release["digest"],
+            "compared_with": release["compared_with"],
+            "reason": "Đã đối chiếu",
+        }
+        return self.post(reviewer, f"/releases/{release['id']}/approve", body | other)
+
+    def ready_release(
+        self, editor: TestClient, reviewer: TestClient, document: Any = None
+    ) -> dict[str, Any]:
+        release = self.draft_release(editor, document)
         self.run_checks()
-        reply = self.post(
-            reviewer,
-            f"/releases/{release['id']}/approve",
-            {"digest": release["digest"], "reason": "Đã đối chiếu"},
-        )
+        reply = self.approve(reviewer, release)
         self.assertEqual(reply.status_code, 200, reply.text)
         self.assertEqual(reply.json()["state"], "approved")
         return release
@@ -127,7 +133,7 @@ class AdminTest(base.ProfileTest):
 
     def test_role_matrix_over_http(self) -> None:
         missing = str(uuid4())
-        body = {"reason": "x", "digest": "0" * 64}
+        body = {"reason": "x", "digest": "0" * 64, "compared_with": "x"}
         publish = {"percent": 100, "revision": 1, "reason": "x"}
         calls: dict[str, tuple[str, str, dict[str, Any] | None, set[str]]] = {
             "list": ("GET", "/releases", None, {"editor", "reviewer", "admin"}),
@@ -263,21 +269,20 @@ class AdminTest(base.ProfileTest):
             self.member("editor", "reviewer"), self.member("reviewer"), self.member("admin")
         )  # fmt: skip
         release = self.draft_release(both)
-        path = f"/releases/{release['id']}/approve"
-        body = {"digest": release["digest"], "reason": "Đã đối chiếu"}
-        self.assertEqual(self.post(reviewer, path, body).json()["code"], "RELEASE_NOT_READY")
+        self.assertEqual(self.approve(reviewer, release).json()["code"], "RELEASE_NOT_READY")
         self.assertEqual(self.publish(admin, release, 100).json()["code"], "RELEASE_NOT_READY")
         self.run_checks()
-        self.assertEqual(self.post(both, path, body).json()["code"], "SELF_APPROVAL")
+        self.assertEqual(self.approve(both, release).json()["code"], "SELF_APPROVAL")
         with self.connect("tuvi_api") as api, self.assertRaises(psycopg.errors.CheckViolation):
             api.execute(
-                "INSERT INTO tuvi.rule_approvals(release_id,digest,approver,reason) "
-                "SELECT id,digest,author,'x' FROM tuvi.rule_releases WHERE id=%s",
+                "INSERT INTO tuvi.rule_approvals(release_id,digest,baseline,approver,reason) "
+                "SELECT id,digest,'x',author,'x' FROM tuvi.rule_releases WHERE id=%s",
                 (release["id"],),
             )
-        other = body | {"digest": "0" * 64}
-        self.assertEqual(self.post(reviewer, path, other).json()["code"], "RELEASE_CHANGED")
-        self.assertEqual(self.post(reviewer, path, body).status_code, 200)
+        for other in ({"digest": "0" * 64}, {"compared_with": "sach-khac"}):
+            reply = self.approve(reviewer, release, **other)
+            self.assertEqual(reply.json()["code"], "RELEASE_CHANGED")
+        self.assertEqual(self.approve(reviewer, release).status_code, 200)
         # The approval stops counting when the reviewer loses the role.
         gone = {"email": self.email(reviewer), "roles": ["support"], "reason": "Đổi việc"}
         self.assertEqual(admin.put(ADMIN + "/staff", headers=AUTH, json=gone).status_code, 200)
@@ -296,9 +301,7 @@ class AdminTest(base.ProfileTest):
         detail = editor.get(f"{RELEASES}/{release['id']}").json()
         self.assertEqual(detail["state"], "failed")
         self.assertEqual(detail["check"]["failures"], [{"id": "A1", "fields": ["heaven.cuc"]}])
-        body = {"digest": release["digest"], "reason": "x"}
-        reply = self.post(reviewer, f"/releases/{release['id']}/approve", body)
-        self.assertEqual(reply.json()["code"], "RELEASE_NOT_READY")
+        self.assertEqual(self.approve(reviewer, release).json()["code"], "RELEASE_NOT_READY")
 
     def chart(self, client: TestClient, version: str, draft: str) -> Response:
         return client.post(
@@ -370,6 +373,88 @@ class AdminTest(base.ProfileTest):
         self.assertEqual(self.rollback(admin, BUILTIN.version).status_code, 200)
         channel = admin.get(RELEASES).json()["channel"]
         self.assertEqual((channel["candidate"], channel["percent"]), (None, 0))
+
+    def test_a_trial_that_lost_its_approval_cannot_reach_everybody(self) -> None:
+        editor, reviewer, second, admin = (
+            self.member("editor"), self.member("reviewer"), self.member("reviewer"),
+            self.member("admin"),
+        )  # fmt: skip
+        release = self.ready_release(editor, reviewer)
+        self.assertEqual(self.publish(admin, release, 5).json()["state"], "candidate")
+        gone = {"email": self.email(reviewer), "roles": [], "reason": "Rời nhóm"}
+        self.assertEqual(admin.put(ADMIN + "/staff", headers=AUTH, json=gone).status_code, 200)
+        self.assertEqual(self.publish(admin, release, 100).json()["code"], "RELEASE_NOT_READY")
+        # A trial was never the version for everybody, so there is nothing to roll back to.
+        self.assertEqual(self.rollback(admin, BUILTIN.version).status_code, 200)
+        self.assertEqual(self.rollback(admin, release["version"]).status_code, 404)
+        view = admin.get(f"{RELEASES}/{release['id']}").json()
+        self.assertEqual((view["state"], view["review"]), ("approval_void", "approval_void"))
+        # Another reviewer can take over, also while the trial is running.
+        self.assertEqual(self.approve(second, release).json()["state"], "approved")
+        self.assertEqual(self.publish(admin, release, 5).json()["state"], "candidate")
+        self.admin.execute("DELETE FROM tuvi.staff_roles WHERE role='reviewer'")
+        self.assertEqual(admin.get(f"{RELEASES}/{release['id']}").json()["review"], "approval_void")
+        third = self.member("reviewer")
+        self.assertEqual(self.approve(third, release).json()["state"], "candidate")
+        self.assertEqual(self.publish(admin, release, 100).json()["state"], "stable")
+
+    def test_an_approval_covers_only_the_version_it_was_compared_with(self) -> None:
+        editor, reviewer, admin = (
+            self.member("editor"), self.member("reviewer"), self.member("admin")
+        )  # fmt: skip
+        first = self.ready_release(editor, reviewer)
+        canh = ["Thái Dương", "Vũ Khúc", "Thái Âm", "Thiên Đồng"]
+        second = self.ready_release(
+            editor, reviewer, DOCUMENT | {"tables": {"tu_hoa": {"Canh": canh}}}
+        )
+        self.assertEqual([item["row"] for item in second["changes"]], ["Canh"])
+        self.assertEqual(self.publish(admin, first, 100).json()["state"], "stable")
+        # Publishing the second one now would also undo the first one. Nobody approved that.
+        self.assertEqual(self.publish(admin, second, 100).json()["code"], "RELEASE_NOT_READY")
+        view = editor.get(f"{RELEASES}/{second['id']}").json()
+        self.assertEqual(view["state"], "recheck")
+        self.assertEqual({item["row"] for item in view["changes"]}, {"Nhâm", "Canh"})
+        self.assertEqual(self.post(editor, f"/releases/{second['id']}/check", {}).status_code, 202)
+        self.run_checks()
+        view = editor.get(f"{RELEASES}/{second['id']}").json()
+        self.assertEqual(view["state"], "checked")
+        # A page still showing the old comparison cannot approve the new one.
+        self.assertEqual(self.approve(reviewer, second).json()["code"], "RELEASE_CHANGED")
+        self.assertEqual(self.approve(reviewer, view).json()["state"], "approved")
+        self.assertEqual(self.publish(admin, second, 100).json()["state"], "stable")
+
+    def test_a_visitor_keeps_one_side_after_deleting_drafts(self) -> None:
+        editor, reviewer, admin = (
+            self.member("editor"), self.member("reviewer"), self.member("admin")
+        )  # fmt: skip
+        release = self.ready_release(editor, reviewer)
+        self.assertEqual(self.publish(admin, release, 50).json()["state"], "candidate")
+        for _ in range(4):
+            visitor = self.enterContext(TestClient(create_app(), base_url="https://testserver"))
+            seen, tokens = set(), set()
+            for _ in range(5):
+                reply = visitor.post("/v1/charts/preview", headers=GUEST, json=SOLAR).json()
+                seen.add(reply["rules_version"])
+                tokens.add(visitor.cookies["tuvi_guest"])
+                body = {"preview_id": reply["preview_id"]}
+                gone = visitor.post("/v1/charts/preview/delete", headers=GUEST, json=body)
+                self.assertEqual(gone.status_code, 200)
+            self.assertEqual((len(seen), len(tokens)), (1, 5))
+
+    def test_leaving_staff_ends_every_open_code_pass(self) -> None:
+        admin, editor = self.member("admin"), self.member("editor")
+        address = self.email(editor)
+        for roles in ([], ["editor"]):
+            change = {"email": address, "roles": roles, "reason": "Đổi thiết bị"}
+            reply = admin.put(ADMIN + "/staff", headers=AUTH, json=change)
+            self.assertEqual(reply.status_code, 200)
+        other = self.enterContext(TestClient(create_app(), base_url="https://testserver"))
+        other.post("/v1/sessions", headers=AUTH, json={"email": address, "password": PASSWORD})
+        secret = self.post(other, "/mfa/enrolment", {"password": PASSWORD}).json()["secret"]
+        code = totp(secret, int(time.time()) // 30)
+        self.assertEqual(self.post(other, "/mfa", {"code": code}).status_code, 200)
+        # The older session passed with the previous device only.
+        self.assertEqual(editor.get(RELEASES).json()["code"], "MFA_REQUIRED")
 
     def test_metrics_and_deletion_status_expose_no_personal_data(self) -> None:
         self.admin.execute("TRUNCATE tuvi.usage_counters")

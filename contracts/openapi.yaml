@@ -3025,6 +3025,7 @@ components:
       type: object
       required:
       - digest
+      - compared_with
       - reason
       additionalProperties: false
       properties:
@@ -3032,6 +3033,10 @@ components:
           type: string
           pattern: ^[a-f0-9]{64}$
           description: Mã băm của tài liệu người duyệt đã đọc.
+        compared_with:
+          type: string
+          maxLength: 100
+          description: Phiên bản đang phục vụ mà người duyệt đã so khác biệt.
         reason:
           type: string
           minLength: 1
@@ -3082,6 +3087,7 @@ components:
       - id
       - version
       - state
+      - review
       - source
       - author
       - created_at
@@ -3107,6 +3113,16 @@ components:
           - candidate
           - stable
           - retired
+        review:
+          type: string
+          description: Tiến độ kiểm và duyệt, kể cả khi bản đang được thử với khách.
+          enum:
+          - checking
+          - failed
+          - recheck
+          - checked
+          - approved
+          - approval_void
         source:
           type: string
           minLength: 1
@@ -3196,6 +3212,7 @@ components:
       - id
       - version
       - state
+      - review
       - source
       - author
       - created_at
@@ -3227,6 +3244,16 @@ components:
           - candidate
           - stable
           - retired
+        review:
+          type: string
+          description: Tiến độ kiểm và duyệt, kể cả khi bản đang được thử với khách.
+          enum:
+          - checking
+          - failed
+          - recheck
+          - checked
+          - approved
+          - approval_void
         source:
           type: string
           minLength: 1

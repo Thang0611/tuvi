@@ -2,6 +2,7 @@
 # Encrypted backups, the deletion list kept outside the database, and restores.
 #   backup.sh loop      back up on a schedule and rehearse a restore every week
 #   backup.sh backup    one backup now
+#   backup.sh journal   copy the list of deletion requests out of the database now
 #   backup.sh drill     restore the newest backup into a throwaway PostgreSQL in this container
 #   backup.sh restore   restore into a NEW, empty database server; see ops/recovery.md
 set -euo pipefail
@@ -41,12 +42,21 @@ SQL
 
 # Deletions requested after a backup are not inside it. This list is merged, never shortened,
 # and holds identifiers only.
+# Run it as a child process: inside a condition bash would ignore a failed step.
 journal() {
     local fresh="$store/.deletions.new" list="$store/deletions.csv"
+    local id='[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
     source_sql -c "COPY (SELECT id,owner_id,requested_at FROM tuvi.profile_deletions) TO STDOUT CSV" \
         > "$work/deletions.db"
     touch "$list"
     sort -u "$list" "$work/deletions.db" > "$fresh"
+    # A full disk or a lost connection must not replace the good list with a shorter one.
+    if grep -Evq "^$id,$id,[0-9]{4}-[0-9: .+-]+$" "$fresh" ||
+        (($(wc -l < "$fresh") < $(wc -l < "$list"))) ||
+        [[ -s $fresh && $(tail -c 1 "$fresh" | od -An -tx1) != " 0a" ]]; then
+        echo "The deletion list is incomplete; keeping the previous one" >&2
+        return 1
+    fi
     sync "$fresh"
     mv "$fresh" "$list"
 }
@@ -67,7 +77,7 @@ backup() {
     journal
     size=$(stat -c %s "$store/$name")
     record backup "$started" true "$size" "$name"
-    find "$store" -maxdepth 1 -name 'tuvi-*.dump.gpg' -mtime "+$keep_days" ! -name "$name" -delete
+    find "$store" -maxdepth 1 -name 'tuvi-*.dump.gpg' -mmin "+$((keep_days * 1440))" ! -name "$name" -delete
     log backup_ok
 }
 
@@ -115,7 +125,7 @@ drill() {
         > /dev/null
     trap 'pg_ctl -D "$work/drill/data" -s -m immediate stop 2>/dev/null; rm -rf "$work/drill"' EXIT
     pg_ctl -D "$data" -s -w -l "$socket/log" \
-        -o "-k $socket -c listen_addresses='' -c fsync=off" start
+        -o "-k $socket -c listen_addresses='' -c fsync=off" start 9>&-
     psql -Xq -h "$socket" -U postgres -d postgres -c "CREATE DATABASE tuvi"
     psql -Xq -v ON_ERROR_STOP=1 -h "$socket" -U postgres -d tuvi -f "$sql_dir/bootstrap.sql"
     load -h "$socket" -U postgres
@@ -173,7 +183,7 @@ loop() {
             # Try again in a minute after a failure instead of waiting a full interval.
             attempt backup && last_backup=$clock && touch "$store/.last-ok"
         else
-            journal 2>/dev/null || log journal_failed
+            "$BASH" "$0" journal || log journal_failed
         fi
         if ((last_backup > 0 && clock - last_drill >= drill_interval)); then
             attempt drill || true
@@ -184,8 +194,16 @@ loop() {
     done
 }
 
+# One at a time, also across containers on the same volume. The schedule and a person may both
+# start a backup, and they share the partial file, the list and the rehearsal directory.
+alone() {
+    exec 9> "$store/.lock"
+    flock -w 900 9 || { echo "Another backup task is still running" >&2; exit 1; }
+}
+
 case ${1:-} in
-    loop | backup | drill) "$1" ;;
-    restore) restore "${2:-}" ;;
-    *) echo "Usage: backup.sh loop|backup|drill|restore [file]" >&2; exit 2 ;;
+    loop) loop ;;
+    backup | drill | journal) alone; "$1" ;;
+    restore) alone; restore "${2:-}" ;;
+    *) echo "Usage: backup.sh loop|backup|journal|drill|restore [file]" >&2; exit 2 ;;
 esac

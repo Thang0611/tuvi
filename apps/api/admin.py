@@ -262,11 +262,12 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
     @routes.post(RELEASES + "/{id}/approve", operation_id="approveRelease")
     async def approve(request: Request, id: str) -> JSONResponse:
         ident = object_id(id)
-        data = await _body(request, {"digest", "reason"})
-        seen, why = _text(data["digest"]), policy.reason(data["reason"])
+        data = await _body(request, {"digest", "compared_with", "reason"})
+        seen, against = _text(data["digest"]), _text(data["compared_with"])
+        why = policy.reason(data["reason"])
         async with member(request, "releases:approve") as (db, person):
             store = Releases(db, settings.build)
-            await store.approve(ident, person.id, seen, why)
+            await store.approve(ident, person.id, seen, against, why)
             result = await store.detail(ident)
             await record(db, request, person, "release.approve", result["version"], why)
             return JSONResponse(result)

@@ -360,7 +360,7 @@ Quản trị viên đầu tiên chỉ cấp được từ máy chủ, cho tài k
 docker compose <các tệp -f như trên> run --rm --no-deps migrate python -m db.staff email@example.test
 ```
 
-Người đó mở `/quan-tri`, đăng nhập, đăng ký thiết bị tạo mã rồi cấp vai trò cho người khác. Mỗi phiên cần mã một lần, có hiệu lực một giờ.
+Người đó mở `/quan-tri`, đăng nhập, đăng ký thiết bị tạo mã rồi cấp vai trò cho người khác. Mỗi phiên cần mã một lần, có hiệu lực một giờ. Ai mất thiết bị thì quản trị rút hết vai trò rồi cấp lại; mọi phiên cũ phải nhập mã lại và người đó đăng ký thiết bị mới.
 
 | Vai trò | Được làm | Không được làm |
 |---|---|---|
@@ -377,8 +377,9 @@ Vòng đời một thay đổi quy tắc:
 1. Biên tập chọn hàng cần đổi và ghi nguồn. Bản lưu không sửa được, gắn với bản dựng và mã băm.
 2. Worker lập 240 lá số mẫu bằng quy tắc mới rồi so với bản đang phục vụ. Mẫu này do máy sinh, chỉ kiểm cấu trúc và cho biết bao nhiêu lá số thay đổi. Danh sách mẫu có đáp án từ sách (`APPROVED` trong `src/domain/rule_samples.py`) đang rỗng, nên đạt mẫu không có nghĩa quy tắc đúng.
 3. Người khác duyệt trên đúng mã băm đã đọc. Đổi bản dựng thì phải chạy lại mẫu. Người duyệt mất vai trò thì không phát hành được.
-4. Quản trị phát hành cho 5–100% khách. Mỗi khách giữ một phía trong suốt đợt thử.
-5. Quay lui là đổi con trỏ về bản đã từng phát hành hoặc bản trong mã nguồn, không phục hồi cơ sở dữ liệu. Lá số đã lập giữ nguyên quy tắc lúc lập.
+   Phê duyệt chỉ có giá trị với bản đang phục vụ lúc duyệt. Khi bản phục vụ đổi thì phải chạy lại mẫu và duyệt lại, vì khác biệt đã khác.
+4. Quản trị phát hành cho 5–100% khách. Mỗi khách giữ một phía chừng nào còn phiên khách 48 giờ. Người duyệt mất vai trò giữa đợt thử thì người khác duyệt lại rồi mới tăng được tỷ lệ.
+5. Quay lui là đổi con trỏ về bản đã từng phục vụ toàn bộ khách hoặc bản trong mã nguồn, không phục hồi cơ sở dữ liệu. Lá số đã lập giữ nguyên quy tắc lúc lập.
 
 Số liệu vận hành là số đếm theo giờ, không có dữ liệu cá nhân. Đơn hàng, giao luận giải, chi phí AI và phản hồi chưa có nguồn dữ liệu cho tới S07–S09; trang ghi rõ là chưa có, không hiện số 0.
 

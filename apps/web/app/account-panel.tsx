@@ -10,6 +10,7 @@ type Session=Account|null|"checking"|"unavailable"|"signing-out"|"sign-out-faile
 type Draft={previewId:string;suggestedName:string};
 
 export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLost:()=>void)=>React.ReactNode}) {
+  const keepsWork=children!==undefined;
   const [session,setSession]=useState<Session>("checking");
   const check=useRef<AbortController|null>(null);
   const signingOut=useRef<AbortController|null>(null);
@@ -32,7 +33,8 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     check.current=controller;
     if (privateArea.current) {
       hidePrivate();
-      setSession("checking");
+      // The staff area keeps its unsaved draft while the session is checked out of sight.
+      if (!keepsWork) setSession("checking");
     }
     try {
       const user=await accountApi.me(controller.signal);
@@ -40,7 +42,7 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     } catch {
       if (!controller.signal.aborted) setSession("unavailable");
     }
-  },[hidePrivate]);
+  },[hidePrivate,keepsWork]);
 
   useEffect(()=>{
     if (typeof BroadcastChannel!=="undefined") {

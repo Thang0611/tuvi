@@ -80,6 +80,25 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
     await draft.locator('input[name=version]').fill(VERSION);
     await draft.locator('input[name=source]').fill('Dữ liệu thử, không phải sách');
     await snap('admin-draft');
+    // Looking at a book in another tab must keep the draft.
+    for (const hidden of [true,false]) await page.evaluate(value => {
+      Object.defineProperty(document,'hidden',{value,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    },hidden);
+    await cells.nth(2).waitFor();
+    // So must a code that ran out while writing. Only the three replies about the code are faked.
+    const once = (path, status, json) => page.route('**'+path, route => route.fulfill({status,json}),{times:1});
+    await once('/v1/admin/releases',403,{code:'MFA_REQUIRED',request_id:'00000000-0000-4000-8000-000000000000'});
+    await once('/v1/admin/me',200,{email:'editor@example.test',roles:['editor'],mfa:'required',permissions:[]});
+    await once('/v1/admin/mfa',200,{ok:true});
+    await draft.locator('input[name=source]').press('Enter');
+    await title('Nhập mã một lần');
+    assert.equal(await cells.nth(2).isVisible(),false);
+    await page.locator('[data-admin-code] input').fill('000000');
+    await page.keyboard.press('Enter');
+    await cells.nth(2).waitFor();
+    assert.equal(await cells.nth(2).inputValue(),'Tả Phù');
+    assert.equal(await draft.locator('input[name=version]').inputValue(),VERSION);
     const created = reply('POST','/v1/admin/releases');
     await draft.locator('input[name=source]').press('Enter');
     assert.equal((await created).status(),201);

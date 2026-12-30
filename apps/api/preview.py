@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from apps.api.settings import Settings
 from src.adapters.database import Database
+from src.adapters.releases import bucket
 from src.application.preview import prepare
 from src.domain.calendar import CalendarError
 
@@ -83,6 +84,14 @@ def guest(request: Request) -> str | None:
     return token if re.fullmatch("[0-9a-f]{64}", token) else None
 
 
+def new_token(previous: str | None) -> str:
+    """A fresh token. A returning visitor stays on the same side of a trial release."""
+    token = secrets.token_hex(32)
+    while previous is not None and bucket(token) != bucket(previous):
+        token = secrets.token_hex(32)
+    return token
+
+
 def canonical_id(value: object) -> UUID:
     if not isinstance(value, str):
         raise ValueError("Expected UUID")
@@ -112,7 +121,7 @@ async def handle(
                 return error(request, 404, "NOT_FOUND", "Không tìm thấy bản nháp.")
             return JSONResponse({"deleted": True})
         data, nickname, context = prepare(payload, chart_enabled=settings.chart_enabled)
-        fresh = secrets.token_hex(32)
+        fresh = new_token(previous)
         async with asyncio.timeout(settings.timeout):
             ident, expiry, rotated = await db.save_preview(previous, fresh, data, nickname, context)
         request.state.rules_version = data["result"]["rules_version"]

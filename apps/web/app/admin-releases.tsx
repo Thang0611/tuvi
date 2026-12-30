@@ -86,7 +86,7 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.release(id,signal)),[guarded,id]);
   const {data,setData,error,reload}=useAdminData(load,sessionLost);
   const operation=useAccountOperation(sessionLost);
-  const checking=data?.state==="checking";
+  const checking=data?.review==="checking";
   const can=(name:string)=>staff.permissions.includes(name);
 
   // The worker runs one batch every few seconds. The list follows once the run ends.
@@ -108,10 +108,13 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
     <LoadState ready={false} error={error} reload={reload}/>
   </section>;
   const {check}=data;
-  const waiting=data.state==="checked" || data.state==="approval_void";
+  const {review}=data;
+  const open=data.state!=="stable" && data.state!=="retired";
+  const waiting=open && (review==="checked" || review==="approval_void");
   return <section className="account-card" aria-label="Chi tiết thay đổi" data-admin-release={data.state}>
     <h2>{data.version}</h2>
-    <p role="status">{releaseStates[data.state]}</p>
+    <p role="status">{releaseStates[data.state]}{data.state==="candidate" && review!=="approved" &&
+      `. ${releaseStates[review]} trước khi tăng tỷ lệ`}</p>
     {error && <AccountError message={error}/>}
     <dl className="admin-facts">
       <div><dt>Nguồn</dt><dd>{data.source}</dd></div>
@@ -149,7 +152,7 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
         <li key={name}>{name}: {number(count)} lá số</li>)}</ul>
     </details>}
     <AccountError message={operation.error}/>
-    {can("releases:draft") && !checking && data.published_at===null && <div className="account-actions">
+    {can("releases:draft") && !checking && open && <div className="account-actions">
       <button className="plain" type="button" disabled={operation.busy}
         onClick={()=>send(signal=>adminApi.recheck(id,signal))}>Chạy lại mẫu</button>
     </div>}
@@ -157,12 +160,12 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
       <p data-admin-self="">Bạn là người soạn nên không duyệt được. Cần một người khác có vai trò Duyệt.</p>:
       <form method="post" data-admin-approve="" onSubmit={event=>{
         const reason=reasonOf(event);
-        send(signal=>adminApi.approve(id,data.digest,reason,signal));
+        send(signal=>adminApi.approve(id,data.digest,data.compared_with,reason,signal));
       }}>
         <label>Căn cứ duyệt<input name="reason" required maxLength={500} placeholder="Đã đối chiếu sách, trang nào"/></label>
         <button className="primary" type="submit" disabled={operation.busy}>Duyệt thay đổi</button>
       </form>)}
-    {can("releases:publish") && (data.state==="approved" || data.state==="candidate") &&
+    {can("releases:publish") && open && review==="approved" &&
       <form method="post" data-admin-publish="" onSubmit={event=>{
         const percent=Number(new FormData(event.currentTarget).get("percent"));
         const reason=reasonOf(event);

@@ -20,7 +20,7 @@ export const releaseStates={
   recheck:"Cần chạy lại mẫu",
   checked:"Chờ duyệt",
   approved:"Đã duyệt",
-  approval_void:"Người duyệt không còn quyền",
+  approval_void:"Cần người khác duyệt lại",
   candidate:"Đang thử với một phần khách",
   stable:"Đang phục vụ",
   retired:"Đã thay thế",
@@ -28,7 +28,7 @@ export const releaseStates={
 export type ReleaseState=keyof typeof releaseStates;
 type Check={state:"queued"|"running"|"passed"|"failed";done:number;total:number;build:string|null};
 export type Release={
-  id:string;version:string;state:ReleaseState;source:string;author:string;created_at:string;
+  id:string;version:string;state:ReleaseState;review:ReleaseState;source:string;author:string;created_at:string;
   published_at:string|null;check:Check;
 };
 export type Channel={stable:string;candidate:string|null;percent:number;revision:number;builtin:string};
@@ -78,7 +78,7 @@ const isMembers=shape<{items:StaffMember[]}>({items:list(shape<StaffMember>({ema
 const isEnrolment=shape<Enrolment>({secret:text,uri:(value):value is string=>
   text(value) && value.startsWith("otpauth://totp/")});
 const check={state:one("queued","running","passed","failed"),done:count,total:count,build:maybe(text)};
-const summary={id,version:text,state:one(...names(releaseStates)),source:text,author:text,created_at:text,
+const summary={id,version:text,state:one(...names(releaseStates)),review:one(...names(releaseStates)),source:text,author:text,created_at:text,
   published_at:maybe(text)};
 const isReleases=shape<Releases>({
   channel:shape<Channel>({stable:text,candidate:maybe(text),percent:count,revision:count,builtin:text}),
@@ -167,8 +167,8 @@ export function adminClient(send:typeof fetch=fetch) {
     async recheck(ident:string,signal?:AbortSignal) {
       return json(release(ident,"/check"),{method:"POST",body:{},signal},isDetail);
     },
-    async approve(ident:string,digest:string,reason:string,signal?:AbortSignal) {
-      return json(release(ident,"/approve"),{method:"POST",body:{digest,reason},signal},isDetail);
+    async approve(ident:string,digest:string,compared_with:string,reason:string,signal?:AbortSignal) {
+      return json(release(ident,"/approve"),{method:"POST",body:{digest,compared_with,reason},signal},isDetail);
     },
     async publish(ident:string,percent:number,revision:number,reason:string,signal?:AbortSignal) {
       return json(release(ident,"/publish"),{method:"POST",body:{percent,revision,reason},signal},isDetail);

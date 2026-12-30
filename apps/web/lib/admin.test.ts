@@ -21,7 +21,7 @@ test("S06 sends staff writes as same-origin JSON with the account header", async
 
 test("S06 refuses path injection before any request", async () => {
   const client=adminClient(async()=>assert.fail("must not send"));
-  for (const call of [client.release("../staff"),client.approve("x","","a"),client.publish("",1,1,"a"),client.deletion("me")])
+  for (const call of [client.release("../staff"),client.approve("x","","goc","a"),client.publish("",1,1,"a"),client.deletion("me")])
     await assert.rejects(call,AccountRequestError);
 });
 

@@ -68,7 +68,8 @@ def upgrade() -> None:
             build text NOT NULL CHECK (build ~ '^[a-f0-9]{40}$'),
             author uuid NOT NULL REFERENCES tuvi.accounts(id) ON DELETE RESTRICT,
             created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-            published_at timestamptz
+            published_at timestamptz,
+            stable_at timestamptz
         )
     """)
     op.execute("""
@@ -93,6 +94,7 @@ def upgrade() -> None:
         CREATE TABLE tuvi.rule_approvals (
             release_id uuid PRIMARY KEY REFERENCES tuvi.rule_releases(id) ON DELETE CASCADE,
             digest text NOT NULL,
+            baseline text NOT NULL,
             approver uuid NOT NULL REFERENCES tuvi.accounts(id) ON DELETE RESTRICT,
             reason text NOT NULL CHECK (length(reason) BETWEEN 1 AND 500),
             approved_at timestamptz NOT NULL DEFAULT clock_timestamp()
@@ -166,7 +168,7 @@ def upgrade() -> None:
         "GRANT SELECT, INSERT, UPDATE, DELETE ON tuvi.staff_totp, tuvi.staff_mfa TO tuvi_api"
     )
     op.execute("GRANT SELECT, INSERT ON tuvi.rule_releases, tuvi.rule_approvals TO tuvi_api")
-    op.execute("GRANT UPDATE(published_at) ON tuvi.rule_releases TO tuvi_api")
+    op.execute("GRANT UPDATE(published_at,stable_at) ON tuvi.rule_releases TO tuvi_api")
     op.execute("GRANT UPDATE ON tuvi.rule_approvals TO tuvi_api")
     op.execute("GRANT SELECT, INSERT, UPDATE ON tuvi.rule_checks, tuvi.usage_counters TO tuvi_api")
     op.execute("GRANT SELECT, UPDATE ON tuvi.rule_channel TO tuvi_api")
@@ -210,6 +212,13 @@ def upgrade() -> None:
             DELETE FROM tuvi.account_sessions;
             DELETE FROM tuvi.account_challenges;
             DELETE FROM tuvi.staff_totp;
+            -- A consent withdrawn after the backup would be back. Ask again instead. Storage stays:
+            -- the profile itself is what the customer asked to keep.
+            INSERT INTO tuvi.profile_consents(owner_id,purpose,notice_version,granted)
+            SELECT c.owner_id, c.purpose, c.notice_version, false FROM (
+                SELECT DISTINCT ON (owner_id,notice_version,purpose) *
+                FROM tuvi.profile_consents ORDER BY owner_id, notice_version, purpose, id DESC
+            ) c WHERE c.granted AND c.purpose <> 'profile_storage';
             -- Backups leave this table out because it holds plaintext codes. Put it back empty.
             CREATE TABLE IF NOT EXISTS tuvi.account_test_mail (
                 account_id uuid NOT NULL,

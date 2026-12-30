@@ -269,4 +269,13 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
   1. Bước kiểm bản sao lưu dùng `pg_restore --list`, chỉ đọc mục lục rồi đóng ống. Khi tệp lớn hơn bộ đệm, `gpg` bị ngắt và sao lưu báo lỗi. Đã đổi sang đọc tới khối cuối.
   2. Bản sao lưu không có bảng `account_test_mail` nên đăng ký tài khoản hỏng sau khi phục hồi. Bước phục hồi tạo lại bảng rỗng.
   3. Khóa dòng `FOR SHARE` cần một quyền UPDATE, thiếu quyền này thì mọi yêu cầu quản trị trả 503.
+- Lượt đầu trên commit `41bad5b`: `tools/ci.py all` đạt đủ 7 mốc, 8 ca, mã thoát 0. Sau đó một tác tử chỉ đọc rà soát độc lập và nêu 1 lỗi chặn, 6 lỗi nên sửa, 3 lỗi nhỏ. Các lỗi về sao lưu, phát hành và quyền đều có ca trượt trước khi sửa:
+  1. Danh sách xóa có thể bị thay bằng bản ngắn hơn khi đĩa đầy hoặc mất kết nối (lỗi chặn). Nay kiểm từng dòng và độ dài trước khi thay.
+  2. Quay lui đưa được bản mới thử 5% lên toàn bộ khách khi phê duyệt đã mất hiệu lực. Nay chỉ quay về bản từng phục vụ toàn bộ khách.
+  3. Phê duyệt vẫn còn hiệu lực sau khi bản phục vụ đổi. Nay phê duyệt gắn với bản đã so.
+  4. Đợt thử bị kẹt khi người duyệt mất vai trò. Nay người khác duyệt lại được.
+  5. Khách đổi phía sau khi xóa nháp. Nay mã khách mới giữ nguyên phía.
+  6. Hai lượt sao lưu chồng nhau làm hỏng nhau. Nay chạy lần lượt bằng khóa tệp.
+  7. Mã một lần hết hạn hoặc chuyển tab làm mất bản nháp đang soạn. Nay giữ nguyên.
+  8. Rút hết vai trò chưa thu hồi lượt nhập mã; bản sao lưu giữ thừa một ngày; hướng dẫn trực thiếu vài điểm. Đã sửa. Phục hồi nay đưa quyền AI và tiếp thị về chưa đồng ý.
 - Giới hạn. 240 mẫu do máy sinh, chưa có mẫu nào có đáp án từ sách. Bản sao lưu nằm cùng máy với DB, chưa có nơi chứa ngoài. Cảnh báo chưa gửi đi đâu ngoài trang quản trị. FR-73 phần đơn hàng và hoàn tiền, FR-79 phần mua, chi phí AI, phản hồi và đối soát sổ thanh toán chờ S07–S09. "Khôi phục tệp" mới có danh sách xóa, vì chưa có tệp nào của khách. Khi một bản quy tắc sửa vài ô Tứ Hóa, lá số vẫn ghi tên lựa chọn "Bảng Việt Nam" kèm mã phiên bản quy tắc.

@@ -120,6 +120,13 @@ async def set_roles(db: AsyncSession, target: UUID, roles: frozenset[str], actor
     if not roles:
         # Leaving staff also clears the device, so a later return enrols again.
         await db.execute(text("DELETE FROM tuvi.staff_totp WHERE account_id=:id"), {"id": target})
+        await db.execute(
+            text("""
+                DELETE FROM tuvi.staff_mfa WHERE token_hash IN
+                    (SELECT token_hash FROM tuvi.account_sessions WHERE account_id=:id)
+            """),
+            {"id": target},
+        )
 
 
 async def record(

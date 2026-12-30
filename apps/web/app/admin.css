@@ -34,6 +34,7 @@
   min-inline-size: 6.5rem;
   border-block-end: 1px solid var(--line);
 }
+.admin-table tbody th { min-inline-size: 11rem }
 .admin-table thead th { color: var(--muted); font-size: .9rem }
 .admin-table .admin-number { text-align: end; padding-inline: 0 1.5rem }
 .admin-table del { color: var(--muted) }
