@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { branches, initialDraft, kinds, leapAllowed, pad, postPreview, prepare, removePreview,
+import { branches, exampleDraft, initialDraft, kinds, leapAllowed, pad, postPreview, prepare, removePreview,
   type Draft, type Issue, type Preview } from "../lib/preview";
 import { Icon } from "./symbols";
+import { chartRequest,type ChartResult } from "../lib/chart";
+import { ChartReader } from "./chart-reader";
 
 const subscribe = () => () => {};
 const secure = () => location.protocol==="https:";
@@ -28,6 +30,7 @@ function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
       {d.work && <><dt>Công việc</dt><dd>{work[d.work as keyof typeof work]}</dd></>}
       {d.relationship && <><dt>Quan hệ</dt><dd>{relationship[d.relationship as keyof typeof relationship]}</dd></>}
       <dt>Phiên bản lịch</dt><dd>{p.calendar_version}</dd>
+      {p.can_create && <><dt>Quy tắc mẫu</dt><dd>{p.rules_version}</dd></>}
       <dt>Hết hạn (giờ Việt Nam)</dt><dd>{new Date(p.expires_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</dd>
     </dl>
     {p.warnings.map((warning,i)=><p key={i}>{warning}</p>)}
@@ -42,8 +45,11 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   const [busy,setBusy]=useState(false);
   const [retry,setRetry]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
+  const [result,setResult]=useState<ChartResult|"loading"|null>(null);
+  const requestRef=useRef<ReturnType<typeof chartRequest>|null>(null);
   const revision=useRef(0);
   const dirty=draft!==initialDraft;
+  const example=https && !busy && !preview && !retry ? exampleDraft(draft) : null;
   const linkProps=dirty ? {target:"_blank",rel:"noopener noreferrer"} : {};
 
   useEffect(()=>{
@@ -54,11 +60,30 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   useEffect(()=>{
     if (!preview) return;
     const timer=setTimeout(()=>{
+      cancelChart();
       setPreview(null);
       setIssue({field:"body",message:"Bản nháp đã hết hạn. Hãy đối chiếu lại."});
     },Math.max(0,Date.parse(preview.expires_at)-Date.now()));
-    return ()=>clearTimeout(timer);
+    return ()=>{
+      clearTimeout(timer);
+      requestRef.current?.cancel();
+      requestRef.current=null;
+    };
   },[preview]);
+
+  function cancelChart() {
+    requestRef.current?.cancel();
+    requestRef.current=null;
+    setResult(null);
+  }
+
+  async function openChart() {
+    if (!preview?.can_create || (result && (result==="loading" || result.status!=="retry"))) return;
+    const request=requestRef.current??=chartRequest(preview,Number(draft.target_year));
+    setResult("loading");
+    const next=await request.open();
+    if (requestRef.current===request && Date.now()<Date.parse(preview.expires_at)) setResult(next);
+  }
 
   function change(patch:Partial<Draft>) {
     revision.current++;
@@ -82,6 +107,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
 
   async function reset(edit:boolean) {
     revision.current++;
+    cancelChart();
     const id=preview?.preview_id ?? retry;
     setPreview(null);
     setIssue(null);
@@ -146,6 +172,15 @@ export function BirthForm({children}:{children:React.ReactNode}) {
     </div>;
   }
 
+  const clearActions=<>
+    <button type="button" className="plain" disabled={busy} onClick={()=>reset(false)}>Xóa nháp</button>
+    <button type="button" className="plain" disabled={busy} onClick={()=>reset(false)}>Nhập cho người khác</button>
+  </>;
+  const editAction=<button type="button" className={preview?.can_create?"plain":"primary"}
+    disabled={busy} onClick={()=>reset(true)}>Sửa thông tin</button>;
+  if (preview?.can_create && result && result!=="loading" && result.status==="ready")
+    return <ChartReader chart={result.chart}>{editAction}{clearActions}</ChartReader>;
+
   return <div className="birth-layout">
     <div className="birth-intro">
       <p className="eyebrow">Lịch Việt Nam · Bản thử nghiệm</p>
@@ -159,9 +194,24 @@ export function BirthForm({children}:{children:React.ReactNode}) {
       <form id="birth" method="post" autoComplete="off" onSubmit={submit} noValidate>
         {preview ? <>
           <Confirmation preview={preview} draft={draft}/>
-          <button type="button" className="primary" disabled={busy} onClick={()=>reset(true)}>Sửa thông tin</button>
+          {preview.can_create && <>
+            {result && result!=="loading" && result.status!=="ready" && <p role="alert">{result.message}</p>}
+            {(!result || result==="loading" || result.status==="retry") &&
+              <button type="button" className="primary" disabled={result==="loading"}
+                data-chart-retry={result && result!=="loading"?"":undefined} onClick={openChart}>
+                {result && result!=="loading"?"Thử lại":"Mở lá số mẫu"}
+              </button>}
+          </>}
+          {editAction}
         </> : <>
-          <h2>Thông tin sinh</h2>
+          <div className="birth-heading">
+            <h2>Thông tin sinh</h2>
+            {example && <button type="button" className="plain" onClick={()=>{
+              change(example);
+              document.getElementById("calendar")?.focus();
+              setNotice("Đã điền dữ liệu giả. Hãy kiểm tra rồi bấm Đối chiếu ngày sinh.");
+            }}>Điền ví dụ</button>}
+          </div>
           {field("calendar","Loại lịch",{solar:"Dương lịch",lunar:"Âm lịch"})}
           <p>{draft.calendar==="solar"?"Từ 05/02/2000 đến 23/01/2001 hoặc từ 22/01/2023 đến 09/02/2024.":"Năm âm lịch 2000 hoặc 2023. Chỉ tháng 2 năm 2023 có tháng nhuận."}</p>
           <div className="birth-date">
@@ -194,11 +244,8 @@ export function BirthForm({children}:{children:React.ReactNode}) {
         </>}
         {issue?.field==="body" && <p tabIndex={-1} id="birth-error" role="alert">{issue.message}</p>}
         {retry && <button className="plain" disabled={busy} type="button" onClick={()=>reset(true)}>Thử xóa lại</button>}
-        <p role="status">{busy?"Đang xử lý…":notice}</p>
-        <div className="birth-actions">
-          <button type="button" className="plain" disabled={busy} onClick={()=>reset(false)}>Xóa nháp</button>
-          <button type="button" className="plain" disabled={busy} onClick={()=>reset(false)}>Nhập cho người khác</button>
-        </div>
+        <p role="status">{result==="loading"?"Đang tải lá số mẫu…":busy?"Đang xử lý…":notice}</p>
+        <div className="birth-actions">{clearActions}</div>
       </form>}
   </div>;
 }

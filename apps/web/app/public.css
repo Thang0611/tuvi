@@ -1,4 +1,8 @@
-.public { min-height: 100svh; display: flex; flex-direction: column }
+.public {
+  --serif: "Noto Serif", Georgia, "Times New Roman", serif;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  min-height: 100svh; display: flex; flex-direction: column
+}
 .public-width { width: min(1120px,100% - 32px); margin: 0 auto }
 .public main { flex: 1 }
 .public header > div, .public nav, .modes {
@@ -47,7 +51,7 @@
 @media (max-width: 47.99rem) {
   .public header > div { min-height: 68px }
   .arch { aspect-ratio: 1.55; border-radius: 50% 50% 3px 3px / 45% 45% 3px 3px }
-  .grid h2 { font: bold 1rem/1.4 system-ui,sans-serif }
+  .grid h2 { font: bold 1rem/1.4 var(--serif) }
 }
 
 .birth-layout {
@@ -79,6 +83,8 @@
 .birth-date { grid-template-columns: repeat(auto-fit,minmax(min(100%,5rem),1fr)); column-gap: 12px }
 #birth .plain { margin-top: 8px }
 .birth-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px }
+.birth-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; min-height: 44px }
+#birth .birth-heading button { margin: 0; padding-inline: 12px; background: #e8efea }
 #confirmation dl { grid-template-columns: repeat(2,minmax(0,1fr)) }
 #confirmation dt, #confirmation dd { margin: 0; padding-block: 12px; border-bottom: 1px solid var(--line) }
 #confirmation dd { font-weight: bold }

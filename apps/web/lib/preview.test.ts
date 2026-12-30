@@ -1,6 +1,7 @@
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {initialDraft, leapAllowed, prepare, postPreview, removePreview, readPreview} from "./preview.ts";
+import {exampleDraft, initialDraft, leapAllowed, prepare, postPreview, removePreview, readPreview} from "./preview.ts";
 
 const draft = {...initialDraft, year:"2023",month:"4",day:"19",local:"22:59",sex:"female",target_year:"2027"};
 const solar = {calendar:"solar",date:"2023-04-19",is_leap_month:false,
@@ -77,4 +78,28 @@ test("FR-08 refuses a confirmation for different inputs",async()=>{
     const result=await postPreview(payload,async()=>Response.json({...response,...patch}));
     assert.equal(result.issue?.field,"body");
   }
+});
+
+test("FR-13 only enables a matching, explicitly enabled and labelled example",async()=>{
+  const input={...solar,date:"2023-01-22",time:{kind:"exact",local:"01:00"}};
+  const example={...response,solar:input.date,lunar:{year:2023,month:1,day:1,is_leap_month:false},
+    calendar_version:"vn-fixture-2000-2023-v1",hour_branch:"suu",can_create:true,rules_version:"fixture-s03-v1",warnings:["Mẫu tổng hợp"]};
+  const send=async()=>Response.json(example);
+  assert.deepEqual(await postPreview({...input,nickname:"Test",context:{work:"other"}},send),{preview:example});
+  for (const patch of [{can_create:false},{rules_version:"pending-d03"},{warnings:[]},{warnings:[" "]},
+    {calendar_version:"other"},{expires_at:"2030-01-01"},{preview_id:"A".repeat(8)+id.slice(8)},
+    {hour_branch:"dan"},{lunar:{...example.lunar,day:2}}])
+    assert.equal(readPreview({...example,...patch}),null);
+  for (const patch of [{sex:"male"},{target_year:2028},{time:{kind:"exact",local:"01:01"}},
+    {calendar:"lunar",lunar:example.lunar}])
+    assert.ok((await postPreview({...input,...patch},send)).issue);
+});
+
+test("FR-13 fills only a blank draft and matches the solar fixture without submitting",()=>{
+  const file=new URL("../../../contracts/examples/preview-solar.json",import.meta.url);
+  const example=exampleDraft({...initialDraft});
+  assert.ok(example);
+  assert.deepEqual(prepare(example),{payload:JSON.parse(readFileSync(file,"utf8"))});
+  for (const key of Object.keys(initialDraft))
+    assert.equal(exampleDraft({...initialDraft,[key]:key==="leap"?true:"changed"}),null);
 });

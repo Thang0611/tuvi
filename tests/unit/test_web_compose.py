@@ -71,6 +71,7 @@ def test_web_build_context() -> None:
     rules = (ROOT / ".dockerignore").read_text().splitlines()
     assert rules[0] == "**"
     assert "!apps/web/next.config.mjs" in rules
+    assert "!apps/web/lib/**/*.tsx" in rules
     assert {line for line in rules if line.startswith("!apps/web/app")} == {
         "!apps/web/app/**/*.tsx",
         "!apps/web/app/**/*.ts",

@@ -3,6 +3,10 @@ export const initialDraft = {
   sex:"", target_year:"", nickname:"", work:"", relationship:""
 };
 export type Draft = typeof initialDraft;
+const example={...initialDraft,day:"22",month:"01",year:"2023",sex:"female",local:"01:00",target_year:"2027"};
+export function exampleDraft(draft:Draft):Draft|null {
+  return Object.entries(initialDraft).every(([k,v])=>draft[k as keyof Draft]===v) ? {...example} : null;
+}
 export type Issue = {field:keyof Draft | "body"; message:string};
 type Result<K extends string,T> = (Record<K,T> & {issue?:never}) | (Partial<Record<K,never>> & {issue:Issue});
 export const branches = {
@@ -16,9 +20,9 @@ export const kinds = {exact:"Chính xác",estimated:"Ước lượng",branch:"Kh
 type Lunar = {year:number; month:number; day:number; is_leap_month:boolean};
 export type Preview = {
   preview_id:string; solar:string; lunar:Lunar; hour_branch:keyof typeof branches|null;
-  time_precision:keyof typeof kinds; calendar_version:string; rules_version:"pending-d03";
-  warnings:string[]; expires_at:string; can_create:false;
-};
+  time_precision:keyof typeof kinds; calendar_version:string;
+  warnings:string[]; expires_at:string;
+} & ({can_create:false; rules_version:"pending-d03"} | {can_create:true; rules_version:"fixture-s03-v1"});
 
 // S02 test calendar only. Month lengths include the extra month immediately after month 2 in 2023.
 const monthLengths = new Map([
@@ -84,18 +88,26 @@ export function prepare(d:Draft):Result<"payload",Record<string,unknown>> {
 export function readPreview(data:unknown):Preview|null {
   if (!data || typeof data!=="object") return null;
   const p=data as Preview;
-  if (typeof p.preview_id!=="string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(p.preview_id) ||
+  if (typeof p.preview_id!=="string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(p.preview_id) ||
     typeof p.solar!=="string" || !realDay(p.solar) || !supported(p.solar) || !p.lunar || !validLunar(p.lunar) ||
     typeof p.time_precision!=="string" || !Object.hasOwn(kinds,p.time_precision) ||
     (p.time_precision==="unknown" ? p.hour_branch!==null : !validBranch(p.hour_branch)) ||
-    typeof p.calendar_version!=="string" || !p.calendar_version.trim() || p.rules_version!=="pending-d03" ||
-    !Array.isArray(p.warnings) || !p.warnings.every(w=>typeof w==="string") || p.can_create!==false ||
-    typeof p.expires_at!=="string" || !Number.isFinite(Date.parse(p.expires_at))) return null;
-  return p;
+    typeof p.calendar_version!=="string" || !p.calendar_version.trim() ||
+    !Array.isArray(p.warnings) || !p.warnings.every(w=>typeof w==="string" && w.trim()) ||
+    typeof p.expires_at!=="string" || !p.expires_at.endsWith("Z") || !Number.isFinite(Date.parse(p.expires_at))) return null;
+  if (p.can_create===false && p.rules_version==="pending-d03") return p;
+  // Only the S03 test fixture can unlock the reader.
+  return p.can_create===true && p.rules_version==="fixture-s03-v1" && p.warnings.length &&
+    p.calendar_version==="vn-fixture-2000-2023-v1" && p.solar==="2023-01-22" &&
+    p.lunar.year===2023 && p.lunar.month===1 && p.lunar.day===1 &&
+    !p.lunar.is_leap_month && p.time_precision==="exact" && p.hour_branch==="suu" ? p : null;
 }
 
 function matchesInput(p:Preview,payload:Record<string,unknown>) {
-  const time=payload.time as {kind:string;branch?:string};
+  const time=payload.time as {kind:string;branch?:string;local?:string};
+  if (p.can_create && (payload.calendar!=="solar" || payload.is_leap_month!==false || time.local!==example.local ||
+      payload.sex!==example.sex || payload.target_year!==Number(example.target_year) || payload.zone!=="Asia/Ho_Chi_Minh" ||
+      payload.system!=="tuvi")) return false;
   if (time.kind!==p.time_precision || (time.kind==="branch" && time.branch!==p.hour_branch)) return false;
   if (payload.calendar==="solar") return payload.date===p.solar;
   const original=payload.lunar as Lunar;
