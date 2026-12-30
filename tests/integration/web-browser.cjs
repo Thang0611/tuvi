@@ -16,7 +16,12 @@ async function main() {
     const context = await browser.newContext({reducedMotion:'reduce', locale:'vi-VN', clientCertificates});
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
-    const errors = [], codes = [];
+    const errors = [], codes = [], recent = [];
+    // For a failure report only: the last replies, without identifiers or bodies.
+    const seen = (r, result) => recent.push(`${new Date().toISOString().slice(14,23)} ${r.method()} ` +
+      `${new URL(r.url()).pathname.replace(/[0-9a-f-]{36}/g,'{id}')} ${result}`) > 25 && recent.shift();
+    page.on('response', r => seen(r.request(), r.status()));
+    page.on('requestfailed', r => seen(r, r.failure()?.errorText));
     page.on('pageerror', () => errors.push('page error'));
     page.on('request', r => {
       if(new URL(r.url()).origin !== origin || r.url().includes(secret('admin'))) errors.push('unexpected URL');
@@ -62,7 +67,7 @@ async function main() {
       await button('Làm mới').click();
       await response;
     }
-    for await (const phase of createInterface({input:process.stdin})) {
+    try { for await (const phase of createInterface({input:process.stdin})) {
       if(phase.startsWith('chart-')) {
         await require('./chart-browser.cjs')({page,phase,origin,snap,button,title,errors});
       } else if(phase.startsWith('preview-')) {
@@ -200,6 +205,10 @@ async function main() {
       } else throw new Error('Unknown phase');
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({phase,codes}));
+    } } catch (error) {
+      console.error(recent.join('\n'));
+      await page.screenshot({path:evidence+'/failure.png',fullPage:true}).catch(()=>{});
+      throw error;
     }
     await context.close();
   } finally { await browser.close() }
