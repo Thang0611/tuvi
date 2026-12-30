@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from apps.api import preview
+from apps.api import charts, preview
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
@@ -124,6 +124,16 @@ def create_app(config: Settings | None = None) -> FastAPI:
     @app.post(preview.PATH + "/delete", operation_id="deletePreview")
     async def delete_preview(request: Request, health: Probe) -> JSONResponse:
         return await preview.handle(request, health.db, settings, delete=True)
+
+    @app.post(preview.CHARTS, operation_id="createChart")
+    async def create_chart(request: Request, health: Probe) -> JSONResponse:
+        return await charts.handle(request, health.db, settings)
+
+    @app.get(preview.CHARTS + "/{id}", operation_id="readChart")
+    async def read_chart(request: Request, health: Probe, id: str) -> JSONResponse:
+        if id == "preview":
+            raise HTTPException(405, headers={"Allow": "POST"})
+        return await charts.handle(request, health.db, settings, id)
 
     @app.get("/v1/internal/status", operation_id="internalStatus")
     async def status(request: Request, health: Probe) -> JSONResponse:

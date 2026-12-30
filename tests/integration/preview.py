@@ -53,7 +53,7 @@ def exercise_preview(
                 jar.load(response.getheader("Set-Cookie", ""))
                 guest = jar["tuvi_guest"]
                 assert guest["secure"] and guest["httponly"]
-                assert guest["samesite"].lower() == "strict" and guest["path"] == path
+                assert guest["samesite"].lower() == "strict" and guest["path"] == "/v1/charts"
                 cookie = "tuvi_guest=" + guest.value
             return data, cookie
         finally:

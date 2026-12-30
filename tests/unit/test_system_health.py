@@ -9,7 +9,7 @@ from sqlalchemy.exc import OperationalError
 
 from src.application.system_health import Health
 
-REVISION = "0003_previews"
+REVISION = "0004_charts"
 
 
 async def stalled(*args: object) -> None:
@@ -29,7 +29,7 @@ class HealthTests(IsolatedAsyncioTestCase):
         )
 
     async def test_schema_requires_exact_head(self) -> None:
-        for versions in ([], ["old"], [REVISION, "extra"]):
+        for versions in ([], ["0003_previews"], [REVISION, "extra"]):
             self.query.return_value.all.return_value = versions
             self.assertEqual(await self.health.readiness(), "SCHEMA_NOT_READY")
             self.assertEqual(

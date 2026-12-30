@@ -1,0 +1,133 @@
+"""S03 guest routes. Never include user input or object identifiers in diagnostics."""
+
+import json
+import secrets
+from datetime import UTC, datetime
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from apps.api.main import create_app
+from apps.api.settings import Settings
+from tests.unit import test_api as api
+
+client = api.client
+config = api.config
+SOLAR = api.SOLAR
+
+CHARTS = "/v1/charts"
+POST = {"X-Tuvi-Preview": "1", "Idempotency-Key": str(uuid4())}
+CREATE = {
+    "preview_id": str(uuid4()),
+    "expected_rules_version": "fixture-s03-v1",
+    "confirmed": True,
+}
+
+
+def test_setting(config: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert not config.chart_fixture_enabled
+    monkeypatch.setenv("CHART_FIXTURE_ENABLED", "1")
+    assert Settings.load().chart_fixture_enabled
+    monkeypatch.setenv("CHART_FIXTURE_ENABLED", "true")
+    with pytest.raises(ValueError):
+        Settings.load()
+
+
+def test_chart_preview_opt_in(config: Settings) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    health = AsyncMock()
+    health.db.save_preview.return_value = (uuid4(), datetime(2030, 1, 1, tzinfo=UTC), True)
+    enabled = config.model_copy(update={"chart_fixture_enabled": True})
+    with (
+        patch("apps.api.main.connect", return_value=health),
+        TestClient(create_app(enabled), base_url="https://testserver") as guest,
+    ):
+        for change in ({"sex": "male"}, {"target_year": 2026}, {"time": {"kind": "unknown"}}, {}):
+            r = guest.post(CHARTS + "/preview", headers=POST, json={**SOLAR, **change})
+            assert r.status_code == 200
+            assert r.json()["can_create"] is (not change)
+            if change:
+                assert r.json()["rules_version"] == "pending-d03"
+            else:
+                assert r.json()["rules_version"] == "fixture-s03-v1"
+                assert "tổng hợp" in " ".join(r.json()["warnings"])
+
+
+def test_guest_boundary(client: TestClient) -> None:
+    path = CHARTS + "/" + str(uuid4())
+    assert client.get(path).status_code == 403
+    assert client.post(CHARTS, headers=POST, json=CREATE).status_code == 403
+    client.base_url = "https://testserver"
+    for headers in ({"Idempotency-Key": str(uuid4())}, {**POST, "Content-Type": "text/plain"}):
+        assert client.post(CHARTS, headers=headers, json=CREATE).status_code == 403
+    for response in (client.get(path), client.post(CHARTS, headers=POST, json=CREATE)):
+        assert response.status_code == 404 and response.json()["code"] == "NOT_FOUND"
+        assert response.json()["request_id"] == response.headers["x-request-id"]
+        assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"confirmed": False},
+        {"confirmed": 1},
+        {"confirmed": "true"},
+        {"preview_id": uuid4().hex},
+        {"preview_id": 123},
+        {"owner_id": "private"},
+        {"expected_rules_version": []},
+        {"expected_rules_version": ""},
+    ],
+)
+def test_strict_creation(client: TestClient, change: dict[str, Any]) -> None:
+    r = client.post("https://testserver" + CHARTS, headers=POST, json={**CREATE, **change})
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
+    assert "private" not in r.text
+
+
+def test_strict_ids(client: TestClient) -> None:
+    client.base_url = "https://testserver"
+    assert client.get(CHARTS + "/" + uuid4().hex).status_code == 422
+    for headers in (
+        [("X-Tuvi-Preview", "1")],
+        [("X-Tuvi-Preview", "1"), ("Idempotency-Key", uuid4().hex)],
+        [*POST.items(), ("Idempotency-Key", str(uuid4()))],
+    ):
+        assert client.post(CHARTS, headers=headers, json=CREATE).status_code == 422
+
+
+def test_chart_failure_and_logs(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    client.base_url = "https://testserver"
+    db = client.app.state.health.db  # type: ignore[attr-defined]
+    db.read_chart.side_effect = TimeoutError("PRIVATE")
+    db.create_chart.side_effect = OSError("PRIVATE")
+    key = secrets.token_hex(32)
+    client.cookies.set("tuvi_guest", key)
+    ident = str(uuid4())
+    for response in (
+        client.get(CHARTS + "/" + ident),
+        client.post(CHARTS, headers=POST, json=CREATE),
+    ):
+        assert response.status_code == 503 and response.headers["retry-after"] == "5"
+        assert response.json()["code"] == "CHART_UNAVAILABLE"
+        assert "PRIVATE" not in response.text
+    logs = [r.message for r in caplog.records if r.name == "tuvi.request"]
+    assert {json.loads(msg)["route"] for msg in logs} >= {CHARTS, CHARTS + "/{id}"}
+    for marker in (key, ident, CREATE["preview_id"], POST["Idempotency-Key"], "PRIVATE"):
+        assert str(marker) not in "".join(logs)
+
+
+def test_staging_blocks_guest_charts_even_with_flag(config: Settings) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    settings = config.model_copy(update={"environment": "staging", "chart_fixture_enabled": True})
+    with (
+        patch("apps.api.main.connect", return_value=AsyncMock()),
+        TestClient(create_app(settings), base_url="https://testserver") as guest,
+    ):
+        assert guest.post(CHARTS + "/preview", headers=POST, json=SOLAR).status_code == 403
+        assert guest.post(CHARTS, headers=POST, json=CREATE).status_code == 403
+        assert guest.get(CHARTS + "/" + str(uuid4())).status_code == 403

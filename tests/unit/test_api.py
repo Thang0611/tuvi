@@ -22,6 +22,7 @@ def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     monkeypatch.setenv("SECRETS_DIR", str(tmp_path))
     monkeypatch.setenv("BUILD_SHA", "a" * 40)
     monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.delenv("CHART_FIXTURE_ENABLED", raising=False)
     return Settings.load()
 
 
@@ -364,8 +365,7 @@ def test_preview_content_and_expiry(client: TestClient, caplog: pytest.LogCaptur
     assert result.headers["cache-control"] == "no-store"
     cookie = result.headers["set-cookie"]
     assert all(
-        token in cookie
-        for token in ("HttpOnly", "Secure", "SameSite=strict", "Path=/v1/charts/preview")
+        token in cookie for token in ("HttpOnly", "Secure", "SameSite=strict", "Path=/v1/charts;")
     )
     key = result.cookies["tuvi_guest"]
     assert (

@@ -18,7 +18,10 @@ def test_openapi() -> None:
     spec = schema("openapi.yaml")
     validate(spec)
     preview = "/v1/charts/preview"
+    charts = "/v1/charts"
     expected = {
+        charts: {"201", "403", "404", "409", "410", "422", "503"},
+        charts + "/{id}": {"200", "403", "404", "410", "422", "503"},
         preview: {"200", "403", "422", "503"},
         preview + "/delete": {"200", "403", "404", "410", "422", "503"},
         "/v1/examples/default": {"200", "404", "503"},
@@ -29,9 +32,16 @@ def test_openapi() -> None:
     }
     assert set(spec["paths"]) == set(expected)
     for path, codes in expected.items():
-        op = spec["paths"][path]["post" if path.startswith(preview) else "get"]
-        assert bool(op["security"]) == path.startswith(("/v1/internal", preview))
-        if path.startswith(preview):
+        post = path.startswith(preview) or path == charts
+        op = spec["paths"][path]["post" if post else "get"]
+        assert bool(op["security"]) == path.startswith(("/v1/internal", charts))
+        if path == charts:
+            assert op["security"] == [{"previewHeader": [], "guestSession": []}]
+            assert op["parameters"][0]["name"] == "Idempotency-Key"
+            assert op["parameters"][0]["required"]
+        if path == charts + "/{id}":
+            assert op["security"] == [{"guestSession": []}]
+        if post:
             inputs = op["requestBody"]["content"]["application/json"]
             check = Draft202012Validator(inputs["schema"], format_checker=FormatChecker())
             for item in inputs["examples"].values():

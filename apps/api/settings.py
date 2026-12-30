@@ -19,6 +19,7 @@ class Settings(BaseModel):
     max_overflow: int = Field(ge=0, le=50)
     timeout: float = Field(gt=0, le=2)
     worker_enabled: bool = False
+    chart_fixture_enabled: bool = False
     api: SecretStr
     redis: SecretStr
     status_admin: SecretStr
@@ -40,6 +41,9 @@ class Settings(BaseModel):
         worker_flag = os.getenv("WORKER_ENABLED", "0")
         if worker_flag not in {"0", "1"}:
             raise ValueError("Invalid WORKER_ENABLED")
+        chart_flag = os.getenv("CHART_FIXTURE_ENABLED", "0")
+        if chart_flag not in {"0", "1"}:
+            raise ValueError("Invalid CHART_FIXTURE_ENABLED")
         cfg = cls.model_validate(
             {
                 "environment": os.getenv("APP_ENV", "local"),
@@ -50,6 +54,7 @@ class Settings(BaseModel):
                 "max_overflow": os.getenv("DB_MAX_OVERFLOW", "5"),
                 "timeout": os.getenv("HEALTH_TIMEOUT_SECONDS", "1.7"),
                 "worker_enabled": worker_flag == "1",
+                "chart_fixture_enabled": chart_flag == "1",
                 **{k: secret(k) for k in ("api", "redis", "status_admin", "status_viewer")},
             }
         )

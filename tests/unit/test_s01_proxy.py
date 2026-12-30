@@ -15,10 +15,10 @@ def test_home_and_content_have_separate_upstreams() -> None:
     assert "ssl_verify_client on;" in config
 
 
-def test_smoke_and_regression_track_preview_revision() -> None:
+def test_smoke_and_regression_track_chart_revision() -> None:
     for name in (
         "ops/scripts/smoke-compose.sh",
         "tests/integration/platform_db.py",
         "tests/integration/test_api_docker.py",
     ):
-        assert "0003_previews" in (ROOT / name).read_text()
+        assert "0004_charts" in (ROOT / name).read_text()

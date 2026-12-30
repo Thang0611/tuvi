@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from src.domain import chart
 from src.domain.calendar import CalendarError, preview_fields
 
 _FIELDS = frozenset(
@@ -25,7 +26,9 @@ _CONTEXT = {
 }
 
 
-def prepare(payload: dict[str, Any]) -> tuple[dict[str, Any], str | None, dict[str, str] | None]:
+def prepare(
+    payload: dict[str, Any], *, chart_enabled: bool = False
+) -> tuple[dict[str, Any], str | None, dict[str, str] | None]:
     if payload.keys() - _FIELDS:
         raise CalendarError("VALIDATION_ERROR", "body", "Thông tin có trường không được hỗ trợ.")
     birth = payload.copy()
@@ -43,4 +46,8 @@ def prepare(payload: dict[str, Any]) -> tuple[dict[str, Any], str | None, dict[s
         or any(value not in _CONTEXT.get(key, ()) for key, value in context.items())
     ):
         raise CalendarError("VALIDATION_ERROR", "context", "Hãy kiểm tra bối cảnh đã chọn.")
-    return {"input": birth, "result": preview_fields(birth)}, nickname, context
+    result = preview_fields(birth)
+    if chart_enabled and chart.supports(birth):
+        result.update(can_create=True, rules_version=chart.RULES_VERSION)
+        result["warnings"].append("Mẫu tổng hợp minh họa, không phải lá số thật.")
+    return {"input": birth, "result": result}, nickname, context

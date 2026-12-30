@@ -6,9 +6,11 @@ from uuid import UUID
 
 from sqlalchemy import URL, text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-REVISION = "0003_previews"
+from src.application import charts
+
+REVISION = "0004_charts"
 
 
 class Database:
@@ -90,6 +92,50 @@ class Database:
     async def purge_previews(self) -> None:
         async with self.sessions.begin() as session:
             await session.execute(text("SELECT tuvi.purge_previews()"))
+
+    async def create_chart(
+        self, secret: str, preview_id: UUID, key: UUID, expected: str, enabled: bool
+    ) -> UUID:
+        async with self.sessions.begin() as session:
+            result = await session.execute(
+                text("SELECT * FROM tuvi.lock_chart_preview(:secret,:target,:key)"),
+                {"secret": secret, "target": preview_id, "key": key},
+            )
+            row = result.one()
+            charts.check_access(row.state)
+            birth = charts.confirmed_birth(json.loads(row.draft), expected, enabled)
+            existing: UUID | None = row.existing_id
+            if existing is not None:
+                # Never replay a success for a damaged or expired snapshot.
+                await self._read_chart(session, secret, existing)
+                return existing
+            facts = charts.snapshot(birth)
+            ident: UUID | None = await session.scalar(
+                text("SELECT tuvi.save_chart(:secret,:target,:facts)"),
+                {
+                    "secret": secret,
+                    "target": preview_id,
+                    "facts": json.dumps(facts, ensure_ascii=False),
+                },
+            )
+            if ident is None:
+                raise charts.ChartError("PREVIEW_EXPIRED")
+            return ident
+
+    async def _read_chart(self, session: AsyncSession, secret: str, ident: UUID) -> dict[str, Any]:
+        result = await session.execute(
+            text("SELECT * FROM tuvi.read_chart(:secret,:ident)"),
+            {"secret": secret, "ident": ident},
+        )
+        row = result.one()
+        charts.check_access(row.state)
+        return charts.validate_snapshot(
+            json.loads(row.facts), row.rules_version, row.calendar_version
+        )
+
+    async def read_chart(self, secret: str, ident: UUID) -> dict[str, Any]:
+        async with self.sessions() as session:
+            return await self._read_chart(session, secret, ident)
 
     async def close(self) -> None:
         await self.engine.dispose()

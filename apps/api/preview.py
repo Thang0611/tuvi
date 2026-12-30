@@ -18,7 +18,8 @@ from src.application.preview import prepare
 from src.domain.calendar import CalendarError
 
 COOKIE = "tuvi_guest"
-PATH = "/v1/charts/preview"
+CHARTS = "/v1/charts"
+PATH = CHARTS + "/preview"
 
 
 def error(
@@ -50,31 +51,48 @@ async def body(request: Request) -> dict[str, Any]:
     return data
 
 
+def allowed(request: Request, settings: Settings) -> bool:
+    if settings.environment not in {"local", "test"}:
+        return False
+    headers = request.headers
+    if request.scope["scheme"] != "https" and headers.getlist("x-forwarded-proto") != ["https"]:
+        return False
+    if request.method == "GET":
+        return True
+    media = headers.getlist("content-type")
+    return (
+        headers.getlist("x-tuvi-preview") == ["1"]
+        and len(media) == 1
+        and media[0].split(";", 1)[0].strip().lower() == "application/json"
+    )
+
+
+def guest(request: Request) -> str | None:
+    token = request.cookies.get(COOKIE, "")
+    return token if re.fullmatch("[0-9a-f]{64}", token) else None
+
+
+def canonical_id(value: object) -> UUID:
+    if not isinstance(value, str):
+        raise ValueError("Expected UUID")
+    ident = UUID(value)
+    if str(ident) != value:
+        raise ValueError("Expected canonical UUID")
+    return ident
+
+
 async def handle(
     request: Request, db: Database, settings: Settings, *, delete: bool
 ) -> JSONResponse:
-    headers = request.headers
-    media = headers.getlist("content-type")
-    if (
-        settings.environment not in {"local", "test"}
-        or (
-            request.scope["scheme"] != "https" and headers.getlist("x-forwarded-proto") != ["https"]
-        )
-        or headers.getlist("x-tuvi-preview") != ["1"]
-        or len(media) != 1
-        or media[0].split(";", 1)[0].strip().lower() != "application/json"
-    ):
+    if not allowed(request, settings):
         return error(request, 403, "FORBIDDEN", "Yêu cầu không được phép.")
-    token = request.cookies.get(COOKIE, "")
-    previous = token if re.fullmatch("[0-9a-f]{64}", token) else None
+    previous = guest(request)
     try:
         payload = await body(request)
         if delete:
-            if payload.keys() != {"preview_id"} or not isinstance(payload["preview_id"], str):
+            if payload.keys() != {"preview_id"}:
                 raise ValueError("Invalid draft")
-            ident = UUID(payload["preview_id"])
-            if str(ident) != payload["preview_id"]:
-                raise ValueError("Invalid draft")
+            ident = canonical_id(payload["preview_id"])
             async with asyncio.timeout(settings.timeout):
                 state = await db.delete_preview(previous, ident) if previous else "missing"
             if state == "expired":
@@ -82,7 +100,7 @@ async def handle(
             if state != "deleted":
                 return error(request, 404, "NOT_FOUND", "Không tìm thấy bản nháp.")
             return JSONResponse({"deleted": True})
-        data, nickname, context = prepare(payload)
+        data, nickname, context = prepare(payload, chart_enabled=settings.chart_fixture_enabled)
         fresh = secrets.token_hex(32)
         async with asyncio.timeout(settings.timeout):
             ident, expiry, rotated = await db.save_preview(previous, fresh, data, nickname, context)
@@ -97,7 +115,7 @@ async def handle(
             COOKIE,
             fresh if rotated or previous is None else previous,
             max_age=48 * 3600,
-            path=PATH,
+            path=CHARTS,
             secure=True,
             httponly=True,
             samesite="strict",

@@ -76,6 +76,7 @@ def test_compose(tmp_path: Path) -> None:
         "DB_MAX_OVERFLOW": "5",
         "HEALTH_TIMEOUT_SECONDS": "1.7",
         "WORKER_ENABLED": "0",
+        "CHART_FIXTURE_ENABLED": "0",
     }
     assert {s["source"] for s in api["secrets"]} == {
         "api",
@@ -255,3 +256,4 @@ def test_worker_build_inputs() -> None:
     assert "COPY apps/worker/*.py ./apps/worker/" in runtime
     assert "COPY contracts/events/*.json ./contracts/events/" in runtime
     assert "WORKER_ENABLED=0" in (ROOT / ".env.example").read_text().splitlines()
+    assert "CHART_FIXTURE_ENABLED=0" in (ROOT / ".env.example").read_text().splitlines()

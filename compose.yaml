@@ -77,6 +77,7 @@ services:
       DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-5}
       HEALTH_TIMEOUT_SECONDS: ${HEALTH_TIMEOUT_SECONDS:-1.7}
       WORKER_ENABLED: ${WORKER_ENABLED:-0}
+      CHART_FIXTURE_ENABLED: ${CHART_FIXTURE_ENABLED:-0}
     secrets: [api, redis, status_admin, status_viewer]
     stop_grace_period: 15s
     healthcheck:

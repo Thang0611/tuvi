@@ -255,7 +255,7 @@ while True:
 
         check_pool()
         table = "tuvi.alembic_version"
-        revision = "0003_previews"
+        revision = "0004_charts"
         assert sql(f"SELECT version_num FROM {table}") == revision
         try:
             sql(f"UPDATE {table} SET version_num='qa_incompatible'")

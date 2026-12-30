@@ -1,0 +1,295 @@
+{
+  "chart_version_id": "00000000-0000-4000-8000-000000000003",
+  "is_example": true,
+  "rules_version": "fixture-s03-v1",
+  "calendar_version": "vn-fixture-2000-2023-v1",
+  "target_year": 2027,
+  "heaven": {
+    "can_chi": "Quý Mão",
+    "polarity": "Âm nữ",
+    "nap_am": "Kim Bạch Kim",
+    "cuc": "Thủy nhị cục",
+    "menh_lord": "Vũ Khúc",
+    "than_lord": "Thiên Đồng",
+    "menh_cuc": "Mệnh sinh Cục",
+    "age": 5
+  },
+  "palaces": [
+    {
+      "id": "menh",
+      "name": "Mệnh",
+      "branch": "Tý",
+      "body": false,
+      "stars": [
+        {
+          "name": "Tử Vi",
+          "kind": "major",
+          "brightness": "Miếu"
+        },
+        {
+          "name": "Văn Xương",
+          "kind": "minor",
+          "brightness": "Đắc"
+        },
+        {
+          "name": "Lưu Thái Tuế",
+          "kind": "transit",
+          "brightness": "Bình"
+        }
+      ],
+      "markers": [
+        "Tràng Sinh",
+        "Hóa Khoa"
+      ],
+      "trine": [
+        "quan_loc",
+        "tai_bach"
+      ],
+      "opposite": "thien_di"
+    },
+    {
+      "id": "phu_mau",
+      "name": "Phụ Mẫu",
+      "branch": "Sửu",
+      "body": false,
+      "stars": [
+        {
+          "name": "Thiên Cơ",
+          "kind": "major",
+          "brightness": "Vượng"
+        },
+        {
+          "name": "Thái Âm",
+          "kind": "major",
+          "brightness": "Đắc"
+        }
+      ],
+      "markers": [
+        "Tuần"
+      ],
+      "trine": [
+        "no_boc",
+        "tu_tuc"
+      ],
+      "opposite": "tat_ach"
+    },
+    {
+      "id": "phuc_duc",
+      "name": "Phúc Đức",
+      "branch": "Dần",
+      "body": false,
+      "stars": [
+        {
+          "name": "Thái Dương",
+          "kind": "major",
+          "brightness": "Vượng"
+        }
+      ],
+      "markers": [
+        "Thái Tuế"
+      ],
+      "trine": [
+        "thien_di",
+        "phu_the"
+      ],
+      "opposite": "tai_bach"
+    },
+    {
+      "id": "dien_trach",
+      "name": "Điền Trạch",
+      "branch": "Mão",
+      "body": false,
+      "stars": [
+        {
+          "name": "Tả Phù",
+          "kind": "minor",
+          "brightness": "Bình"
+        }
+      ],
+      "markers": [
+        "Vô chính diệu"
+      ],
+      "trine": [
+        "tat_ach",
+        "huynh_de"
+      ],
+      "opposite": "tu_tuc"
+    },
+    {
+      "id": "quan_loc",
+      "name": "Quan Lộc",
+      "branch": "Thìn",
+      "body": true,
+      "stars": [
+        {
+          "name": "Vũ Khúc",
+          "kind": "major",
+          "brightness": "Miếu"
+        },
+        {
+          "name": "Thiên Phủ",
+          "kind": "major",
+          "brightness": "Vượng"
+        }
+      ],
+      "markers": [
+        "Hóa Quyền"
+      ],
+      "trine": [
+        "tai_bach",
+        "menh"
+      ],
+      "opposite": "phu_the"
+    },
+    {
+      "id": "no_boc",
+      "name": "Nô Bộc",
+      "branch": "Tỵ",
+      "body": false,
+      "stars": [
+        {
+          "name": "Thiên Đồng",
+          "kind": "major",
+          "brightness": "Bình"
+        }
+      ],
+      "markers": [
+        "Triệt"
+      ],
+      "trine": [
+        "tu_tuc",
+        "phu_mau"
+      ],
+      "opposite": "huynh_de"
+    },
+    {
+      "id": "thien_di",
+      "name": "Thiên Di",
+      "branch": "Ngọ",
+      "body": false,
+      "stars": [
+        {
+          "name": "Liêm Trinh",
+          "kind": "major",
+          "brightness": "Đắc"
+        },
+        {
+          "name": "Thiên Tướng",
+          "kind": "major",
+          "brightness": "Vượng"
+        },
+        {
+          "name": "Lưu Lộc Tồn",
+          "kind": "transit",
+          "brightness": "Đắc"
+        }
+      ],
+      "markers": [],
+      "trine": [
+        "phu_the",
+        "phuc_duc"
+      ],
+      "opposite": "menh"
+    },
+    {
+      "id": "tat_ach",
+      "name": "Tật Ách",
+      "branch": "Mùi",
+      "body": false,
+      "stars": [
+        {
+          "name": "Cự Môn",
+          "kind": "major",
+          "brightness": "Hãm"
+        }
+      ],
+      "markers": [
+        "Hóa Kỵ"
+      ],
+      "trine": [
+        "huynh_de",
+        "dien_trach"
+      ],
+      "opposite": "phu_mau"
+    },
+    {
+      "id": "tai_bach",
+      "name": "Tài Bạch",
+      "branch": "Thân",
+      "body": false,
+      "stars": [
+        {
+          "name": "Tham Lang",
+          "kind": "major",
+          "brightness": "Vượng"
+        }
+      ],
+      "markers": [
+        "Lộc Tồn",
+        "Hóa Lộc"
+      ],
+      "trine": [
+        "menh",
+        "quan_loc"
+      ],
+      "opposite": "phuc_duc"
+    },
+    {
+      "id": "tu_tuc",
+      "name": "Tử Tức",
+      "branch": "Dậu",
+      "body": false,
+      "stars": [
+        {
+          "name": "Thiên Lương",
+          "kind": "major",
+          "brightness": "Bình"
+        }
+      ],
+      "markers": [],
+      "trine": [
+        "phu_mau",
+        "no_boc"
+      ],
+      "opposite": "dien_trach"
+    },
+    {
+      "id": "phu_the",
+      "name": "Phu Thê",
+      "branch": "Tuất",
+      "body": false,
+      "stars": [
+        {
+          "name": "Thất Sát",
+          "kind": "major",
+          "brightness": "Đắc"
+        }
+      ],
+      "markers": [],
+      "trine": [
+        "phuc_duc",
+        "thien_di"
+      ],
+      "opposite": "quan_loc"
+    },
+    {
+      "id": "huynh_de",
+      "name": "Huynh Đệ",
+      "branch": "Hợi",
+      "body": false,
+      "stars": [
+        {
+          "name": "Phá Quân",
+          "kind": "major",
+          "brightness": "Hãm"
+        }
+      ],
+      "markers": [],
+      "trine": [
+        "dien_trach",
+        "tat_ach"
+      ],
+      "opposite": "no_boc"
+    }
+  ]
+}

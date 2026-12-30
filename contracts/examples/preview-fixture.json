@@ -1,0 +1,20 @@
+{
+  "preview_id": "00000000-0000-4000-8000-000000000001",
+  "solar": "2023-01-22",
+  "lunar": {
+    "year": 2023,
+    "month": 1,
+    "day": 1,
+    "is_leap_month": false
+  },
+  "hour_branch": "suu",
+  "time_precision": "exact",
+  "calendar_version": "vn-fixture-2000-2023-v1",
+  "rules_version": "fixture-s03-v1",
+  "warnings": [
+    "Lịch thử nghiệm, chờ duyệt D03.",
+    "Mẫu tổng hợp minh họa, không phải lá số thật."
+  ],
+  "can_create": true,
+  "expires_at": "2030-01-01T00:00:00Z"
+}

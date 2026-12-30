@@ -156,3 +156,15 @@ def test_preview_edge_boundary() -> None:
     assert "$http_cookie" not in config
     assert "!src/domain/*.py" in (ROOT / ".dockerignore").read_text()
     assert "/opt/tuvi/crypto.sql" in (ROOT / "compose.yaml").read_text()
+
+
+def test_chart_edge_boundary() -> None:
+    config = (ROOT / "ops/nginx.conf").read_text()
+    assert "POST:/v1/charts 1;" in config
+    assert "proxy_set_header Idempotency-Key $http_idempotency_key;" in config
+    assert "location ~ ^/v1/charts(/preview(/delete)?)?$" in config
+    assert config.count("proxy_set_header Cookie $guest_cookie;") == 2
+    assert config.count("proxy_set_header X-Forwarded-Proto https;") == 2
+    assert (
+        "CHART_FIXTURE_ENABLED: ${CHART_FIXTURE_ENABLED:-0}" in (ROOT / "compose.yaml").read_text()
+    )
