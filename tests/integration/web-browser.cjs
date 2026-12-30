@@ -13,7 +13,8 @@ async function main() {
     const clientCertificates = origin.startsWith('https://') ? [{
       origin, certPath: secrets+'/tls/client.crt', keyPath: secrets+'/tls/client.key'
     }] : undefined;
-    const page = await browser.newPage({reducedMotion:'reduce', locale:'vi-VN', clientCertificates});
+    const context = await browser.newContext({reducedMotion:'reduce', locale:'vi-VN', clientCertificates});
+    const page = await context.newPage();
     page.setDefaultTimeout(8000);
     const errors = [], codes = [];
     page.on('pageerror', () => errors.push('page error'));
@@ -194,6 +195,7 @@ async function main() {
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({phase,codes}));
     }
+    await context.close();
   } finally { await browser.close() }
 }
 main().catch(e=>{console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});
