@@ -25,3 +25,4 @@
 !src/application/*.py
 !src/adapters/*.py
 !contracts/openapi.yaml
+!src/domain/*.py

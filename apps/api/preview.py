@@ -1,0 +1,121 @@
+"""Local-only S02 guest endpoints. Parse bounded JSON without reflecting inputs."""
+
+import asyncio
+import json
+import logging
+import re
+import secrets
+from typing import Any
+from uuid import UUID
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from apps.api.settings import Settings
+from src.adapters.database import Database
+from src.application.preview import prepare
+from src.domain.calendar import CalendarError
+
+COOKIE = "tuvi_guest"
+PATH = "/v1/charts/preview"
+
+
+def error(
+    request: Request, status: int, code: str, message: str, field: str = "body"
+) -> JSONResponse:
+    return JSONResponse(
+        {"code": code, "message": message, "field": field, "request_id": request.state.request_id},
+        status,
+        headers={"Retry-After": "5"} if status == 503 else None,
+    )
+
+
+def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("Duplicate key")
+    return data
+
+
+async def body(request: Request) -> dict[str, Any]:
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 8192:
+            raise ValueError("Body too large")
+        raw.extend(chunk)
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    if not isinstance(data, dict):
+        raise ValueError("Expected object")
+    return data
+
+
+async def handle(
+    request: Request, db: Database, settings: Settings, *, delete: bool
+) -> JSONResponse:
+    headers = request.headers
+    media = headers.getlist("content-type")
+    if (
+        settings.environment not in {"local", "test"}
+        or (
+            request.scope["scheme"] != "https" and headers.getlist("x-forwarded-proto") != ["https"]
+        )
+        or headers.getlist("x-tuvi-preview") != ["1"]
+        or len(media) != 1
+        or media[0].split(";", 1)[0].strip().lower() != "application/json"
+    ):
+        return error(request, 403, "FORBIDDEN", "Yêu cầu không được phép.")
+    token = request.cookies.get(COOKIE, "")
+    previous = token if re.fullmatch("[0-9a-f]{64}", token) else None
+    try:
+        payload = await body(request)
+        if delete:
+            if payload.keys() != {"preview_id"} or not isinstance(payload["preview_id"], str):
+                raise ValueError("Invalid draft")
+            ident = UUID(payload["preview_id"])
+            if str(ident) != payload["preview_id"]:
+                raise ValueError("Invalid draft")
+            async with asyncio.timeout(settings.timeout):
+                state = await db.delete_preview(previous, ident) if previous else "missing"
+            if state == "expired":
+                return error(request, 410, "PREVIEW_EXPIRED", "Bản nháp đã hết hạn.")
+            if state != "deleted":
+                return error(request, 404, "NOT_FOUND", "Không tìm thấy bản nháp.")
+            return JSONResponse({"deleted": True})
+        data, nickname, context = prepare(payload)
+        fresh = secrets.token_hex(32)
+        async with asyncio.timeout(settings.timeout):
+            ident, expiry, rotated = await db.save_preview(previous, fresh, data, nickname, context)
+        result = JSONResponse(
+            {
+                "preview_id": str(ident),
+                **data["result"],
+                "expires_at": expiry.isoformat().replace("+00:00", "Z"),
+            }
+        )
+        result.set_cookie(
+            COOKIE,
+            fresh if rotated or previous is None else previous,
+            max_age=48 * 3600,
+            path=PATH,
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        return result
+    except CalendarError as exc:
+        return error(request, 422, exc.code, exc.message, exc.field)
+    except ValueError, RecursionError:
+        return error(request, 422, "VALIDATION_ERROR", "Hãy kiểm tra nội dung đã gửi.")
+    except SQLAlchemyError, OSError:
+        return error(request, 503, "PREVIEW_UNAVAILABLE", "Chưa thể xử lý bản nháp. Hãy thử lại.")
+
+
+async def cleanup(db: Database, timeout: float) -> None:
+    while True:
+        try:
+            async with asyncio.timeout(timeout):
+                await db.purge_previews()
+        except SQLAlchemyError, OSError:
+            logging.getLogger("tuvi.preview").warning("preview_cleanup_unavailable")
+        await asyncio.sleep(60)

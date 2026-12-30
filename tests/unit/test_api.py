@@ -283,3 +283,116 @@ def test_duplicate_display_name(client: TestClient, alias: str) -> None:
     response = client.get("/v1/examples/default")
     assert response.status_code == 503
     assert response.json()["code"] == "CONTENT_UNAVAILABLE"
+
+
+PREVIEW = "/v1/charts/preview"
+HEADERS = {"X-Tuvi-Preview": "1", "X-Forwarded-Proto": "https"}
+SOLAR = {
+    "calendar": "solar",
+    "date": "2023-01-22",
+    "is_leap_month": False,
+    "time": {"kind": "exact", "local": "01:00"},
+    "zone": "Asia/Ho_Chi_Minh",
+    "sex": "female",
+    "target_year": 2027,
+    "system": "tuvi",
+}
+
+
+@pytest.mark.parametrize(
+    ("patch_fields", "field", "code"),
+    [
+        ({"date": "2023-04-31"}, "date", "INVALID_DATE"),
+        ({"date": "2025-01-01"}, "date", "UNSUPPORTED_DATE"),
+        ({"time": {"kind": "estimated", "local": "00:00"}}, "time", "RULE_PENDING"),
+        ({"time": {"kind": "unknown", "extra": 0}}, "time", "INVALID_TIME"),
+        ({"zone": "UTC"}, "zone", "VALIDATION_ERROR"),
+        ({"target_year": "2027"}, "target_year", "VALIDATION_ERROR"),
+        ({"nickname": None}, "nickname", "VALIDATION_ERROR"),
+        ({"nickname": "X" * 61}, "nickname", "VALIDATION_ERROR"),
+        ({"nickname": " "}, "nickname", "VALIDATION_ERROR"),
+        ({"context": {"work": "private"}}, "context", "VALIDATION_ERROR"),
+        ({"context": {"extra": True}}, "context", "VALIDATION_ERROR"),
+        ({"owner_id": "PRIVATE"}, "body", "VALIDATION_ERROR"),
+    ],
+)
+def test_preview_invalid(
+    client: TestClient, patch_fields: dict[str, Any], field: str, code: str
+) -> None:
+    result = client.post(PREVIEW, headers=HEADERS, json={**SOLAR, **patch_fields})
+    assert result.status_code == 422
+    assert result.json()["field"] == field and result.json()["code"] == code
+    assert result.json()["request_id"] == result.headers["x-request-id"]
+    assert "PRIVATE" not in result.text and "set-cookie" not in result.headers
+    client.app.state.health.db.save_preview.assert_not_awaited()  # type: ignore[attr-defined]
+
+
+def test_preview_headers_and_body(client: TestClient) -> None:
+    for path in (PREVIEW, PREVIEW + "/delete"):
+        for headers in (
+            {},
+            {"X-Tuvi-Preview": "1"},
+            {"X-Forwarded-Proto": "https"},
+            {**HEADERS, "Content-Type": "text/plain"},
+        ):
+            r = client.post(path, headers=headers, json=SOLAR)
+            assert r.status_code == 403 and r.json()["code"] == "FORBIDDEN"
+        for body in ("{", '{"a":1,"a":2}', "[]", " " * 9000):
+            r = client.post(
+                path, headers={**HEADERS, "Content-Type": "application/json"}, content=body
+            )
+            assert r.status_code == 422 and r.json()["field"] == "body"
+        assert client.get(path).status_code == 405
+
+
+def test_preview_content_and_expiry(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    from datetime import UTC, datetime
+
+    db = client.app.state.health.db  # type: ignore[attr-defined]
+    ident = uuid4()
+    db.save_preview.return_value = (ident, datetime(2030, 1, 1, tzinfo=UTC), True)
+    context = {"work": "other", "relationship": "single"}
+    result = client.post(
+        PREVIEW, headers=HEADERS, json={**SOLAR, "nickname": "QA_PRIVATE", "context": context}
+    )
+    assert result.status_code == 200 and "QA_PRIVATE" not in result.text
+    assert result.json()["preview_id"] == str(ident) and result.json()["can_create"] is False
+    assert (
+        result.json()["hour_branch"] == "suu"
+        and result.json()["expires_at"] == "2030-01-01T00:00:00Z"
+    )
+    assert result.headers["cache-control"] == "no-store"
+    cookie = result.headers["set-cookie"]
+    assert all(
+        token in cookie
+        for token in ("HttpOnly", "Secure", "SameSite=strict", "Path=/v1/charts/preview")
+    )
+    key = result.cookies["tuvi_guest"]
+    assert (
+        len(bytes.fromhex(key)) == 32 and key not in caplog.text and "QA_PRIVATE" not in caplog.text
+    )
+    previous, fresh, data, nick, optional = db.save_preview.await_args.args
+    assert previous is None and fresh == key and data["input"] == SOLAR
+    assert data["result"]["hour_branch"] == "suu" and optional == context and nick == "QA_PRIVATE"
+    url = PREVIEW + "/delete"
+    payload = {"preview_id": str(ident)}
+    assert client.post(url, headers=HEADERS, json=payload).status_code == 404
+    db.delete_preview.assert_not_awaited()
+    headers = {**HEADERS, "Cookie": "tuvi_guest=" + key}
+    for state, status in [("missing", 404), ("expired", 410), ("deleted", 200)]:
+        db.delete_preview.return_value = state
+        r = client.post(url, headers=headers, json=payload)
+        assert r.status_code == status
+        db.delete_preview.assert_awaited_with(key, ident)
+    assert r.json() == {"deleted": True}
+    db.save_preview.side_effect = OSError("QA_PRIVATE")
+    r = client.post(PREVIEW, headers=headers, json=SOLAR)
+    assert r.status_code == 503 and r.headers["retry-after"] == "5"
+    assert r.json()["code"] == "PREVIEW_UNAVAILABLE" and "QA_PRIVATE" not in r.text
+
+
+def test_preview_disabled_in_staging(config: Settings) -> None:
+    app = create_app(config.model_copy(update={"environment": "staging"}))
+    with patch("apps.api.main.connect", return_value=AsyncMock()), TestClient(app) as session:
+        for url in (PREVIEW, PREVIEW + "/delete"):
+            assert session.post(url, headers=HEADERS, json=SOLAR).status_code == 403

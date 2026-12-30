@@ -7,18 +7,13 @@ from collections.abc import Callable
 from tests.integration.platform_edge import Edge
 
 
-def exercise_content(
-    compose: Callable[..., str],
-    edge: Edge,
-    phase: Callable[[str], None],
-    healthy: Callable[[], None],
-) -> None:
+def fixture_sql(compose: Callable[..., str]) -> Callable[[str], str]:
     config = json.loads(compose("config", "--format", "json"))
     if (
         not re.fullmatch(r"tuviqa[0-9a-f]{32}", config["name"])
         or compose("exec", "-T", "api", "printenv", "APP_ENV") != "test"
     ):
-        raise RuntimeError("Content fixtures require a new QA project")
+        raise RuntimeError("Fixtures require a new QA project")
 
     def sql(statement: str) -> str:
         return compose(
@@ -37,6 +32,16 @@ def exercise_content(
             statement,
         )
 
+    return sql
+
+
+def exercise_content(
+    compose: Callable[..., str],
+    edge: Edge,
+    phase: Callable[[str], None],
+    healthy: Callable[[], None],
+) -> None:
+    sql = fixture_sql(compose)
     path = "/v1/examples/default"
     counts = (
         "SELECT count(*), (SELECT count(*) FROM tuvi.content_reviews) FROM tuvi.content_versions"

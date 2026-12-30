@@ -17,7 +17,10 @@ def schema(name: str) -> dict[str, Any]:
 def test_openapi() -> None:
     spec = schema("openapi.yaml")
     validate(spec)
+    preview = "/v1/charts/preview"
     expected = {
+        preview: {"200", "403", "422", "503"},
+        preview + "/delete": {"200", "403", "404", "410", "422", "503"},
         "/v1/examples/default": {"200", "404", "503"},
         "/v1/pages/{slug}": {"200", "404", "503"},
         "/health/live": {"200"},
@@ -26,8 +29,15 @@ def test_openapi() -> None:
     }
     assert set(spec["paths"]) == set(expected)
     for path, codes in expected.items():
-        op = spec["paths"][path]["get"]
-        assert bool(op["security"]) == path.startswith("/v1/internal")
+        op = spec["paths"][path]["post" if path.startswith(preview) else "get"]
+        assert bool(op["security"]) == path.startswith(("/v1/internal", preview))
+        if path.startswith(preview):
+            inputs = op["requestBody"]["content"]["application/json"]
+            check = Draft202012Validator(inputs["schema"], format_checker=FormatChecker())
+            for item in inputs["examples"].values():
+                example = json.loads((ROOT / item["externalValue"]).read_text())
+                check.validate(example)
+                assert not check.is_valid({**example, "owner_id": "unknown"})
         assert set(op["responses"]) == codes
         for code, response in op["responses"].items():
             headers = response["headers"]

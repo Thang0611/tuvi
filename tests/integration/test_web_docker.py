@@ -18,6 +18,7 @@ import pytest
 from tests.integration.content import exercise_content
 from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
+from tests.integration.preview import exercise_preview
 from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,10 +42,15 @@ def test_https_lifecycle() -> None:
 
 @pytest.mark.skipif(os.getenv("TUVI_S01_TEST") != "1", reason="Content Docker opt-in")
 def test_content_lifecycle() -> None:
-    lifecycle(https=True, content=True)
+    lifecycle(https=True, stage="S01")
 
 
-def lifecycle(*, https: bool, content: bool = False) -> None:
+@pytest.mark.skipif(os.getenv("TUVI_S02_TEST") != "1", reason="Preview Docker opt-in")
+def test_preview_lifecycle() -> None:
+    lifecycle(https=True, stage="S02")
+
+
+def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
@@ -61,12 +67,7 @@ def lifecycle(*, https: bool, content: bool = False) -> None:
     env.pop("DOCKER_CONTEXT", None)
     directory = Path(tempfile.mkdtemp(prefix=f".secrets-{project}-", dir=ROOT)) / "secrets"
     sha = run("git", "rev-parse", "HEAD")
-    evidence = (
-        ROOT
-        / "docs/tuvi/evidence"
-        / ("S01" if content else "S00")
-        / f"web-{sha[:7]}-{project[6:14]}"
-    )
+    evidence = ROOT / "docs/tuvi/evidence" / stage / f"web-{sha[:7]}-{project[6:14]}"
     evidence.mkdir(parents=True)
     print(sha, project, evidence, flush=True)
     env.update(
@@ -164,6 +165,9 @@ def lifecycle(*, https: bool, content: bool = False) -> None:
         def check_logs() -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
+            if stage == "S02":
+                services.append("postgres")
+                secrets.extend(["2023-03-22", "2023-04-31", "2023-03-24"])
             if edge:
                 edge.check("/health/live", 200)
                 services.append("edge")
@@ -181,7 +185,7 @@ def lifecycle(*, https: bool, content: bool = False) -> None:
             verify_logs(logs, secrets, edge.last_id if edge else "", sha)
 
         healthy()
-        if edge and not content:
+        if edge and stage == "S00":
             edge.permissions()
             edge.measure_ready()
             exercise_database(compose, check)
@@ -214,7 +218,10 @@ def lifecycle(*, https: bool, content: bool = False) -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if content:
+                if stage == "S02":
+                    assert edge
+                    exercise_preview(compose, edge, phase, healthy)
+                elif stage == "S01":
                     assert edge
                     exercise_content(compose, edge, phase, healthy)
                 else:

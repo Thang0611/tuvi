@@ -1,0 +1,13 @@
+{
+  "calendar": "solar",
+  "date": "2023-01-22",
+  "is_leap_month": false,
+  "zone": "Asia/Ho_Chi_Minh",
+  "sex": "female",
+  "time": {
+    "kind": "exact",
+    "local": "01:00"
+  },
+  "target_year": 2027,
+  "system": "tuvi"
+}

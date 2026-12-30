@@ -18,4 +18,7 @@ GRANT CONNECT ON DATABASE tuvi TO tuvi_migrator, tuvi_api, tuvi_worker, tuvi_bac
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 CREATE SCHEMA tuvi AUTHORIZATION tuvi_migrator;
 REVOKE ALL ON SCHEMA tuvi FROM PUBLIC;
+\ir crypto.sql
+ALTER ROLE tuvi_api SET log_parameter_max_length = 0;
+ALTER ROLE tuvi_api SET log_parameter_max_length_on_error = 0;
 COMMIT;

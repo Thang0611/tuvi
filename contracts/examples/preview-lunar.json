@@ -1,0 +1,17 @@
+{
+  "calendar": "lunar",
+  "lunar": {
+    "year": 2023,
+    "month": 1,
+    "day": 1,
+    "is_leap_month": false
+  },
+  "zone": "Asia/Ho_Chi_Minh",
+  "sex": "female",
+  "time": {
+    "kind": "exact",
+    "local": "01:00"
+  },
+  "target_year": 2027,
+  "system": "tuvi"
+}

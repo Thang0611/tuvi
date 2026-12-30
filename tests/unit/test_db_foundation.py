@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0002_public_content"
+REVISION = "0003_previews"
 
 
 class TemporaryPostgres(unittest.TestCase):

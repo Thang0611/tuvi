@@ -1,6 +1,9 @@
 # Các quyết định cần có trước khi mở tính năng
 
-Trạng thái khởi tạo của các quyết định bên dưới là CHỜ DUYỆT. Chủ quyết định là vai trò đề xuất. Có thể phát triển phần độc lập khi chờ kết quả.
+Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên làm việc và miễn chữ ký điện tử cho hai quyết định này. Các quyết định còn lại chờ duyệt. Hồ sơ thủ công lưu riêng ngoài Git. Công cụ nghiệm thu vẫn yêu cầu hồ sơ có chữ ký và người duyệt độc lập.
+
+- **D01 · Đã duyệt cho local/test** tại db6bb62. Theo [hướng dẫn vận hành](../../ops/local.md), dùng Python 3.14, FastAPI, Celery, Node 24, Next.js 16, PostgreSQL 17, Redis 7.4 và Nginx mTLS với Docker Compose. Chỉ dùng dữ liệu tổng hợp, bí mật riêng từng project ngoài Git, chi phí dịch vụ ngoài bằng 0. Bỏ qua staging. Khi có lỗi, dừng nhận lưu lượng, quay về ảnh tương thích và kiểm tra phục hồi trong DB cách ly.
+- **D02 · Đã duyệt cho bản thử** tại c183442. Thương hiệu Tử Vi AI, phong cách Á Đông tối giản, màu #075C57, #EBCD91, #FAF8F3, Be Vietnam Pro và Noto Serif có phông dự phòng cục bộ, SVG tự vẽ và mẫu tổng hợp. Giới hạn này bảo đảm có thể thử giao diện mà không dùng hồ sơ thật. Chưa công bố mẫu hoặc điều khoản chính thức. Khi cần, thu hồi mẫu và quay về phiên bản giao diện trước.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |
 |---|---|---|---|---|

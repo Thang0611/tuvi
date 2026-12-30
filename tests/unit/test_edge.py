@@ -142,3 +142,17 @@ def test_correlate_only_matching_edge_and_api_logs() -> None:
     ):
         with pytest.raises(AssertionError):
             verify_logs(invalid, ["secret"], "example", "abc")
+
+
+def test_preview_edge_boundary() -> None:
+    config = (ROOT / "ops/nginx.conf").read_text()
+    assert 'map "$request_method:$uri" $allowed_method' in config
+    assert "POST:/v1/charts/preview 1;" in config
+    assert "POST:/v1/charts/preview/delete 1;" in config
+    assert config.count("proxy_pass_request_body on;") == 1
+    assert "client_max_body_size 8k;" in config
+    assert "proxy_set_header X-Tuvi-Preview $http_x_tuvi_preview;" in config
+    assert "proxy_set_header Cookie $guest_cookie;" in config
+    assert "$http_cookie" not in config
+    assert "!src/domain/*.py" in (ROOT / ".dockerignore").read_text()
+    assert "/opt/tuvi/crypto.sql" in (ROOT / "compose.yaml").read_text()

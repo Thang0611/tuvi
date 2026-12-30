@@ -1,0 +1,126 @@
+const assert = require('node:assert/strict');
+
+module.exports = async function preview({page,phase,origin,snap,button,title,errors}) {
+  const field = id => page.locator('#'+id);
+  const submit = button('Đối chiếu ngày sinh');
+  const alert = page.locator('#birth [role=alert]');
+  const endpoint = origin+'/v1/charts/preview';
+  const edit = async () => {
+    await button('Sửa thông tin').click();
+    await page.locator('#birth button[type=submit]:enabled').waitFor();
+  };
+  if(phase==='preview-form') {
+    let requests = 0;
+    page.on('request', request => {
+      const url = request.url();
+      if(url.includes('qa-private-marker') || url.includes('2023-03-22')) errors.push('private URL');
+      if(url===endpoint) requests++;
+      if(request.method()!=='GET' && ![endpoint,endpoint+'/delete'].includes(url)) errors.push('unexpected write');
+    });
+    await page.goto(origin);
+    await field('calendar').focus();
+    await page.keyboard.press('Tab');
+    assert(await field('day').evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle!=='none'));
+    await snap('birth');
+    for(const [id,value] of Object.entries({day:'31',month:'04',year:'2023',target_year:'2027',nickname:'qa-private-marker'}))
+      await field(id).fill(value);
+    await field('sex').selectOption('female');
+    await field('work').selectOption('other');
+    await field('relationship').selectOption('single');
+    await page.setViewportSize({width:360,height:844});
+    const popup = page.waitForEvent('popup');
+    await page.locator('a[href="/mau"]').press('Enter');
+    const sample = await popup;
+    await sample.locator('main [role=alert]').filter({hasText:'chưa được công bố'}).waitFor({timeout:8000});
+    await sample.close();
+    assert.equal(await field('nickname').inputValue(),'qa-private-marker');
+    await submit.press('Enter');
+    await alert.filter({hasText:'không tồn tại'}).waitFor();
+    await snap('invalid');
+    await field('day').fill('22');
+    await field('month').fill('03');
+    for(const time of ['', '23:00','00:00','00:59']) {
+      await field('local').fill(time);
+      await submit.click();
+      await alert.filter({hasText:time?'Tý':'HH:mm'}).waitFor();
+    }
+    assert.equal(requests,0);
+    await field('local').fill('22:59');
+    await submit.click();
+    await title('Xác nhận thông tin');
+    assert.equal(await field('lunar-date').innerText(),'01/02/2023 nhuận');
+    assert.match(await field('hour-branch').innerText(),/Hợi/);
+    await snap('confirmed');
+    const other = await page.context().newPage();
+    other.setDefaultTimeout(8000);
+    await other.goto(origin);
+    for(const [id,value] of Object.entries({day:'05',month:'02',year:'2000',target_year:'2027'}))
+      await other.locator('#'+id).fill(value);
+    await other.locator('#sex').selectOption('male');
+    await other.locator('#kind').selectOption('branch');
+    await other.locator('#branch').selectOption('suu');
+    await other.locator('#birth button[type=submit]').click();
+    assert.equal(await other.locator('#lunar-date').innerText(),'01/01/2000');
+    const deleted = other.waitForResponse(endpoint+'/delete');
+    await other.getByRole('button',{name:'Xóa nháp',exact:true}).click();
+    assert.equal((await deleted).status(),200);
+    await other.close();
+    assert.equal(await field('solar-date').innerText(),'2023-03-22');
+    await edit();
+    assert.equal(await field('nickname').inputValue(),'qa-private-marker');
+    await button('Xóa bối cảnh').click();
+    for(const key of ['work','relationship']) assert.equal(await field(key).inputValue(),'');
+    await field('calendar').selectOption('lunar');
+    assert(await field('leap').isDisabled());
+    await field('month').fill('2');
+    await field('day').fill('1');
+    await field('leap').check();
+    await field('local').fill('01:00');
+    await field('kind').selectOption('estimated');
+    await submit.click();
+    await title('Xác nhận thông tin');
+    assert.equal(await field('solar-date').innerText(),'2023-03-22');
+    assert.match(await field('hour-branch').innerText(),/Sửu/);
+    await edit();
+    await field('kind').selectOption('unknown');
+    let release;
+    const hold = new Promise(resolve=>{ release=resolve; });
+    await page.route(endpoint,async route=>{ await hold; await route.continue(); },{times:1});
+    const sent = page.waitForRequest(endpoint);
+    await submit.click();
+    await sent;
+    assert(await submit.isDisabled());
+    await field('birth').evaluate(form=>form.requestSubmit());
+    await field('day').fill('2');
+    const removed = page.waitForResponse(endpoint+'/delete');
+    release();
+    assert.equal((await removed).status(),200);
+    assert.equal(requests,3);
+    assert.equal(await field('confirmation').count(),0);
+    assert.equal(await field('day').inputValue(),'2');
+    await page.route(endpoint,r=>r.abort(),{times:1});
+    await submit.click();
+    await alert.waitFor();
+    await field('day').fill('3');
+  } else if(phase==='preview-down') {
+    const response = page.waitForResponse(endpoint);
+    await submit.click();
+    assert.equal((await response).status(),503);
+    await alert.waitFor();
+    assert.equal(await field('day').inputValue(),'3');
+  } else if(phase==='preview-retry') {
+    await submit.click();
+    await title('Xác nhận thông tin');
+    assert.equal(await field('solar-date').innerText(),'2023-03-24');
+    assert.equal(await field('hour-branch').innerText(),'Chưa biết');
+    await button('Nhập cho người khác').click();
+    await page.locator('#birth button[type=submit]:enabled').waitFor();
+    for(const key of ['nickname','day','year','local','sex','work','relationship'])
+      assert.equal(await field(key).inputValue(),'');
+    await field('nickname').fill('qa-private-marker');
+    await button('Xóa nháp').click();
+    assert.equal(await field('nickname').inputValue(),'');
+    assert.equal(page.url(),origin+'/');
+    assert(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie.includes('tuvi_guest')));
+  } else throw new Error('Unexpected phase');
+};

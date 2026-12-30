@@ -32,6 +32,11 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - type: bind
+        source: ./db/crypto.sql
+        target: /opt/tuvi/crypto.sql
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
         source: ./db/bootstrap.sql
         target: /opt/tuvi/bootstrap.sql
         read_only: true

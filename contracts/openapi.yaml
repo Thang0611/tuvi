@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S01
-  version: 1.1.0
+  title: Tử Vi AI · S02
+  version: 1.2.0
 paths:
   /health/live:
     get:
@@ -407,8 +407,253 @@ paths:
                   externalValue: examples/page.json
         '404': *contentMissing
         '503': *contentUnavailable
+  /v1/charts/preview:
+    post:
+      operationId: previewChart
+      description: Đối chiếu thử qua HTTPS local/test. Nháp mã hóa có hiệu lực 24 giờ. Chỉ nhận dữ liệu tổng hợp.
+      security:
+      - previewHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [calendar, time, zone, sex, target_year, system]
+              oneOf:
+              - properties:
+                  calendar: {const: solar}
+                required: [date, is_leap_month]
+                not: {required: [lunar]}
+              - properties:
+                  calendar: {const: lunar}
+                required: [lunar]
+                not:
+                  anyOf:
+                  - required: [date]
+                  - required: [is_leap_month]
+              properties:
+                calendar: {type: string, enum: [solar, lunar]}
+                date: &civilDate
+                  type: string
+                  format: date
+                  pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                is_leap_month: {type: boolean, const: false}
+                lunar: &lunarDate
+                  type: object
+                  required: [year, month, day, is_leap_month]
+                  additionalProperties: false
+                  properties:
+                    year: {type: integer, enum: [2000, 2023]}
+                    month: {type: integer, minimum: 1, maximum: 12}
+                    day: {type: integer, minimum: 1, maximum: 30}
+                    is_leap_month: {type: boolean}
+                zone: {type: string, const: Asia/Ho_Chi_Minh}
+                sex: {type: string, enum: [male, female]}
+                system: {type: string, const: tuvi}
+                target_year: {type: integer, minimum: 1900, maximum: 2100}
+                nickname: {type: string, minLength: 1, maxLength: 60, pattern: '\S'}
+                context:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    work: {type: string, enum: [studying, working, other]}
+                    relationship: {type: string, enum: [single, partnered, other]}
+                time:
+                  oneOf:
+                  - type: object
+                    additionalProperties: false
+                    required: [kind, local]
+                    properties:
+                      kind: {type: string, enum: [exact, estimated]}
+                      local: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+                  - type: object
+                    additionalProperties: false
+                    required: [kind, branch]
+                    properties:
+                      kind: {type: string, const: branch}
+                      branch:
+                        type: string
+                        enum: [suu, dan, mao, thin, ti, ngo, mui, than, dau, tuat, hoi, ty_early, ty_late]
+                  - type: object
+                    additionalProperties: false
+                    required: [kind]
+                    properties:
+                      kind: {type: string, const: unknown}
+            examples:
+              solar: {externalValue: examples/preview-solar.json}
+              lunar: {externalValue: examples/preview-lunar.json}
+      responses:
+        '200':
+          description: Nháp mới chỉ dùng để đối chiếu
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Set-Cookie:
+              required: true
+              description: tuvi_guest có Secure, HttpOnly, SameSite=Strict và Path=/v1/charts/preview.
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [preview_id, solar, lunar, hour_branch, time_precision, calendar_version, rules_version, warnings, expires_at, can_create]
+                properties:
+                  preview_id: &previewId
+                    type: string
+                    format: uuid
+                  solar: *civilDate
+                  lunar: *lunarDate
+                  hour_branch:
+                    enum: [suu, dan, mao, thin, ti, ngo, mui, than, dau, tuat, hoi, null]
+                  time_precision: {type: string, enum: [exact, estimated, branch, unknown]}
+                  calendar_version: {type: string, minLength: 1}
+                  rules_version: {type: string, const: pending-d03}
+                  warnings: {type: array, items: {type: string}}
+                  expires_at: {type: string, format: date-time, pattern: 'Z$'}
+                  can_create: {type: boolean, const: false}
+              examples:
+                preview: {externalValue: examples/preview-ok.json}
+        '403': &previewForbidden
+          description: Thiếu điều kiện gửi qua HTTPS
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, field, message, request_id]
+                properties:
+                  code: {type: string, const: FORBIDDEN}
+                  field: &previewField
+                    type: string
+                    enum: [date, lunar, time, zone, sex, nickname, context, target_year, body]
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                failure: {externalValue: examples/preview-403.json}
+        '422': &previewInvalid
+          description: Thông tin chưa hợp lệ hoặc quy tắc đang chờ duyệt
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, field, message, request_id]
+                properties:
+                  code: {type: string, enum: [INVALID_DATE, INVALID_TIME, UNSUPPORTED_DATE, RULE_PENDING, VALIDATION_ERROR]}
+                  field: *previewField
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                failure: {externalValue: examples/preview-422.json}
+        '503': &previewDown
+          description: Tạm thời chưa xử lý được nháp
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Retry-After:
+              required: true
+              schema: {type: integer, const: 5}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, field, message, request_id]
+                properties:
+                  code: {type: string, const: PREVIEW_UNAVAILABLE}
+                  field: *previewField
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                failure: {externalValue: examples/preview-503.json}
+  /v1/charts/preview/delete:
+    post:
+      operationId: deletePreview
+      description: Chỉ xóa nháp đúng phiên và mã đã xác nhận.
+      security:
+      - previewHeader: []
+        guestSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preview_id]
+              additionalProperties: false
+              properties:
+                preview_id: *previewId
+            examples:
+              delete: {externalValue: examples/preview-delete.json}
+      responses:
+        '200':
+          description: Đã xóa nháp
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                additionalProperties: false
+                properties:
+                  deleted: {type: boolean, const: true}
+              examples:
+                deleted: {externalValue: examples/preview-deleted.json}
+        '403': *previewForbidden
+        '404':
+          description: Không có nháp thuộc phiên hiện hành
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, field, message, request_id]
+                properties:
+                  code: {type: string, const: NOT_FOUND}
+                  field: *previewField
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                failure: {externalValue: examples/preview-404.json}
+        '410':
+          description: Nháp đã hết hạn
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code, field, message, request_id]
+                properties:
+                  code: {type: string, const: PREVIEW_EXPIRED}
+                  field: *previewField
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                failure: {externalValue: examples/preview-410.json}
+        '422': *previewInvalid
+        '503': *previewDown
 components:
   securitySchemes:
+    previewHeader:
+      type: apiKey
+      in: header
+      name: X-Tuvi-Preview
+      description: Bắt buộc giá trị 1.
+    guestSession:
+      type: apiKey
+      in: cookie
+      name: tuvi_guest
     internalAuth:
       type: http
       scheme: basic

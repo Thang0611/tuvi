@@ -12,6 +12,8 @@ from uuid import uuid4
 
 import pytest
 
+from tests.integration.worker_network import release_network
+
 pytestmark = pytest.mark.skipif(os.getenv("TUVI_DOCKER_TEST") != "1", reason="Docker opt-in")
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -253,7 +255,7 @@ while True:
 
         check_pool()
         table = "tuvi.alembic_version"
-        revision = "0002_public_content"
+        revision = "0003_previews"
         assert sql(f"SELECT version_num FROM {table}") == revision
         try:
             sql(f"UPDATE {table} SET version_num='qa_incompatible'")
@@ -324,6 +326,7 @@ while True:
         assert compose("ps", "-q", "api") == api
     finally:
         compose("stop", timeout=120)
+        release_network(run, project)
 
 
 def check_logs(logs: str, ids: dict[str, tuple[str, int]], directory: Path) -> None:

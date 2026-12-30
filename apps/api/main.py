@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -10,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from apps.api import preview
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
@@ -58,9 +60,15 @@ def create_app(config: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         health = connect(settings)
         app.state.health = health
+        sweeper = None
+        if settings.environment in {"local", "test"}:
+            sweeper = asyncio.create_task(preview.cleanup(health.db, settings.timeout))
         try:
             yield
         finally:
+            if sweeper:
+                sweeper.cancel()
+                await asyncio.gather(sweeper, return_exceptions=True)
             await health.close()
 
     app = ContractAPI(lifespan=lifespan, openapi_url=None, redirect_slashes=False)
@@ -108,6 +116,14 @@ def create_app(config: Settings | None = None) -> FastAPI:
         if slug not in PAGE_SLUGS:
             return failure(request, 404, "NOT_FOUND")
         return await published_content(request, health.db, slug, settings.timeout)
+
+    @app.post(preview.PATH, operation_id="previewChart")
+    async def preview_chart(request: Request, health: Probe) -> JSONResponse:
+        return await preview.handle(request, health.db, settings, delete=False)
+
+    @app.post(preview.PATH + "/delete", operation_id="deletePreview")
+    async def delete_preview(request: Request, health: Probe) -> JSONResponse:
+        return await preview.handle(request, health.db, settings, delete=True)
 
     @app.get("/v1/internal/status", operation_id="internalStatus")
     async def status(request: Request, health: Probe) -> JSONResponse:

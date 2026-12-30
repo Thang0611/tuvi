@@ -1,0 +1,6 @@
+{
+  "code": "INVALID_DATE",
+  "field": "date",
+  "message": "Tháng 4 có 30 ngày. Hãy kiểm tra lại ngày sinh.",
+  "request_id": "00000000-0000-4000-8000-000000000002"
+}

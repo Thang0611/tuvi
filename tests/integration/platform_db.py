@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from uuid import uuid4
 
-REVISION = "0002_public_content"
+REVISION = "0003_previews"
 
 
 def exercise_database(compose: Callable[..., str], check: Callable[[str, int], bytes]) -> None:
@@ -72,6 +72,21 @@ def exercise_database(compose: Callable[..., str], check: Callable[[str, int], b
     sql(f"REVOKE ALL ON DATABASE {target} FROM PUBLIC")
     sql(f"GRANT CONNECT ON DATABASE {target} TO tuvi_migrator, tuvi_api, tuvi_worker, tuvi_backup")
     sql("REVOKE ALL ON SCHEMA public FROM PUBLIC", target)
+    compose(
+        "exec",
+        "-T",
+        "postgres",
+        "psql",
+        "-Xq",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        target,
+        "-f",
+        "/opt/tuvi/crypto.sql",
+    )
     compose(
         "exec",
         "-T",
