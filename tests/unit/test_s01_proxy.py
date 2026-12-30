@@ -4,7 +4,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_home_and_content_have_separate_upstreams() -> None:
-    config = (ROOT / "ops/nginx.conf").read_text()
+    config = "\n".join(
+        (ROOT / "ops" / name).read_text()
+        for name in ("nginx.conf", "nginx-http.conf", "nginx-routes.conf")
+    )
     assert "location = / { proxy_pass http://$web/; }" in config
     assert (
         "location = /v1/examples/default { proxy_pass http://$api/v1/examples/default; }" in config

@@ -7,7 +7,7 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
   const reader = page.locator('[data-chart]');
   const open = button('Mở lá số mẫu');
   const palace = id => reader.locator('[data-palace="'+id+'"]');
-  if (phase === 'chart-form') {
+  if (phase === 'chart-form' || phase === 'chart-period-form') {
     page.on('request', request => {
       if (/qa-private-marker|2023-01-22/.test(request.url())) errors.push('sensitive URL');
       if (request.method() !== 'GET' && ![endpoint,endpoint+'/preview',endpoint+'/preview/delete'].includes(request.url()))
@@ -24,6 +24,7 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await page.goto(origin);
     await button('Điền ví dụ').press('Enter');
     assert.equal(await page.locator('#local').inputValue(),'01:00');
+    if (phase === 'chart-period-form') await page.locator('#nickname').fill('qa-export-private');
     await button('Đối chiếu ngày sinh').click();
     await title('Xác nhận thông tin');
     await open.waitFor();
@@ -48,7 +49,7 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await page.locator('[role="alert"]').first().waitFor();
     assert.equal(await reader.count(),0);
     await snap('chart-retry');
-  } else if (phase === 'chart-reader') {
+  } else if (phase === 'chart-reader' || phase === 'chart-period-reader') {
     const posted = page.waitForResponse(endpoint);
     const read = page.waitForResponse(r=>r.url().startsWith(endpoint+'/') && r.request().method()==='GET');
     await button('Thử lại').press('Enter');
@@ -113,6 +114,9 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await snap('chart-list');
     await reader.locator('[data-close-detail]').press('Enter');
     assert(await palace('quan_loc').evaluate(el=>document.activeElement===el));
+    if (phase === 'chart-period-reader') {
+      await require('./period-browser.cjs')({page, snap, button, response, facts});
+    }
     assert.equal(page.url(),origin+'/');
     assert(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie.includes('tuvi_guest')));
   } else if (phase === 'chart-discard') {

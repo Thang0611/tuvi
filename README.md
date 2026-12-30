@@ -306,3 +306,23 @@ Chạy từ checkout sạch với công cụ S00.08. Bài thử tự bật cờ 
 ```sh
 TUVI_S03_TEST=1 .venv/bin/python tools/ci.py S03 --issuer local-qa --run "local-$(date +%s)"
 ```
+
+## S04 · Đổi năm và xuất lá số mẫu
+
+Mở lá số tổng hợp như S03 trong project local/test riêng. Chọn năm 2026, 2027 hoặc 2028. Đại vận, tiểu hạn và lưu tinh có công tắc riêng. API đọc lại quyền phiên và hạn nháp khi tải mỗi năm. Ba lớp theo năm là dữ kiện minh họa phiên bản `fixture-s04-v1`, chờ D03/D04 để ứng dụng quy tắc chuyên môn.
+
+Mở **Xem trước bản xuất** để tải PNG màu hoặc đơn sắc, hoặc sao chép bản chữ. Bản xem trước mặc định ẩn biệt danh, ngày giờ sinh và tuổi. Dữ kiện vẫn có thể giúp người xem suy ra thông tin sinh. Trình duyệt tự tạo ảnh và đặt tên tệp cố định `tu-vi-la-so-mau.png`. Khi bị từ chối clipboard, chọn và sao chép bản chữ trên trang.
+
+| Công tắc | Áp dụng |
+|---|---|
+| `CHART_PERIODS_ENABLED=0` | Tắt API lớp vận khi tạo lại container API |
+| `NEXT_PUBLIC_CHART_PERIODS_ENABLED=0` | Ẩn điều khiển lớp vận khi build lại web |
+| `NEXT_PUBLIC_CHART_EXPORT_ENABLED=0` | Ẩn xem trước và xuất khi build lại web |
+
+Các công tắc mặc định bật cho mẫu. Tắt lớp vận ở API và web để quay về trình đọc lá số gốc. Tắt xuất độc lập khi cần.
+
+Chạy từ checkout sạch với công cụ S00.08. Bài thử dùng Docker mTLS, Chromium, Playwright và dữ liệu tổng hợp. Ảnh và log local nằm ngoài Git.
+
+```sh
+TUVI_S04_TEST=1 .venv/bin/python tools/ci.py S04 --issuer local-qa --run "local-$(date +%s)"
+```

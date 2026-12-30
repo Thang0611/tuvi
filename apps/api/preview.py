@@ -51,11 +51,22 @@ async def body(request: Request) -> dict[str, Any]:
     return data
 
 
+def via_https(request: Request) -> bool:
+    return request.url.scheme == "https" or request.headers.getlist("x-forwarded-proto") == [
+        "https"
+    ]
+
+
 def allowed(request: Request, settings: Settings) -> bool:
     if settings.environment not in {"local", "test"}:
         return False
     headers = request.headers
-    if request.scope["scheme"] != "https" and headers.getlist("x-forwarded-proto") != ["https"]:
+    if not via_https(request) and not (
+        settings.environment == "local"
+        and settings.dev_http_enabled
+        and request.url.hostname in {"127.0.0.1", "localhost"}
+        and headers.getlist("x-forwarded-proto") == ["http"]
+    ):
         return False
     if request.method == "GET":
         return True
@@ -111,15 +122,18 @@ async def handle(
                 "expires_at": expiry.isoformat().replace("+00:00", "Z"),
             }
         )
+        secure_cookie = via_https(request)
         # The narrower S02 cookie would otherwise shadow this session on /preview/delete.
         if COOKIE in request.cookies:
-            result.delete_cookie(COOKIE, path=PATH, secure=True, httponly=True, samesite="strict")
+            result.delete_cookie(
+                COOKIE, path=PATH, secure=secure_cookie, httponly=True, samesite="strict"
+            )
         result.set_cookie(
             COOKIE,
             fresh if rotated or previous is None else previous,
             max_age=48 * 3600,
             path=CHARTS,
-            secure=True,
+            secure=secure_cookie,
             httponly=True,
             samesite="strict",
         )

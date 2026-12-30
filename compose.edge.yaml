@@ -19,6 +19,8 @@ services:
         target: /etc/nginx/nginx.conf
         read_only: true
         bind: {create_host_path: false}
+      - ./ops/nginx-http.conf:/etc/nginx/tuvi-http.conf:ro
+      - ./ops/nginx-routes.conf:/etc/nginx/tuvi-routes.conf:ro
     secrets: [tls_ca, tls_cert, tls_key]
     healthcheck:
       test: ["CMD", "nginx", "-t", "-q", "-e", "stderr"]

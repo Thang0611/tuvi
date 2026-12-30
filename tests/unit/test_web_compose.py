@@ -57,7 +57,11 @@ def test_web_overlay(tmp_path: Path, workers: bool) -> None:
     build = web["build"]
     assert build["context"] == str(ROOT)
     assert build["dockerfile"] == "apps/web/Dockerfile" and build["target"] == "runtime"
-    assert not build.get("args") and not build.get("secrets")
+    assert build["args"] == {
+        "NEXT_PUBLIC_CHART_PERIODS_ENABLED": "1",
+        "NEXT_PUBLIC_CHART_EXPORT_ENABLED": "1",
+    }
+    assert not build.get("secrets")
     for key in ("secrets", "environment", "volumes", "depends_on", "container_name", "privileged"):
         assert not web.get(key)
     assert web["user"] == "node"

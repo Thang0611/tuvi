@@ -62,6 +62,7 @@ tuvi_s00_compose stop
 ```
 
 - Chỉ edge công bố cổng ngẫu nhiên trên 127.0.0.1. Tránh chạy lại project này bằng cấu hình HTTP hai tệp. Healthcheck của edge kiểm cấu hình Nginx, của API kiểm live. Đọc ready qua HTTPS để xác nhận DB và revision. Kiểm thêm trạng thái worker sau một chu kỳ probe.
+- Mở cổng edge bằng `https://`. Nếu mở bằng `http://` trên `127.0.0.1` hoặc `localhost` với cổng hiện hành, edge chuyển GET về trang chủ HTTPS. Trình duyệt cần chứng thư khách của đúng project. Yêu cầu ghi qua HTTP bị từ chối.
 - Chứng thư chỉ dùng trong project này, hạn 7 ngày. Khóa CA chỉ tồn tại khi cấp chứng thư. Khi hết hạn hãy tạo project thử mới. Không bỏ xác minh TLS, không nhập CA vào kho tin cậy toàn máy, không cấp khóa client cho container. Bài thử Chromium dùng client.crt và client.key riêng cho origin của project. Thiếu chứng thư trả 403. Với chứng thư hợp lệ, GET /v1/internal/status thiếu tài khoản trả 401, viewer trả 403, admin trả 200. Không ghi mật khẩu vào lệnh, URL hay log.
 - Edge sinh X-Request-ID mới, chỉ chuyển Authorization tới đúng đường dẫn trạng thái API. Log truy cập JSON chỉ ghi thời gian, dịch vụ, ID, mã HTTP và thời lượng. Tắt log lỗi Nginx chứa dòng yêu cầu thô trong cấu hình thử. Tra ID ở log API để biết route và build.
 - Để thử lỗi tự động, chạy lệnh S00 trong README trên checkout sạch. Khi DB sai revision, bị khóa hoặc dừng, ready phải trả 503 trong 2 giây, có Retry-After 5. Redis dừng thì ready vẫn 200. Khi API dừng, proxy trả 503 cho ready và API trạng thái trả 502 khi kết nối thất bại hoặc 504 khi hết thời gian chờ. Sau mỗi lần bật lại, xác nhận dữ liệu mới và quyền truy cập.
@@ -73,3 +74,20 @@ tuvi_s00_compose stop
 - Chỉ dùng project riêng với HTTPS S00.08 và DB thử mới. Bản dựng cần revision `0004_charts`. Hướng dẫn cho người quản trị DB thử cũ nằm tại [README](../README.md#s02--đối-chiếu-ngày-sinh).
 - Biến `CHART_FIXTURE_ENABLED` của API mặc định bằng 0. Để xem mẫu, đặt bằng 1 trước khi khởi động Compose. Trong phiên trình duyệt mới, chọn **Điền ví dụ** và kiểm tra cảnh báo mẫu tổng hợp khi đối chiếu. Không dùng hồ sơ thật.
 - Nếu dữ kiện sai, đặt lại bằng 0 và tạo lại API trong cùng project. Xác nhận preview mới trả `can_create: false`, nháp cũ chưa hết hạn vẫn đọc được bản chụp của chính phiên đó. Khoanh vùng theo `rules_version` và `calendar_version`, chỉ thống kê số lượng. Không sửa dữ kiện cũ hoặc hạ schema khi còn bản chụp. Tạo phiên bản mới sau khi rà lại nguồn và chạy đối chứng.
+
+### Chạy S03 qua HTTP trên máy dev
+
+Chạy các lệnh sau ở thư mục gốc. Project dùng dữ liệu tổng hợp và chỉ mở cổng `127.0.0.1:8080`. Dùng tên và thư mục bí mật của cùng project khi mở lại. Chỉ chạy lệnh tạo bí mật nếu thư mục chưa tồn tại.
+
+```sh
+export TUVI_SECRETS_DIR="$PWD/.secrets-tuviqa-s03dev-http"
+export BUILD_SHA="$(git rev-parse HEAD)" CHART_FIXTURE_ENABLED=1
+test -d "$TUVI_SECRETS_DIR" || python3 ops/scripts/init-secrets.py
+tuvi_dev_compose() {
+  docker compose --env-file /dev/null -p tuvis03dev -f compose.yaml \
+    -f compose.web.yaml -f compose.edge.yaml -f compose.dev-http.yaml "$@"
+}
+tuvi_dev_compose up -d --build --wait api web edge
+```
+
+Mở `http://127.0.0.1:8080/`, chọn **Điền ví dụ**, **Đối chiếu ngày sinh**, rồi **Mở lá số mẫu**. Khi cần dừng, chạy `tuvi_dev_compose stop`.

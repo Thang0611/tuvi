@@ -1,4 +1,4 @@
-"""S03 confirmation and read endpoints, sharing the preview guest boundary."""
+"""Chart confirmation, reads, and periods within the preview guest boundary."""
 
 import asyncio
 import re
@@ -12,7 +12,9 @@ from apps.api.preview import CHARTS, allowed, body, canonical_id, error, guest
 from apps.api.settings import Settings
 from src.adapters.database import Database
 from src.application.charts import ChartError
+from src.domain.periods import SUPPORTED_YEARS, for_year
 
+_YEAR_VALUES = {str(year) for year in SUPPORTED_YEARS}
 _ERRORS = {
     "NOT_FOUND": (404, "Không tìm thấy bản nháp hoặc lá số."),
     "PREVIEW_EXPIRED": (410, "Bản nháp đã hết hạn."),
@@ -38,15 +40,26 @@ async def command(request: Request) -> tuple[UUID, UUID, str]:
 
 
 async def handle(
-    request: Request, db: Database, settings: Settings, chart_id: str | None = None
+    request: Request,
+    db: Database,
+    settings: Settings,
+    chart_id: str | None = None,
+    *,
+    periods: bool = False,
 ) -> JSONResponse:
     if not allowed(request, settings):
         return error(request, 403, "FORBIDDEN", "Yêu cầu không được phép.")
+    year = None
     try:
         if chart_id is None:
             preview_id, key, expected = await command(request)
         else:
             ident = canonical_id(chart_id)
+            if periods:
+                query = request.query_params.multi_items()
+                if len(query) != 1 or query[0][0] != "year" or query[0][1] not in _YEAR_VALUES:
+                    raise ValueError("Invalid period query")
+                year = int(query[0][1])
     except ValueError, RecursionError:
         return error(request, 422, "VALIDATION_ERROR", "Hãy kiểm tra nội dung đã gửi.")
 
@@ -57,6 +70,8 @@ async def handle(
         async with asyncio.timeout(settings.timeout):
             if chart_id is not None:
                 facts = await db.read_chart(secret, ident)
+                if year is not None:
+                    facts = for_year(facts, year)
                 return JSONResponse({"chart_version_id": str(ident), **facts})
             ident = await db.create_chart(
                 secret, preview_id, key, expected, settings.chart_fixture_enabled

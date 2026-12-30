@@ -143,3 +143,32 @@ def test_upgrade_expires_s02_cookie(client: TestClient) -> None:
     response = client.post(CHARTS + "/preview", headers=POST, json=SOLAR)
     assert response.status_code == 200
     assert [c.path for c in client.cookies.jar if c.name == "tuvi_guest"] == [CHARTS]
+
+
+def test_local_http_is_opt_in_and_issues_a_dev_cookie(config: Settings) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    health = AsyncMock()
+    health.db.save_preview.return_value = (uuid4(), datetime(2030, 1, 1, tzinfo=UTC), True)
+    for environment, flag, status in (
+        ("local", False, 403),
+        ("local", True, 200),
+        ("test", True, 403),
+        ("staging", True, 403),
+    ):
+        settings = config.model_copy(update={"environment": environment, "dev_http_enabled": flag})
+        with (
+            patch("apps.api.main.connect", return_value=health),
+            TestClient(create_app(settings), base_url="http://127.0.0.1") as browser,
+        ):
+            assert browser.post(CHARTS + "/preview", headers=POST, json=SOLAR).status_code == 403
+            response = browser.post(
+                CHARTS + "/preview",
+                headers={**POST, "X-Forwarded-Proto": "http"},
+                json=SOLAR,
+            )
+            assert response.status_code == status
+            if status == 200:
+                cookie = response.headers["set-cookie"]
+                assert "HttpOnly" in cookie and "SameSite=strict" in cookie
+                assert "Secure" not in cookie

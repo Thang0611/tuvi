@@ -22,6 +22,7 @@ def test_openapi() -> None:
     expected = {
         charts: {"201", "403", "404", "409", "410", "422", "503"},
         charts + "/{id}": {"200", "403", "404", "410", "422", "503"},
+        charts + "/{id}/periods": {"200", "403", "404", "410", "422", "503"},
         preview: {"200", "403", "422", "503"},
         preview + "/delete": {"200", "403", "404", "410", "422", "503"},
         "/v1/examples/default": {"200", "404", "503"},
@@ -39,8 +40,15 @@ def test_openapi() -> None:
             assert op["security"] == [{"previewHeader": [], "guestSession": []}]
             assert op["parameters"][0]["name"] == "Idempotency-Key"
             assert op["parameters"][0]["required"]
-        if path == charts + "/{id}":
+        if path in {charts + "/{id}", charts + "/{id}/periods"}:
             assert op["security"] == [{"guestSession": []}]
+        if path == charts + "/{id}/periods":
+            assert op["parameters"][1] == {
+                "name": "year",
+                "in": "query",
+                "required": True,
+                "schema": {"type": "integer", "enum": [2026, 2027, 2028]},
+            }
         if post:
             inputs = op["requestBody"]["content"]["application/json"]
             check = Draft202012Validator(inputs["schema"], format_checker=FormatChecker())

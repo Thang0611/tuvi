@@ -78,6 +78,7 @@ services:
       HEALTH_TIMEOUT_SECONDS: ${HEALTH_TIMEOUT_SECONDS:-1.7}
       WORKER_ENABLED: ${WORKER_ENABLED:-0}
       CHART_FIXTURE_ENABLED: ${CHART_FIXTURE_ENABLED:-0}
+      CHART_PERIODS_ENABLED: ${CHART_PERIODS_ENABLED:-1}
     secrets: [api, redis, status_admin, status_viewer]
     stop_grace_period: 15s
     healthcheck:

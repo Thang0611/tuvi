@@ -1,0 +1,15 @@
+# Apply after compose.yaml, compose.web.yaml and compose.edge.yaml.
+services:
+  api:
+    environment:
+      APP_ENV: local
+      DEV_HTTP_ENABLED: "1"
+  edge:
+    ports: !override ["127.0.0.1:8080:8080"]
+    volumes:
+      - type: bind
+        source: ./ops/nginx.dev.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}
+    secrets: !reset []

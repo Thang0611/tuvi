@@ -3,7 +3,7 @@
 import json
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from http.client import HTTPSConnection
+from http.client import HTTPConnection, HTTPSConnection
 from http.cookies import SimpleCookie
 from pathlib import Path
 from typing import Any
@@ -23,7 +23,29 @@ def exercise_chart(
     phase: Callable[[str], None],
     healthy: Callable[[], None],
     private: list[str],
+    *,
+    periods: bool = False,
 ) -> None:
+    conn = HTTPConnection(edge.address, timeout=5)
+    try:
+        conn.request("GET", "/?qa-private-marker")
+        response = conn.getresponse()
+        assert response.status == 307
+        assert response.getheader("Location") == f"https://{edge.address}/"
+        assert response.getheader("Cache-Control") == "no-store"
+        response.read()
+        conn.request("GET", "/", headers={"Host": "example.invalid:8443"})
+        response = conn.getresponse()
+        assert response.status == 400 and not response.getheader("Location")
+        assert json.loads(response.read()) == {"code": "HTTPS_REQUIRED"}
+        conn.request("POST", CHARTS, body="{}", headers={"Content-Type": "application/json"})
+        response = conn.getresponse()
+        assert response.status == 400 and not response.getheader("Location")
+        assert json.loads(response.read()) == {"code": "HTTPS_REQUIRED"}
+    finally:
+        conn.close()
+
+    edge.check("/", 403, role="", certificate=False)
     sql = fixture_sql(compose)
     birth = json.loads((ROOT / "contracts/examples/preview-solar.json").read_text())
     birth["nickname"] = "qa-private-marker"
@@ -120,14 +142,25 @@ def exercise_chart(
     conflict = dict(command, preview_id=second["preview_id"])
     assert request(CHARTS, 409, owner, conflict, key)["code"] == "IDEMPOTENCY_CONFLICT"
     assert sql(count) == "1"
-    phase("chart-form")
+    if periods:
+        period_path = path + "/periods"
+        layer = period_path + "?year=2027"
+        request(layer, 404, other)
+        request(layer, 404)
+        for query in ("", "?year=2025", "?year=2027&year=2028", "?year=2027&nickname=ignored"):
+            request(period_path + query, 422, owner)
+        assert request(layer, 200, owner)["chart_version_id"] == ident
+        private.append("qa-export-private")
+    phase("chart-period-form" if periods else "chart-form")
     compose("stop", "postgres")
     assert request(path, 503, owner)["code"] == "CHART_UNAVAILABLE"
+    if periods:
+        request(layer, 503, owner)
     phase("chart-down")
     compose("up", "-d", "--wait", "--no-deps", "postgres")
     healthy()
     assert request(path, 200, owner) == chart
-    phase("chart-reader")
+    phase("chart-period-reader" if periods else "chart-reader")
     assert sql(count) == "2"
     phase("chart-discard")
     assert sql(count) == "1"
@@ -138,5 +171,7 @@ def exercise_chart(
     sql("""UPDATE tuvi.previews SET created_at=now()-interval '25 hours',
         expires_at=now()-interval '1 hour'""")
     request(expired, 410, owner)
+    if periods:
+        request(expired + "/periods?year=2027", 410, owner)
     request(expired, 404, other)
     request(CHARTS, 410, owner, conflict, str(uuid4()))

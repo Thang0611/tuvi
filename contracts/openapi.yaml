@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S03
-  version: 1.3.0
+  title: Tử Vi AI · S04
+  version: 1.4.0
 paths:
   /health/live:
     get:
@@ -856,6 +856,89 @@ paths:
         '410': *guestExpired
         '422':
           description: Mã bản chụp không hợp lệ
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, field, message, request_id]
+                additionalProperties: false
+                properties:
+                  code: {type: string, const: VALIDATION_ERROR}
+                  field: {type: string, const: body}
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                invalid: {externalValue: examples/chart-422.json}
+        '503': *chartDown
+  /v1/charts/{id}/periods:
+    get:
+      operationId: readChartPeriods
+      description: >-
+        Đọc lớp vận tổng hợp của một năm trong cùng phiên khách và thời hạn của
+        bản chụp local/test. Chỉ nhận đúng một tham số year. Trả 403 khi tắt lớp
+        vận. Việc đổi năm giữ nguyên bản chụp.
+      security:
+      - guestSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *previewId
+      - name: year
+        in: query
+        required: true
+        schema: &periodYear {type: integer, enum: [2026, 2027, 2028]}
+      responses:
+        '200':
+          description: Lớp vận minh họa tham chiếu bản chụp tổng hợp
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [chart_version_id, year, age, period_id, version, is_example, direction, major, minor, stars]
+                additionalProperties: false
+                properties:
+                  chart_version_id: *previewId
+                  year: *periodYear
+                  age: &periodAge {type: integer, minimum: 1}
+                  period_id: {type: string, enum: [fixture-s04-v1-2026, fixture-s04-v1-2027, fixture-s04-v1-2028]}
+                  version: {type: string, const: fixture-s04-v1}
+                  is_example: {type: boolean, const: true}
+                  direction: {type: string, enum: [forward, reverse]}
+                  major:
+                    type: object
+                    required: [palace_id, start_age, end_age]
+                    additionalProperties: false
+                    properties:
+                      palace_id: *palaceId
+                      start_age: *periodAge
+                      end_age: *periodAge
+                  minor:
+                    type: object
+                    required: [palace_id]
+                    additionalProperties: false
+                    properties:
+                      palace_id: *palaceId
+                  stars:
+                    type: array
+                    items:
+                      type: object
+                      required: [palace_id, name, kind, brightness]
+                      additionalProperties: false
+                      properties:
+                        palace_id: *palaceId
+                        name: *chartLabel
+                        kind: {type: string, const: transit}
+                        brightness: *chartLabel
+              examples:
+                fixture: {externalValue: examples/period.json}
+        '403': *previewForbidden
+        '404': *guestMissing
+        '410': *guestExpired
+        '422':
+          description: Mã bản chụp hoặc tham số năm không hợp lệ
           headers: *publicHeaders
           content:
             application/json:

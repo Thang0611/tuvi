@@ -20,6 +20,7 @@ class Settings(BaseModel):
     timeout: float = Field(gt=0, le=2)
     worker_enabled: bool = False
     chart_fixture_enabled: bool = False
+    dev_http_enabled: bool = False
     api: SecretStr
     redis: SecretStr
     status_admin: SecretStr
@@ -44,6 +45,9 @@ class Settings(BaseModel):
         chart_flag = os.getenv("CHART_FIXTURE_ENABLED", "0")
         if chart_flag not in {"0", "1"}:
             raise ValueError("Invalid CHART_FIXTURE_ENABLED")
+        dev_http = os.getenv("DEV_HTTP_ENABLED", "0")
+        if dev_http not in {"0", "1"}:
+            raise ValueError("Invalid DEV_HTTP_ENABLED")
         cfg = cls.model_validate(
             {
                 "environment": os.getenv("APP_ENV", "local"),
@@ -55,6 +59,7 @@ class Settings(BaseModel):
                 "timeout": os.getenv("HEALTH_TIMEOUT_SECONDS", "1.7"),
                 "worker_enabled": worker_flag == "1",
                 "chart_fixture_enabled": chart_flag == "1",
+                "dev_http_enabled": dev_http == "1",
                 **{k: secret(k) for k in ("api", "redis", "status_admin", "status_viewer")},
             }
         )

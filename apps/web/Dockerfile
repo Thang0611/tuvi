@@ -9,6 +9,8 @@ COPY --chown=node:node apps/web/lib/ ./apps/web/lib/
 COPY --chown=node:node contracts/examples/ ./contracts/examples/
 
 FROM dependencies AS build
+ARG NEXT_PUBLIC_CHART_PERIODS_ENABLED=1
+ARG NEXT_PUBLIC_CHART_EXPORT_ENABLED=1
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --chown=node:node apps/web/next.config.mjs ./apps/web/
 COPY --chown=node:node apps/web/app/ ./apps/web/app/

@@ -1,0 +1,31 @@
+{
+  "chart_version_id": "00000000-0000-4000-8000-000000000003",
+  "year": 2027,
+  "age": 5,
+  "period_id": "fixture-s04-v1-2027",
+  "version": "fixture-s04-v1",
+  "is_example": true,
+  "direction": "forward",
+  "major": {
+    "palace_id": "menh",
+    "start_age": 2,
+    "end_age": 11
+  },
+  "minor": {
+    "palace_id": "phuc_duc"
+  },
+  "stars": [
+    {
+      "palace_id": "menh",
+      "name": "Lưu Thái Tuế",
+      "kind": "transit",
+      "brightness": "Bình"
+    },
+    {
+      "palace_id": "thien_di",
+      "name": "Lưu Lộc Tồn",
+      "kind": "transit",
+      "brightness": "Đắc"
+    }
+  ]
+}

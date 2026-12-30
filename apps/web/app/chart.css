@@ -11,6 +11,34 @@
 .chart-heading { padding-bottom: 20px; border-bottom: 1px solid var(--hairline) }
 .chart-heading .plain:first-child { border: 1px solid var(--teal); padding-inline: 16px }
 .chart-actions .plain { max-width: 100% }
+.chart-periods {
+  background: #fffefa; border: 1px solid var(--hairline); border-radius: 12px;
+  padding: 12px 16px; margin-block: 16px
+}
+.chart-period-controls, .chart-period-layers, .chart-period-error {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px
+}
+.chart-period-year {
+  display: inline-flex; align-items: center; gap: 8px; color: var(--teal); font-weight: 700; margin: 0
+}
+.chart-period-year select {
+  min-height: 44px; padding-inline: 8px; font: inherit; color: var(--ink);
+  background: white; border: 1px solid #788d8c; border-radius: 8px
+}
+.chart-period-layers {
+  border: 0; min-inline-size: 0; margin: 0; padding: 0
+}
+.chart-period-layers legend { color: var(--muted); font-size: .9rem; padding: 0 }
+.chart-period-layers label {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; cursor: pointer
+}
+.chart-period-layers input {
+  flex: none; width: 1.2rem; min-height: 1.2rem; padding: 0; margin: 0; accent-color: var(--teal)
+}
+.chart-period-layers input:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
+.chart-periods p { margin: 4px 0 }
+.chart-period-error p { color: var(--warn) }
+[data-period-detail] { margin: 12px 0; padding-inline-start: 20px; color: var(--teal) }
 .chart-tools { margin-block: 20px 12px }
 .chart-tools .modes { margin: 0 }
 [data-chart-zoom] span { font-size: 1.5rem; font-weight: 400; line-height: 1 }

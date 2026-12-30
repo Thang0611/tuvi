@@ -8,7 +8,8 @@ import { chartRequest,type ChartResult } from "../lib/chart";
 import { ChartReader } from "./chart-reader";
 
 const subscribe = () => () => {};
-const secure = () => location.protocol==="https:";
+const canSubmit = () => location.protocol==="https:" ||
+  (location.protocol==="http:" && ["localhost","127.0.0.1"].includes(location.hostname));
 const server = () => false;
 const sex = {female:"Nữ",male:"Nam"};
 const work = {studying:"Đang học",working:"Đang làm việc",other:"Khác"};
@@ -38,7 +39,7 @@ function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
 }
 
 export function BirthForm({children}:{children:React.ReactNode}) {
-  const https=useSyncExternalStore(subscribe,secure,server);
+  const supportedOrigin=useSyncExternalStore(subscribe,canSubmit,server);
   const [draft,setDraft]=useState(initialDraft);
   const [preview,setPreview]=useState<Preview|null>(null);
   const [issue,setIssue]=useState<Issue|null>(null);
@@ -49,7 +50,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   const requestRef=useRef<ReturnType<typeof chartRequest>|null>(null);
   const revision=useRef(0);
   const dirty=draft!==initialDraft;
-  const example=https && !busy && !preview && !retry ? exampleDraft(draft) : null;
+  const example=supportedOrigin && !busy && !preview && !retry ? exampleDraft(draft) : null;
   const linkProps=dirty ? {target:"_blank",rel:"noopener noreferrer"} : {};
 
   useEffect(()=>{
@@ -123,7 +124,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
 
   async function submit(event:React.FormEvent) {
     event.preventDefault();
-    if (!https || busy || retry || preview) return;
+    if (!supportedOrigin || busy || retry || preview) return;
     setNotice("");
     const request=prepare(draft);
     if (request.issue) return setIssue(request.issue);
@@ -179,7 +180,10 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   const editAction=<button type="button" className={preview?.can_create?"plain":"primary"}
     disabled={busy} onClick={()=>reset(true)}>Sửa thông tin</button>;
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
-    return <ChartReader chart={result.chart}>{editAction}{clearActions}</ChartReader>;
+    return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
+      identity={{nickname:draft.nickname.trim(),birth:`${preview.solar} · ${draft.local} (giờ Việt Nam)`}}>
+      {editAction}{clearActions}
+    </ChartReader>;
 
   return <div className="birth-layout">
     <div className="birth-intro">
@@ -190,7 +194,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
       <p className="caveat">Lá số chỉ để tham khảo. Bản thử nghiệm chưa tạo lá số cá nhân.</p>
       {children}
     </div>
-    {!https ? <p className="https-note">Hãy mở trang qua HTTPS để đối chiếu ngày sinh.</p> :
+    {!supportedOrigin ? <p className="https-note">Hãy mở trang qua HTTPS để đối chiếu ngày sinh.</p> :
       <form id="birth" method="post" autoComplete="off" onSubmit={submit} noValidate>
         {preview ? <>
           <Confirmation preview={preview} draft={draft}/>

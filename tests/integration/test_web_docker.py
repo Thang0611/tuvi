@@ -56,6 +56,11 @@ def test_chart_lifecycle() -> None:
     lifecycle(https=True, stage="S03")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S04_TEST") != "1", reason="Periods Docker opt-in")
+def test_period_lifecycle() -> None:
+    lifecycle(https=True, stage="S04")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
@@ -82,7 +87,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         BUILD_SHA=sha,
         APP_ENV="test",
         WORKER_ENABLED="1",
-        CHART_FIXTURE_ENABLED="1" if stage == "S03" else "0",
+        CHART_PERIODS_ENABLED="1",
+        NEXT_PUBLIC_CHART_PERIODS_ENABLED="1",
+        NEXT_PUBLIC_CHART_EXPORT_ENABLED="1",
+        CHART_FIXTURE_ENABLED="1" if stage in {"S03", "S04"} else "0",
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
 
@@ -174,7 +182,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         def check_logs() -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
-            if stage in {"S02", "S03"}:
+            if stage in {"S02", "S03", "S04"}:
                 secrets.extend(chart_private)
                 services.append("postgres")
                 secrets.extend(["2023-03-22", "2023-04-31", "2023-03-24"])
@@ -228,9 +236,11 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage == "S03":
+                if stage in {"S03", "S04"}:
                     assert edge
-                    exercise_chart(compose, edge, phase, healthy, chart_private)
+                    exercise_chart(
+                        compose, edge, phase, healthy, chart_private, periods=stage == "S04"
+                    )
                 elif stage == "S02":
                     assert edge
                     exercise_preview(compose, edge, phase, healthy)

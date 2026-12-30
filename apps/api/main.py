@@ -1,4 +1,5 @@
 import asyncio
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -55,6 +56,9 @@ def connect(config: Settings) -> Health:
 
 def create_app(config: Settings | None = None) -> FastAPI:
     settings = config or Settings.load()
+    periods_flag = os.getenv("CHART_PERIODS_ENABLED", "1")
+    if periods_flag not in {"0", "1"}:
+        raise ValueError("Invalid CHART_PERIODS_ENABLED")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -134,6 +138,12 @@ def create_app(config: Settings | None = None) -> FastAPI:
         if id == "preview":
             raise HTTPException(405, headers={"Allow": "POST"})
         return await charts.handle(request, health.db, settings, id)
+
+    @app.get(preview.CHARTS + "/{id}/periods", operation_id="readChartPeriods")
+    async def read_chart_periods(request: Request, health: Probe, id: str) -> JSONResponse:
+        if periods_flag == "0":
+            return preview.error(request, 403, "FORBIDDEN", "Lớp vận đang tắt.")
+        return await charts.handle(request, health.db, settings, id, periods=True)
 
     @app.get("/v1/internal/status", operation_id="internalStatus")
     async def status(request: Request, health: Probe) -> JSONResponse:

@@ -55,8 +55,11 @@ def test_only_edge_publishes_a_loopback_port(tmp_path: Path) -> None:
     assert "@sha256:" in edge["image"]
     assert edge["user"] == "10001:10001" and edge["read_only"] and not edge.get("privileged")
     assert edge["cap_drop"] == ["ALL"]
-    (mount,) = edge["volumes"]
-    assert mount["read_only"] and mount["source"] == str(ROOT / "ops/nginx.conf")
+    assert len(edge["volumes"]) == 3
+    assert all(m["read_only"] for m in edge["volumes"])
+    assert {m["source"] for m in edge["volumes"]} == {
+        str(ROOT / "ops" / name) for name in ("nginx.conf", "nginx-http.conf", "nginx-routes.conf")
+    }
     files = {config["secrets"][secret["source"]]["file"] for secret in edge["secrets"]}
     assert files == {
         str(tmp_path / "tls" / name) for name in ("ca.crt", "server.crt", "server.key")
@@ -145,7 +148,7 @@ def test_correlate_only_matching_edge_and_api_logs() -> None:
 
 
 def test_preview_edge_boundary() -> None:
-    config = (ROOT / "ops/nginx.conf").read_text()
+    config = edge_config()
     assert 'map "$request_method:$uri" $allowed_method' in config
     assert "POST:/v1/charts/preview 1;" in config
     assert "POST:/v1/charts/preview/delete 1;" in config
@@ -159,15 +162,51 @@ def test_preview_edge_boundary() -> None:
 
 
 def test_chart_edge_boundary() -> None:
-    config = (ROOT / "ops/nginx.conf").read_text()
+    config = edge_config()
     assert "POST:/v1/charts 1;" in config
     assert "proxy_set_header Idempotency-Key $http_idempotency_key;" in config
     assert "location ~ ^/v1/charts(/preview(/delete)?)?$" in config
     assert "location ~ ^/v1/charts/[^/]+$" in config
     assert "default /v1/charts/invalid;" in config
     assert "proxy_pass http://$api$chart_path;" in config
-    assert config.count("proxy_set_header Cookie $guest_cookie;") == 2
-    assert config.count("proxy_set_header X-Forwarded-Proto https;") == 2
+    assert config.count("proxy_set_header Cookie $guest_cookie;") == 3
+    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 3
     assert (
         "CHART_FIXTURE_ENABLED: ${CHART_FIXTURE_ENABLED:-0}" in (ROOT / "compose.yaml").read_text()
     )
+
+
+def test_edge_redirects_plain_http_only_to_a_loopback_origin() -> None:
+    config = edge_config()
+    assert r"~^GET:(localhost|127\.0\.0\.1):[0-9]+$" in config
+    assert "error_page 497 = @https_required;" in config
+    assert "return 307 https://$loopback_redirect/;" in config
+
+
+def edge_config() -> str:
+    return "\n".join(
+        (ROOT / "ops" / name).read_text()
+        for name in ("nginx.conf", "nginx-http.conf", "nginx-routes.conf")
+    )
+
+
+def test_dev_overlay_exposes_only_http_loopback() -> None:
+    command = ["docker", "compose", "--env-file", os.devnull]
+    for file in ("compose.yaml", "compose.web.yaml", "compose.edge.yaml", "compose.dev-http.yaml"):
+        command.extend(["-f", file])
+    result = subprocess.run(
+        [*command, "config", "--format", "json"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        timeout=20,
+        env={**os.environ, "APP_ENV": "staging"},
+    )
+    services = json.loads(result.stdout)["services"]
+    edge = services.pop("edge")
+    (port,) = edge["ports"]
+    assert (port["host_ip"], port["target"], port["published"]) == ("127.0.0.1", 8080, "8080")
+    assert not edge.get("secrets")
+    assert all(not service.get("ports") for service in services.values())
+    assert services["api"]["environment"]["APP_ENV"] == "local"
+    assert services["api"]["environment"]["DEV_HTTP_ENABLED"] == "1"

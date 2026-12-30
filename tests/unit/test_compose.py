@@ -77,6 +77,7 @@ def test_compose(tmp_path: Path) -> None:
         "HEALTH_TIMEOUT_SECONDS": "1.7",
         "WORKER_ENABLED": "0",
         "CHART_FIXTURE_ENABLED": "0",
+        "CHART_PERIODS_ENABLED": "1",
     }
     assert {s["source"] for s in api["secrets"]} == {
         "api",

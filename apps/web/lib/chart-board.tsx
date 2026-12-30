@@ -1,20 +1,13 @@
+import {palaceSlots} from "./chart-layout.ts";
 import {heavenLabels,type Chart,type Palace} from "./chart.ts";
 
 type BoardProps={
   chart:Chart; grid:boolean; selected:string|null; lines:boolean;
-  onSelect:(id:string)=>void;
+  onSelect:(id:string)=>void; annotations?:Record<string,string[]>;
 };
 
-// The API returns Tý through Hợi. These are drawing coordinates only, shared
-// by the outer cells and the miniature map in the central four cells.
-const slots=[
-  [3,4,144,201],[2,4,96,201],[1,4,54,177],[1,3,30,135],
-  [1,2,30,87],[1,1,54,45],[2,1,96,21],[3,1,144,21],
-  [4,1,186,45],[4,2,210,87],[4,3,210,135],[4,4,186,177]
-] as const;
-
 function Connections({palaces,active}:{palaces:Palace[];active?:Palace}) {
-  const point=(id:string)=>slots[palaces.findIndex(p=>p.id===id)]!;
+  const point=(id:string)=>palaceSlots[palaces.findIndex(p=>p.id===id)]!;
   const start=active && point(active.id);
   return <svg data-chart-lines="" viewBox="0 0 240 222" aria-hidden="true" fill="none">
     <circle cx="120" cy="111" r="71" stroke="currentColor" opacity=".55"/>
@@ -28,7 +21,7 @@ function Connections({palaces,active}:{palaces:Palace[];active?:Palace}) {
         strokeDasharray={id===active.opposite?"5 4":undefined}/>;
     })}
     {palaces.map((p,i)=>{
-      const [,,x,y]=slots[i]!;
+      const [,,x,y]=palaceSlots[i]!;
       const selected=active?.id===p.id;
       const linked=active?.trine.includes(p.id) || active?.opposite===p.id;
       return <g key={p.id} transform={`translate(${x} ${y})`}>
@@ -60,7 +53,7 @@ export function Stars({palace,detail=false}:{palace:Palace;detail?:boolean}) {
   </>;
 }
 
-export function ChartBoard({chart,grid,selected,lines,onSelect}:BoardProps) {
+export function ChartBoard({chart,grid,selected,lines,onSelect,annotations}:BoardProps) {
   const {palaces,heaven}=chart;
   const active=palaces.find(p=>p.id===selected);
   return <div data-chart-view={grid?"grid":"list"}>
@@ -74,7 +67,7 @@ export function ChartBoard({chart,grid,selected,lines,onSelect}:BoardProps) {
       </dl>
     </section>
     {palaces.map((p,i)=>{
-      const [col,row]=slots[i]!;
+      const [col,row]=palaceSlots[i]!;
       const relation=active?.trine.includes(p.id)?"trine":active?.opposite===p.id?"opposite":undefined;
       return <button key={p.id} type="button" data-palace={p.id} data-relation={relation}
         style={grid?{gridColumn:col,gridRow:row}:undefined} aria-pressed={p.id===selected}
@@ -86,6 +79,7 @@ export function ChartBoard({chart,grid,selected,lines,onSelect}:BoardProps) {
         <strong>{p.name}</strong>
         {p.body && <span className="body-palace">Cung Thân</span>}
         <Stars palace={p}/>
+        {annotations?.[p.id]?.map(label=><span className="chart-marker" key={label}>{label}</span>)}
       </button>;
     })}
   </div>;
