@@ -15,6 +15,7 @@ from uuid import uuid4
 
 import pytest
 
+from tests.integration.chart import exercise_chart
 from tests.integration.content import exercise_content
 from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
@@ -50,6 +51,11 @@ def test_preview_lifecycle() -> None:
     lifecycle(https=True, stage="S02")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S03_TEST") != "1", reason="Chart Docker opt-in")
+def test_chart_lifecycle() -> None:
+    lifecycle(https=True, stage="S03")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
@@ -76,6 +82,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         BUILD_SHA=sha,
         APP_ENV="test",
         WORKER_ENABLED="1",
+        CHART_FIXTURE_ENABLED="1" if stage == "S03" else "0",
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
 
@@ -162,10 +169,13 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 time.sleep(1)
             print("healthy after", round(time.monotonic() - start, 3), flush=True)
 
+        chart_private: list[str] = []
+
         def check_logs() -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
-            if stage == "S02":
+            if stage in {"S02", "S03"}:
+                secrets.extend(chart_private)
                 services.append("postgres")
                 secrets.extend(["2023-03-22", "2023-04-31", "2023-03-24"])
             if edge:
@@ -218,7 +228,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage == "S02":
+                if stage == "S03":
+                    assert edge
+                    exercise_chart(compose, edge, phase, healthy, chart_private)
+                elif stage == "S02":
                     assert edge
                     exercise_preview(compose, edge, phase, healthy)
                 elif stage == "S01":

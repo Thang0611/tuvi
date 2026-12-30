@@ -63,7 +63,9 @@ async function main() {
       await response;
     }
     for await (const phase of createInterface({input:process.stdin})) {
-      if(phase.startsWith('preview-')) {
+      if(phase.startsWith('chart-')) {
+        await require('./chart-browser.cjs')({page,phase,origin,snap,button,title,errors});
+      } else if(phase.startsWith('preview-')) {
         await require('./preview-browser.cjs')({page,phase,origin,snap,button,title,errors});
       } else if(phase.startsWith('content-')) {
         await require('./content-browser.cjs')({page,phase,origin,snap,button,title,errors});

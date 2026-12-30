@@ -1,0 +1,139 @@
+"""S03 synthetic chart lifecycle via the public mTLS entrypoint of a fresh QA project."""
+
+import json
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPSConnection
+from http.cookies import SimpleCookie
+from pathlib import Path
+from typing import Any
+from uuid import UUID, uuid4
+
+from tests.integration.content import fixture_sql
+from tests.integration.platform_edge import Edge
+
+ROOT = Path(__file__).resolve().parents[2]
+CHARTS = "/v1/charts"
+PREVIEW = CHARTS + "/preview"
+
+
+def exercise_chart(
+    compose: Callable[..., str],
+    edge: Edge,
+    phase: Callable[[str], None],
+    healthy: Callable[[], None],
+    private: list[str],
+) -> None:
+    sql = fixture_sql(compose)
+    birth = json.loads((ROOT / "contracts/examples/preview-solar.json").read_text())
+    birth["nickname"] = "qa-private-marker"
+    private.append(birth["date"])
+
+    def request(
+        path: str,
+        expected: int,
+        owner: str = "",
+        data: dict[str, Any] | None = None,
+        key: str = "",
+    ) -> dict[str, Any]:
+        headers = {"Cookie": owner}
+        if key:
+            headers["Idempotency-Key"] = key
+        connection = HTTPSConnection(edge.address, context=edge.client, timeout=6)
+        try:
+            if data is None:
+                connection.request("GET", path, headers=headers)
+            else:
+                headers.update({"Content-Type": "application/json", "X-Tuvi-Preview": "1"})
+                connection.request("POST", path, json.dumps(data), headers)
+            response = connection.getresponse()
+            assert response.status == expected, (response.status, expected)
+            assert response.getheader("Cache-Control") == "no-store"
+            raw = response.read()
+            assert b"qa-private-marker" not in raw
+            result: dict[str, Any] = json.loads(raw)
+            if expected >= 400:
+                assert result["request_id"] == response.getheader("X-Request-ID")
+            if path == PREVIEW and expected == 200 and not owner:
+                jar = SimpleCookie()
+                jar.load(response.getheader("Set-Cookie", ""))
+                guest = jar["tuvi_guest"]
+                assert guest["path"] == CHARTS and guest["secure"] and guest["httponly"]
+                assert guest["samesite"].lower() == "strict"
+                private.append(guest.value)
+                result["cookie"] = "tuvi_guest=" + guest.value
+            return result
+        finally:
+            connection.close()
+
+    count = "SELECT count(*) FROM tuvi.chart_versions"
+    assert sql(count) == "0"
+    edge.check(CHARTS, 405, role="")
+    a = request(PREVIEW, 200, data=birth)
+    b = request(PREVIEW, 200, data=birth)
+    owner = a.pop("cookie")
+    other = b.pop("cookie")
+    assert owner != other and a["can_create"] and a["rules_version"] == "fixture-s03-v1"
+    key = str(uuid4())
+    private.extend([a["preview_id"], b["preview_id"], key])
+    command = dict(
+        preview_id=a["preview_id"], expected_rules_version=a["rules_version"], confirmed=True
+    )
+    request(CHARTS, 404, other, command, key)
+    request(CHARTS, 422, owner, command)
+    request(CHARTS, 422, owner, dict(command, confirmed=False), key)
+    changed = dict(command, expected_rules_version="stale")
+    assert request(CHARTS, 409, owner, changed, key)["code"] == "RULES_CHANGED"
+    unknown = request(PREVIEW, 200, owner, dict(birth, time={"kind": "unknown"}))
+    assert not unknown["can_create"]
+    blocked = dict(
+        command, preview_id=unknown["preview_id"], expected_rules_version=unknown["rules_version"]
+    )
+    assert request(CHARTS, 422, owner, blocked, key)["code"] == "RULE_PENDING"
+    assert sql(count) == "0"
+
+    def submit(_: int) -> dict[str, Any]:
+        return request(CHARTS, 201, owner, command, key)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        created, *replays = pool.map(submit, range(4))
+    assert all(copy == created for copy in replays)
+    assert request(CHARTS, 201, owner, command, str(uuid4())) == created
+    assert sql(count) == "1"
+    ident = str(UUID(created["chart_version_id"]))
+    private.append(ident)
+    path = CHARTS + "/" + ident
+    assert created == {"chart_version_id": ident, "links": {"self": path}, "status": "ready"}
+    request(path, 404)
+    request(path, 404, other)
+    chart = request(path, 200, owner)
+    assert chart["is_example"] is True and chart["chart_version_id"] == ident
+    assert chart["rules_version"] == a["rules_version"]
+    assert chart["calendar_version"] == a["calendar_version"]
+    assert "nickname" not in chart and len(chart["palaces"]) == 12
+    assert sql(count + " WHERE position('palaces'::bytea in encrypted_facts)=0") == "1"
+    assert sql("SELECT has_table_privilege('tuvi_api','tuvi.chart_versions','UPDATE')") == "f"
+    second = request(PREVIEW, 200, owner, birth)
+    conflict = dict(command, preview_id=second["preview_id"])
+    assert request(CHARTS, 409, owner, conflict, key)["code"] == "IDEMPOTENCY_CONFLICT"
+    assert sql(count) == "1"
+    phase("chart-form")
+    compose("stop", "postgres")
+    assert request(path, 503, owner)["code"] == "CHART_UNAVAILABLE"
+    phase("chart-down")
+    compose("up", "-d", "--wait", "--no-deps", "postgres")
+    healthy()
+    assert request(path, 200, owner) == chart
+    phase("chart-reader")
+    assert sql(count) == "2"
+    phase("chart-discard")
+    assert sql(count) == "1"
+    request(PREVIEW + "/delete", 200, owner, {"preview_id": a["preview_id"]})
+    request(path, 404, owner)
+    assert sql(count) == "0"
+    expired = request(CHARTS, 201, owner, conflict, str(uuid4()))["links"]["self"]
+    sql("""UPDATE tuvi.previews SET created_at=now()-interval '25 hours',
+        expires_at=now()-interval '1 hour'""")
+    request(expired, 410, owner)
+    request(expired, 404, other)
+    request(CHARTS, 410, owner, conflict, str(uuid4()))

@@ -1,4 +1,4 @@
-# Tử Vi AI · Nền tảng S00, trang chủ S01 và đối chiếu lịch S02
+# Tử Vi AI · Nền tảng S00, trang chủ S01, đối chiếu lịch S02 và trình đọc mẫu S03
 
 Dùng hướng dẫn tại gốc thay cho các lệnh cài từ bộ kit gốc. Xem AGENTS.md, ops/local.md và docs/tuvi/handoff.md. Kế hoạch 21 mốc nằm trong docs/tuvi/plan.json. Trường qa là danh sách mã QA và NF. P0 chia thành S00–04, S05–08 và S09–10. P1 và P2 giữ nguyên.
 
@@ -67,7 +67,7 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 
 ### Hợp đồng cho bước tích hợp
 
-- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0003_previews. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
+- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0004_charts. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
 - [Probe v1](contracts/events/worker-probe.v1.json) chỉ do bộ giám sát nội bộ phát 30 giây một lần. Worker gửi heartbeat 15 giây một lần, bỏ qua probe trùng ID hoặc quá 10 giây, chỉ ghi thời điểm thành công mới nhất và ID có TTL giới hạn. Đọc trạng thái gần nhất khi tải trang. Chưa có tín hiệu là starting, tín hiệu cũ từ 60 giây là degraded, từ 90 giây là unavailable khi broker còn quan sát được. Redis lỗi thì worker unknown. Không để thông tin cũ báo healthy.
 - [Bootstrap](db/bootstrap.sql) chạy một lần bằng quản trị viên trên cluster thử mới với DB tuvi trống. Cấp bí mật riêng từng tài khoản ngoài Git. Chỉ job migration nhận MIGRATION_DATABASE_URL từ kho bí mật. Chạy `uv run --frozen alembic -c db/alembic.ini upgrade head`. Phiên bản lưu ở tuvi.alembic_version. API, worker và backup chỉ đọc bảng phiên bản, không sở hữu schema. Downgrade nền thu hồi quyền, giữ vai trò và schema do bootstrap quản lý.
 - Ba Dockerfile dùng build context gốc. S00.04 bổ sung Compose cho hạ tầng và target migration. API và Worker có hướng dẫn riêng bên dưới. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. Xem [hướng dẫn S00.04](ops/local.md) trước khi khởi động hạ tầng.
@@ -209,7 +209,7 @@ Web chỉ chuyển tiếp GET đến ba đường dẫn cố định của FastA
 
 Lỗi HTTP 401 và 403 trở về đăng nhập. Gateway cục bộ trả 502 khi trạng thái không đọc được, 504 khi hết thời gian. Readiness dùng ngân sách 1.850 ms ở gateway, lỗi phụ thuộc trả 503 cùng Retry-After 5. Healthcheck của container Web chỉ kiểm tra giao diện có thể phục vụ trang đăng nhập. Không dùng nó thay thế readiness của API.
 
-Đây là HTTP trên loopback cho local/test. Dùng cấu hình S00.08 riêng cho HTTPS. Chưa mở staging. Không chuyển tiếp cổng này ra mạng ngoài. Bộ màu và font hệ thống theo mục 07 là đề xuất chờ D02.
+Đây là HTTP trên loopback cho local/test. Dùng cấu hình S00.08 riêng cho HTTPS. Chưa mở staging. Không chuyển tiếp cổng này ra mạng ngoài. D02 chỉ áp dụng cho bản thử. Trang trạng thái dùng phông dự phòng của hệ thống.
 
 ### Kiểm tra Web
 
@@ -233,7 +233,7 @@ Bài thử tự tạo project, không dùng dữ liệu thật. Ảnh của mỗ
 
 ## S00.08 · HTTPS và phục hồi trên máy thử
 
-Xem [hướng dẫn vận hành](ops/local.md#s0008--https-nội-bộ-và-diễn-tập-phục-hồi). Ghép ba tệp Compose theo đúng thứ tự để chỉ mở Nginx trên loopback. Trang và API yêu cầu chứng thư máy khách. FastAPI còn kiểm tra tài khoản quản trị khi đọc trạng thái. D01 đang chờ duyệt, chỉ dùng dữ liệu tổng hợp.
+Xem [hướng dẫn vận hành](ops/local.md#s0008--https-nội-bộ-và-diễn-tập-phục-hồi). Ghép ba tệp Compose theo đúng thứ tự để chỉ mở Nginx trên loopback. Trang và API yêu cầu chứng thư máy khách. FastAPI còn kiểm tra tài khoản quản trị khi đọc trạng thái. D01 đã duyệt cho local/test, chỉ dùng dữ liệu tổng hợp.
 
 Chạy từ checkout sạch đã đồng bộ uv, với Docker local, OpenSSL, Chromium và Playwright Node như S00.07. Bài thử HTTPS cần Playwright hỗ trợ clientCertificates. Đã thử với Playwright 1.62.1. Đặt NODE_PATH nếu runner cung cấp module ngoài dự án.
 
@@ -247,7 +247,7 @@ Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao prob
 
 ## S01 · Trang chủ, lá số mẫu và thông tin
 
-Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0003_previews` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
+Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0004_charts` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -255,7 +255,7 @@ Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API v
 | `/mau` | Đọc `GET /v1/examples/default`, hiển thị 12 cung dạng danh sách hoặc lưới |
 | `/thong-tin/{slug}` | Đọc `GET /v1/pages/{slug}`, hiển thị tiêu đề, phiên bản và văn bản |
 
-Chưa có dữ liệu công bố khi cài mới. API trả 404 cho bản nháp hoặc nội dung đã rút, 503 khi nguồn dữ liệu lỗi. Giao diện cho phép thử lại. Hướng dẫn đã công bố vẫn truy cập riêng khi chưa có mẫu. Chỉ dùng dữ liệu tổng hợp để thử. D02 chờ chủ sản phẩm và thiết kế duyệt mẫu cùng nhận diện. Chính sách cần chủ sản phẩm duyệt trước khi công bố.
+Chưa có dữ liệu công bố khi cài mới. API trả 404 cho bản nháp hoặc nội dung đã rút, 503 khi nguồn dữ liệu lỗi. Giao diện cho phép thử lại. Hướng dẫn đã công bố vẫn truy cập riêng khi chưa có mẫu. Chỉ dùng dữ liệu tổng hợp để thử. [D02](docs/tuvi/decisions.md) đã duyệt thủ công nhận diện và mẫu tổng hợp cho bản thử tại `c183442` ngày 29/12/2026. Phạm vi này chưa bao gồm công bố mẫu. Chính sách cần chủ sản phẩm duyệt trước khi công bố.
 
 Mỗi bản nội dung mới có khóa `(slug, version)` riêng trong `tuvi.content_versions`. Payload chỉ chứa `palaces` cho mẫu hoặc `title` và `body` cho trang. Sau khi được duyệt, người quản lý dữ liệu ghi thêm quyết định `publish` với phiên bản và người duyệt vào `tuvi.content_reviews`. Mỗi slug lấy quyết định có ID lớn nhất. Để quay lại, ghi thêm `publish` cho bản cũ đã duyệt rồi kiểm tra phiên bản qua API và trang. Ghi `withdraw` để ẩn toàn bộ slug. Không sửa lịch sử. Migration từ chối hạ revision nếu còn dữ liệu. Tài khoản API chỉ đọc nội dung qua view `tuvi.published_content`.
 
@@ -269,11 +269,11 @@ Bài thử dùng project Docker cách ly, tạo bản nháp tổng hợp, kiểm
 
 ## S02 · Đối chiếu ngày sinh
 
-D01 và D02 được duyệt thủ công theo [sổ quyết định](docs/tuvi/decisions.md). D03 đang chờ. Dùng project local/test riêng với mTLS theo S00.08 và mở trang chủ qua HTTPS. Chỉ nhập dữ liệu giả. [Miền đã đối chiếu](docs/tuvi/calendar-s02.md) gồm hai năm âm 2000 và 2023. Giờ Việt Nam 23:00–00:59 bị chặn. Khi chưa biết giờ, chọn “Chưa biết” để chỉ đổi ngày. Tạo lá số và thanh toán đều chưa mở.
+D01 và D02 được duyệt thủ công theo [sổ quyết định](docs/tuvi/decisions.md). D03 đang chờ. Dùng project local/test riêng với mTLS theo S00.08 và mở trang chủ qua HTTPS. Chỉ nhập dữ liệu giả. [Miền đã đối chiếu](docs/tuvi/calendar-s02.md) gồm hai năm âm 2000 và 2023. Giờ Việt Nam 23:00–00:59 bị chặn. Khi chưa biết giờ, chọn “Chưa biết” để chỉ đổi ngày. Tạo lá số thật và thanh toán đều chưa mở.
 
-Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0003_previews, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
+Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0004_charts, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
 
-POST /v1/charts/preview và /delete bên dưới đường dẫn đó nhận JSON cùng X-Tuvi-Preview bằng 1. Xem [hợp đồng](contracts/openapi.yaml). Trình duyệt giữ nội dung trong bộ nhớ trang. Cookie tuvi_guest chỉ dành cho đường dẫn này, Secure, HttpOnly, SameSite Strict, tối đa 48 giờ sau lần cấp gần nhất. Khóa phiên dùng để mã hóa riêng dữ liệu đối chiếu, biệt danh và bối cảnh. DB giữ mã băm phiên. Nháp hết hiệu lực sau 24 giờ. API chạy dọn mỗi phút khi hoạt động, giữ UUID, mã băm phiên và hạn dùng thêm tối đa 24 giờ để báo 410. Nếu API dừng, việc dọn bị hoãn. Sửa hoặc xóa trên trang gửi yêu cầu xóa nháp. Đóng trang hoặc mất phản hồi có thể để lại nháp đến lần dọn sau. Không đưa cookie, nội dung nhập hay bản sao DB vào bằng chứng.
+POST /v1/charts/preview và /delete bên dưới đường dẫn đó nhận JSON cùng X-Tuvi-Preview bằng 1. Xem [hợp đồng](contracts/openapi.yaml). Trình duyệt giữ nội dung trong bộ nhớ trang. Cookie tuvi_guest chỉ dành cho `/v1/charts` và các đường dẫn con, Secure, HttpOnly, SameSite Strict, tối đa 48 giờ sau lần cấp gần nhất. Khóa phiên dùng để mã hóa riêng dữ liệu đối chiếu, biệt danh và bối cảnh. DB giữ mã băm phiên. Nháp hết hiệu lực sau 24 giờ. API chạy dọn mỗi phút khi hoạt động, giữ UUID, mã băm phiên và hạn dùng thêm tối đa 24 giờ để báo 410. Nếu API dừng, việc dọn bị hoãn. Sửa hoặc xóa trên trang gửi yêu cầu xóa nháp. Đóng trang hoặc mất phản hồi có thể để lại nháp đến lần dọn sau. Không đưa cookie, nội dung nhập hay bản sao DB vào bằng chứng.
 
 Chạy trên cây sạch với Docker, Chromium và Playwright theo S01.
 
@@ -282,3 +282,27 @@ TUVI_S02_TEST=1 .venv/bin/python tools/ci.py S02 --issuer local-qa --run "local-
 ```
 
 Bài thử kiểm tra phiên khách, ngày sai, tháng nhuận, gửi trùng, sửa khi đang gửi, xóa, hết hạn và phục hồi sau mất kết nối PostgreSQL. Ảnh và log local trong docs/tuvi/evidence/S02 không thay thế hồ sơ nghiệm thu.
+
+## S03 · Đọc 12 cung trên mẫu tổng hợp
+
+Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_FIXTURE_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0004_charts`. Dùng phiên trình duyệt mới để tránh cookie của S02 còn giới hạn ở đường dẫn cũ.
+
+1. Mở trang chủ, chọn **Điền ví dụ** rồi **Đối chiếu ngày sinh**. Chỉ [đầu vào mẫu](contracts/examples/preview-solar.json) theo dương lịch, giờ chính xác, giới tính và năm xem đã định mới mở trình đọc. Biệt danh và bối cảnh không tham gia tính.
+2. Kiểm tra bản xác nhận và cảnh báo. Chọn **Mở lá số mẫu** để tạo và đọc bản chụp. Chọn từng cung bằng chuột hoặc bàn phím, đối chiếu tam hợp, xung chiếu, sao gốc và lưu tinh. Có thể đổi giữa danh sách và lưới, ẩn đường nối và phóng to.
+3. Sửa thông tin để thu hồi bản nháp và bản chụp liên quan. Khi lỗi kết nối, thử lại cùng yêu cầu. Khi quy tắc thay đổi, đối chiếu lại trước khi xác nhận.
+
+API mặc định tắt tạo mẫu. Đặt lại `CHART_FIXTURE_ENABLED=0` và tạo lại container API để ngừng tạo mới. Bản đã tạo chỉ đọc được trong cùng phiên khách khi nháp còn hiệu lực. GET đọc bản chụp mã hóa, không chạy lại engine. Không ghi cookie, khóa chống trùng, UUID hay dữ liệu cá nhân vào nhật ký. Không hạ migration nếu còn bản chụp.
+
+| Dữ liệu | Mục đích và giới hạn |
+|---|---|
+| UUID nháp, bản chụp, phiên đã băm và khóa chống trùng | Ràng buộc quyền theo phiên. Mỗi nháp tối đa một bản chụp. Dọn cùng nháp trong chu kỳ S02 |
+| Phiên bản lịch, phiên bản mẫu và dữ kiện mã hóa | Đọc nguyên bản trong thời hạn nháp 24 giờ. Xóa theo nháp. Không sao chép biệt danh hay bối cảnh |
+| Nội dung trên trình duyệt | Chỉ giữ trong bộ nhớ trang. Không lưu hồ sơ, tạo đường dẫn chia sẻ hoặc xuất ảnh |
+
+`fixture-s03-v1` chỉ minh họa cấu trúc dữ kiện, chưa có trường phái hay ngày hiệu lực cho quy tắc thật. Các vị trí sao trên mẫu không có giá trị đối chứng. Không dùng mẫu để điền đáp án [QA-01](tests/README.md). Cần chuyên gia duyệt D03, D04 và 200 ca độc lập trước khi mở tính năng thật. Khi nguồn mâu thuẫn, dừng và chuyển trường sai lệch kèm phiên bản cho chuyên gia.
+
+Chạy từ checkout sạch với công cụ S00.08. Bài thử tự bật cờ trên project cách ly, kiểm tra gửi đồng thời, phân quyền, mất PostgreSQL, phục hồi và giao diện qua Chromium. Kết quả local trong `docs/tuvi/evidence/S03` chưa có chữ ký nghiệm thu.
+
+```sh
+TUVI_S03_TEST=1 .venv/bin/python tools/ci.py S03 --issuer local-qa --run "local-$(date +%s)"
+```

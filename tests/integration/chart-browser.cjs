@@ -1,0 +1,116 @@
+// Compare the actual chart response against the rendered reader. No computed chart in the browser.
+const assert = require('node:assert/strict');
+
+let firstKey;
+module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
+  const endpoint = origin + '/v1/charts';
+  const reader = page.locator('[data-chart]');
+  const open = button('Mở lá số mẫu');
+  const palace = id => reader.locator('[data-palace="'+id+'"]');
+  if (phase === 'chart-form') {
+    page.on('request', request => {
+      if (/qa-private-marker|2023-01-22/.test(request.url())) errors.push('sensitive URL');
+      if (request.method() !== 'GET' && ![endpoint,endpoint+'/preview',endpoint+'/preview/delete'].includes(request.url()))
+        errors.push('unexpected write');
+    });
+    await page.goto(origin);
+    await button('Điền ví dụ').press('Enter');
+    assert.equal(await page.locator('#local').inputValue(),'01:00');
+    await button('Đối chiếu ngày sinh').click();
+    await title('Xác nhận thông tin');
+    await open.waitFor();
+    assert.match(await page.locator('#confirmation').innerText(),/tổng hợp/i);
+    await snap('chart-confirm');
+  } else if (phase === 'chart-down') {
+    let release;
+    const hold=new Promise(resolve=>{release=resolve;});
+    await page.route(endpoint, async route=>{await hold;await route.continue();},{times:1});
+    const response=page.waitForResponse(endpoint);
+    await open.click();
+    try {
+      await page.getByRole('status').filter({hasText:'Đang tải lá số mẫu'}).waitFor();
+      assert(await open.isDisabled());
+      await snap('chart-loading');
+    } finally { release(); }
+    const failure=await response;
+    assert.equal(failure.status(),503);
+    firstKey=failure.request().headers()['idempotency-key'];
+    assert(firstKey);
+    await page.locator('[role="alert"]').first().waitFor();
+    assert.equal(await reader.count(),0);
+    await snap('chart-retry');
+  } else if (phase === 'chart-reader') {
+    const posted = page.waitForResponse(endpoint);
+    const read = page.waitForResponse(r=>r.url().startsWith(endpoint+'/') && r.request().method()==='GET');
+    await button('Thử lại').press('Enter');
+    const success=await posted;
+    assert.equal(success.status(),201);
+    if(success.request().headers()['idempotency-key']!==firstKey) throw new Error('Retry changed key');
+    const response = await read;
+    assert.equal(response.status(),200);
+    const facts = await response.json();
+    assert.equal(response.url(),endpoint+'/'+facts.chart_version_id);
+    assert.equal(facts.is_example,true);
+    await reader.waitFor();
+    const ids = relation => reader.locator('[data-relation="'+relation+'"]')
+      .evaluateAll(nodes=>nodes.map(el=>el.dataset.palace).sort());
+    async function compare() {
+      assert.equal(await reader.locator('[data-palace]').count(),12);
+      for(const p of facts.palaces) {
+        const element=palace(p.id);
+        const text=await element.textContent();
+        assert(text.includes(p.name) && text.includes(p.branch));
+        const stars=await element.locator('[data-star]').evaluateAll(nodes=>nodes.map(el=>el.dataset.star));
+        assert.deepEqual(stars.sort(),p.stars.map(s=>s.name).sort());
+        for(const star of p.stars) assert(text.includes(star.name) && text.includes(star.brightness));
+        for(const marker of p.markers) assert(text.includes(marker));
+        assert.equal(text.includes('Cung Thân'),p.body);
+      }
+    }
+    await reader.locator('[data-chart-view="grid"]').waitFor();
+    await compare();
+    assert.equal(facts.palaces.filter(p=>p.body).length,1);
+    for(const value of Object.values(facts.heaven)) assert((await reader.innerText()).includes(String(value)));
+    for(const p of facts.palaces) {
+      await palace(p.id).press('Enter');
+      await reader.locator('[data-palace="'+p.id+'"][aria-pressed="true"]').waitFor();
+      assert.deepEqual(await ids('trine'),[...p.trine].sort());
+      assert.deepEqual(await ids('opposite'),[p.opposite]);
+      const targets=await reader.locator('[data-chart-lines] line[data-from="'+p.id+'"]')
+        .evaluateAll(nodes=>nodes.map(el=>el.dataset.to).sort());
+      assert.deepEqual(targets,[...p.trine,p.opposite].sort());
+    }
+    await page.keyboard.press('Escape');
+    assert(await palace(facts.palaces.at(-1).id).evaluate(el=>document.activeElement===el));
+    await palace('menh').click();
+    await reader.locator('#detail-title:focus').waitFor();
+    assert.match(await reader.locator('[data-chart-detail]').innerText(),/Quan Lộc.*Tài Bạch/);
+    await reader.locator('[data-toggle-lines]').click();
+    assert.equal(await reader.locator('[data-chart-lines]').count(),0);
+    assert.equal((await ids('trine')).length,2);
+    await reader.locator('[data-toggle-lines]').click();
+    await reader.locator('[data-chart-zoom]').click();
+    await reader.locator('[data-zoomed="true"]').waitFor();
+    await reader.locator('[data-chart-zoom]').click();
+    await reader.locator('[data-zoomed="false"]').waitFor();
+    await snap('chart-grid');
+    await page.setViewportSize({width:360,height:844});
+    await reader.locator('[data-view="list"]').click();
+    await reader.locator('[data-chart-view="list"]').waitFor();
+    await compare();
+    await palace('quan_loc').click();
+    await reader.locator('#detail-title:focus').waitFor();
+    assert.match(await reader.locator('[data-chart-detail]').innerText(),/Cung Thân/);
+    await snap('chart-list');
+    await reader.locator('[data-close-detail]').press('Enter');
+    assert(await palace('quan_loc').evaluate(el=>document.activeElement===el));
+    assert.equal(page.url(),origin+'/');
+    assert(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie.includes('tuvi_guest')));
+  } else if (phase === 'chart-discard') {
+    const deleted=page.waitForResponse(endpoint+'/preview/delete');
+    await button('Sửa thông tin').click();
+    assert.equal((await deleted).status(),200);
+    await page.locator('#birth button[type=submit]:enabled').waitFor();
+    assert.equal(await reader.count(),0);
+  } else throw new Error('Unexpected phase');
+};
