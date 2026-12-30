@@ -257,3 +257,21 @@ def test_missing_fields_and_swapped_stars_rejected(birth: dict[str, Any]) -> Non
     first["stars"][0], second["stars"][0] = second["stars"][0], first["stars"][0]
     with pytest.raises(ValueError):
         chart.validate_chart(facts)
+
+
+def test_relations_follow_branch_even_if_the_input_order_or_palace_changes() -> None:
+    # Independent example, not a chart or a golden answer. Mệnh is on Hợi.
+    positions = dict(
+        zip(
+            "Hợi Tuất Dậu Thân Mùi Ngọ Tỵ Thìn Mão Dần Sửu Tý".split(),
+            "menh tuat dau than quan_loc ngo thien_di thin tai_bach dan suu ty".split(),
+            strict=True,
+        )
+    )
+    related = chart.relations(positions)
+    assert related["menh"] == (["tai_bach", "quan_loc"], "thien_di")
+    assert related["tai_bach"] == (["quan_loc", "menh"], "dau")
+    assert len(related) == 12
+    for invalid in (dict(positions, Tý="menh"), dict(positions, other="abc"), {}):
+        with pytest.raises(ValueError):
+            chart.relations(invalid)

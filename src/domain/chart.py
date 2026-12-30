@@ -20,6 +20,20 @@ _BIRTH = {
 }
 
 
+_BRANCHES = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split()
+
+
+def relations(positions: dict[str, str]) -> dict[str, tuple[list[str], str]]:
+    """For each palace ID, return its two trine peers and the opposite palace."""
+    if positions.keys() != set(_BRANCHES) or len(set(positions.values())) != 12:
+        raise ValueError("Expected one distinct palace per branch")
+    ring = [positions[branch] for branch in _BRANCHES]
+    return {
+        ident: ([ring[(i + 4) % 12], ring[(i + 8) % 12]], ring[(i + 6) % 12])
+        for i, ident in enumerate(ring)
+    }
+
+
 def _star(name: str, kind: Literal["major", "minor", "transit"], brightness: str) -> dict[str, str]:
     return {"name": name, "kind": kind, "brightness": brightness}
 
@@ -28,8 +42,6 @@ def _palace(
     code: str,
     name: str,
     branch: str,
-    trine: list[str],
-    opposite: str,
     stars: list[dict[str, str]],
     markers: list[str],
     *,
@@ -42,8 +54,6 @@ def _palace(
         "body": body,
         "stars": stars,
         "markers": markers,
-        "trine": trine,
-        "opposite": opposite,
     }
 
 
@@ -54,8 +64,6 @@ _NATAL = (
         "menh",
         "Mệnh",
         "Tý",
-        ["quan_loc", "tai_bach"],
-        "thien_di",
         [_star("Tử Vi", "major", "Miếu"), _star("Văn Xương", "minor", "Đắc")],
         ["Tràng Sinh", "Hóa Khoa"],
     ),
@@ -63,8 +71,6 @@ _NATAL = (
         "phu_mau",
         "Phụ Mẫu",
         "Sửu",
-        ["no_boc", "tu_tuc"],
-        "tat_ach",
         [_star("Thiên Cơ", "major", "Vượng"), _star("Thái Âm", "major", "Đắc")],
         ["Tuần"],
     ),
@@ -72,8 +78,6 @@ _NATAL = (
         "phuc_duc",
         "Phúc Đức",
         "Dần",
-        ["thien_di", "phu_the"],
-        "tai_bach",
         [_star("Thái Dương", "major", "Vượng")],
         ["Thái Tuế"],
     ),
@@ -81,8 +85,6 @@ _NATAL = (
         "dien_trach",
         "Điền Trạch",
         "Mão",
-        ["tat_ach", "huynh_de"],
-        "tu_tuc",
         [_star("Tả Phù", "minor", "Bình")],
         ["Vô chính diệu"],
     ),
@@ -90,8 +92,6 @@ _NATAL = (
         "quan_loc",
         "Quan Lộc",
         "Thìn",
-        ["tai_bach", "menh"],
-        "phu_the",
         [_star("Vũ Khúc", "major", "Miếu"), _star("Thiên Phủ", "major", "Vượng")],
         ["Hóa Quyền"],
         body=True,
@@ -100,8 +100,6 @@ _NATAL = (
         "no_boc",
         "Nô Bộc",
         "Tỵ",
-        ["tu_tuc", "phu_mau"],
-        "huynh_de",
         [_star("Thiên Đồng", "major", "Bình")],
         ["Triệt"],
     ),
@@ -109,8 +107,6 @@ _NATAL = (
         "thien_di",
         "Thiên Di",
         "Ngọ",
-        ["phu_the", "phuc_duc"],
-        "menh",
         [_star("Liêm Trinh", "major", "Đắc"), _star("Thiên Tướng", "major", "Vượng")],
         [],
     ),
@@ -118,8 +114,6 @@ _NATAL = (
         "tat_ach",
         "Tật Ách",
         "Mùi",
-        ["huynh_de", "dien_trach"],
-        "phu_mau",
         [_star("Cự Môn", "major", "Hãm")],
         ["Hóa Kỵ"],
     ),
@@ -127,8 +121,6 @@ _NATAL = (
         "tai_bach",
         "Tài Bạch",
         "Thân",
-        ["menh", "quan_loc"],
-        "phuc_duc",
         [_star("Tham Lang", "major", "Vượng")],
         ["Lộc Tồn", "Hóa Lộc"],
     ),
@@ -136,8 +128,6 @@ _NATAL = (
         "tu_tuc",
         "Tử Tức",
         "Dậu",
-        ["phu_mau", "no_boc"],
-        "dien_trach",
         [_star("Thiên Lương", "major", "Bình")],
         [],
     ),
@@ -145,8 +135,6 @@ _NATAL = (
         "phu_the",
         "Phu Thê",
         "Tuất",
-        ["phuc_duc", "thien_di"],
-        "quan_loc",
         [_star("Thất Sát", "major", "Đắc")],
         [],
     ),
@@ -154,8 +142,6 @@ _NATAL = (
         "huynh_de",
         "Huynh Đệ",
         "Hợi",
-        ["dien_trach", "tat_ach"],
-        "no_boc",
         [_star("Phá Quân", "major", "Hãm")],
         [],
     ),
@@ -165,6 +151,8 @@ _TRANSITS_2027 = {
     "menh": [_star("Lưu Thái Tuế", "transit", "Bình")],
     "thien_di": [_star("Lưu Lộc Tồn", "transit", "Đắc")],
 }
+
+_LINKS = relations({p["branch"]: p["id"] for p in _NATAL})
 
 _FACTS: dict[str, Any] = {
     "is_example": True,
@@ -181,7 +169,15 @@ _FACTS: dict[str, Any] = {
         "menh_cuc": "Mệnh sinh Cục",
         "age": 5,
     },
-    "palaces": [{**p, "stars": p["stars"] + _TRANSITS_2027.get(p["id"], [])} for p in _NATAL],
+    "palaces": [
+        {
+            **p,
+            "trine": _LINKS[p["id"]][0],
+            "opposite": _LINKS[p["id"]][1],
+            "stars": p["stars"] + _TRANSITS_2027.get(p["id"], []),
+        }
+        for p in _NATAL
+    ],
 }
 
 
