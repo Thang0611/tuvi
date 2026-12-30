@@ -2,7 +2,7 @@
 
 import {useLayoutEffect, useRef, useState} from "react";
 import type {Chart} from "../lib/chart";
-import {buildExport, exportFilename, exportPng, exportText, type ExportIdentity} from "../lib/chart-export";
+import {buildExport, exportFilename, exportPng, exportText, type ExportIdentity, type ExportLayers} from "../lib/chart-export";
 import {palaceSlots} from "../lib/chart-layout";
 import "./chart-export.css";
 
@@ -10,10 +10,26 @@ type Props = {
   chart: Chart;
   locked: boolean;
   identity?: ExportIdentity;
-  annotations?: Record<string,string[]>;
+  layers?: ExportLayers & {rings?: boolean; flights?: boolean};
 };
 
-export function ChartExport({chart, locked, identity, annotations}: Props) {
+const cellWidth = 280;
+const line = 20;
+// SVG text does not wrap. Squeeze a long entry into its column instead of clipping it.
+const fit = (entry: string, width: number, size: number) =>
+  entry.length * size * .52 > width ? {textLength:width, lengthAdjust:"spacingAndGlyphs" as const} : {};
+// The centre holds free text such as calendar notes. Break those rows at spaces.
+function wrap(row: string, limit: number) {
+  const lines: string[] = [];
+  for (const word of row.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + word.length < limit) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines.map((text, index) => ({text, indent:index > 0}));
+}
+
+export function ChartExport({chart, locked, identity, layers}: Props) {
   const [open, setOpen] = useState(false);
   const [mono, setMono] = useState(false);
   const [showName, setShowName] = useState(false);
@@ -27,17 +43,24 @@ export function ChartExport({chart, locked, identity, annotations}: Props) {
   useLayoutEffect(() => {
     revision.current++;
     return () => { revision.current++; };
-  }, [chart, locked, identity, annotations, mono, open, showName, showBirth]);
+  }, [chart, locked, identity, layers, mono, open, showName, showBirth]);
 
   if (process.env.NEXT_PUBLIC_CHART_EXPORT_ENABLED === "0") return null;
-  const model = buildExport(chart, {showName, showBirth}, identity, annotations);
+  const model = buildExport(chart, {showName, showBirth, rings:layers?.rings, flights:layers?.flights}, identity, layers);
   const plain = exportText(model);
   const ink = mono ? "#111111" : "#172f37";
   const accent = mono ? "#222222" : "#075c57";
   const paper = mono ? "#ffffff" : "#faf8f3";
-  const cellWidth = 280;
-  const cellHeight = 50 + 20 * Math.max(0, ...model.palaces.map(p => p.entries.length));
-  const title = `Lá số mẫu tổng hợp · Năm ${model.year}`;
+  const notes = model.notice?.match(/[^.]+\./g)?.map(part => part.trim()) ?? [];
+  const rows = (palace: typeof model.palaces[number]) =>
+    palace.head.length + palace.major.length + Math.max(palace.good.length, palace.bad.length) + palace.rest.length;
+  // The centre spans two cells and sets its rows in two columns.
+  const facts = model.heaven.flatMap(({label,text}) => wrap(`${label}: ${text}`, 36));
+  const half = Math.ceil(facts.length / 2);
+  const factsTop = 64 + 18 * notes.length;
+  // Tall enough for the fullest palace and for every row of the centre.
+  const cellHeight = Math.max(44 + line * Math.max(0, ...model.palaces.map(rows)), Math.ceil((factsTop + line * half + 8) / 2));
+  const title = model.title;
 
   async function download() {
     if (locked || saving || !svg.current) return;
@@ -88,8 +111,8 @@ export function ChartExport({chart, locked, identity, annotations}: Props) {
         </select></label>
         {identity?.nickname && <label><input type="checkbox" checked={showName}
           onChange={e => setShowName(e.target.checked)}/> Hiện biệt danh</label>}
-        {identity?.birth && <label><input type="checkbox" checked={showBirth}
-          onChange={e => setShowBirth(e.target.checked)}/> Hiện ngày giờ sinh và tuổi</label>}
+        <label><input type="checkbox" checked={showBirth}
+          onChange={e => setShowBirth(e.target.checked)}/> Hiện ngày giờ sinh, tứ trụ và tuổi</label>
       </fieldset>
       {open && <div className="chart-export-scroll" tabIndex={0} role="region" aria-label="Bản xem trước">
         <svg ref={svg} xmlns="http://www.w3.org/2000/svg" role="img" aria-label={title}
@@ -98,21 +121,31 @@ export function ChartExport({chart, locked, identity, annotations}: Props) {
           <rect width="100%" height="100%" fill={paper}/>
           <rect x={cellWidth} y={cellHeight} width={cellWidth * 2} height={cellHeight * 2} fill={paper} stroke={accent}/>
           <text x={cellWidth + 14} y={cellHeight + 30} fontSize="21" fontWeight="bold" fill={accent}>{title}</text>
-          {model.heaven.map(({label,text}, i) => {
-            const row = `${label}: ${text}`;
-            return <text key={label} x={cellWidth + 14} y={cellHeight + 58 + 22 * i}
-              textLength={row.length > 60 ? cellWidth * 2 - 28 : undefined}
-              lengthAdjust="spacingAndGlyphs">{row}</text>;
-          })}
+          {notes.map((note, i) => <text key={i} x={cellWidth + 14} y={cellHeight + 52 + 18 * i}
+            fontSize="13" data-export-notice="">{note}</text>)}
+          {facts.map(({text,indent}, i) => <text key={i} fontSize="14"
+            x={cellWidth + 14 + (i < half ? 0 : cellWidth - 6) + (indent ? 12 : 0)}
+            y={cellHeight + factsTop + line * (i < half ? i : i - half)}
+            {...fit(text, cellWidth - 22 - (indent ? 12 : 0), 14)}>{text}</text>)}
           {model.palaces.map((palace, i) => {
             const [col, row] = palaceSlots[i]!;
+            const top = 46;
+            const minor = top + line * (palace.head.length + palace.major.length);
+            const rest = minor + line * Math.max(palace.good.length, palace.bad.length);
+            const minorWidth = cellWidth / 2 - 16;
             return <g key={palace.id} data-export-palace={palace.id}
               transform={`translate(${(col - 1) * cellWidth} ${(row - 1) * cellHeight})`}>
               <rect x=".5" y=".5" width={cellWidth - 1} height={cellHeight - 1} fill={paper} stroke={accent}/>
-              <text x="12" y="26" fontWeight="bold" fill={accent}>{palace.name}</text>
-              {palace.entries.map((entry, index) => <text key={index} x="12" y={48 + 20 * index}
-                textLength={entry.length > 28 ? cellWidth - 24 : undefined}
-                lengthAdjust="spacingAndGlyphs">{entry}</text>)}
+              <text x="12" y="24" fontWeight="bold" fill={accent}>{palace.name}</text>
+              {[...palace.head, ...palace.major].map((entry, index) => <text key={index} x="12" y={top + line * index}
+                fontWeight={index < palace.head.length ? undefined : "bold"}
+                fontSize={index < palace.head.length ? "13" : undefined}
+                {...fit(entry, cellWidth - 24, 15)}>{entry}</text>)}
+              {[palace.good, palace.bad].map((column, side) => column.map((entry, index) =>
+                <text key={`${side}-${index}`} x={side ? cellWidth / 2 + 4 : 12} y={minor + line * index}
+                  fontSize="13" {...fit(entry, minorWidth, 13)}>{entry}</text>))}
+              {palace.rest.map((entry, index) => <text key={index} x="12" y={rest + line * index}
+                fontSize="13" {...fit(entry, cellWidth - 24, 13)}>{entry}</text>)}
             </g>;
           })}
         </svg>

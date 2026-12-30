@@ -1,5 +1,7 @@
 # Lịch Việt Nam thử nghiệm S02
 
+> Đã được thay bằng [lịch 1900–2100](calendar.md) từ ngày 30/12/2026. Giữ lại làm hồ sơ đối chiếu của S02.
+
 FR-04, FR-05, FR-06 và FR-09 dùng `src.domain.calendar.preview_fields` cho bản xem trước local/test. Phiên bản `vn-fixture-2000-2023-v1` chỉ gồm **hai năm âm rời nhau**. Quy tắc `pending-d03` luôn trả `can_create=false`. Chưa có ngày hiệu lực cho sử dụng chính thức.
 
 | Năm âm | Ngày dương đầu và cuối, tính cả hai | Số ngày | Nhuận |

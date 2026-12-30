@@ -1,4 +1,4 @@
-"""FR-10–14. S03 fixture only, disposable cluster on a private socket."""
+"""FR-10–14. Chart snapshots in a disposable cluster on a private socket."""
 
 import json
 import os
@@ -17,13 +17,14 @@ from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator, FormatChecker
 
 from apps.api.main import create_app
+from src.domain.chart import RULES_VERSION
 from tests.unit.test_db_foundation import ROOT, TemporaryPostgres
 
 CHARTS = "/v1/charts"
 PREVIEW = CHARTS + "/preview"
 HEADER = {"X-Tuvi-Preview": "1"}
 SOLAR = json.loads((ROOT / "contracts/examples/preview-solar.json").read_text())
-VERSION = "fixture-s03-v1"
+VERSION = RULES_VERSION
 
 
 def command(ident: str, rules: str = VERSION) -> dict[str, Any]:
@@ -43,7 +44,7 @@ class ChartTest(TemporaryPostgres):
                     SECRETS_DIR=self.socket,
                     BUILD_SHA="b" * 40,
                     DB_HOST=self.socket,
-                    CHART_FIXTURE_ENABLED="1",
+                    CHART_ENABLED="1",
                 ),
                 clear=True,
             )
@@ -93,7 +94,8 @@ class ChartTest(TemporaryPostgres):
         ).validate(response.json())
         facts = response.json()
         self.assertEqual(facts.pop("chart_version_id"), link.split("/")[-1])
-        self.assertIs(facts["is_example"], True)
+        self.assertIs(facts["is_example"], False)
+        self.assertEqual(facts["status"], "unverified")
         self.assertEqual(len(facts["palaces"]), 12)
         example = json.loads((ROOT / "contracts/examples/chart.json").read_text())
         del example["chart_version_id"]
@@ -104,7 +106,7 @@ class ChartTest(TemporaryPostgres):
             (self.client.cookies["tuvi_guest"], ident),
         ).fetchone()
         self.assertEqual(row, (VERSION, facts["calendar_version"], facts))
-        os.environ["CHART_FIXTURE_ENABLED"] = "0"
+        os.environ["CHART_ENABLED"] = "0"
         disabled = self.guest()
         disabled.cookies.update(self.client.cookies)
         with patch("src.domain.chart.build_chart", side_effect=AssertionError):
@@ -142,9 +144,12 @@ class ChartTest(TemporaryPostgres):
         foreign = stranger.post(CHARTS, headers=headers, json=command(other))
         self.assertEqual(foreign.status_code, 201)
         self.assertEqual(self.client.get(foreign.json()["links"]["self"]).status_code, 404)
-        for change in ({"sex": "male"}, {"time": {"kind": "unknown"}}):
-            draft = self.draft(**change)
-            self.assertEqual(self.create(draft, rules="pending-d03", status=422), "RULE_PENDING")
+        # Any birth with a known hour gives a chart. Without the hour there is nothing to cast.
+        male = self.client.get(self.create(self.draft(sex="male"))).json()
+        self.assertEqual((male["basis"]["sex"], male["heaven"]["polarity"]), ("male", "Âm nam"))
+        unknown = self.draft(time={"kind": "unknown"})
+        self.assertEqual(self.create(unknown, status=422), "RULE_PENDING")
+        self.assertEqual(self.create(unknown, rules="pending-d03", status=409), "RULES_CHANGED")
         self.assertEqual(self.create(first, key, "old", 409), "RULES_CHANGED")
 
     def test_concurrent_clicks_and_key_reuse(self) -> None:

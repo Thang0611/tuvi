@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
+from src.domain.chart import RULES_VERSION
 from tests.integration.content import fixture_sql
 from tests.integration.platform_edge import Edge
 
@@ -98,7 +99,7 @@ def exercise_chart(
     b = request(PREVIEW, 200, data=birth)
     owner = a.pop("cookie")
     other = b.pop("cookie")
-    assert owner != other and a["can_create"] and a["rules_version"] == "fixture-s03-v1"
+    assert owner != other and a["can_create"] and a["rules_version"] == RULES_VERSION
     key = str(uuid4())
     private.extend([a["preview_id"], b["preview_id"], key])
     command = dict(
@@ -132,7 +133,8 @@ def exercise_chart(
     request(path, 404)
     request(path, 404, other)
     chart = request(path, 200, owner)
-    assert chart["is_example"] is True and chart["chart_version_id"] == ident
+    assert chart["is_example"] is False and chart["chart_version_id"] == ident
+    assert chart["status"] == "unverified" and chart["birth"]["solar"] == birth["date"]
     assert chart["rules_version"] == a["rules_version"]
     assert chart["calendar_version"] == a["calendar_version"]
     assert "nickname" not in chart and len(chart["palaces"]) == 12
@@ -147,8 +149,11 @@ def exercise_chart(
         layer = period_path + "?year=2027"
         request(layer, 404, other)
         request(layer, 404)
-        for query in ("", "?year=2025", "?year=2027&year=2028", "?year=2027&nickname=ignored"):
-            request(period_path + query, 422, owner)
+        for query in ("", "?year=1899", "?year=2027&year=2028", "?year=2027&nickname=ignored"):
+            assert request(period_path + query, 422, owner)["code"] == "VALIDATION_ERROR"
+        # The chart was born in the lunar year 2023.
+        assert request(period_path + "?year=2022", 422, owner)["code"] == "YEAR_OUT_OF_RANGE"
+        assert request(period_path + "?year=2090", 200, owner)["age"] == 68
         assert request(layer, 200, owner)["chart_version_id"] == ident
         private.append("qa-export-private")
     phase("chart-period-form" if periods else "chart-form")

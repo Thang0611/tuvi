@@ -72,19 +72,19 @@ export function DraftClaim({previewId,suggestedName,sessionLost,canSave}:{
 }) {
   const [saved,setSaved]=useState(false);
   const operation=useAccountOperation(sessionLost);
-  return <section className="account-card" aria-label="Lưu hồ sơ mẫu">
-    <h2>Lưu hồ sơ mẫu</h2>
-    {saved?<p role="status">Đã lưu hồ sơ mẫu. Bạn có thể tiếp tục ở đây hoặc <a href="/ho-so">mở thư viện cá nhân</a>.</p>:
+  return <section className="account-card" aria-label="Lưu hồ sơ này">
+    <h2>Lưu hồ sơ này</h2>
+    {saved?<p role="status">Đã lưu hồ sơ. Bạn có thể tiếp tục ở đây hoặc <a href="/ho-so">mở thư viện cá nhân</a>.</p>:
       canSave?<form method="post" data-account-claim="" onSubmit={event=>{
         event.preventDefault();
         const name=String(new FormData(event.currentTarget).get("name")??"").trim();
         void operation.run(signal=>accountApi.claim(previewId,name,signal),()=>setSaved(true));
       }}>
         <label>Tên hồ sơ
-          <input name="name" required maxLength={60} defaultValue={suggestedName || "Hồ sơ mẫu"}/>
+          <input name="name" required maxLength={60} defaultValue={suggestedName || "Hồ sơ của tôi"}/>
         </label>
         <button type="submit" className="primary" disabled={operation.busy}>Lưu vào thư viện</button>
-        {operation.busy && <p role="status">Đang lưu hồ sơ mẫu…</p>}
+        {operation.busy && <p role="status">Đang lưu hồ sơ…</p>}
         <AccountError message={operation.error}/>
       </form>:<p>Chọn “Lưu hồ sơ” ở phần quyền sử dụng dữ liệu để tiếp tục.</p>}
   </section>;

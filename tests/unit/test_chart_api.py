@@ -1,4 +1,4 @@
-"""S03 guest routes. Never include user input or object identifiers in diagnostics."""
+"""Chart guest routes. Never include user input or object identifiers in diagnostics."""
 
 import json
 import secrets
@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
 from apps.api.settings import Settings
+from src.domain.chart import RULES_VERSION
 from tests.unit import test_api as api
 
 client = api.client
@@ -21,39 +22,51 @@ CHARTS = "/v1/charts"
 POST = {"X-Tuvi-Preview": "1", "Idempotency-Key": str(uuid4())}
 CREATE = {
     "preview_id": str(uuid4()),
-    "expected_rules_version": "fixture-s03-v1",
+    "expected_rules_version": RULES_VERSION,
     "confirmed": True,
 }
 
 
 def test_setting(config: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert not config.chart_fixture_enabled
-    monkeypatch.setenv("CHART_FIXTURE_ENABLED", "1")
-    assert Settings.load().chart_fixture_enabled
-    monkeypatch.setenv("CHART_FIXTURE_ENABLED", "true")
+    # Charts are on by default while the product is in development.
+    assert config.chart_enabled
+    monkeypatch.setenv("CHART_ENABLED", "0")
+    assert not Settings.load().chart_enabled
+    monkeypatch.setenv("CHART_ENABLED", "1")
+    assert Settings.load().chart_enabled
+    monkeypatch.setenv("CHART_ENABLED", "true")
     with pytest.raises(ValueError):
         Settings.load()
 
 
-def test_chart_preview_opt_in(config: Settings) -> None:
+@pytest.mark.parametrize("enabled", [True, False])
+def test_chart_preview_switch(config: Settings, enabled: bool) -> None:
     from unittest.mock import AsyncMock, patch
 
     health = AsyncMock()
     health.db.save_preview.return_value = (uuid4(), datetime(2030, 1, 1, tzinfo=UTC), True)
-    enabled = config.model_copy(update={"chart_fixture_enabled": True})
+    settings = config.model_copy(update={"chart_enabled": enabled})
+    changes: tuple[dict[str, Any], ...] = (
+        {},
+        {"sex": "male"},
+        {"target_year": 2026},
+        {"date": "1968-02-29", "target_year": 2026},
+        {"time": {"kind": "estimated", "local": "00:00"}},
+        {"time": {"kind": "branch", "branch": "ty_late"}},
+        {"time": {"kind": "unknown"}},
+    )
     with (
         patch("apps.api.main.connect", return_value=health),
-        TestClient(create_app(enabled), base_url="https://testserver") as guest,
+        TestClient(create_app(settings), base_url="https://testserver") as guest,
     ):
-        for change in ({"sex": "male"}, {"target_year": 2026}, {"time": {"kind": "unknown"}}, {}):
+        for change in changes:
             r = guest.post(CHARTS + "/preview", headers=POST, json={**SOLAR, **change})
             assert r.status_code == 200
-            assert r.json()["can_create"] is (not change)
-            if change:
-                assert r.json()["rules_version"] == "pending-d03"
-            else:
-                assert r.json()["rules_version"] == "fixture-s03-v1"
-                assert "tổng hợp" in " ".join(r.json()["warnings"])
+            # Only a missing birth hour, or the switch, stops a chart from being created.
+            known_hour = change.get("time", {}).get("kind") != "unknown"
+            assert r.json()["can_create"] is (enabled and known_hour)
+            assert r.json()["rules_version"] == RULES_VERSION
+            assert "chưa được chuyên gia đối chứng" in r.json()["warnings"][0]
 
 
 def test_guest_boundary(client: TestClient) -> None:
@@ -123,7 +136,7 @@ def test_chart_failure_and_logs(client: TestClient, caplog: pytest.LogCaptureFix
 def test_staging_blocks_guest_charts_even_with_flag(config: Settings) -> None:
     from unittest.mock import AsyncMock, patch
 
-    settings = config.model_copy(update={"environment": "staging", "chart_fixture_enabled": True})
+    settings = config.model_copy(update={"environment": "staging", "chart_enabled": True})
     with (
         patch("apps.api.main.connect", return_value=AsyncMock()),
         TestClient(create_app(settings), base_url="https://testserver") as guest,

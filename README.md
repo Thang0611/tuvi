@@ -1,5 +1,7 @@
 # Tử Vi AI · Nền tảng S00, trang chủ S01, đối chiếu lịch S02 và trình đọc mẫu S03
 
+Từ ngày 30/12/2026, lịch và lá số được tính thật cho mọi ngày sinh 1900–2100 ở dạng bản phát triển chưa đối chứng. Mục [E01](#e01--lịch-âm-và-bộ-lập-lá-số-thật-bản-phát-triển) mô tả hành vi hiện hành. Các mục S02–S04 bên dưới ghi lại giai đoạn lá số mẫu và chỉ còn đúng ở phần không bị E01 thay.
+
 Dùng hướng dẫn tại gốc thay cho các lệnh cài từ bộ kit gốc. Xem AGENTS.md, ops/local.md và docs/tuvi/handoff.md. Kế hoạch 21 mốc nằm trong docs/tuvi/plan.json. Trường qa là danh sách mã QA và NF. P0 chia thành S00–04, S05–08 và S09–10. P1 và P2 giữ nguyên.
 
 ## Tiền kiểm
@@ -69,7 +71,7 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 
 ### Hợp đồng cho bước tích hợp
 
-- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0006_profiles. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
+- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0007_real_charts. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
 - [Probe v1](contracts/events/worker-probe.v1.json) chỉ do bộ giám sát nội bộ phát 30 giây một lần. Worker gửi heartbeat 15 giây một lần, bỏ qua probe trùng ID hoặc quá 10 giây, chỉ ghi thời điểm thành công mới nhất và ID có TTL giới hạn. Đọc trạng thái gần nhất khi tải trang. Chưa có tín hiệu là starting, tín hiệu cũ từ 60 giây là degraded, từ 90 giây là unavailable khi broker còn quan sát được. Redis lỗi thì worker unknown. Không để thông tin cũ báo healthy.
 - [Bootstrap](db/bootstrap.sql) chạy một lần bằng quản trị viên trên cluster thử mới với DB tuvi trống. Cấp bí mật riêng từng tài khoản ngoài Git. Chỉ job migration nhận MIGRATION_DATABASE_URL từ kho bí mật. Chạy `uv run --frozen alembic -c db/alembic.ini upgrade head`. Phiên bản lưu ở tuvi.alembic_version. API, worker và backup chỉ đọc bảng phiên bản, không sở hữu schema. Downgrade nền thu hồi quyền, giữ vai trò và schema do bootstrap quản lý.
 - Ba Dockerfile dùng build context gốc. S00.04 bổ sung Compose cho hạ tầng và target migration. API và Worker có hướng dẫn riêng bên dưới. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. Xem [hướng dẫn S00.04](ops/local.md) trước khi khởi động hạ tầng.
@@ -249,7 +251,7 @@ Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao prob
 
 ## S01 · Trang chủ, lá số mẫu và thông tin
 
-Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0006_profiles` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
+Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0007_real_charts` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -273,7 +275,7 @@ Bài thử dùng project Docker cách ly, tạo bản nháp tổng hợp, kiểm
 
 D01 và D02 được duyệt thủ công theo [sổ quyết định](docs/tuvi/decisions.md). D03 đang chờ. Dùng project local/test riêng với mTLS theo S00.08 và mở trang chủ qua HTTPS. Chỉ nhập dữ liệu giả. [Miền đã đối chiếu](docs/tuvi/calendar-s02.md) gồm hai năm âm 2000 và 2023. Giờ Việt Nam 23:00–00:59 bị chặn. Khi chưa biết giờ, chọn “Chưa biết” để chỉ đổi ngày. Tạo lá số thật và thanh toán đều chưa mở.
 
-Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0006_profiles, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
+Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0007_real_charts, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
 
 POST /v1/charts/preview và /delete bên dưới đường dẫn đó nhận JSON cùng X-Tuvi-Preview bằng 1. Xem [hợp đồng](contracts/openapi.yaml). Trình duyệt giữ nội dung trong bộ nhớ trang. Cookie tuvi_guest chỉ dành cho `/v1/charts` và các đường dẫn con, Secure, HttpOnly, SameSite Strict, tối đa 48 giờ sau lần cấp gần nhất. Khóa phiên dùng để mã hóa riêng dữ liệu đối chiếu, biệt danh và bối cảnh. DB giữ mã băm phiên. Nháp hết hiệu lực sau 24 giờ. API chạy dọn mỗi phút khi hoạt động, giữ UUID, mã băm phiên và hạn dùng thêm tối đa 24 giờ để báo 410. Nếu API dừng, việc dọn bị hoãn. Sửa hoặc xóa trên trang gửi yêu cầu xóa nháp. Đóng trang hoặc mất phản hồi có thể để lại nháp đến lần dọn sau. Không đưa cookie, nội dung nhập hay bản sao DB vào bằng chứng.
 
@@ -287,13 +289,13 @@ Bài thử kiểm tra phiên khách, ngày sai, tháng nhuận, gửi trùng, s�
 
 ## S03 · Đọc 12 cung trên mẫu tổng hợp
 
-Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_FIXTURE_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0006_profiles`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
+Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0007_real_charts`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
 
 1. Mở trang chủ, chọn **Điền ví dụ** rồi **Đối chiếu ngày sinh**. Chỉ [đầu vào mẫu](contracts/examples/preview-solar.json) theo dương lịch, giờ chính xác, giới tính và năm xem đã định mới mở trình đọc. Biệt danh và bối cảnh không tham gia tính.
 2. Kiểm tra bản xác nhận và cảnh báo. Chọn **Mở lá số mẫu** để tạo và đọc bản chụp. Chọn từng cung bằng chuột hoặc bàn phím, đối chiếu tam hợp, xung chiếu, sao gốc và lưu tinh. Có thể đổi giữa danh sách và lưới, ẩn đường nối và phóng to.
 3. Sửa thông tin để thu hồi bản nháp và bản chụp liên quan. Khi lỗi kết nối, thử lại cùng yêu cầu. Khi quy tắc thay đổi, đối chiếu lại trước khi xác nhận.
 
-API mặc định tắt tạo mẫu. Đặt lại `CHART_FIXTURE_ENABLED=0` và tạo lại container API để ngừng tạo mới. Bản đã tạo chỉ đọc được trong cùng phiên khách khi nháp còn hiệu lực. GET đọc bản chụp mã hóa, không chạy lại engine. Không ghi cookie, khóa chống trùng, UUID hay dữ liệu cá nhân vào nhật ký. Không hạ migration nếu còn bản chụp.
+API mặc định tắt tạo mẫu. Đặt lại `CHART_ENABLED=0` và tạo lại container API để ngừng tạo mới. Bản đã tạo chỉ đọc được trong cùng phiên khách khi nháp còn hiệu lực. GET đọc bản chụp mã hóa, không chạy lại engine. Không ghi cookie, khóa chống trùng, UUID hay dữ liệu cá nhân vào nhật ký. Không hạ migration nếu còn bản chụp.
 
 | Dữ liệu | Mục đích và giới hạn |
 |---|---|
@@ -331,7 +333,7 @@ TUVI_S04_TEST=1 .venv/bin/python tools/ci.py S04 --issuer local-qa --run "local-
 
 ## S05 · Tài khoản thử và hồ sơ đã lưu
 
-Chỉ dùng project local/test riêng với mTLS như S00.08 và dữ liệu tổng hợp. Ghép thêm `compose.accounts.yaml` để bật API tài khoản, trang `/ho-so` và việc dọn hồ sơ ở worker. Chạy `ops/scripts/init-secrets.py --add-s05` để tạo `profile_key`, rồi chạy migration đến `0006_profiles`. Khi tắt công tắc, API trả 404 cho mọi đường dẫn tài khoản và web không có trang `/ho-so`.
+Chỉ dùng project local/test riêng với mTLS như S00.08 và dữ liệu tổng hợp. Ghép thêm `compose.accounts.yaml` để bật API tài khoản, trang `/ho-so` và việc dọn hồ sơ ở worker. Chạy `ops/scripts/init-secrets.py --add-s05` để tạo `profile_key`, rồi chạy migration đến `0007_real_charts`. Khi tắt công tắc, API trả 404 cho mọi đường dẫn tài khoản và web không có trang `/ho-so`.
 
 Email chỉ nhận địa chỉ `@example.test`. Mã xác minh và mã khôi phục nằm ở bảng `tuvi.account_test_mail` để QA đọc trực tiếp, không gửi thư và không trả qua HTTP. Phiên dùng cookie `tuvi_session` HttpOnly, Secure, SameSite Strict tại `/v1`. Người dùng chọn riêng ba quyền sử dụng dữ liệu, lưu bản đối chiếu thành hồ sơ, tìm, đổi tên, xuất JSON và xóa. Xóa chặn đọc ngay, worker dọn dữ liệu sau. Hồ sơ được mã hóa bằng `profile_key`.
 
@@ -344,3 +346,35 @@ TUVI_S05_TEST=1 .venv/bin/python tools/ci.py S05 --issuer local-qa --run "local-
 ```
 
 Bài thử đăng ký, xác minh, đăng nhập, lưu, xuất và xóa hồ sơ qua API, rồi mở `/ho-so` trên Chromium để đăng nhập bằng bàn phím, đổi một quyền và đăng xuất. Trình điều khiển trình duyệt báo lỗi khi nhận một pha chưa có bước kiểm.
+
+## E01 · Lịch âm và bộ lập lá số thật, bản phát triển
+
+Chủ dự án yêu cầu không chặn trong giai đoạn phát triển: lá số phải hiện sớm và đủ để dễ thấy lỗi. Xem [sổ quyết định](docs/tuvi/decisions.md). Lá số mang `status: "unverified"` cho tới khi D03, D04 và QA-01 xong.
+
+| Phần | Tệp | Nội dung |
+|---|---|---|
+| Lịch | `src/domain/lunar.py`, `src/domain/calendar.py` | Âm dương lịch Việt Nam 31/01/1900–31/12/2100, Can Chi năm, tháng, ngày, giờ. Xem [calendar.md](docs/tuvi/calendar.md) |
+| Bảng luật | `src/domain/tuvi_rules.py` | Dữ liệu thuần, phiên bản `tamhop-vn-0.1-dev`, lựa chọn có tên `tu_hoa` và `hoa_linh` |
+| Bộ lập | `src/domain/tuvi_engine.py` | Mệnh, Thân, Cục, 14 chính tinh, 55 phụ tinh, vòng Thái Tuế, Bác Sĩ, Tràng Sinh, Tuần, Triệt, tứ hóa năm sinh, phi hóa 12 cung, Lai Nhân, đại vận; lớp năm xem gồm tiểu hạn, 9 lưu tinh và lưu tứ hóa |
+| Bản chụp | `src/domain/chart.py` | Ghép dữ kiện với khối `birth`, kiểm cấu trúc khi đọc. Không tính lại lá số đã lưu |
+
+Thay đổi so với giai đoạn lá số mẫu:
+
+- `POST /v1/charts/preview` nhận mọi ngày dương hoặc âm trong miền, cả giờ Tý. `can_create` bằng true khi biết giờ sinh. Năm xem phải từ năm sinh âm lịch đến hết 120 tuổi.
+- `GET /v1/charts/{id}` trả dữ kiện thật theo [hợp đồng](contracts/openapi.yaml). `GET /v1/charts/{id}/periods?year=` nhận mọi năm trong đời lá số, ngoài khoảng đó trả 422 `YEAR_OUT_OF_RANGE`.
+- Công tắc đổi tên thành `CHART_ENABLED`, mặc định bật. Đặt `0` để ngừng tạo lá số mới; lá số đã có vẫn đọc được.
+- Migration `0007_real_charts` cho `tuvi.save_chart` nhận bản chụp có `is_example` bằng false.
+- Lá số đã lưu giữ nguyên bộ luật lúc lập. Mọi thay đổi kết quả của bộ lập phải đi kèm `RULES_VERSION` mới; `test_rules_version_changes_with_the_output` trượt nếu quên.
+
+Kiểm thử miền, không cần Docker:
+
+```sh
+uv run --frozen pytest -q tests/unit/test_lunar.py tests/unit/test_calendar.py \
+  tests/unit/test_tuvi_engine.py tests/unit/test_chart.py tests/unit/test_periods.py
+```
+
+Đáp án trong các tệp này lấy từ lịch công bố và lá số tính tay theo quy tắc, không lấy từ đầu ra của bộ lập. Bản thử công khai dựng theo [ops/public-test.md](ops/public-test.md).
+
+Các pha trình duyệt của S02–S04 trong `tests/integration` đã chuyển sang lá số thật: so mọi sao của phản hồi với màn hình, giờ Tý muộn, tứ trụ, phi hóa, lưu tinh và phần bị ẩn trong bản xuất.
+
+Chưa làm: duyệt bảng luật với chuyên gia bằng sách Tam Hợp Việt Nam in, độ sáng cho phụ tinh ngoài sáu sát tinh, và lựa chọn có tên cho hai điểm trường phái còn mở trong [sổ quyết định](docs/tuvi/decisions.md).

@@ -1,54 +1,97 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import example from "../../../contracts/examples/chart.json" with {type:"json"};
+import sample from "../../../contracts/examples/period.json" with {type:"json"};
 import type {Chart} from "./chart.ts";
-import {periodRequest, presentPeriod, readPeriod} from "./periods.ts";
+import {periodRange, periodRequest, presentPeriod, readPeriod, type Period} from "./periods.ts";
 
-const chart=example as Chart;
-const facts=Object.freeze({
-  chart_version_id:chart.chart_version_id, year:2028, age:6,
-  period_id:"fixture-s04-v1-2028", version:"fixture-s04-v1", is_example:true, direction:"forward",
-  major:{palace_id:"menh",start_age:2,end_age:11},
-  minor:{palace_id:"dien_trach"},
-  stars:[{palace_id:"phuc_duc",name:"Lưu Thái Tuế",kind:"transit",brightness:"Bình"}],
-} as const);
+const chart=example as unknown as Chart;
+const facts=sample as unknown as Period;
+// The same layer for another year of the same chart.
+const year=(value:number,age:number,major=facts.major)=>({...facts,year:value,age,major,
+  period_id:`${facts.version}-${value}`});
 
-test("FR-15 checks IDs, year, fixture version and palace references before display",()=>{
-  assert.deepEqual(readPeriod(facts,chart,2028),facts);
+test("FR-15 reads the contract example and checks IDs, year, version and palace references",()=>{
+  assert.deepEqual(readPeriod(facts,chart,2027),facts);
+  assert.equal(facts.version,chart.rules_version);
+  const {hoa,...withoutHoa}=facts;
   for (const patch of [
-    {chart_version_id:crypto.randomUUID()}, {year:2027}, {version:"old"}, {is_example:false},
-    {period_id:"fixture-s04-v1-2027"}, {age:0}, {direction:"other"},
-    {major:{...facts.major,end_age:1}}, {minor:{palace_id:"missing"}}, {birth:"extra"},
-    {stars:[null]}, {stars:[{...facts.stars[0],kind:"major"}]},
-    {stars:[{...facts.stars[0],palace_id:"missing"}]},
-  ]) assert.equal(readPeriod({...facts,...patch},chart,2028),null);
+    {chart_version_id:crypto.randomUUID()}, {year:2028}, {version:"old"}, {version:"fixture-s04-v1"},
+    {period_id:`${facts.version}-2028`}, {period_id:"2027"}, {is_example:"no"}, {age:0}, {age:121}, {age:5.5},
+    {direction:"other"}, {can_chi:" "}, {can_chi:null},
+    {major:{...facts.major,end_age:4}}, {major:{...facts.major,start_age:6}}, {major:{...facts.major,palace_id:"missing"}},
+    {major:{...facts.major,start_age:0}}, {major:{...facts.major,end_age:"13"}},
+    {major:{...facts.major,extra:1}}, {minor:{palace_id:"missing"}}, {minor:{}}, {birth:"extra"},
+    {stars:[null]}, {stars:[{...facts.stars[0],kind:"major"}]}, {stars:[{...facts.stars[0],palace_id:"missing"}]},
+    {stars:[{...facts.stars[0],brightness:5}]}, {stars:[{...facts.stars[0],name:""}]},
+    {stars:[{...facts.stars[0],hoa:"Lộc"}]}, {stars:"none"},
+    {hoa:hoa.slice(1)}, {hoa:[...hoa,hoa[0]]}, {hoa:hoa.map((h,i)=>i?h:{...h,type:"Phúc"})},
+    {hoa:hoa.map((h,i)=>i?h:{...h,palace_id:"missing"})}, {hoa:hoa.map((h,i)=>i?h:{...h,star:" "})}, {hoa:null},
+  ]) assert.equal(readPeriod({...facts,...patch},chart,2027),null,JSON.stringify(patch).slice(0,80));
+  assert.equal(readPeriod(withoutHoa,chart,2027),null);
+  assert.equal(readPeriod(facts,chart,2028),null);
+  assert.equal(readPeriod(null,chart,2027),null);
+  // A layer computed under other rules does not belong to this chart.
+  assert.equal(readPeriod(facts,{...chart,rules_version:"next-rules"},2027),null);
+  // Transit stars carry no brightness today. A named one would still be shown.
+  assert.ok(readPeriod({...facts,stars:[{...facts.stars[0],brightness:"Miếu"}]},chart,2027));
 });
 
-test("FR-15 keeps base stars and references intact and toggles layers independently",()=>{
+test("FR-15 accepts every year of the chart's life and nothing outside it",()=>{
+  assert.deepEqual(periodRange(chart),{min:2023,max:2100});
+  const older={...chart,basis:{...chart.basis,lunar_year:1950}};
+  assert.deepEqual(periodRange(older),{min:1950,max:2069});
+  assert.deepEqual(periodRange({...chart,basis:{...chart.basis,lunar_year:1900}}),{min:1900,max:2019});
+  const palace=(age:number)=>{
+    const p=chart.palaces.find(p=>p.major_period.start_age<=age && age<=p.major_period.end_age)!;
+    return {palace_id:p.id,...p.major_period};
+  };
+  for (const [value,age] of [[2026,4],[2028,6],[2050,28],[2100,78]] as const) {
+    const layer=year(value,age,palace(age));
+    assert.deepEqual(readPeriod(layer,chart,value),layer);
+  }
+  // Before the first ten-year period the API names Mệnh from age one.
+  const early=year(2023,1,{palace_id:"menh",start_age:1,end_age:3});
+  assert.deepEqual(readPeriod(early,chart,2023),early);
+  for (const layer of [year(2022,1,early.major),year(1899,1,early.major),year(2101,79,palace(79))])
+    assert.equal(readPeriod(layer,chart,layer.year),null);
+  // The last period of this chart runs from 114 to 123. Age 120 is the last year served.
+  assert.deepEqual(palace(120),{palace_id:"huynh_de",start_age:114,end_age:123});
+  assert.equal(readPeriod(year(2070,120,palace(120)),older,2070),null);
+  assert.ok(readPeriod(year(2069,120,palace(120)),older,2069));
+});
+
+test("FR-15 keeps natal stars and references intact and toggles layers independently",()=>{
   const base=structuredClone(chart);
-  const period=readPeriod(facts,chart,2028);
+  const period=readPeriod(year(2028,6),chart,2028);
   assert.ok(period);
   const layers={major:true,minor:true,transit:true};
   const present=presentPeriod(chart,period,layers);
   assert.equal(present.chart.target_year,2028);
   assert.equal(present.chart.chart_version_id,chart.chart_version_id);
   assert.equal(present.chart.heaven.age,6);
-  assert.deepEqual(present.chart.palaces.flatMap(p=>p.stars.filter(s=>s.kind==="transit")),
-    [{name:"Lưu Thái Tuế",kind:"transit",brightness:"Bình"}]);
-  for (const [index,palace] of present.chart.palaces.entries()) {
-    const original=chart.palaces[index]!;
-    assert.deepEqual(palace.trine,original.trine);
-    assert.equal(palace.opposite,original.opposite);
-    assert.deepEqual(palace.stars.filter(s=>s.kind!=="transit"),original.stars.filter(s=>s.kind!=="transit"));
+  // The natal palaces are passed through untouched: the layers sit beside them.
+  assert.equal(present.chart.palaces,chart.palaces);
+  assert.equal(Object.values(present.transit).flat().length,period.stars.length);
+  for (const p of chart.palaces) {
+    assert.deepEqual(present.transit[p.id]??[],period.stars.filter(s=>s.palace_id===p.id));
+    assert.deepEqual(present.hoa[p.id]??[],period.hoa.filter(h=>h.palace_id===p.id));
   }
-  assert.match(present.annotations.menh![0]!,/Đại vận/);
-  assert.match(present.annotations.dien_trach![0]!,/Tiểu hạn/);
+  assert.deepEqual(present.year,{can_chi:period.can_chi,hoa:period.hoa});
+  assert.match(present.annotations.menh![0]!,/Đại vận 4–13 tuổi · Chiều thuận/);
+  assert.match(present.annotations.tai_bach![0]!,/Tiểu hạn/);
   assert.deepEqual(presentPeriod(chart,period,{...layers,minor:false}).annotations,
     {menh:present.annotations.menh});
   assert.deepEqual(presentPeriod(chart,period,{...layers,major:false}).annotations,
-    {dien_trach:present.annotations.dien_trach});
-  assert.ok(presentPeriod(chart,period,{...layers,transit:false}).chart.palaces.every(p=>
-    p.stars.every(s=>s.kind!=="transit")));
+    {tai_bach:present.annotations.tai_bach});
+  const plain=presentPeriod(chart,period,{...layers,transit:false});
+  assert.deepEqual([plain.transit,plain.hoa,plain.year],[{},{},{can_chi:period.can_chi,hoa:[]}]);
+  assert.match(presentPeriod(chart,{...period,direction:"reverse"},layers).annotations.menh![0]!,/Chiều nghịch/);
+  // Without a loaded layer the chart keeps its own year and age.
+  const natal=presentPeriod(chart,null,layers);
+  assert.deepEqual([natal.annotations,natal.transit,natal.hoa,natal.year],[{},{},{},null]);
+  assert.equal(natal.chart.target_year,chart.target_year);
+  assert.equal(natal.chart.heaven.age,chart.heaven.age);
   assert.deepEqual(chart,base);
 });
 
@@ -57,7 +100,7 @@ test("FR-15 ignores stale responses and uses only the year query in a session-bo
   const first=Promise.withResolvers<Response>();
   const request=periodRequest(chart,async(path,init)=>{
     calls.push(new Request("https://test.invalid"+path,init));
-    return calls.length===1?first.promise:Response.json(facts);
+    return calls.length===1?first.promise:Response.json(year(2028,6));
   });
   const late=request.load(2026);
   const current=await request.load(2028);
@@ -81,12 +124,23 @@ test("FR-15 ignores aborted replies and gives safe retry or review messages",asy
   const request=periodRequest(chart,async()=>hold.promise);
   const pending=request.load(2028);
   request.cancel();
-  hold.resolve(Response.json(facts));
+  hold.resolve(Response.json(year(2028,6)));
   assert.equal(await pending,null);
   for (const status of [403,404,410,422,503]) {
-    const loader=periodRequest(chart,async()=>Response.json({message:"PRIVATE"},{status}));
+    const loader=periodRequest(chart,async()=>Response.json({code:"CHART_UNAVAILABLE",message:"PRIVATE"},{status}));
     const result=await loader.load(2028);
     assert.equal(result?.status,status===503?"retry":"review");
     assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
+    assert.match(JSON.stringify(result),new RegExp(`mã ${status} CHART_UNAVAILABLE`));
+  }
+  const outside=await periodRequest(chart,async()=>
+    Response.json({code:"YEAR_OUT_OF_RANGE",field:"body",message:"PRIVATE"},{status:422})).load(2022);
+  assert.equal(outside?.status,"review");
+  assert.match(JSON.stringify(outside),/ngoài phạm vi.*YEAR_OUT_OF_RANGE/);
+  assert.doesNotMatch(JSON.stringify(outside),/PRIVATE/);
+  // A reply for another year, or one that breaks the contract, is not shown.
+  for (const reply of [year(2027,5),{...year(2028,6),hoa:[]},"text"]) {
+    const result=await periodRequest(chart,async()=>Response.json(reply)).load(2028);
+    assert.equal(result?.status,"retry");
   }
 });

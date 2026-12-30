@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from apps.api.main import create_app
+from src.domain.chart import RULES_VERSION
 from tests.unit.test_db_foundation import ROOT, TemporaryPostgres
 
 SOLAR = json.loads((ROOT / "contracts/examples/preview-solar.json").read_text())
@@ -38,7 +39,7 @@ class ProfileTest(TemporaryPostgres):
                     SECRETS_DIR=self.socket,
                     BUILD_SHA="b" * 40,
                     DB_HOST=self.socket,
-                    CHART_FIXTURE_ENABLED="1",
+                    CHART_ENABLED="1",
                     ACCOUNTS_ENABLED="1",
                 ),
                 clear=True,
@@ -100,7 +101,7 @@ class ProfileTest(TemporaryPostgres):
             headers={**GUEST, "Idempotency-Key": str(uuid4())},
             json={
                 "preview_id": draft,
-                "expected_rules_version": "fixture-s03-v1",
+                "expected_rules_version": RULES_VERSION,
                 "confirmed": True,
             },
         )
@@ -122,8 +123,13 @@ class ProfileTest(TemporaryPostgres):
         self.assertEqual(other.get(path).status_code, 404)
         self.admin.execute("DELETE FROM tuvi.previews WHERE preview_id=%s", (draft,))
         self.assertEqual(owner.get(path).json(), detail.json())
-        outsider = self.draft(other, sex="male")
+        # A draft without a birth hour has no chart to keep with the profile.
+        outsider = self.draft(other, time={"kind": "unknown"})
         self.assertEqual(self.claim(other, outsider).status_code, 422)
+        male = self.claim(other, self.draft(other, sex="male"))
+        self.assertEqual(male.status_code, 200)
+        # No chart was created from this draft, so the profile keeps the birth data only.
+        self.assertIsNone(other.get(PROFILES + "/" + male.json()["id"]).json()["chart"])
 
     def test_owner_search_consent_and_no_private_url(self) -> None:
         owner, other = self.account(), self.account()

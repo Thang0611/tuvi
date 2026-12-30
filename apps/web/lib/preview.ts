@@ -17,68 +17,62 @@ export const branches = {
   ty_late:"Tý muộn (23:00–23:59)"
 };
 export const kinds = {exact:"Chính xác",estimated:"Ước lượng",branch:"Khung giờ",unknown:"Chưa biết"};
-type Lunar = {year:number; month:number; day:number; is_leap_month:boolean};
-export type Preview = {
-  preview_id:string; solar:string; lunar:Lunar; hour_branch:keyof typeof branches|null;
-  time_precision:keyof typeof kinds; calendar_version:string;
-  warnings:string[]; expires_at:string;
-} & ({can_create:false; rules_version:"pending-d03"} | {can_create:true; rules_version:"fixture-s03-v1"});
+export type Lunar = {year:number; month:number; day:number; is_leap_month:boolean};
+type PreviewBase = {
+  preview_id:string; solar:string; lunar:Lunar; time_precision:keyof typeof kinds;
+  calendar_version:string; rules_version:string; warnings:string[]; expires_at:string;
+};
+// The server decides whether a chart can be created. Only a known birth hour allows it.
+export type Preview = PreviewBase & (
+  {can_create:false; hour_branch:keyof typeof branches|null} |
+  {can_create:true; hour_branch:keyof typeof branches});
 
-// S02 test calendar only. Month lengths include the extra month immediately after month 2 in 2023.
-const monthLengths = new Map([
-  [2000,[30,30,29,29,30,29,29,30,29,30,30,29]],
-  [2023,[29,30,29,29,30,30,29,30,30,29,30,29,30]]
-]);
-export const leapAllowed = (d:Draft) => d.calendar==="lunar" && d.year==="2023" && /^0?2$/.test(d.month);
+// The form only catches format errors. The server owns the calendar: month lengths,
+// leap months and the supported range come back as a 422 with a field and a message.
+export const leapAllowed = (d:Draft) => d.calendar==="lunar";
 export const pad = (number:number) => String(number).padStart(2,"0");
-function validLunar({year,month,day,is_leap_month:leap}:Lunar) {
-  if (![year,month,day].every(Number.isInteger) || typeof leap !== "boolean" ||
-    month<1 || month>12 || (leap && (year!==2023 || month!==2))) return false;
-  const index = month-1 + Number(year===2023 && (month>2 || leap));
-  return day>=1 && day <= (monthLengths.get(year)?.[index] ?? 0);
+const inRange = (year:unknown) => Number.isInteger(year) && (year as number)>=1900 && (year as number)<=2100;
+function validLunar(lunar:Lunar) {
+  if (!lunar || typeof lunar!=="object") return false;
+  const {year,month,day,is_leap_month:leap}=lunar;
+  return inRange(year) && Number.isInteger(month) && month>=1 && month<=12 &&
+    Number.isInteger(day) && day>=1 && day<=30 && typeof leap==="boolean";
 }
 function realDay(date:string) {
   const instant = Date.parse(date);
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(instant) &&
     new Date(instant).toISOString().slice(0,10)===date;
 }
-const supported = (date:string) => (date>="2000-02-05" && date<="2001-01-23") ||
-  (date>="2023-01-22" && date<="2024-02-09");
-const validBranch = (branch:unknown) => typeof branch==="string" && Object.hasOwn(branches,branch) && !branch.startsWith("ty_");
+const validBranch = (branch:unknown) => typeof branch==="string" && Object.hasOwn(branches,branch);
 const error = (field:Issue["field"],message:string) => ({issue:{field,message}});
 
 export function prepare(d:Draft):Result<"payload",Record<string,unknown>> {
   const month=Number(d.month), day=Number(d.day), year=Number(d.year);
-  if (!/^\d{1,2}$/.test(d.day) || day<1 || day>31) return error("day","Nhập ngày từ 1 đến 31.");
+  if (d.calendar!=="solar" && d.calendar!=="lunar") return error("calendar","Chọn loại lịch.");
+  const moon=d.calendar==="lunar";
+  if (!/^\d{1,2}$/.test(d.day) || day<1 || day>(moon?30:31))
+    return error("day",moon?"Nhập ngày âm lịch từ 1 đến 30.":"Nhập ngày từ 1 đến 31.");
   if (!/^\d{1,2}$/.test(d.month) || month<1 || month>12) return error("month","Nhập tháng từ 1 đến 12.");
   if (!/^\d{4}$/.test(d.year)) return error("year","Nhập đủ bốn chữ số của năm sinh.");
+  if (!inRange(year)) return error("year","Nhập năm sinh từ 1900 đến 2100.");
   const date = d.year+"-"+pad(month)+"-"+pad(day);
-  const lunar = {year,month,day,is_leap_month:d.leap};
-  if (d.calendar==="solar") {
-    if (!realDay(date)) return error("day","Ngày không tồn tại trong tháng này. Hãy kiểm tra lại.");
-    if (!supported(date)) return error("year","Ngày sinh nằm ngoài hai khoảng dương lịch được thử nghiệm.");
-  } else if (d.calendar==="lunar") {
-    if (!monthLengths.has(year)) return error("year","Chỉ thử nghiệm hai năm âm lịch 2000 và 2023.");
-    if (d.leap && !leapAllowed(d)) return error("month","Tháng này không có tháng nhuận.");
-    if (!validLunar(lunar)) return error("day","Ngày không tồn tại trong tháng âm lịch này.");
-  } else return error("calendar","Chọn loại lịch.");
+  if (!moon && !realDay(date)) return error("day","Ngày không tồn tại trong tháng này. Hãy kiểm tra lại.");
   const {kind,local,branch} = d;
-  const ty = "Giờ Tý đang chờ duyệt quy ước nên chưa thể đối chiếu.";
   if (kind==="branch") {
-    if (branch.startsWith("ty_")) return error("branch",ty);
     if (!validBranch(branch)) return error("branch","Chọn khung giờ sinh.");
   } else if (kind==="exact" || kind==="estimated") {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(local)) return error("local","Nhập giờ theo dạng HH:mm hoặc chọn “Chưa biết”.");
-    if (/^(00|23):/.test(local)) return error("local",ty);
   } else if (kind!=="unknown") return error("kind","Chọn cách nhập giờ.");
   if (!["female","male"].includes(d.sex)) return error("sex","Chọn giới tính theo quy tắc.");
-  if (!/^\d{4}$/.test(d.target_year) || +d.target_year<1900 || +d.target_year>2100)
+  if (!/^\d{4}$/.test(d.target_year) || !inRange(+d.target_year))
     return error("target_year","Nhập năm xem từ 1900 đến 2100.");
+  // A solar birth before Tết belongs to the previous lunar year, so allow one year of slack.
+  if (+d.target_year < year-(moon?0:1)) return error("target_year","Năm xem không được trước năm sinh.");
   const nickname = d.nickname.trim();
   if ([...nickname].length>60) return error("nickname","Biệt danh dài tối đa 60 ký tự.");
   const context = {...(d.work && {work:d.work}),...(d.relationship && {relationship:d.relationship})};
   return {payload:{
-    calendar:d.calendar,...(d.calendar==="solar" ? {date,is_leap_month:false} : {lunar}),
+    calendar:d.calendar,...(moon ? {lunar:{year,month,day,is_leap_month:d.leap}} : {date,is_leap_month:false}),
     time:kind==="branch" ? {kind,branch} : kind==="unknown" ? {kind} : {kind,local},
     zone:"Asia/Ho_Chi_Minh",system:"tuvi",sex:d.sex,target_year:Number(d.target_year),
     ...(nickname && {nickname}),...(Object.keys(context).length && {context})
@@ -89,30 +83,38 @@ export function readPreview(data:unknown):Preview|null {
   if (!data || typeof data!=="object") return null;
   const p=data as Preview;
   if (typeof p.preview_id!=="string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(p.preview_id) ||
-    typeof p.solar!=="string" || !realDay(p.solar) || !supported(p.solar) || !p.lunar || !validLunar(p.lunar) ||
+    typeof p.solar!=="string" || !realDay(p.solar) || !inRange(Number(p.solar.slice(0,4))) || !validLunar(p.lunar) ||
     typeof p.time_precision!=="string" || !Object.hasOwn(kinds,p.time_precision) ||
     (p.time_precision==="unknown" ? p.hour_branch!==null : !validBranch(p.hour_branch)) ||
     typeof p.calendar_version!=="string" || !p.calendar_version.trim() ||
-    !Array.isArray(p.warnings) || !p.warnings.every(w=>typeof w==="string" && w.trim()) ||
-    typeof p.expires_at!=="string" || !p.expires_at.endsWith("Z") || !Number.isFinite(Date.parse(p.expires_at))) return null;
-  if (p.can_create===false && p.rules_version==="pending-d03") return p;
-  // Only the S03 test fixture can unlock the reader.
-  return p.can_create===true && p.rules_version==="fixture-s03-v1" && p.warnings.length &&
-    p.calendar_version==="vn-fixture-2000-2023-v1" && p.solar==="2023-01-22" &&
-    p.lunar.year===2023 && p.lunar.month===1 && p.lunar.day===1 &&
-    !p.lunar.is_leap_month && p.time_precision==="exact" && p.hour_branch==="suu" ? p : null;
+    typeof p.rules_version!=="string" || !/^[A-Za-z0-9._-]{1,100}$/.test(p.rules_version) ||
+    !Array.isArray(p.warnings) || !p.warnings.length || !p.warnings.every(w=>typeof w==="string" && w.trim()) ||
+    typeof p.expires_at!=="string" || !p.expires_at.endsWith("Z") || !Number.isFinite(Date.parse(p.expires_at)) ||
+    typeof p.can_create!=="boolean" || (p.can_create && p.time_precision==="unknown")) return null;
+  return p;
 }
 
+// The confirmation must describe what was sent: the same precision, branch and entered date.
 function matchesInput(p:Preview,payload:Record<string,unknown>) {
   const time=payload.time as {kind:string;branch?:string;local?:string};
-  if (p.can_create && (payload.calendar!=="solar" || payload.is_leap_month!==false || time.local!==example.local ||
-      payload.sex!==example.sex || payload.target_year!==Number(example.target_year) || payload.zone!=="Asia/Ho_Chi_Minh" ||
-      payload.system!=="tuvi")) return false;
   if (time.kind!==p.time_precision || (time.kind==="branch" && time.branch!==p.hour_branch)) return false;
   if (payload.calendar==="solar") return payload.date===p.solar;
   const original=payload.lunar as Lunar;
   return payload.calendar==="lunar" && original.year===p.lunar.year && original.month===p.lunar.month &&
     original.day===p.lunar.day && original.is_leap_month===p.lunar.is_leap_month;
+}
+
+// The contract names one field per 422. For "lunar" it does not say which part failed,
+// so a leap-month entry is reported on the leap flag and anything else on the day.
+function issueField(field:unknown,code:unknown,payload:Record<string,unknown>):Issue["field"]|null {
+  const kind=(payload.time as {kind:string}).kind;
+  const outside=code==="UNSUPPORTED_DATE";
+  const fields:Record<string,Issue["field"]>={
+    date:outside?"year":"day",
+    lunar:outside?"year":(payload.lunar as Lunar|undefined)?.is_leap_month?"leap":"day",
+    time:kind==="branch"?"branch":kind==="unknown"?"kind":"local",
+    zone:"kind",sex:"sex",target_year:"target_year",nickname:"nickname",context:"work",body:"body"};
+  return typeof field==="string" && Object.hasOwn(fields,field) ? fields[field]! : null;
 }
 
 function post(path:string,body:unknown,send:typeof fetch) {
@@ -128,14 +130,14 @@ export async function postPreview(payload:Record<string,unknown>,send=fetch):Pro
     const res = await post("",payload,send);
     if (res.status===200) {
       const preview=readPreview(await res.json());
-      return preview && matchesInput(preview,payload) ? {preview} : unavailable();
+      if (!preview) return error("body","Máy chủ trả kết quả đối chiếu không đúng cấu trúc. Hãy thử lại hoặc báo lỗi.");
+      return matchesInput(preview,payload) ? {preview} :
+        error("body","Kết quả đối chiếu không khớp thông tin đã gửi. Hãy đối chiếu lại.");
     }
     if (res.status===422) {
-      const {field,message}=await res.json();
-      const kind=(payload.time as {kind:string}).kind;
-      const fields:Record<string,Issue["field"]>={date:"day",lunar:"day",zone:"kind",sex:"sex",target_year:"target_year",
-        nickname:"nickname",context:"work",time:kind==="branch"?"branch":kind==="unknown"?"kind":"local",body:"body"};
-      if (Object.hasOwn(fields,field) && typeof message==="string" && message.trim()) return error(fields[field]!,message);
+      const {code,field,message}=await res.json();
+      const target=issueField(field,code,payload);
+      if (target && typeof message==="string" && message.trim()) return error(target,message);
     }
     if (res.status===410) return error("body","Bản nháp đã hết hạn. Hãy đối chiếu lại.");
     if (res.status===403) return error("body","Không thể xác nhận phiên. Hãy kiểm tra kết nối HTTPS và cookie.");

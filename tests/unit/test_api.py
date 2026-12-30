@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
 from apps.api.settings import Settings
+from src.domain.chart import RULES_VERSION
 
 
 @pytest.fixture
@@ -22,7 +23,7 @@ def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     monkeypatch.setenv("SECRETS_DIR", str(tmp_path))
     monkeypatch.setenv("BUILD_SHA", "a" * 40)
     monkeypatch.setenv("APP_ENV", "test")
-    monkeypatch.delenv("CHART_FIXTURE_ENABLED", raising=False)
+    monkeypatch.delenv("CHART_ENABLED", raising=False)
     return Settings.load()
 
 
@@ -337,8 +338,10 @@ SOLAR = {
     ("patch_fields", "field", "code"),
     [
         ({"date": "2023-04-31"}, "date", "INVALID_DATE"),
-        ({"date": "2025-01-01"}, "date", "UNSUPPORTED_DATE"),
-        ({"time": {"kind": "estimated", "local": "00:00"}}, "time", "RULE_PENDING"),
+        ({"date": "1900-01-30"}, "date", "UNSUPPORTED_DATE"),
+        ({"date": "2101-01-01"}, "date", "UNSUPPORTED_DATE"),
+        ({"target_year": 2022}, "target_year", "VALIDATION_ERROR"),
+        ({"time": {"kind": "estimated", "local": "24:00"}}, "time", "INVALID_TIME"),
         ({"time": {"kind": "unknown", "extra": 0}}, "time", "INVALID_TIME"),
         ({"zone": "UTC"}, "zone", "VALIDATION_ERROR"),
         ({"target_year": "2027"}, "target_year", "VALIDATION_ERROR"),
@@ -390,7 +393,9 @@ def test_preview_content_and_expiry(client: TestClient, caplog: pytest.LogCaptur
         PREVIEW, headers=HEADERS, json={**SOLAR, "nickname": "QA_PRIVATE", "context": context}
     )
     assert result.status_code == 200 and "QA_PRIVATE" not in result.text
-    assert result.json()["preview_id"] == str(ident) and result.json()["can_create"] is False
+    assert result.json()["preview_id"] == str(ident) and result.json()["can_create"] is True
+    assert result.json()["rules_version"] == RULES_VERSION
+    assert result.json()["lunar"] == {"year": 2023, "month": 1, "day": 1, "is_leap_month": False}
     assert (
         result.json()["hour_branch"] == "suu"
         and result.json()["expires_at"] == "2030-01-01T00:00:00Z"

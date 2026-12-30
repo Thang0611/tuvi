@@ -25,7 +25,16 @@ PERIODS = CHART + "/periods"
 
 @pytest.mark.parametrize(
     "query",
-    ["", "?year=", "?year=2025", "?year=02027", "?year=2027&year=2028", "?year=2027&x=PRIVATE"],
+    [
+        "",
+        "?year=",
+        "?year=1899",
+        "?year=2101",
+        "?year=02027",
+        "?year=2027.0",
+        "?year=2027&year=2028",
+        "?year=2027&x=PRIVATE",
+    ],
 )
 def test_period_year_is_strict(client: TestClient, query: str) -> None:
     response = client.get("https://testserver" + PERIODS + query)
@@ -58,6 +67,8 @@ def test_period_access_and_recovery(client: TestClient, caplog: pytest.LogCaptur
         chart,
         chart,
         chart,
+        chart,
+        chart,
     ]
     for status, code in [(404, "NOT_FOUND"), (410, "PREVIEW_EXPIRED"), (503, "CHART_UNAVAILABLE")]:
         response = client.get(PERIODS + "?year=2027")
@@ -85,7 +96,12 @@ def test_period_access_and_recovery(client: TestClient, caplog: pytest.LogCaptur
         year_ids.add(data["period_id"])
         secret, chart_id = db.read_chart.await_args.args
         assert secret == token and str(chart_id) == CHART.split("/")[-1]
-    assert len(year_ids) == 3 and db.read_chart.await_count == 6
+    # The example was born in the lunar year 2023: other years are outside its life span.
+    for year in (2022, 1990):
+        response = client.get(PERIODS, params={"year": year})
+        assert response.status_code == 422 and response.json()["code"] == "YEAR_OUT_OF_RANGE"
+        assert response.headers["cache-control"] == "no-store"
+    assert len(year_ids) == 3 and db.read_chart.await_count == 8
     assert {json.loads(row.message)["route"] for row in caplog.records} >= {
         "/v1/charts/{id}/periods"
     }

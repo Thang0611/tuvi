@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0006_profiles"
+REVISION = "0007_real_charts"
 
 
 class TemporaryPostgres(unittest.TestCase):

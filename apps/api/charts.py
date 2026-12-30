@@ -12,15 +12,15 @@ from apps.api.preview import CHARTS, allowed, body, canonical_id, error, guest
 from apps.api.settings import Settings
 from src.adapters.database import Database
 from src.application.charts import ChartError
-from src.domain.periods import SUPPORTED_YEARS, for_year
+from src.domain.periods import for_year
 
-_YEAR_VALUES = {str(year) for year in SUPPORTED_YEARS}
 _ERRORS = {
     "NOT_FOUND": (404, "Không tìm thấy bản nháp hoặc lá số."),
     "PREVIEW_EXPIRED": (410, "Bản nháp đã hết hạn."),
     "RULES_CHANGED": (409, "Quy tắc đã thay đổi. Hãy đối chiếu lại."),
     "IDEMPOTENCY_CONFLICT": (409, "Khóa yêu cầu đã được dùng cho bản nháp khác."),
     "RULE_PENDING": (422, "Chưa thể tạo lá số với bản nháp này."),
+    "YEAR_OUT_OF_RANGE": (422, "Năm xem nằm ngoài phạm vi của lá số này."),
 }
 
 
@@ -57,7 +57,11 @@ async def handle(
             ident = canonical_id(chart_id)
             if periods:
                 query = request.query_params.multi_items()
-                if len(query) != 1 or query[0][0] != "year" or query[0][1] not in _YEAR_VALUES:
+                if (
+                    len(query) != 1
+                    or query[0][0] != "year"
+                    or not re.fullmatch("(?:19|20)[0-9]{2}|2100", query[0][1])
+                ):
                     raise ValueError("Invalid period query")
                 year = int(query[0][1])
     except ValueError, RecursionError:
@@ -71,11 +75,12 @@ async def handle(
             if chart_id is not None:
                 facts = await db.read_chart(secret, ident)
                 if year is not None:
-                    facts = for_year(facts, year)
+                    try:
+                        facts = for_year(facts, year)
+                    except ValueError:
+                        raise ChartError("YEAR_OUT_OF_RANGE") from None
                 return JSONResponse({"chart_version_id": str(ident), **facts})
-            ident = await db.create_chart(
-                secret, preview_id, key, expected, settings.chart_fixture_enabled
-            )
+            ident = await db.create_chart(secret, preview_id, key, expected, settings.chart_enabled)
             return JSONResponse(
                 {
                     "chart_version_id": str(ident),

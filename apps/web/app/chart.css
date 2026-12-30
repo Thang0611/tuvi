@@ -2,6 +2,18 @@
   --gold: #ebcd91;
   --jade: #074a47;
   --hairline: #b2c4bc;
+  /* The four transformations. Each badge also carries its name, so color is never the only cue. */
+  --hoa-loc: #1b6b3a;
+  --hoa-quyen: #5b3f99;
+  --hoa-khoa: #1e5d91;
+  --hoa-ky: #a12c1c;
+  /* Text roles inside a palace. The selected palace swaps them for light values. */
+  --cell-ink: var(--ink);
+  --cell-muted: var(--muted);
+  --cell-name: var(--jade);
+  --cell-bad: var(--warn);
+  --cell-transit: var(--teal);
+  --cell-rule: var(--hairline);
   margin-block: clamp(24px,4vw,56px);
 }
 .chart-heading, .chart-tools, .chart-actions {
@@ -11,19 +23,28 @@
 .chart-heading { padding-bottom: 20px; border-bottom: 1px solid var(--hairline) }
 .chart-heading .plain:first-child { border: 1px solid var(--teal); padding-inline: 16px }
 .chart-actions .plain { max-width: 100% }
+[data-chart] .chart-notice {
+  display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 12px 16px;
+  background: #fff1df; color: var(--warn); border: 1px solid #efcfad; border-radius: 12px; font-weight: 600
+}
+.chart-notice .icon { margin-top: 2px }
 .chart-periods {
   background: #fffefa; border: 1px solid var(--hairline); border-radius: 12px;
   padding: 12px 16px; margin-block: 16px
 }
-.chart-period-controls, .chart-period-layers, .chart-period-error {
+.chart-period-controls, .chart-period-layers, .chart-period-error, .chart-period-year {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px
 }
-.chart-period-year {
+.chart-period-year { gap: 4px 8px }
+.chart-period-year label {
   display: inline-flex; align-items: center; gap: 8px; color: var(--teal); font-weight: 700; margin: 0
 }
 .chart-period-year select {
   min-height: 44px; padding-inline: 8px; font: inherit; color: var(--ink);
   background: white; border: 1px solid #788d8c; border-radius: 8px
+}
+.chart-period-year button {
+  border: 1px solid var(--teal); font-size: 1.5rem; line-height: 1; padding: 0 0 4px
 }
 .chart-period-layers {
   border: 0; min-inline-size: 0; margin: 0; padding: 0
@@ -38,69 +59,159 @@
 .chart-period-layers input:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
 .chart-periods p { margin: 4px 0 }
 .chart-period-error p { color: var(--warn) }
-[data-period-detail] { margin: 12px 0; padding-inline-start: 20px; color: var(--teal) }
+[data-period-detail] { margin: 12px 0 0; padding: 0 }
+[data-period-detail] li {
+  display: block; margin-top: 4px; padding: .1em .45em; border: 0; border-left: 3px solid var(--warn);
+  background: #fff4df; color: var(--warn); font-weight: 700
+}
 .chart-tools { margin-block: 20px 12px }
 .chart-tools .modes { margin: 0 }
 [data-chart-zoom] span { font-size: 1.5rem; font-weight: 400; line-height: 1 }
 .chart-layout {
   display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; align-items: start
 }
+/* Positioned, so that visually hidden labels inside the board are clipped with it
+   and can never widen the page. */
 .chart-viewport {
-  overflow-x: auto; overscroll-behavior-x: contain;
+  position: relative; overflow-x: auto; overscroll-behavior-x: contain;
   border: 1px solid var(--hairline); scrollbar-color: var(--teal) #e7ede9
 }
 [data-chart-view] { display: grid; grid-template-columns: minmax(0,1fr); gap: 1px; background: var(--hairline) }
+/* The board is dense on purpose: twelve palaces with every star. Its type scale is set here
+   once and everything inside is sized in em, so zoom only has to change this font size. */
 [data-chart-view=grid] {
-  min-width: 43rem; grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(4,auto)
+  min-width: 45.5rem; grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(4,auto);
+  font-size: .78rem; line-height: 1.35
 }
-[data-zoomed=true] [data-chart-view=grid] { min-width: max(55rem,130%); font-size: 1.22rem }
+[data-zoomed=true] [data-chart-view=grid] { min-width: max(60rem,135%); font-size: 1.02rem }
+
 .heaven {
   background: var(--jade); color: #fffefa; padding: 24px 20px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center
+  display: flex; flex-direction: column; align-items: center; gap: 1em
 }
-[data-chart-view=grid] .heaven { grid-area: 2/2/4/4 }
+[data-chart-view=grid] .heaven { grid-area: 2/2/4/4; justify-content: center; padding: 1em .9em }
+.heaven-head { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4em 1.6em; text-align: center }
 .heaven h2 { font-size: 1.65em; color: var(--gold) }
-.heaven p { margin: 4px 0 12px; color: inherit }
-.heaven svg { width: min(100%,15em); color: var(--gold); display: block; flex: none; margin-bottom: 12px }
-.heaven dl { margin: 0; width: min(100%,30em) }
-.heaven dl div {
-  display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 8px;
-  padding-block: 5px; border-top: 1px solid #ffffff38
+[data-chart] .heaven-year { margin: 4px 0 0; color: inherit; font-weight: 600 }
+.heaven svg { width: 12em; max-width: 100%; color: var(--gold); display: block; flex: none }
+.heaven svg [data-flight=loc] { stroke: #a9e5b4 }
+.heaven svg [data-flight=quyen] { stroke: #d9c2ff }
+.heaven svg [data-flight=khoa] { stroke: #a8d8ff }
+.heaven svg [data-flight=ky] { stroke: #ffb3a6 }
+.heaven-facts { width: min(100%,34em); display: grid; gap: .8em 2em; align-items: start }
+.heaven h3 {
+  margin: 0 0 .2em; font-size: .86em; font-weight: 700; line-height: 1.3;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--gold)
 }
-.heaven dt { color: #f4dfb4 }
+.heaven dl { margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 1em }
+.heaven dl div {
+  display: flex; justify-content: space-between; gap: .6em;
+  padding-block: .2em; border-top: 1px solid #ffffff38
+}
+.heaven dl div[data-wide] { grid-column: 1/-1 }
+.heaven dt { color: #f4dfb4; flex: none; max-width: 55% }
 .heaven dd { margin: 0; text-align: right; font-weight: 600 }
+.heaven dl.heaven-tiles { grid-template-columns: repeat(auto-fit,minmax(4.6em,1fr)); column-gap: .5em }
+.heaven-tiles div { flex-direction: column; justify-content: flex-start; gap: .1em; padding-block: .3em }
+.heaven-tiles dt { max-width: none }
+.heaven-tiles dd { text-align: left }
+.heaven-tiles dd span { display: block; font-weight: 400; color: #d7e5df }
+.heaven dl.heaven-inline { display: block; padding-top: .2em; border-top: 1px solid #ffffff38 }
+.heaven dl.heaven-inline :is(div,dt,dd) { display: inline; padding: 0; border: 0; max-width: none }
+.heaven-inline dt::after { content: ": " }
+.heaven-inline div:not(:last-child)::after { content: " · "; color: #f4dfb4 }
+.heaven .hoa { box-shadow: 0 0 0 1px #ffffff8c }
+
 [data-chart] [data-palace] {
   display: flex; flex-direction: column; align-items: stretch; min-width: 0;
-  padding: 16px; background: #fffefa; text-align: left; line-height: 1.5
+  padding: 16px; background: #fffefa; color: var(--cell-ink); text-align: left; line-height: 1.5
 }
-[data-chart-view=grid] [data-palace] { padding: 12px }
-[data-palace] .branch {
-  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px;
-  color: var(--muted); font-size: .9em; font-weight: 600; margin-bottom: 4px
+[data-chart-view=grid] [data-palace] { padding: .5em .55em .4em; line-height: 1.35; min-height: 15em }
+.cell-top {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .5em;
+  color: var(--cell-muted); font-size: .92em; font-weight: 600
 }
-[data-palace] strong { font: bold 1.24em/1.3 var(--serif); color: var(--jade) }
-.body-palace { color: var(--warn); font-weight: bold; font-size: .92em }
-.chart-star, .star-kind, .chart-marker { display: block }
-.star-kind, .chart-marker { font-size: .9em; color: var(--muted); margin-top: 10px }
-.star-kind { font-weight: 500 }
-.chart-marker { padding-top: 6px; border-top: 1px solid var(--line) }
-[data-kind=major] .star-name { font-weight: 700 }
-[data-kind=transit], [data-kind=transit] .star-kind, .chart-key b:nth-of-type(2) { color: var(--warn) }
-.brightness { font-size: .9em }
+.cell-top .branch { margin-right: auto }
+.cell-age { color: var(--cell-ink); font-weight: 700; font-variant-numeric: tabular-nums }
+[data-palace] strong { font: bold 1.24em/1.3 var(--serif); color: var(--cell-name) }
+[data-chart-view=grid] [data-palace] strong { text-align: center; font-size: 1.32em; line-height: 1.2 }
+.body-palace {
+  display: inline-block; align-self: flex-start; color: var(--cell-bad); font-weight: bold; font-size: .92em;
+  line-height: 1.3; padding: 0 .5em; border: 1px solid currentColor; border-radius: 999px
+}
+.cell-state { color: var(--cell-muted); font-size: .9em; font-weight: 700 }
+[data-chart-view=grid] .cell-state { text-align: center }
+.chart-star, .year-hoa, .flight { display: block }
+.star-name { overflow-wrap: break-word }
+.brightness { font-size: .9em; text-decoration: none; color: var(--cell-muted) }
+[data-kind=major] { font-weight: 700; color: var(--cell-name) }
+[data-kind=transit], .year-hoa { color: var(--cell-transit) }
+.no-major { color: var(--cell-muted); font-style: italic }
+.hoa {
+  display: inline-block; padding: 0 .38em; border-radius: 4px; background: var(--hoa-loc); color: #fff;
+  font-size: .84em; font-style: normal; font-weight: 700; line-height: 1.3; white-space: nowrap
+}
+.hoa[data-hoa=quyen] { background: var(--hoa-quyen) }
+.hoa[data-hoa=khoa] { background: var(--hoa-khoa) }
+.hoa[data-hoa=ky] { background: var(--hoa-ky) }
+
+/* Grid cell: majors centered, lucky minors left, unlucky right, the two rings below. */
+.cell-major {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  margin-block: .25em .35em; font-size: 1.12em
+}
+.cell-minor, .cell-rings {
+  display: grid; grid-template-columns: repeat(2,minmax(0,auto)); justify-content: space-between; column-gap: .6em
+}
+.cell-col { display: flex; flex-direction: column; min-width: 0 }
+.cell-col:last-child { text-align: right }
+.cell-col[data-nature=bad] { color: var(--cell-bad) }
+.cell-rings, .cell-transit, .cell-flights {
+  margin-top: .3em; padding-top: .3em; border-top: 1px dotted var(--cell-rule)
+}
+.cell-rings { color: var(--cell-muted) }
+.cell-flights .flight, .cell-transit .year-hoa { margin-top: 1px }
+.chart-marker {
+  display: block; margin-top: .35em; padding: .1em .45em; border-left: 3px solid var(--cell-bad);
+  background: #fff4df; color: var(--warn); font-size: .92em; font-weight: 700
+}
+.cell-foot {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .5em;
+  margin-top: auto; padding-top: .45em; color: var(--cell-muted); font-size: .94em
+}
+.life-stage { margin-left: auto; font-weight: 600 }
+.void-marks { display: inline-flex; flex-wrap: wrap; gap: 3px }
+.void-mark {
+  padding: 0 .4em; border-radius: 3px; background: var(--cell-ink); color: #fffefa;
+  font-size: .92em; font-weight: 700; line-height: 1.35
+}
+
+/* List card and detail panel: every group has a text label. */
+.palace-meta { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; color: var(--cell-muted); font-size: .92em }
+.palace-meta + .void-marks { margin-top: 6px }
+.star-group { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 10px }
+.star-kind { flex-basis: 100%; color: var(--cell-muted); font-size: .86em; font-weight: 600 }
+.star-group[data-group=bad] .chart-star { color: var(--cell-bad) }
+.star-group :is(.flight,.year-hoa) { flex-basis: 100% }
+.flight[data-self] { font-weight: 700 }
+[data-chart-view=list] .chart-marker { margin-top: 10px }
+
 [data-palace][data-relation=trine] {
   background: #e8f3ef; box-shadow: inset 0 0 0 2px var(--teal)
 }
-[data-relation=trine] .branch span, .chart-key b { color: var(--teal) }
+[data-relation=trine] .cell-state, .chart-key b { color: var(--teal) }
 [data-palace][data-relation=opposite] {
   background: #fff4df; outline: 2px dashed var(--warn); outline-offset: -3px
 }
-[data-relation=opposite] .branch span { color: var(--warn) }
-[data-palace][aria-pressed=true] {
-  background: var(--jade); color: white; box-shadow: inset 0 0 0 3px var(--gold)
+[data-relation=opposite] .cell-state { color: var(--warn) }
+[data-chart] [data-palace][aria-pressed=true] {
+  --cell-ink: #fff; --cell-muted: #d7e5df; --cell-name: var(--gold); --cell-bad: #ffc9a8;
+  --cell-transit: #bfe9df; --cell-rule: #ffffff59;
+  background: var(--jade); box-shadow: inset 0 0 0 3px var(--gold)
 }
-[data-palace][aria-pressed=true] :is(.branch,strong,.chart-marker,.body-palace,[data-kind=transit],.star-kind) {
-  color: var(--gold)
-}
+[aria-pressed=true] :is(.cell-state,.cell-age) { color: var(--gold) }
+[aria-pressed=true] .void-mark { background: var(--gold); color: var(--ink) }
+[aria-pressed=true] .hoa { box-shadow: 0 0 0 1px #ffffff8c }
 [data-chart] [data-palace]:hover { box-shadow: inset 0 0 0 3px #ae8342 }
 [data-chart] [data-palace]:focus-visible {
   outline: 3px solid #a64a1b; outline-offset: -5px; box-shadow: inset 0 0 0 6px #fffefa
@@ -118,13 +229,14 @@
 @media (min-width: 48rem) {
   [data-chart-view=list] { grid-template-columns: repeat(2,minmax(0,1fr)) }
   [data-chart-view=list] .heaven { grid-column: 1/-1 }
+  [data-chart-view=list] .heaven-facts { width: 100%; grid-template-columns: repeat(auto-fit,minmax(18em,1fr)) }
   .chart-help span { display: none }
   [data-chart]:has([data-zoomed=true]) .chart-help span { display: inline }
 }
-@media (min-width: 64rem) {
+@media (min-width: 72rem) {
   .chart-layout { grid-template-columns: minmax(0,1fr) minmax(15rem,24%) }
-  .chart-notes { position: sticky; top: 16px }
-  [data-chart] [data-palace] { padding: 16px }
+  /* The detail can be taller than the window. Let it scroll in place beside the board. */
+  .chart-notes { position: sticky; top: 16px; max-height: calc(100svh - 32px); overflow-y: auto }
   [data-chart-view=list] { grid-template-columns: repeat(3,minmax(0,1fr)) }
 }
 @media (max-width: 30rem) {
@@ -132,4 +244,6 @@
   .chart-tools { margin-block: 16px 8px }
   .chart-heading .plain:first-child { padding-inline: 8px }
   .heaven { padding-inline: 16px }
+  [data-chart-view=list] .heaven dl { grid-template-columns: minmax(0,1fr) }
+  [data-chart-view=list] .heaven dl.heaven-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }

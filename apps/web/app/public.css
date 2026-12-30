@@ -76,7 +76,6 @@
 #birth input:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
 #birth .leap { display: flex; align-items: center; gap: 12px; margin: 0; min-height: 48px; cursor: pointer }
 #leap { flex: none; width: 22px; min-height: 22px; accent-color: var(--teal) }
-#birth .leap:has(:disabled) { color: var(--muted); cursor: default }
 .birth-date, .birth-pair, #confirmation dl {
   display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); column-gap: 16px
 }

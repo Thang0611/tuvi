@@ -9,11 +9,11 @@
   },
   "hour_branch": "suu",
   "time_precision": "exact",
-  "calendar_version": "vn-fixture-2000-2023-v1",
-  "rules_version": "pending-d03",
+  "calendar_version": "vn-utc7-1900-2100-v1",
+  "rules_version": "tamhop-vn-0.1-dev",
   "warnings": [
-    "Lịch thử nghiệm, chờ duyệt D03."
+    "Bản phát triển: lịch và quy tắc an sao chưa được chuyên gia đối chứng."
   ],
-  "can_create": false,
+  "can_create": true,
   "expires_at": "2030-01-01T00:00:00Z"
 }

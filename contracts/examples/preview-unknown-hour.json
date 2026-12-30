@@ -1,0 +1,20 @@
+{
+  "preview_id": "00000000-0000-4000-8000-000000000001",
+  "solar": "2023-01-22",
+  "lunar": {
+    "year": 2023,
+    "month": 1,
+    "day": 1,
+    "is_leap_month": false
+  },
+  "hour_branch": null,
+  "time_precision": "unknown",
+  "calendar_version": "vn-utc7-1900-2100-v1",
+  "rules_version": "tamhop-vn-0.1-dev",
+  "warnings": [
+    "Bản phát triển: lịch và quy tắc an sao chưa được chuyên gia đối chứng.",
+    "Chưa biết giờ sinh nên chưa lập được lá số. Hãy bổ sung giờ sinh."
+  ],
+  "can_create": false,
+  "expires_at": "2030-01-01T00:00:00Z"
+}

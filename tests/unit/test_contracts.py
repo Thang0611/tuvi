@@ -70,7 +70,7 @@ def test_openapi() -> None:
                 "name": "year",
                 "in": "query",
                 "required": True,
-                "schema": {"type": "integer", "enum": [2026, 2027, 2028]},
+                "schema": {"type": "integer", "minimum": 1900, "maximum": 2100},
             }
         if post:
             inputs = op["requestBody"]["content"]["application/json"]
@@ -120,3 +120,40 @@ def test_internal_status_requires_all_services(missing: str) -> None:
     data = json.loads((ROOT / "examples/internal.json").read_text())
     del data["services"][missing]
     assert not Draft202012Validator(body["schema"]).is_valid(data)
+
+
+def test_engine_output_fits_the_contract() -> None:
+    # The examples cover one chart. This runs the schema over charts of every decade,
+    # both sexes and all twelve hours, and over period layers up to the last year of life.
+    from src.domain.chart import build_chart
+    from src.domain.periods import for_year
+
+    spec = schema("openapi.yaml")
+
+    def body(path: str) -> Draft202012Validator:
+        content = spec["paths"][path]["get"]["responses"]["200"]["content"]
+        return Draft202012Validator(
+            content["application/json"]["schema"], format_checker=FormatChecker()
+        )
+
+    chart_schema, period_schema = body("/v1/charts/{id}"), body("/v1/charts/{id}/periods")
+    ident = {"chart_version_id": "00000000-0000-4000-8000-000000000003"}
+    birth = json.loads((ROOT / "examples/preview-solar.json").read_text())
+    checked = 0
+    for i in range(72):
+        year = 1901 + i * 2 % 199
+        hour = i % 12 * 2
+        entered = birth | {
+            "date": f"{year}-{i % 12 + 1:02d}-{i * 5 % 28 + 1:02d}",
+            "time": {"kind": "exact", "local": f"{hour:02d}:30"},
+            "sex": ("male", "female")[i // 12 % 2],
+            "target_year": min(year + i, 2100),
+        }
+        facts = build_chart(entered)
+        chart_schema.validate(ident | facts)
+        born = facts["basis"]["lunar_year"]
+        for age in (1, 6, 60, 116, 120):
+            if born + age - 1 <= 2100:
+                period_schema.validate(ident | for_year(facts, born + age - 1))
+                checked += 1
+    assert checked > 150

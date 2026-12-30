@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from src.application import charts
 
-REVISION = "0006_profiles"
+REVISION = "0007_real_charts"
 
 
 class Database:

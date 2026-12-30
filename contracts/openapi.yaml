@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S05
-  version: 1.5.0
+  title: Tử Vi AI · S05 và bộ lập lá số E01
+  version: 1.6.0
 paths:
   /health/live:
     get:
@@ -410,7 +410,7 @@ paths:
   /v1/charts/preview:
     post:
       operationId: previewChart
-      description: Đối chiếu thử qua HTTPS local/test. Nháp mã hóa có hiệu lực 24 giờ. Chỉ nhận dữ liệu tổng hợp.
+      description: Đổi ngày sinh sang âm lịch Việt Nam (UTC+7, 1900–2100) qua HTTPS local/test. Nháp mã hóa có hiệu lực 24 giờ.
       security:
       - previewHeader: []
       requestBody:
@@ -445,7 +445,7 @@ paths:
                   required: [year, month, day, is_leap_month]
                   additionalProperties: false
                   properties:
-                    year: {type: integer, enum: [2000, 2023]}
+                    year: {type: integer, minimum: 1900, maximum: 2100}
                     month: {type: integer, minimum: 1, maximum: 12}
                     day: {type: integer, minimum: 1, maximum: 30}
                     is_leap_month: {type: boolean}
@@ -486,7 +486,7 @@ paths:
               lunar: {externalValue: examples/preview-lunar.json}
       responses:
         '200':
-          description: Chỉ mẫu preview-solar khi bật CHART_FIXTURE_ENABLED=1 có thể tạo lá số minh họa. Không xét nickname và context.
+          description: can_create bằng true khi biết giờ sinh và CHART_ENABLED=1. Giờ Tý muộn an sao theo ngày hôm sau. Không xét nickname và context.
           headers:
             X-Request-ID:
               $ref: '#/components/headers/X-Request-ID'
@@ -510,28 +510,23 @@ paths:
                   solar: *civilDate
                   lunar: *lunarDate
                   hour_branch:
-                    enum: [suu, dan, mao, thin, ti, ngo, mui, than, dau, tuat, hoi, null]
+                    enum: [ty_early, suu, dan, mao, thin, ti, ngo, mui, than, dau, tuat, hoi, ty_late, null]
                   time_precision: {type: string, enum: [exact, estimated, branch, unknown]}
                   calendar_version: {type: string, minLength: 1}
-                  rules_version: {type: string, enum: [pending-d03, fixture-s03-v1]}
-                  warnings: {type: array, items: {type: string}}
+                  rules_version: &rulesVersion {type: string, pattern: '^[A-Za-z0-9._-]{1,100}$'}
+                  warnings: {type: array, minItems: 1, items: {type: string, minLength: 1}}
                   expires_at: {type: string, format: date-time, pattern: 'Z$'}
                   can_create: {type: boolean}
                 oneOf:
                 - properties:
                     can_create: {const: false}
-                    rules_version: {const: pending-d03}
                 - properties:
                     can_create: {const: true}
-                    rules_version: {const: fixture-s03-v1}
-                    calendar_version: {const: vn-fixture-2000-2023-v1}
-                    solar: {const: '2023-01-22'}
-                    time_precision: {const: exact}
-                    hour_branch: {const: suu}
-                    warnings: {minItems: 1}
+                    time_precision: {enum: [exact, estimated, branch]}
+                    hour_branch: {type: string}
               examples:
-                fixture: {externalValue: examples/preview-fixture.json}
                 preview: {externalValue: examples/preview-ok.json}
+                unknown_hour: {externalValue: examples/preview-unknown-hour.json}
         '403': &previewForbidden
           description: Thiếu điều kiện gửi qua HTTPS
           headers: *publicHeaders
@@ -551,7 +546,7 @@ paths:
               examples:
                 failure: {externalValue: examples/preview-403.json}
         '422': &previewInvalid
-          description: Thông tin chưa hợp lệ hoặc quy tắc đang chờ duyệt
+          description: Thông tin chưa hợp lệ hoặc nằm ngoài miền lịch hỗ trợ
           headers: *publicHeaders
           content:
             application/json:
@@ -661,7 +656,8 @@ paths:
     post:
       operationId: createChart
       description: >-
-        Xác nhận bản đã đối chiếu qua HTTPS local/test. Chỉ tạo khi bật mẫu S03.
+        Xác nhận bản đã đối chiếu qua HTTPS local/test. Chỉ tạo khi CHART_ENABLED bật và bản
+        nháp có can_create bằng true.
         Cùng nháp trả cùng bản chụp. Mỗi khóa trong phiên chỉ dùng cho một nháp
         đến khi xóa hoặc dọn nháp. Không tạo sự kiện.
       security:
@@ -730,7 +726,7 @@ paths:
                 conflict: {externalValue: examples/chart-conflict.json}
         '410': *guestExpired
         '422':
-          description: Yêu cầu chưa hợp lệ hoặc chưa thể tạo mẫu
+          description: Yêu cầu chưa hợp lệ hoặc chưa thể tạo lá số
           headers: *publicHeaders
           content:
             application/json:
@@ -784,33 +780,104 @@ paths:
         schema: *previewId
       responses:
         '200':
-          description: Bản chụp tổng hợp. Thứ tự 12 cung theo địa chi từ Tý.
+          description: >-
+            Bản chụp lá số tính theo rules_version. status bằng unverified khi bộ luật chưa
+            được đối chứng. Thứ tự 12 cung theo địa chi từ Tý.
           headers: *publicHeaders
           content:
             application/json:
               schema:
                 type: object
-                required: [chart_version_id, is_example, rules_version, calendar_version, target_year, heaven, palaces]
+                required: [chart_version_id, is_example, status, rules_version, calendar_version, target_year, options, basis, birth, heaven, palaces, tu_hoa]
                 additionalProperties: false
                 properties:
                   chart_version_id: *previewId
-                  is_example: {type: boolean, const: true}
-                  rules_version: {type: string, const: fixture-s03-v1}
-                  calendar_version: {type: string, const: vn-fixture-2000-2023-v1}
-                  target_year: {type: integer, const: 2027}
-                  heaven:
+                  is_example: {type: boolean}
+                  status: {type: string, enum: [unverified, verified]}
+                  rules_version: *rulesVersion
+                  calendar_version: {type: string, minLength: 1}
+                  target_year: {type: integer, minimum: 1900, maximum: 2100}
+                  options:
                     type: object
-                    required: [can_chi, polarity, nap_am, cuc, menh_lord, than_lord, menh_cuc, age]
+                    required: [tu_hoa, hoa_linh]
                     additionalProperties: false
                     properties:
-                      can_chi: &chartLabel {type: string, pattern: '\S'}
+                      tu_hoa: {type: string, enum: [vn, trung_chau]}
+                      hoa_linh: {type: string, enum: [vn, forward]}
+                  basis:
+                    description: Dữ kiện dùng để an sao sau khi đổi lịch. hour là chỉ số địa chi, Tý bằng 0.
+                    type: object
+                    required: [lunar_year, month, day, hour, sex]
+                    additionalProperties: false
+                    properties:
+                      lunar_year: {type: integer, minimum: 1900, maximum: 2100}
+                      month: {type: integer, minimum: 1, maximum: 12}
+                      day: {type: integer, minimum: 1, maximum: 30}
+                      hour: {type: integer, minimum: 0, maximum: 11}
+                      sex: {type: string, enum: [male, female]}
+                  birth:
+                    description: Thông tin sinh đã nhập và tứ trụ. Đây là dữ liệu nhận dạng, mặc định ẩn khi xuất.
+                    type: object
+                    required: [input, solar, lunar, hour_branch, time_precision, pillars, conventions, notes]
+                    additionalProperties: false
+                    properties:
+                      input: {type: object}
+                      solar: *civilDate
+                      lunar: *lunarDate
+                      hour_branch: &branchName {type: string, enum: [Tý, Sửu, Dần, Mão, Thìn, Tỵ, Ngọ, Mùi, Thân, Dậu, Tuất, Hợi]}
+                      time_precision: {type: string, enum: [exact, estimated, branch]}
+                      pillars:
+                        type: object
+                        required: [year, month, day, hour]
+                        additionalProperties: false
+                        properties:
+                          year: &chartLabel {type: string, pattern: '\S'}
+                          month: *chartLabel
+                          day: *chartLabel
+                          hour: *chartLabel
+                      conventions:
+                        type: object
+                        required: [zone, late_ty, leap_month]
+                        additionalProperties: false
+                        properties:
+                          zone: {type: string, const: UTC+7}
+                          late_ty: {type: string, enum: [next_day]}
+                          leap_month: {type: string, enum: [same_month]}
+                      notes: {type: array, items: *chartLabel}
+                  heaven:
+                    type: object
+                    required: [can_chi, polarity, nap_am, cuc, menh_lord, than_lord, menh_cuc, direction, age]
+                    additionalProperties: false
+                    properties:
+                      can_chi: *chartLabel
                       polarity: *chartLabel
                       nap_am: *chartLabel
                       cuc: *chartLabel
                       menh_lord: *chartLabel
                       than_lord: *chartLabel
                       menh_cuc: *chartLabel
-                      age: {type: integer, minimum: 1}
+                      direction: &direction {type: string, enum: [forward, reverse]}
+                      age: {type: integer, minimum: 1, maximum: 120}
+                  tu_hoa:
+                    description: Tứ hóa năm sinh và cung Lai Nhân (cung có Can trùng Can năm sinh).
+                    type: object
+                    required: [table, natal, origin]
+                    additionalProperties: false
+                    properties:
+                      table: {type: string, enum: [vn, trung_chau]}
+                      origin: &palaceId {type: string, pattern: '^[a-z][a-z0-9_]*$'}
+                      natal:
+                        type: array
+                        minItems: 4
+                        maxItems: 4
+                        items:
+                          type: object
+                          required: [type, star, palace_id]
+                          additionalProperties: false
+                          properties:
+                            type: &hoaType {type: string, enum: [Lộc, Quyền, Khoa, Kỵ]}
+                            star: *chartLabel
+                            palace_id: *palaceId
                   palaces:
                     type: array
                     minItems: 12
@@ -824,24 +891,49 @@ paths:
                     maxContains: 1
                     items:
                       type: object
-                      required: [id, name, branch, body, stars, markers, trine, opposite]
+                      required: [id, name, branch, stem, body, stars, markers, trine, opposite, life_stage, major_period, flights]
                       additionalProperties: false
                       properties:
-                        id: &palaceId {type: string, pattern: '^[a-z][a-z0-9_]*$'}
+                        id: *palaceId
                         name: *chartLabel
-                        branch: {type: string, enum: [Tý, Sửu, Dần, Mão, Thìn, Tỵ, Ngọ, Mùi, Thân, Dậu, Tuất, Hợi]}
+                        branch: *branchName
+                        stem: {type: string, enum: [Giáp, Ất, Bính, Đinh, Mậu, Kỷ, Canh, Tân, Nhâm, Quý]}
                         body: {type: boolean}
                         stars:
                           type: array
                           items:
                             type: object
-                            required: [name, kind, brightness]
+                            required: [name, kind, brightness, nature, ring, hoa]
                             additionalProperties: false
                             properties:
                               name: *chartLabel
-                              kind: {type: string, enum: [major, minor, transit]}
-                              brightness: *chartLabel
-                        markers: {type: array, items: *chartLabel}
+                              kind: {type: string, enum: [major, minor]}
+                              brightness: {enum: [Miếu, Vượng, Đắc, Bình, Hãm, null]}
+                              nature: {type: string, enum: [good, bad]}
+                              ring: {enum: [thai_tue, bac_si, null]}
+                              hoa: {enum: [Lộc, Quyền, Khoa, Kỵ, null]}
+                        markers: {type: array, items: {type: string, enum: [Tuần, Triệt, Vô chính diệu]}}
+                        life_stage: *chartLabel
+                        major_period:
+                          type: object
+                          required: [start_age, end_age]
+                          additionalProperties: false
+                          properties:
+                            start_age: &decadeStart {type: integer, minimum: 2, maximum: 116}
+                            end_age: &decadeEnd {type: integer, minimum: 11, maximum: 125}
+                        flights:
+                          description: Tứ hóa phi tinh từ Can của cung này. to trùng id là tự hóa.
+                          type: array
+                          minItems: 4
+                          maxItems: 4
+                          items:
+                            type: object
+                            required: [type, star, to]
+                            additionalProperties: false
+                            properties:
+                              type: *hoaType
+                              star: *chartLabel
+                              to: *palaceId
                         trine:
                           type: array
                           minItems: 2
@@ -850,7 +942,7 @@ paths:
                           items: *palaceId
                         opposite: *palaceId
               examples:
-                fixture: {externalValue: examples/chart.json}
+                chart: {externalValue: examples/chart.json}
         '403': *previewForbidden
         '404': *guestMissing
         '410': *guestExpired
@@ -875,9 +967,10 @@ paths:
     get:
       operationId: readChartPeriods
       description: >-
-        Đọc lớp vận tổng hợp của một năm trong cùng phiên khách và thời hạn của
-        bản chụp local/test. Chỉ nhận đúng một tham số year. Trả 403 khi tắt lớp
-        vận. Việc đổi năm giữ nguyên bản chụp.
+        Đọc đại vận, tiểu hạn, lưu tinh và lưu tứ hóa của một năm trong cùng phiên
+        khách và thời hạn của bản chụp. Chỉ nhận đúng một tham số year, từ năm sinh
+        âm lịch đến hết 120 tuổi. Trả 403 khi tắt lớp vận. Việc đổi năm giữ nguyên
+        bản chụp.
       security:
       - guestSession: []
       parameters:
@@ -888,33 +981,50 @@ paths:
       - name: year
         in: query
         required: true
-        schema: &periodYear {type: integer, enum: [2026, 2027, 2028]}
+        schema: &periodYear {type: integer, minimum: 1900, maximum: 2100}
       responses:
         '200':
-          description: Lớp vận minh họa tham chiếu bản chụp tổng hợp
+          description: Lớp vận của năm xem, tính từ bản chụp
           headers: *publicHeaders
           content:
             application/json:
               schema:
                 type: object
-                required: [chart_version_id, year, age, period_id, version, is_example, direction, major, minor, stars]
+                required: [chart_version_id, year, age, period_id, version, is_example, can_chi, direction, major, minor, stars, hoa]
                 additionalProperties: false
                 properties:
                   chart_version_id: *previewId
                   year: *periodYear
-                  age: &periodAge {type: integer, minimum: 1}
-                  period_id: {type: string, enum: [fixture-s04-v1-2026, fixture-s04-v1-2027, fixture-s04-v1-2028]}
-                  version: {type: string, const: fixture-s04-v1}
-                  is_example: {type: boolean, const: true}
-                  direction: {type: string, enum: [forward, reverse]}
+                  age: &periodAge {type: integer, minimum: 1, maximum: 120}
+                  period_id: {type: string, pattern: '^[A-Za-z0-9._-]+-[0-9]{4}$'}
+                  version: *rulesVersion
+                  is_example: {type: boolean}
+                  can_chi: *chartLabel
+                  direction: *direction
+                  hoa:
+                    description: Lưu tứ hóa theo Can của năm xem.
+                    type: array
+                    minItems: 4
+                    maxItems: 4
+                    items:
+                      type: object
+                      required: [type, star, palace_id]
+                      additionalProperties: false
+                      properties:
+                        type: *hoaType
+                        star: *chartLabel
+                        palace_id: *palaceId
                   major:
+                    description: >-
+                      Đại vận chứa tuổi năm xem. Trước đại vận đầu tiên, cung Mệnh được dùng từ 1
+                      tuổi. Đại vận cuối có thể kết thúc sau 120 tuổi.
                     type: object
                     required: [palace_id, start_age, end_age]
                     additionalProperties: false
                     properties:
                       palace_id: *palaceId
-                      start_age: *periodAge
-                      end_age: *periodAge
+                      start_age: {type: integer, minimum: 1, maximum: 116}
+                      end_age: {type: integer, minimum: 1, maximum: 125}
                   minor:
                     type: object
                     required: [palace_id]
@@ -931,14 +1041,14 @@ paths:
                         palace_id: *palaceId
                         name: *chartLabel
                         kind: {type: string, const: transit}
-                        brightness: *chartLabel
+                        brightness: {type: 'null'}
               examples:
-                fixture: {externalValue: examples/period.json}
+                period: {externalValue: examples/period.json}
         '403': *previewForbidden
         '404': *guestMissing
         '410': *guestExpired
         '422':
-          description: Mã bản chụp hoặc tham số năm không hợp lệ
+          description: Mã bản chụp hoặc tham số năm không hợp lệ, hoặc năm nằm ngoài đời lá số
           headers: *publicHeaders
           content:
             application/json:
@@ -947,7 +1057,7 @@ paths:
                 required: [code, field, message, request_id]
                 additionalProperties: false
                 properties:
-                  code: {type: string, const: VALIDATION_ERROR}
+                  code: {type: string, enum: [VALIDATION_ERROR, YEAR_OUT_OF_RANGE]}
                   field: {type: string, const: body}
                   message: {type: string, minLength: 1}
                   request_id: *requestId
@@ -1307,7 +1417,7 @@ paths:
   /v1/profiles/claim:
     post:
       operationId: claimProfile
-      description: Lưu nháp mẫu của phiên khách sau khi đồng ý. Gửi trùng cùng nháp và chủ trả hồ sơ đã lưu.
+      description: Lưu nháp của phiên khách sau khi đồng ý. Gửi trùng cùng nháp và chủ trả hồ sơ đã lưu.
       security:
       - accountSession: []
         accountHeader: []
@@ -1347,7 +1457,7 @@ paths:
   /v1/profiles/{id}:
     get:
       operationId: readProfile
-      description: Đọc hồ sơ mẫu của chủ sở hữu.
+      description: Đọc hồ sơ của chủ sở hữu.
       security:
       - accountSession: []
       parameters:

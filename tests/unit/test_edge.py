@@ -175,9 +175,7 @@ def test_chart_edge_boundary() -> None:
     # Three guest chart locations plus the two S05 account locations.
     assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 5
     assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 2
-    assert (
-        "CHART_FIXTURE_ENABLED: ${CHART_FIXTURE_ENABLED:-0}" in (ROOT / "compose.yaml").read_text()
-    )
+    assert "CHART_ENABLED: ${CHART_ENABLED:-1}" in (ROOT / "compose.yaml").read_text()
 
 
 def test_edge_redirects_plain_http_only_to_a_loopback_origin() -> None:

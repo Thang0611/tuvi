@@ -96,7 +96,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_EXPORT_ENABLED="1",
-        CHART_FIXTURE_ENABLED="1" if stage in {"S03", "S04", "S05"} else "0",
+        CHART_ENABLED="1" if stage in {"S03", "S04", "S05"} else "0",
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
     if stage == "S05":

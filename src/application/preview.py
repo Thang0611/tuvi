@@ -1,8 +1,7 @@
-"""S02 orchestration. Keep optional metadata outside the calendar input."""
+"""Preview orchestration. Keep optional metadata outside the calendar input."""
 
 from typing import Any
 
-from src.domain import chart
 from src.domain.calendar import CalendarError, preview_fields
 
 _FIELDS = frozenset(
@@ -27,7 +26,7 @@ _CONTEXT = {
 
 
 def prepare(
-    payload: dict[str, Any], *, chart_enabled: bool = False
+    payload: dict[str, Any], *, chart_enabled: bool = True
 ) -> tuple[dict[str, Any], str | None, dict[str, str] | None]:
     if payload.keys() - _FIELDS:
         raise CalendarError("VALIDATION_ERROR", "body", "Thông tin có trường không được hỗ trợ.")
@@ -47,7 +46,6 @@ def prepare(
     ):
         raise CalendarError("VALIDATION_ERROR", "context", "Hãy kiểm tra bối cảnh đã chọn.")
     result = preview_fields(birth)
-    if chart_enabled and chart.supports(birth):
-        result.update(can_create=True, rules_version=chart.RULES_VERSION)
-        result["warnings"].append("Mẫu tổng hợp minh họa, không phải lá số thật.")
+    if not chart_enabled:
+        result["can_create"] = False
     return {"input": birth, "result": result}, nickname, context

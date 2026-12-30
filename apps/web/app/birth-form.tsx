@@ -32,7 +32,7 @@ function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
       {d.work && <><dt>Công việc</dt><dd>{work[d.work as keyof typeof work]}</dd></>}
       {d.relationship && <><dt>Quan hệ</dt><dd>{relationship[d.relationship as keyof typeof relationship]}</dd></>}
       <dt>Phiên bản lịch</dt><dd>{p.calendar_version}</dd>
-      {p.can_create && <><dt>Quy tắc mẫu</dt><dd>{p.rules_version}</dd></>}
+      <dt>Quy tắc an sao</dt><dd>{p.rules_version}</dd>
       <dt>Hết hạn (giờ Việt Nam)</dt><dd>{new Date(p.expires_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</dd>
     </dl>
     {p.warnings.map((warning,i)=><p key={i}>{warning}</p>)}
@@ -185,7 +185,8 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
     return <>
       <ChartReader key={result.chart.chart_version_id} chart={result.chart}
-        identity={{nickname:draft.nickname.trim(),birth:`${preview.solar} · ${draft.local} (giờ Việt Nam)`}}>
+        identity={{nickname:draft.nickname.trim(),
+          birth:`${preview.solar} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}>
         {editAction}{clearActions}
       </ChartReader>
       {claim}
@@ -193,11 +194,11 @@ export function BirthForm({children}:{children:React.ReactNode}) {
 
   return <div className="birth-layout">
     <div className="birth-intro">
-      <p className="eyebrow">Lịch Việt Nam · Bản thử nghiệm</p>
+      <p className="eyebrow">Lịch Việt Nam · Bản phát triển</p>
       <h1>Đối chiếu ngày sinh</h1>
-      <p>Đổi miễn phí giữa âm lịch và dương lịch, kiểm tra khung giờ sinh theo giờ Việt Nam. Chỉ dùng dữ liệu giả để thử.</p>
+      <p>Đổi giữa âm lịch và dương lịch từ 1900 đến 2100, kiểm tra giờ sinh theo giờ Việt Nam rồi lập lá số 12 cung. Chỉ dùng dữ liệu giả để thử.</p>
       <a href="/mau" {...linkProps}>Xem lá số mẫu <Icon name="arrow" /></a>
-      <p className="caveat">Lá số chỉ để tham khảo. Bản thử nghiệm chưa tạo lá số cá nhân.</p>
+      <p className="caveat">Lá số chỉ để tham khảo. Quy tắc an sao chưa được chuyên gia đối chứng.</p>
       {children}
     </div>
     {!supportedOrigin ? <p className="https-note">Hãy mở trang qua HTTPS để đối chiếu ngày sinh.</p> :
@@ -209,7 +210,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
             {(!result || result==="loading" || result.status==="retry") &&
               <button type="button" className="primary" disabled={result==="loading"}
                 data-chart-retry={result && result!=="loading"?"":undefined} onClick={openChart}>
-                {result && result!=="loading"?"Thử lại":"Mở lá số mẫu"}
+                {result && result!=="loading"?"Thử lại":"Mở lá số"}
               </button>}
           </>}
           {editAction}
@@ -223,20 +224,24 @@ export function BirthForm({children}:{children:React.ReactNode}) {
             }}>Điền ví dụ</button>}
           </div>
           {field("calendar","Loại lịch",{solar:"Dương lịch",lunar:"Âm lịch"})}
-          <p>{draft.calendar==="solar"?"Từ 05/02/2000 đến 23/01/2001 hoặc từ 22/01/2023 đến 09/02/2024.":"Năm âm lịch 2000 hoặc 2023. Chỉ tháng 2 năm 2023 có tháng nhuận."}</p>
+          <p>{draft.calendar==="solar"?"Ngày dương lịch từ 31/01/1900 đến 31/12/2100.":"Năm âm lịch từ 1900 đến 2100. Máy chủ kiểm tra số ngày của tháng và tháng nhuận."}</p>
           <div className="birth-date">
             {field("day","Ngày",undefined,"DD")}
             {field("month","Tháng",undefined,"MM")}
             {field("year","Năm sinh",undefined,"YYYY")}
           </div>
-          {draft.calendar==="lunar" && <label className="leap"><input type="checkbox" id="leap" disabled={!leapAllowed(draft)}
-            checked={draft.leap} onChange={e=>change({leap:e.target.checked})}/>Tháng nhuận</label>}
+          {draft.calendar==="lunar" && <div>
+            <label className="leap"><input type="checkbox" id="leap" checked={draft.leap}
+              aria-invalid={issue?.field==="leap"} aria-describedby={issue?.field==="leap"?"birth-error":undefined}
+              onChange={e=>change({leap:e.target.checked})}/>Tháng nhuận</label>
+            {issue?.field==="leap" && <p id="birth-error" role="alert">{issue.message}</p>}
+          </div>}
           <div className="birth-pair">
             {field("kind","Cách nhập giờ",kinds)}
             {draft.kind==="branch" ? field("branch","Khung giờ sinh",branches) :
               draft.kind!=="unknown" && field("local","Giờ sinh (HH:mm)",undefined,"14:30")}
           </div>
-          <p>{draft.kind==="unknown"?"Chỉ đối chiếu ngày. Bạn có thể xem lá số mẫu mà không cần giờ sinh.":"Chỉ nhập giờ địa phương Việt Nam. Giờ Tý (23:00–00:59) đang chờ duyệt."}</p>
+          <p>{draft.kind==="unknown"?"Chỉ đối chiếu ngày. Cần biết giờ sinh để lập lá số.":"Chỉ nhập giờ địa phương Việt Nam. Giờ Tý muộn (23:00–23:59) an sao theo ngày âm lịch hôm sau."}</p>
           <div className="birth-pair">
             {field("sex","Giới tính",sex)}
             {field("target_year","Năm xem",undefined,"1900–2100")}
@@ -254,7 +259,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
         </>}
         {issue?.field==="body" && <p tabIndex={-1} id="birth-error" role="alert">{issue.message}</p>}
         {retry && <button className="plain" disabled={busy} type="button" onClick={()=>reset(true)}>Thử xóa lại</button>}
-        <p role="status">{result==="loading"?"Đang tải lá số mẫu…":busy?"Đang xử lý…":notice}</p>
+        <p role="status">{result==="loading"?"Đang lập lá số…":busy?"Đang xử lý…":notice}</p>
         <div className="birth-actions">{clearActions}</div>
       </form>}
     {claim && <div className="birth-claim">{claim}</div>}

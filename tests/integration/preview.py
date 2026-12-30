@@ -68,7 +68,9 @@ def exercise_preview(
     assert sql(count) == "0"
     first, owner = post(birth, 200)
     second, _ = post(birth, 200, owner)
+    # The S02 stack runs with CHART_ENABLED=0: a preview is confirmed but no chart may be cast.
     assert first["preview_id"] != second["preview_id"] and not first["can_create"]
+    assert first["lunar"] == {"year": 2023, "month": 2, "day": 1, "is_leap_month": True}
     assert (
         sql(
             count

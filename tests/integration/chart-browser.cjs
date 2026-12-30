@@ -5,7 +5,7 @@ let firstKey;
 module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
   const endpoint = origin + '/v1/charts';
   const reader = page.locator('[data-chart]');
-  const open = button('Mở lá số mẫu');
+  const open = button('Mở lá số');
   const palace = id => reader.locator('[data-palace="'+id+'"]');
   if (phase === 'chart-form' || phase === 'chart-period-form') {
     page.on('request', request => {
@@ -29,7 +29,7 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await title('Xác nhận thông tin');
     await open.waitFor();
     assert.deepEqual(await guestCookies(),['/v1/charts']);
-    assert.match(await page.locator('#confirmation').innerText(),/tổng hợp/i);
+    assert.match(await page.locator('#confirmation').innerText(),/chưa được chuyên gia đối chứng/);
     await snap('chart-confirm');
   } else if (phase === 'chart-down') {
     let release;
@@ -38,7 +38,7 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     const response=page.waitForResponse(endpoint);
     await open.click();
     try {
-      await page.getByRole('status').filter({hasText:'Đang tải lá số mẫu'}).waitFor();
+      await page.getByRole('status').filter({hasText:'Đang lập lá số'}).waitFor();
       assert(await open.isDisabled());
       await snap('chart-loading');
     } finally { release(); }
@@ -60,27 +60,41 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     assert.equal(response.status(),200);
     const facts = await response.json();
     assert.equal(response.url(),endpoint+'/'+facts.chart_version_id);
-    assert.equal(facts.is_example,true);
+    assert.equal(facts.is_example,false);
+    assert.equal(facts.status,'unverified');
+    await page.locator('[data-chart-status]').filter({hasText:'chưa được chuyên gia đối chứng'}).waitFor();
     await reader.waitFor();
     const ids = relation => reader.locator('[data-relation="'+relation+'"]')
       .evaluateAll(nodes=>nodes.map(el=>el.dataset.palace).sort());
-    async function compare() {
+    // Every star of the response is on screen, rings included. The grid shortens brightness
+    // to its initial. Stars of the viewing year belong to the period layer, not to the chart.
+    async function compare(grid) {
       assert.equal(await reader.locator('[data-palace]').count(),12);
       for(const p of facts.palaces) {
         const element=palace(p.id);
         const text=await element.textContent();
-        assert(text.includes(p.name) && text.includes(p.branch));
-        const stars=await element.locator('[data-star]').evaluateAll(nodes=>nodes.map(el=>el.dataset.star));
+        assert(text.includes(p.name) && text.includes(p.stem+' '+p.branch));
+        const stars=await element.locator('.chart-star:not([data-kind="transit"]) [data-star]')
+          .evaluateAll(nodes=>nodes.map(el=>el.dataset.star));
         assert.deepEqual(stars.sort(),p.stars.map(s=>s.name).sort());
-        for(const star of p.stars) assert(text.includes(star.name) && text.includes(star.brightness));
+        for(const star of p.stars) {
+          assert(text.includes(star.name));
+          if(star.brightness) assert(text.includes('('+(grid?[...star.brightness][0]:star.brightness)+')'));
+        }
         for(const marker of p.markers) assert(text.includes(marker));
         assert.equal(text.includes('Cung Thân'),p.body);
+        assert(text.includes(p.life_stage));
       }
+      assert.equal(await reader.locator('.chart-star [data-hoa]').count()>=4,true);
     }
     await reader.locator('[data-chart-view="grid"]').waitFor();
-    await compare();
+    await compare(true);
     assert.equal(facts.palaces.filter(p=>p.body).length,1);
-    for(const value of Object.values(facts.heaven)) assert((await reader.innerText()).includes(String(value)));
+    const shown=await reader.innerText();
+    const heaven={...facts.heaven,direction:facts.heaven.direction==='forward'?'Thuận':'Nghịch'};
+    for(const value of Object.values(heaven)) assert(shown.includes(String(value)),String(value));
+    for(const value of Object.values(facts.birth.pillars)) assert(shown.includes(value),value);
+    for(const item of facts.tu_hoa.natal) assert(shown.includes(item.star));
     for(const p of facts.palaces) {
       await palace(p.id).press('Enter');
       await reader.locator('[data-palace="'+p.id+'"][aria-pressed="true"]').waitFor();
@@ -107,13 +121,17 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await page.setViewportSize({width:360,height:844});
     await reader.locator('[data-view="list"]').click();
     await reader.locator('[data-chart-view="list"]').waitFor();
-    await compare();
-    await palace('quan_loc').click();
+    await compare(false);
+    const body=facts.palaces.find(p=>p.body);
+    await palace(body.id).click();
     await reader.locator('#detail-title:focus').waitFor();
-    assert.match(await reader.locator('[data-chart-detail]').innerText(),/Cung Thân/);
+    const detail=await reader.locator('[data-chart-detail]').innerText();
+    assert.match(detail,/Cung Thân/);
+    // The four transformations flown from the stem of this palace are listed with their targets.
+    for(const flight of body.flights) assert(detail.includes(flight.star),flight.star);
     await snap('chart-list');
     await reader.locator('[data-close-detail]').press('Enter');
-    assert(await palace('quan_loc').evaluate(el=>document.activeElement===el));
+    assert(await palace(body.id).evaluate(el=>document.activeElement===el));
     if (phase === 'chart-period-reader') {
       await require('./period-browser.cjs')({page, snap, button, response, facts});
     }

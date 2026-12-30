@@ -1,4 +1,4 @@
-"""S03 guest confirmation and immutable snapshot checks."""
+"""Guest confirmation and immutable snapshot checks."""
 
 from typing import Any
 

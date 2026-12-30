@@ -111,7 +111,7 @@ async def handle(
             if state != "deleted":
                 return error(request, 404, "NOT_FOUND", "Không tìm thấy bản nháp.")
             return JSONResponse({"deleted": True})
-        data, nickname, context = prepare(payload, chart_enabled=settings.chart_fixture_enabled)
+        data, nickname, context = prepare(payload, chart_enabled=settings.chart_enabled)
         fresh = secrets.token_hex(32)
         async with asyncio.timeout(settings.timeout):
             ident, expiry, rotated = await db.save_preview(previous, fresh, data, nickname, context)

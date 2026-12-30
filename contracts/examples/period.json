@@ -2,30 +2,95 @@
   "chart_version_id": "00000000-0000-4000-8000-000000000003",
   "year": 2027,
   "age": 5,
-  "period_id": "fixture-s04-v1-2027",
-  "version": "fixture-s04-v1",
-  "is_example": true,
+  "period_id": "tamhop-vn-0.1-dev-2027",
+  "version": "tamhop-vn-0.1-dev",
+  "is_example": false,
+  "can_chi": "Đinh Mùi",
   "direction": "forward",
   "major": {
     "palace_id": "menh",
-    "start_age": 2,
-    "end_age": 11
+    "start_age": 4,
+    "end_age": 13
   },
   "minor": {
-    "palace_id": "phuc_duc"
+    "palace_id": "tai_bach"
   },
   "stars": [
     {
-      "palace_id": "menh",
+      "palace_id": "thien_di",
       "name": "Lưu Thái Tuế",
       "kind": "transit",
-      "brightness": "Bình"
+      "brightness": null
+    },
+    {
+      "palace_id": "tai_bach",
+      "name": "Lưu Tang Môn",
+      "kind": "transit",
+      "brightness": null
+    },
+    {
+      "palace_id": "phuc_duc",
+      "name": "Lưu Bạch Hổ",
+      "kind": "transit",
+      "brightness": null
+    },
+    {
+      "palace_id": "phu_the",
+      "name": "Lưu Thiên Khốc",
+      "kind": "transit",
+      "brightness": null
+    },
+    {
+      "palace_id": "menh",
+      "name": "Lưu Thiên Hư",
+      "kind": "transit",
+      "brightness": null
+    },
+    {
+      "palace_id": "no_boc",
+      "name": "Lưu Lộc Tồn",
+      "kind": "transit",
+      "brightness": null
     },
     {
       "palace_id": "thien_di",
-      "name": "Lưu Lộc Tồn",
+      "name": "Lưu Kình Dương",
       "kind": "transit",
-      "brightness": "Đắc"
+      "brightness": null
+    },
+    {
+      "palace_id": "quan_loc",
+      "name": "Lưu Đà La",
+      "kind": "transit",
+      "brightness": null
+    },
+    {
+      "palace_id": "quan_loc",
+      "name": "Lưu Thiên Mã",
+      "kind": "transit",
+      "brightness": null
+    }
+  ],
+  "hoa": [
+    {
+      "type": "Lộc",
+      "star": "Thái Âm",
+      "palace_id": "no_boc"
+    },
+    {
+      "type": "Quyền",
+      "star": "Thiên Đồng",
+      "palace_id": "no_boc"
+    },
+    {
+      "type": "Khoa",
+      "star": "Thiên Cơ",
+      "palace_id": "tu_tuc"
+    },
+    {
+      "type": "Kỵ",
+      "star": "Cự Môn",
+      "palace_id": "tat_ach"
     }
   ]
 }

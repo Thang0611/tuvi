@@ -1,17 +1,21 @@
 "use client";
 
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {ChartBoard,Stars} from "../lib/chart-board";
+import {ChartBoard,PalaceFacts} from "../lib/chart-board";
 import type {Chart} from "../lib/chart";
+import {notice} from "../lib/chart-facts";
 import type {ExportIdentity} from "../lib/chart-export";
-import {periodRequest,periodYears,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
+import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
 import {ChartExport} from "./chart-export";
 import {Icon} from "./symbols";
 import "./chart.css";
 
 const periodsFeature=process.env.NEXT_PUBLIC_CHART_PERIODS_ENABLED!=="0";
-const layerOptions=[
+const periodLayers=[
   ["major","Đại vận"],["minor","Tiểu hạn"],["transit","Lưu tinh"],
+] as const;
+const chartLayers=[
+  ["flights","Phi hóa"],["rings","Vòng Thái Tuế · Bác Sĩ"],
 ] as const;
 
 export function ChartReader({chart:base,children,identity,saved=false}:{
@@ -25,9 +29,13 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
   const [year,setYear]=useState(base.target_year);
   const [period,setPeriod]=useState<Period|null>(null);
   const [request,setRequest]=useState<PeriodResult|"loading"|null>(periodsEnabled?"loading":null);
-  const [layers,setLayers]=useState({major:periodsEnabled,minor:periodsEnabled,transit:periodsEnabled || saved});
+  const [layers,setLayers]=useState({major:periodsEnabled,minor:periodsEnabled,transit:periodsEnabled});
+  const [shown,setShown]=useState({flights:true,rings:true});
   const loader=useMemo(()=>periodRequest(base),[base]);
-  const {chart,annotations}=presentPeriod(base,period,layers);
+  const view=useMemo(()=>presentPeriod(base,period,layers),[base,period,layers]);
+  const exportLayers=useMemo(()=>({...view,...shown}),[view,shown]);
+  const {chart,annotations}=view;
+  const range=periodRange(base);
   const active=chart.palaces.find(p=>p.id===selected);
   const heading=useRef<HTMLHeadingElement>(null);
   const viewport=useRef<HTMLDivElement>(null);
@@ -50,6 +58,7 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
   },[base.target_year,fetchPeriod,loader,periodsEnabled]);
 
   function loadYear(next:number) {
+    if (!Number.isInteger(next) || next<range.min || next>range.max) return;
     setYear(next);
     setRequest("loading");
     void fetchPeriod(next);
@@ -71,7 +80,7 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
     button?.scrollIntoView({block:"nearest",inline:"nearest"});
   }
 
-  function view(next:boolean) {
+  function showGrid(next:boolean) {
     setGrid(next);
     if (viewport.current) viewport.current.scrollLeft=0;
   }
@@ -84,42 +93,57 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
   }}>
     <div className="chart-heading">
       <div>
-        {saved?<h2 tabIndex={-1} ref={heading}>Lá số đã lưu</h2>:<h1 tabIndex={-1} ref={heading}>Lá số mẫu</h1>}
-        <p>Mẫu tổng hợp để thử cách đọc 12 cung. Đây không phải lá số cá nhân.</p>
+        {saved?<h2 tabIndex={-1} ref={heading}>Lá số đã lưu</h2>:<h1 tabIndex={-1} ref={heading}>Lá số</h1>}
+        <p>Lá số 12 cung an theo ngày giờ sinh đã đối chiếu. Chỉ để tham khảo.</p>
       </div>
       <div className="chart-actions">{children}</div>
     </div>
-    {periodsEnabled && <section className="chart-periods" aria-label="Lớp vận theo năm">
+    {base.status==="unverified" && <p className="chart-notice" role="note" data-chart-status={base.status}>
+      <Icon name="alert"/>{notice}
+    </p>}
+    <section className="chart-periods" aria-label="Năm xem và lớp hiển thị">
       <div className="chart-period-controls">
-        <label className="chart-period-year">
-          Năm xem
-          <select data-period-year="" value={year} onChange={event=>loadYear(Number(event.currentTarget.value))}>
-            {periodYears.map(value=><option key={value}>{value}</option>)}
-          </select>
-        </label>
+        {periodsEnabled && <div className="chart-period-year">
+          <button type="button" className="plain" data-period-step="-1" aria-label="Năm trước"
+            disabled={year<=range.min} onClick={()=>loadYear(year-1)}><span aria-hidden="true">‹</span></button>
+          <label>
+            Năm xem
+            <select data-period-year="" value={year} onChange={event=>loadYear(Number(event.currentTarget.value))}>
+              {Array.from({length:range.max-range.min+1},(_,i)=><option key={i}>{range.min+i}</option>)}
+            </select>
+          </label>
+          <button type="button" className="plain" data-period-step="1" aria-label="Năm sau"
+            disabled={year>=range.max} onClick={()=>loadYear(year+1)}><span aria-hidden="true">›</span></button>
+        </div>}
         <fieldset className="chart-period-layers">
           <legend>Lớp hiển thị</legend>
-          {layerOptions.map(([kind,label])=><label key={kind}>
+          {periodsEnabled && periodLayers.map(([kind,label])=><label key={kind}>
             <input type="checkbox" data-period-layer={kind} checked={layers[kind]}
               onChange={event=>setLayers({...layers,[kind]:event.currentTarget.checked})}/>
             {label}
           </label>)}
+          {chartLayers.map(([kind,label])=><label key={kind}>
+            <input type="checkbox" data-chart-layer={kind} checked={shown[kind]}
+              onChange={event=>setShown({...shown,[kind]:event.currentTarget.checked})}/>
+            {label}
+          </label>)}
         </fieldset>
       </div>
-      <p data-period-status="" role="status">
+      {periodsEnabled && <p data-period-status="" role="status">
         {loading && <>Đang tải lớp vận năm {year}. </>}
-        Đang xem năm {chart.target_year}.
-      </p>
+        Đang xem năm {chart.target_year}{view.year && <> ({view.year.can_chi})</>}.
+        {" "}Chọn được từ {range.min} đến {range.max}.
+      </p>}
       {issue && <div className="chart-period-error">
         <p role="alert">{issue.message}</p>
         {issue.status==="retry" && <button type="button" className="plain" data-period-retry=""
           onClick={()=>loadYear(year)}>Thử lại lớp vận</button>}
       </div>}
-    </section>}
+    </section>
     <div className="chart-tools">
       <div className="modes" role="group" aria-label="Cách xem lá số">
-        <button type="button" data-view="grid" aria-pressed={grid} onClick={()=>view(true)}>Lưới</button>
-        <button type="button" data-view="list" aria-pressed={!grid} onClick={()=>view(false)}>Danh sách</button>
+        <button type="button" data-view="grid" aria-pressed={grid} onClick={()=>showGrid(true)}>Lưới</button>
+        <button type="button" data-view="list" aria-pressed={!grid} onClick={()=>showGrid(false)}>Danh sách</button>
       </div>
       {grid && <div className="chart-actions">
         <button type="button" className="plain" data-chart-zoom="" onClick={()=>setZoom(!zoom)}>
@@ -130,22 +154,24 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
         </button>
       </div>}
     </div>
-    <p className="chart-help">Chọn một cung để xem sao và các cung liên hệ.
+    <p className="chart-help">Chọn một cung để xem đủ sao, tam hợp, xung chiếu và phi hóa.
       {grid && <span> Nếu cần, cuộn ngang trong lưới để xem đủ bốn cột.</span>}</p>
     <div className="chart-layout">
       <div className="chart-viewport" ref={viewport} data-zoomed={grid && zoom}
         role="region" tabIndex={grid?0:undefined} aria-label={grid?"Lưới 12 cung":"Danh sách 12 cung"}>
         <ChartBoard chart={chart} grid={grid} lines={lines} selected={selected} onSelect={select}
-          annotations={annotations}/>
+          annotations={annotations} transit={view.transit} hoa={view.hoa} year={view.year}
+          rings={shown.rings} flights={shown.flights}/>
       </div>
       <div className="chart-notes">
         {active && <section data-chart-detail="" aria-labelledby="detail-title">
-          <h2 tabIndex={-1} ref={detail} id="detail-title">{active.name} · {active.branch}</h2>
+          <h2 tabIndex={-1} ref={detail} id="detail-title">{active.name} · {active.stem} {active.branch}</h2>
           <button type="button" className="plain" data-close-detail="" onClick={close}>
             <Icon name="close"/>Đóng chi tiết
           </button>
           {active.body && <span className="body-palace">Cung Thân</span>}
-          <Stars palace={active} detail/>
+          <PalaceFacts chart={chart} palace={active} detail
+            transit={view.transit[active.id]} hoa={view.hoa[active.id]}/>
           {!!annotations[active.id]?.length && <ul data-period-detail="">
             {annotations[active.id]!.map(label=><li key={label}>{label}</li>)}
           </ul>}
@@ -158,18 +184,19 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
         </section>}
         <section className="chart-key">
           <h2>Chú giải</h2>
-          <p><b>Sao gốc</b> gồm chính tinh in đậm và phụ tinh.
-            {(periodsEnabled || saved) && <> <b>Lưu tinh</b> ứng với năm {chart.target_year}.</>}
-          </p>
-          <p>Chữ trong ngoặc ghi độ sáng của sao. “Vô chính diệu” nghĩa là cung không có chính tinh.</p>
-          <p><b>Tam hợp</b> có viền xanh và nét liền. <b>Xung chiếu</b> có viền nâu và nét đứt.</p>
-          <p>Mệnh là một trong 12 cung. Nhãn “Cung Thân” đánh dấu nơi an Thân.</p>
+          <p><b>Chính tinh</b> in đậm, kèm độ sáng: M (Miếu), V (Vượng), Đ (Đắc), B (Bình), H (Hãm).</p>
+          <p><b>Phụ tinh</b>: cột trái là cát tinh, cột phải là hung tinh. Hàng kế tiếp là vòng Thái Tuế (trái) và vòng Bác Sĩ (phải).</p>
+          <p>Nhãn <b>Lộc, Quyền, Khoa, Kỵ</b> sau tên sao là tứ hóa năm sinh.
+            {periodsEnabled && <> Nhãn có chữ <b>Lưu</b> là sao và tứ hóa của năm {chart.target_year}.</>}</p>
+          <p>Số ở góc cung là tuổi bắt đầu đại vận của cung. Cuối cung ghi Tuần, Triệt và vòng Tràng sinh.</p>
+          <p><b>Tam hợp</b> có viền xanh và nét liền. <b>Xung chiếu</b> có viền nâu và nét đứt. <b>Phi hóa</b> của cung đang xem là nét chấm.</p>
+          <p>Nhãn “Thân” đánh dấu cung an Thân. “Vô chính diệu” nghĩa là cung không có chính tinh.</p>
         </section>
       </div>
     </div>
-    <ChartExport chart={chart} locked={exportLocked} identity={identity} annotations={annotations}/>
-    <p className="chart-version">Quy tắc mẫu {chart.rules_version} · Lịch {chart.calendar_version}
-      {period && <> · Lớp vận mẫu {period.version}</>}
+    <ChartExport chart={chart} locked={exportLocked} identity={identity} layers={exportLayers}/>
+    <p className="chart-version">Quy tắc {chart.rules_version} · Lịch {chart.calendar_version}
+      {period && <> · Lớp vận {period.version}</>}
     </p>
   </article>;
 }

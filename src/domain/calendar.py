@@ -1,41 +1,28 @@
-"""S02 local preview only. See docs/tuvi/calendar-s02.md for fixture provenance."""
+"""Birth input to calendar facts. Conventions still awaiting D03 are named and reported."""
 
 import re
 from calendar import monthrange
+from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-CALENDAR_VERSION = "vn-fixture-2000-2023-v1"
-_BRANCHES = ("suu", "dan", "mao", "thin", "ti", "ngo", "mui", "than", "dau", "tuat", "hoi")
-# Local civil dates of new moons. The final date in each row is exclusive.
-_STARTS = (
-    (
-        2000,
-        0,
-        "2000-02-05 2000-03-06 2000-04-05 2000-05-04 2000-06-02 2000-07-02 "
-        "2000-07-31 2000-08-29 2000-09-28 2000-10-27 2000-11-26 2000-12-26 2001-01-24",
-    ),
-    (
-        2023,
-        2,
-        "2023-01-22 2023-02-20 2023-03-22 2023-04-20 2023-05-19 2023-06-18 "
-        "2023-07-18 2023-08-16 2023-09-15 2023-10-15 2023-11-13 2023-12-13 "
-        "2024-01-11 2024-02-10",
-    ),
-)
+from src.domain import lunar
+from src.domain.lunar import LunarDate
+from src.domain.tuvi_engine import MAX_AGE, Basis
+from src.domain.tuvi_rules import RULES_VERSION
 
-
-def _index() -> dict[tuple[int, int, bool], tuple[date, date]]:
-    months = {}
-    for year, leap, dates in _STARTS:
-        starts = [date.fromisoformat(item) for item in dates.split()]
-        for index, start in enumerate(starts[:-1], 1):
-            month = index - 1 if leap and index > leap else index
-            months[year, month, bool(leap and index == leap + 1)] = start, starts[index]
-    return months
-
-
-_MONTHS = _index()
+CALENDAR_VERSION = "vn-utc7-1900-2100-v1"
+# Working conventions for the development phase. Each one is recorded in the chart.
+CONVENTIONS = {
+    "zone": "UTC+7",
+    # 23:00-23:59 belongs to the Tý hour of the next lunar day.
+    "late_ty": "next_day",
+    # A birth in a leap month is placed by the number of that month.
+    "leap_month": "same_month",
+}
+HOUR_KEYS = ("ty", "suu", "dan", "mao", "thin", "ti", "ngo", "mui", "than", "dau", "tuat", "hoi")
+_BRANCH_KEYS = ("ty_early", *HOUR_KEYS[1:], "ty_late")
+_RANGE = "Lịch hỗ trợ ngày sinh từ 31/01/1900 đến 31/12/2100."
 
 
 class CalendarError(ValueError):
@@ -44,13 +31,21 @@ class CalendarError(ValueError):
         self.code, self.field, self.message = code, field, message
 
 
-def _unsupported(field: str) -> CalendarError:
-    return CalendarError(
-        "UNSUPPORTED_DATE", field, "Lịch thử nghiệm chỉ hỗ trợ năm âm 2000 và 2023."
-    )
+@dataclass(frozen=True)
+class Resolved:
+    civil: date
+    lunar: LunarDate
+    branch: str | None
+    precision: str
+    # Lunar date used for placement, and the civil day it falls on. They differ from the
+    # entered day only for a late Tý hour.
+    chart_civil: date
+    chart_lunar: LunarDate
+    basis: Basis | None
+    warnings: tuple[str, ...]
 
 
-def _solar(payload: dict[str, Any]) -> tuple[date, dict[str, Any]]:
+def _solar(payload: dict[str, Any]) -> tuple[date, lunar.LunarDate]:
     value = payload.get("date")
     if (
         "lunar" in payload
@@ -68,15 +63,13 @@ def _solar(payload: dict[str, Any]) -> tuple[date, dict[str, Any]]:
             "INVALID_DATE", "date", f"Tháng {month} có {limit} ngày. Hãy kiểm tra lại ngày sinh."
         )
     civil = date(year, month, day)
-    for (year, month, leap), (start, end) in _MONTHS.items():
-        if start <= civil < end:
-            return civil, dict(
-                year=year, month=month, day=(civil - start).days + 1, is_leap_month=leap
-            )
-    raise _unsupported("date")
+    try:
+        return civil, lunar.to_lunar(civil)
+    except ValueError:
+        raise CalendarError("UNSUPPORTED_DATE", "date", _RANGE) from None
 
 
-def _lunar(payload: dict[str, Any]) -> tuple[date, dict[str, Any]]:
+def _lunar(payload: dict[str, Any]) -> tuple[date, lunar.LunarDate]:
     value = payload.get("lunar")
     if (
         "date" in payload
@@ -89,18 +82,20 @@ def _lunar(payload: dict[str, Any]) -> tuple[date, dict[str, Any]]:
         or not 1 <= value["day"] <= 30
     ):
         raise CalendarError("INVALID_DATE", "lunar", "Hãy kiểm tra ngày âm và cờ tháng nhuận.")
-    year = value["year"]
-    if not any(year == row[0] for row in _STARTS):
-        raise _unsupported("lunar")
-    span = _MONTHS.get((year, value["month"], value["is_leap_month"]))
-    if span is None:
+    year, month, day, leap = (value[k] for k in ("year", "month", "day", "is_leap_month"))
+    try:
+        length = lunar.month_length(year, month, leap)
+        civil = None if length is None or day > length else lunar.to_solar(year, month, day, leap)
+    except ValueError:
+        # The lunar date exists but lies outside the supported years.
+        raise CalendarError("UNSUPPORTED_DATE", "lunar", _RANGE) from None
+    if length is None:
         raise CalendarError(
             "INVALID_DATE", "lunar", "Tháng nhuận này không tồn tại trong năm đã chọn."
         )
-    start, end = span
-    if value["day"] > (end - start).days:
+    if civil is None:
         raise CalendarError("INVALID_DATE", "lunar", "Tháng âm này chỉ có 29 ngày.")
-    return start + timedelta(days=value["day"] - 1), value.copy()
+    return civil, lunar.LunarDate(year, month, day, leap)
 
 
 def _branch(time: Any) -> str | None:
@@ -118,47 +113,79 @@ def _branch(time: Any) -> str | None:
         ):
             raise invalid
         hour = int(clock[:2])
-        if 1 <= hour < 23:
-            return _BRANCHES[(hour - 1) // 2]
-        branch = "ty_early" if hour == 0 else "ty_late"
-    elif time.get("kind") == "branch" and time.keys() == {"kind", "branch"}:
+        return "ty_late" if hour == 23 else "ty_early" if hour == 0 else HOUR_KEYS[(hour + 1) // 2]
+    if time.get("kind") == "branch" and time.keys() == {"kind", "branch"}:
         branch = time["branch"]
-        if isinstance(branch, str) and branch in _BRANCHES:
+        if isinstance(branch, str) and branch in _BRANCH_KEYS:
             return branch
-    else:
-        raise invalid
-    if branch not in ("ty_early", "ty_late"):
-        raise invalid
-    label = "Tý sớm" if branch == "ty_early" else "Tý muộn"
-    raise CalendarError("RULE_PENDING", "time", f"Quy tắc giờ {label} đang chờ duyệt D03.")
+    raise invalid
 
 
-def preview_fields(payload: dict[str, Any]) -> dict[str, Any]:
+def resolve(payload: dict[str, Any]) -> Resolved:
     """Validate calculation inputs only. The API validates optional profile metadata."""
     if payload.get("zone") != "Asia/Ho_Chi_Minh":
         raise CalendarError("VALIDATION_ERROR", "zone", "Chỉ hỗ trợ giờ địa phương Việt Nam.")
     if payload.get("sex") not in ("male", "female"):
         raise CalendarError("VALIDATION_ERROR", "sex", "Hãy chọn giới tính.")
-    year = payload.get("target_year")
-    if type(year) is not int or not 1900 <= year <= 2100:
+    target = payload.get("target_year")
+    if type(target) is not int or not lunar.MIN_YEAR <= target <= lunar.MAX_YEAR:
         raise CalendarError("VALIDATION_ERROR", "target_year", "Hãy chọn năm xem từ 1900 đến 2100.")
     if payload.get("system") != "tuvi" or payload.get("calendar") not in ("solar", "lunar"):
         raise CalendarError("VALIDATION_ERROR", "body", "Hãy kiểm tra hệ thống và loại lịch.")
-    civil, lunar = _solar(payload) if payload["calendar"] == "solar" else _lunar(payload)
+    civil, entered = _solar(payload) if payload["calendar"] == "solar" else _lunar(payload)
     branch = _branch(payload.get("time"))
     kind = payload["time"]["kind"]
-    warnings = ["Lịch thử nghiệm, chờ duyệt D03."]
+
+    warnings = ["Bản phát triển: lịch và quy tắc an sao chưa được chuyên gia đối chứng."]
+    chart_civil, chart_lunar = civil, entered
+    if branch == "ty_late":
+        chart_civil = civil + timedelta(days=1)
+        try:
+            chart_lunar = lunar.to_lunar(chart_civil)
+        except ValueError:
+            raise CalendarError("UNSUPPORTED_DATE", "time", _RANGE) from None
+        warnings.append(
+            "Giờ Tý muộn (23:00–23:59): an sao theo ngày âm lịch hôm sau, "
+            f"{chart_lunar.day}/{chart_lunar.month}/{chart_lunar.year}."
+        )
+    if chart_lunar.leap:
+        warnings.append(f"Sinh tháng nhuận: an sao theo tháng {chart_lunar.month}.")
+    if civil.year < 1968:
+        warnings.append(
+            "Trước năm 1968, lịch dùng tại Việt Nam có thể lệch một ngày so với cách tính "
+            "theo múi giờ +7 đang dùng."
+        )
     if kind == "estimated":
         warnings.append("Giờ sinh là ước lượng. Hãy xác nhận lại giờ sinh.")
-    elif kind == "unknown":
-        warnings.append("Chưa biết giờ sinh. Bạn có thể bổ sung giờ hoặc xem lá số mẫu.")
+    if not 1 <= target - chart_lunar.year + 1 <= MAX_AGE:
+        raise CalendarError(
+            "VALIDATION_ERROR",
+            "target_year",
+            f"Năm xem phải từ năm sinh âm lịch {chart_lunar.year} và không quá {MAX_AGE} tuổi.",
+        )
+    basis = None
+    if branch is None:
+        warnings.append("Chưa biết giờ sinh nên chưa lập được lá số. Hãy bổ sung giờ sinh.")
+    else:
+        hour = 0 if branch.startswith("ty") else HOUR_KEYS.index(branch)
+        basis = Basis(
+            chart_lunar.year, chart_lunar.month, chart_lunar.day, hour, payload["sex"] == "male"
+        )
+    return Resolved(civil, entered, branch, kind, chart_civil, chart_lunar, basis, tuple(warnings))
+
+
+def preview_fields(payload: dict[str, Any]) -> dict[str, Any]:
+    resolved = resolve(payload)
+    entered = resolved.lunar
     return dict(
-        solar=civil.isoformat(),
-        lunar=lunar,
-        hour_branch=branch,
-        time_precision=kind,
+        solar=resolved.civil.isoformat(),
+        lunar=dict(
+            year=entered.year, month=entered.month, day=entered.day, is_leap_month=entered.leap
+        ),
+        hour_branch=resolved.branch,
+        time_precision=resolved.precision,
         calendar_version=CALENDAR_VERSION,
-        rules_version="pending-d03",
-        warnings=warnings,
-        can_create=False,
+        rules_version=RULES_VERSION,
+        warnings=list(resolved.warnings),
+        can_create=resolved.basis is not None,
     )

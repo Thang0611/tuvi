@@ -105,7 +105,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
             token = preview.guest(request)
             if token is None:
                 raise ProfileError(404, NOT_FOUND)
-            profile = await profiles.claim(ident, token, name, settings.chart_fixture_enabled)
+            profile = await profiles.claim(ident, token, name, settings.chart_enabled)
             return JSONResponse(profile.summary())
 
     @routes.get(SESSION + "/history", operation_id="profileHistory")

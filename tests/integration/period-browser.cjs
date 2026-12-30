@@ -19,18 +19,22 @@ module.exports = async ({page, snap, button, response, facts}) => {
     const data = await reply.json();
     assert.equal(data.chart_version_id, facts.chart_version_id);
     for (const palace of facts.palaces) {
-      const expected = [
-        ...palace.stars.filter(star => star.kind !== 'transit'),
-        ...data.stars.filter(star => star.palace_id === palace.id)
-      ];
+      const transit = data.stars.filter(star => star.palace_id === palace.id);
+      const expected = [...palace.stars, ...transit];
       const cell = board.locator('[data-palace="' + palace.id + '"]');
       const printed = preview.locator('[data-export-palace="' + palace.id + '"]');
-      assert.deepEqual(await cell.locator('[data-star]').evaluateAll(nodes=>nodes.map(el=>el.dataset.star)),
-        expected.map(star => star.name));
-      const printedStars = await printed.locator('text').allTextContents();
-      assert.deepEqual(printedStars.filter(text => text.startsWith('Lưu tinh: ')),
-        expected.filter(star => star.kind === 'transit').map(star => `Lưu tinh: ${star.name} (${star.brightness})`));
-      for (const star of expected) assert((await printed.textContent()).includes(star.name));
+      // The grid groups stars by kind, so compare names without relying on their order.
+      assert.deepEqual(
+        (await cell.locator('[data-star]').evaluateAll(nodes=>nodes.map(el=>el.dataset.star))).sort(),
+        expected.map(star => star.name).sort());
+      assert.deepEqual(
+        await cell.locator('[data-kind="transit"] [data-star]').evaluateAll(nodes=>nodes.map(el=>el.dataset.star)),
+        transit.map(star => star.name));
+      const printedText = await printed.textContent();
+      for (const star of expected) assert(printedText.includes(star.name), star.name);
+      for (const star of transit) assert(printedText.includes('Lưu tinh: ' + star.name));
+      for (const item of data.hoa.filter(item => item.palace_id === palace.id))
+        assert(printedText.includes(`Lưu Hóa ${item.type}: ${item.star}`));
     }
   }
   for (const next of [2028,2026,2027,2026,2028,2027,2028,2026,2027,2028]) await select(next);
@@ -75,19 +79,22 @@ module.exports = async ({page, snap, button, response, facts}) => {
     await toggle.uncheck();
     await toggle.check();
   }
-  const hidden = ['qa-export-private', '2023-01-22', '01:00', '6 tuổi', facts.chart_version_id];
+  // Entered birth data, the four pillars and the age identify a person: hidden unless asked for.
+  const hidden = ['qa-export-private', '2023-01-22', '01:00', 'Tuổi năm xem', facts.birth.pillars.day,
+    facts.chart_version_id];
   for (const field of hidden) assert(!(await preview.textContent()).includes(field));
   await page.getByLabel('Hiện biệt danh').check();
   assert((await preview.textContent()).includes(hidden[0]));
   await page.getByLabel('Hiện biệt danh').uncheck();
-  await page.getByLabel('Hiện ngày giờ sinh và tuổi').check();
-  assert((await preview.textContent()).includes(hidden[1]));
-  await page.getByLabel('Hiện ngày giờ sinh và tuổi').uncheck();
+  const birthToggle = page.getByLabel('Hiện ngày giờ sinh, tứ trụ và tuổi');
+  await birthToggle.check();
+  for (const field of hidden.slice(1, 5)) assert((await preview.textContent()).includes(field), field);
+  await birthToggle.uncheck();
   async function pngBytes() {
     const event = page.waitForEvent('download');
     await download.press('Enter');
     const png = await event;
-    assert.equal(png.suggestedFilename(), 'tu-vi-la-so-mau.png');
+    assert.equal(png.suggestedFilename(), 'tu-vi-la-so.png');
     const bytes = await readFile(await png.path());
     assert.equal(bytes.subarray(1,4).toString(), 'PNG');
     const types = [];
@@ -124,7 +131,8 @@ module.exports = async ({page, snap, button, response, facts}) => {
   const plain = await fallback.inputValue();
   assert.equal(plain, copied);
   for (const field of hidden) assert(!plain.includes(field));
-  assert.match(plain, /Lá số mẫu tổng hợp · Năm 2028/);
+  assert.match(plain, /Lá số tử vi · Năm 2028/);
+  assert.match(plain, /chưa được chuyên gia đối chứng/);
   assert.match(plain, /Tài Bạch/);
   await snap('period-export');
 };

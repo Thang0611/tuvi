@@ -39,10 +39,10 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     await snap('invalid');
     await field('day').fill('22');
     await field('month').fill('03');
-    for(const time of ['', '23:00','00:00','00:59']) {
+    for(const time of ['', '24:00', '7:30']) {
       await field('local').fill(time);
       await submit.click();
-      await alert.filter({hasText:time?'Tý':'HH:mm'}).waitFor();
+      await alert.filter({hasText:'HH:mm'}).waitFor();
     }
     assert.equal(requests,0);
     await field('local').fill('22:59');
@@ -58,9 +58,12 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
       await other.locator('#'+id).fill(value);
     await other.locator('#sex').selectOption('male');
     await other.locator('#kind').selectOption('branch');
-    await other.locator('#branch').selectOption('suu');
+    // A late Tý hour is accepted. The entered day is shown unchanged with a notice.
+    await other.locator('#branch').selectOption('ty_late');
     await other.locator('#birth button[type=submit]').click();
     assert.equal(await other.locator('#lunar-date').innerText(),'01/01/2000');
+    assert.match(await other.locator('#hour-branch').innerText(),/Tý muộn/);
+    assert.match(await other.locator('#confirmation').innerText(),/hôm sau, 2\/1\/2000/);
     const deleted = other.waitForResponse(endpoint+'/delete');
     await other.getByRole('button',{name:'Xóa nháp',exact:true}).click();
     assert.equal((await deleted).status(),200);
@@ -71,7 +74,6 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     await button('Xóa bối cảnh').click();
     for(const key of ['work','relationship']) assert.equal(await field(key).inputValue(),'');
     await field('calendar').selectOption('lunar');
-    assert(await field('leap').isDisabled());
     await field('month').fill('2');
     await field('day').fill('1');
     await field('leap').check();

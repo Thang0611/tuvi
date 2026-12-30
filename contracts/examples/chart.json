@@ -1,187 +1,834 @@
 {
   "chart_version_id": "00000000-0000-4000-8000-000000000003",
-  "is_example": true,
-  "rules_version": "fixture-s03-v1",
-  "calendar_version": "vn-fixture-2000-2023-v1",
+  "is_example": false,
+  "status": "unverified",
+  "rules_version": "tamhop-vn-0.1-dev",
+  "calendar_version": "vn-utc7-1900-2100-v1",
   "target_year": 2027,
+  "options": {
+    "tu_hoa": "vn",
+    "hoa_linh": "vn"
+  },
+  "basis": {
+    "lunar_year": 2023,
+    "month": 1,
+    "day": 1,
+    "hour": 1,
+    "sex": "female"
+  },
   "heaven": {
     "can_chi": "Quý Mão",
     "polarity": "Âm nữ",
     "nap_am": "Kim Bạch Kim",
-    "cuc": "Thủy nhị cục",
-    "menh_lord": "Vũ Khúc",
+    "cuc": "Kim tứ cục",
+    "menh_lord": "Văn Khúc",
     "than_lord": "Thiên Đồng",
-    "menh_cuc": "Mệnh sinh Cục",
+    "menh_cuc": "Mệnh Cục bình hòa",
+    "direction": "forward",
     "age": 5
   },
   "palaces": [
     {
-      "id": "menh",
-      "name": "Mệnh",
+      "id": "huynh_de",
+      "name": "Huynh Đệ",
       "branch": "Tý",
+      "stem": "Giáp",
       "body": false,
       "stars": [
         {
-          "name": "Tử Vi",
-          "kind": "major",
-          "brightness": "Miếu"
-        },
-        {
-          "name": "Văn Xương",
+          "name": "Địa Kiếp",
           "kind": "minor",
-          "brightness": "Đắc"
+          "brightness": "Hãm",
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
         },
         {
-          "name": "Lưu Thái Tuế",
-          "kind": "transit",
-          "brightness": "Bình"
+          "name": "Lộc Tồn",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Bác Sĩ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Phúc Đức",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Đào Hoa",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Hồng Loan",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Đức",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
         }
       ],
       "markers": [
-        "Tràng Sinh",
-        "Hóa Khoa"
+        "Triệt",
+        "Vô chính diệu"
+      ],
+      "trine": [
+        "dien_trach",
+        "tat_ach"
+      ],
+      "opposite": "no_boc",
+      "life_stage": "Tử",
+      "major_period": {
+        "start_age": 114,
+        "end_age": 123
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Liêm Trinh",
+          "to": "phuc_duc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Phá Quân",
+          "to": "phuc_duc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Vũ Khúc",
+          "to": "thien_di"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Thái Dương",
+          "to": "tat_ach"
+        }
+      ]
+    },
+    {
+      "id": "menh",
+      "name": "Mệnh",
+      "branch": "Sửu",
+      "stem": "Ất",
+      "body": false,
+      "stars": [
+        {
+          "name": "Thiên Riêu",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Y",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Kình Dương",
+          "kind": "minor",
+          "brightness": "Đắc",
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Lực Sĩ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Điếu Khách",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Quả Tú",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        }
+      ],
+      "markers": [
+        "Triệt",
+        "Vô chính diệu"
       ],
       "trine": [
         "quan_loc",
         "tai_bach"
       ],
-      "opposite": "thien_di"
+      "opposite": "thien_di",
+      "life_stage": "Mộ",
+      "major_period": {
+        "start_age": 4,
+        "end_age": 13
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Thiên Cơ",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Thiên Lương",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Tử Vi",
+          "to": "phu_the"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Thái Âm",
+          "to": "no_boc"
+        }
+      ]
     },
     {
       "id": "phu_mau",
       "name": "Phụ Mẫu",
-      "branch": "Sửu",
+      "branch": "Dần",
+      "stem": "Giáp",
       "body": false,
       "stars": [
         {
-          "name": "Thiên Cơ",
-          "kind": "major",
-          "brightness": "Vượng"
+          "name": "Thanh Long",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "bac_si",
+          "hoa": null
         },
         {
-          "name": "Thái Âm",
-          "kind": "major",
-          "brightness": "Đắc"
-        }
-      ],
-      "markers": [
-        "Tuần"
-      ],
-      "trine": [
-        "no_boc",
-        "tu_tuc"
-      ],
-      "opposite": "tat_ach"
-    },
-    {
-      "id": "phuc_duc",
-      "name": "Phúc Đức",
-      "branch": "Dần",
-      "body": false,
-      "stars": [
-        {
-          "name": "Thái Dương",
-          "kind": "major",
-          "brightness": "Vượng"
-        }
-      ],
-      "markers": [
-        "Thái Tuế"
-      ],
-      "trine": [
-        "thien_di",
-        "phu_the"
-      ],
-      "opposite": "tai_bach"
-    },
-    {
-      "id": "dien_trach",
-      "name": "Điền Trạch",
-      "branch": "Mão",
-      "body": false,
-      "stars": [
-        {
-          "name": "Tả Phù",
+          "name": "Lưu Hà",
           "kind": "minor",
-          "brightness": "Bình"
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Trực Phù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
         }
       ],
       "markers": [
         "Vô chính diệu"
       ],
       "trine": [
+        "no_boc",
+        "tu_tuc"
+      ],
+      "opposite": "tat_ach",
+      "life_stage": "Tuyệt",
+      "major_period": {
+        "start_age": 14,
+        "end_age": 23
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Liêm Trinh",
+          "to": "phuc_duc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Phá Quân",
+          "to": "phuc_duc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Vũ Khúc",
+          "to": "thien_di"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Thái Dương",
+          "to": "tat_ach"
+        }
+      ]
+    },
+    {
+      "id": "phuc_duc",
+      "name": "Phúc Đức",
+      "branch": "Mão",
+      "stem": "Ất",
+      "body": true,
+      "stars": [
+        {
+          "name": "Liêm Trinh",
+          "kind": "major",
+          "brightness": "Hãm",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Phá Quân",
+          "kind": "major",
+          "brightness": "Hãm",
+          "nature": "good",
+          "ring": null,
+          "hoa": "Lộc"
+        },
+        {
+          "name": "Phong Cáo",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Tiểu Hao",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Khôi",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Văn Tinh",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thái Tuế",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Khốc",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        }
+      ],
+      "markers": [],
+      "trine": [
+        "thien_di",
+        "phu_the"
+      ],
+      "opposite": "tai_bach",
+      "life_stage": "Thai",
+      "major_period": {
+        "start_age": 24,
+        "end_age": 33
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Thiên Cơ",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Thiên Lương",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Tử Vi",
+          "to": "phu_the"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Thái Âm",
+          "to": "no_boc"
+        }
+      ]
+    },
+    {
+      "id": "dien_trach",
+      "name": "Điền Trạch",
+      "branch": "Thìn",
+      "stem": "Bính",
+      "body": false,
+      "stars": [
+        {
+          "name": "Tả Phù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Tam Thai",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Tướng Quân",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Thiếu Dương",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Không",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Tài",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Đẩu Quân",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên La",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        }
+      ],
+      "markers": [
+        "Tuần",
+        "Vô chính diệu"
+      ],
+      "trine": [
         "tat_ach",
         "huynh_de"
       ],
-      "opposite": "tu_tuc"
+      "opposite": "tu_tuc",
+      "life_stage": "Dưỡng",
+      "major_period": {
+        "start_age": 34,
+        "end_age": 43
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Thiên Đồng",
+          "to": "no_boc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Thiên Cơ",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Văn Xương",
+          "to": "tai_bach"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Liêm Trinh",
+          "to": "phuc_duc"
+        }
+      ]
     },
     {
       "id": "quan_loc",
       "name": "Quan Lộc",
-      "branch": "Thìn",
-      "body": true,
+      "branch": "Tỵ",
+      "stem": "Đinh",
+      "body": false,
       "stars": [
-        {
-          "name": "Vũ Khúc",
-          "kind": "major",
-          "brightness": "Miếu"
-        },
         {
           "name": "Thiên Phủ",
           "kind": "major",
-          "brightness": "Vượng"
+          "brightness": "Đắc",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Văn Khúc",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Tấu Thư",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Việt",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Đường Phù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Phúc",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Tang Môn",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Mã",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Cô Thần",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Phá Toái",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
         }
       ],
       "markers": [
-        "Hóa Quyền"
+        "Tuần"
       ],
       "trine": [
         "tai_bach",
         "menh"
       ],
-      "opposite": "phu_the"
+      "opposite": "phu_the",
+      "life_stage": "Tràng Sinh",
+      "major_period": {
+        "start_age": 44,
+        "end_age": 53
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Thái Âm",
+          "to": "no_boc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Thiên Đồng",
+          "to": "no_boc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Thiên Cơ",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Cự Môn",
+          "to": "tat_ach"
+        }
+      ]
     },
     {
       "id": "no_boc",
       "name": "Nô Bộc",
-      "branch": "Tỵ",
+      "branch": "Ngọ",
+      "stem": "Mậu",
       "body": false,
       "stars": [
         {
           "name": "Thiên Đồng",
           "kind": "major",
-          "brightness": "Bình"
+          "brightness": "Hãm",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thái Âm",
+          "kind": "major",
+          "brightness": "Hãm",
+          "nature": "good",
+          "ring": null,
+          "hoa": "Khoa"
+        },
+        {
+          "name": "Thiên Quý",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Phi Liêm",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Quan",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiếu Âm",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Hỷ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Thọ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Thương",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
         }
       ],
-      "markers": [
-        "Triệt"
-      ],
+      "markers": [],
       "trine": [
         "tu_tuc",
         "phu_mau"
       ],
-      "opposite": "huynh_de"
+      "opposite": "huynh_de",
+      "life_stage": "Mộc Dục",
+      "major_period": {
+        "start_age": 54,
+        "end_age": 63
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Tham Lang",
+          "to": "thien_di"
+        },
+        {
+          "type": "Quyền",
+          "star": "Thái Âm",
+          "to": "no_boc"
+        },
+        {
+          "type": "Khoa",
+          "star": "Hữu Bật",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Thiên Cơ",
+          "to": "tu_tuc"
+        }
+      ]
     },
     {
       "id": "thien_di",
       "name": "Thiên Di",
-      "branch": "Ngọ",
+      "branch": "Mùi",
+      "stem": "Kỷ",
       "body": false,
       "stars": [
         {
-          "name": "Liêm Trinh",
+          "name": "Vũ Khúc",
           "kind": "major",
-          "brightness": "Đắc"
+          "brightness": "Miếu",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
         },
         {
-          "name": "Thiên Tướng",
+          "name": "Tham Lang",
           "kind": "major",
-          "brightness": "Vượng"
+          "brightness": "Miếu",
+          "nature": "good",
+          "ring": null,
+          "hoa": "Kỵ"
         },
         {
-          "name": "Lưu Lộc Tồn",
-          "kind": "transit",
-          "brightness": "Đắc"
+          "name": "Thai Phụ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Địa Giải",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Hỷ Thần",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Quan Phù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Hoa Cái",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Long Trì",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Phượng Các",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Giải Thần",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
         }
       ],
       "markers": [],
@@ -189,61 +836,341 @@
         "phu_the",
         "phuc_duc"
       ],
-      "opposite": "menh"
+      "opposite": "menh",
+      "life_stage": "Quan Đới",
+      "major_period": {
+        "start_age": 64,
+        "end_age": 73
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Vũ Khúc",
+          "to": "thien_di"
+        },
+        {
+          "type": "Quyền",
+          "star": "Tham Lang",
+          "to": "thien_di"
+        },
+        {
+          "type": "Khoa",
+          "star": "Thiên Lương",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Văn Khúc",
+          "to": "quan_loc"
+        }
+      ]
     },
     {
       "id": "tat_ach",
       "name": "Tật Ách",
-      "branch": "Mùi",
+      "branch": "Thân",
+      "stem": "Canh",
       "body": false,
       "stars": [
         {
+          "name": "Thái Dương",
+          "kind": "major",
+          "brightness": "Hãm",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
           "name": "Cự Môn",
           "kind": "major",
-          "brightness": "Hãm"
+          "brightness": "Đắc",
+          "nature": "good",
+          "ring": null,
+          "hoa": "Quyền"
+        },
+        {
+          "name": "Thiên Giải",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Ân Quang",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Bệnh Phù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Quốc Ấn",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Tử Phù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Kiếp Sát",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Nguyệt Đức",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Sứ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
         }
       ],
-      "markers": [
-        "Hóa Kỵ"
-      ],
+      "markers": [],
       "trine": [
         "huynh_de",
         "dien_trach"
       ],
-      "opposite": "phu_mau"
+      "opposite": "phu_mau",
+      "life_stage": "Lâm Quan",
+      "major_period": {
+        "start_age": 74,
+        "end_age": 83
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Thái Dương",
+          "to": "tat_ach"
+        },
+        {
+          "type": "Quyền",
+          "star": "Vũ Khúc",
+          "to": "thien_di"
+        },
+        {
+          "type": "Khoa",
+          "star": "Thiên Đồng",
+          "to": "no_boc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Thái Âm",
+          "to": "no_boc"
+        }
+      ]
     },
     {
       "id": "tai_bach",
       "name": "Tài Bạch",
-      "branch": "Thân",
+      "branch": "Dậu",
+      "stem": "Tân",
       "body": false,
       "stars": [
         {
-          "name": "Tham Lang",
+          "name": "Thiên Tướng",
           "kind": "major",
-          "brightness": "Vượng"
+          "brightness": "Hãm",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Văn Xương",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Thiên Hình",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Đại Hao",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Tuế Phá",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Hư",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Linh Tinh",
+          "kind": "minor",
+          "brightness": "Hãm",
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
         }
       ],
-      "markers": [
-        "Lộc Tồn",
-        "Hóa Lộc"
-      ],
+      "markers": [],
       "trine": [
         "menh",
         "quan_loc"
       ],
-      "opposite": "phuc_duc"
+      "opposite": "phuc_duc",
+      "life_stage": "Đế Vượng",
+      "major_period": {
+        "start_age": 84,
+        "end_age": 93
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Cự Môn",
+          "to": "tat_ach"
+        },
+        {
+          "type": "Quyền",
+          "star": "Thái Dương",
+          "to": "tat_ach"
+        },
+        {
+          "type": "Khoa",
+          "star": "Văn Khúc",
+          "to": "quan_loc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Văn Xương",
+          "to": "tai_bach"
+        }
+      ]
     },
     {
       "id": "tu_tuc",
       "name": "Tử Tức",
-      "branch": "Dậu",
+      "branch": "Tuất",
+      "stem": "Nhâm",
       "body": false,
       "stars": [
         {
+          "name": "Thiên Cơ",
+          "kind": "major",
+          "brightness": "Miếu",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
           "name": "Thiên Lương",
           "kind": "major",
-          "brightness": "Bình"
+          "brightness": "Miếu",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Địa Không",
+          "kind": "minor",
+          "brightness": "Hãm",
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Hữu Bật",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Bát Tọa",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Phục Binh",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Thiên Trù",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Long Đức",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "good",
+          "ring": "thai_tue",
+          "hoa": null
+        },
+        {
+          "name": "Hỏa Tinh",
+          "kind": "minor",
+          "brightness": "Hãm",
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Địa Võng",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
         }
       ],
       "markers": [],
@@ -251,18 +1178,81 @@
         "phu_mau",
         "no_boc"
       ],
-      "opposite": "dien_trach"
+      "opposite": "dien_trach",
+      "life_stage": "Suy",
+      "major_period": {
+        "start_age": 94,
+        "end_age": 103
+      },
+      "flights": [
+        {
+          "type": "Lộc",
+          "star": "Thiên Lương",
+          "to": "tu_tuc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Tử Vi",
+          "to": "phu_the"
+        },
+        {
+          "type": "Khoa",
+          "star": "Thiên Phủ",
+          "to": "quan_loc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Vũ Khúc",
+          "to": "thien_di"
+        }
+      ]
     },
     {
       "id": "phu_the",
       "name": "Phu Thê",
-      "branch": "Tuất",
+      "branch": "Hợi",
+      "stem": "Quý",
       "body": false,
       "stars": [
         {
+          "name": "Tử Vi",
+          "kind": "major",
+          "brightness": "Bình",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
           "name": "Thất Sát",
           "kind": "major",
-          "brightness": "Đắc"
+          "brightness": "Vượng",
+          "nature": "good",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Đà La",
+          "kind": "minor",
+          "brightness": "Hãm",
+          "nature": "bad",
+          "ring": null,
+          "hoa": null
+        },
+        {
+          "name": "Quan Phủ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "bac_si",
+          "hoa": null
+        },
+        {
+          "name": "Bạch Hổ",
+          "kind": "minor",
+          "brightness": null,
+          "nature": "bad",
+          "ring": "thai_tue",
+          "hoa": null
         }
       ],
       "markers": [],
@@ -270,26 +1260,95 @@
         "phuc_duc",
         "thien_di"
       ],
-      "opposite": "quan_loc"
-    },
-    {
-      "id": "huynh_de",
-      "name": "Huynh Đệ",
-      "branch": "Hợi",
-      "body": false,
-      "stars": [
+      "opposite": "quan_loc",
+      "life_stage": "Bệnh",
+      "major_period": {
+        "start_age": 104,
+        "end_age": 113
+      },
+      "flights": [
         {
-          "name": "Phá Quân",
-          "kind": "major",
-          "brightness": "Hãm"
+          "type": "Lộc",
+          "star": "Phá Quân",
+          "to": "phuc_duc"
+        },
+        {
+          "type": "Quyền",
+          "star": "Cự Môn",
+          "to": "tat_ach"
+        },
+        {
+          "type": "Khoa",
+          "star": "Thái Âm",
+          "to": "no_boc"
+        },
+        {
+          "type": "Kỵ",
+          "star": "Tham Lang",
+          "to": "thien_di"
         }
-      ],
-      "markers": [],
-      "trine": [
-        "dien_trach",
-        "tat_ach"
-      ],
-      "opposite": "no_boc"
+      ]
     }
-  ]
+  ],
+  "tu_hoa": {
+    "table": "vn",
+    "natal": [
+      {
+        "type": "Lộc",
+        "star": "Phá Quân",
+        "palace_id": "phuc_duc"
+      },
+      {
+        "type": "Quyền",
+        "star": "Cự Môn",
+        "palace_id": "tat_ach"
+      },
+      {
+        "type": "Khoa",
+        "star": "Thái Âm",
+        "palace_id": "no_boc"
+      },
+      {
+        "type": "Kỵ",
+        "star": "Tham Lang",
+        "palace_id": "thien_di"
+      }
+    ],
+    "origin": "phu_the"
+  },
+  "birth": {
+    "input": {
+      "calendar": "solar",
+      "date": "2023-01-22",
+      "is_leap_month": false,
+      "time": {
+        "kind": "exact",
+        "local": "01:00"
+      },
+      "zone": "Asia/Ho_Chi_Minh",
+      "sex": "female",
+      "system": "tuvi"
+    },
+    "solar": "2023-01-22",
+    "lunar": {
+      "year": 2023,
+      "month": 1,
+      "day": 1,
+      "is_leap_month": false
+    },
+    "hour_branch": "Sửu",
+    "time_precision": "exact",
+    "pillars": {
+      "year": "Quý Mão",
+      "month": "Giáp Dần",
+      "day": "Canh Thìn",
+      "hour": "Đinh Sửu"
+    },
+    "conventions": {
+      "zone": "UTC+7",
+      "late_ty": "next_day",
+      "leap_month": "same_month"
+    },
+    "notes": []
+  }
 }
