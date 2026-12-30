@@ -1,0 +1,26 @@
+# Cloudflare Tunnel connector for the public test. Layer after compose.public-test.yaml.
+# It dials out, so no host port is opened. TUVI_TUNNEL_CONFIG names the ingress file kept
+# outside Git with the tunnel credentials.
+services:
+  tunnel:
+    image: cloudflare/cloudflared:2026.8.3@sha256:51c9cefcb4569df44e1ad403ab1d3d8065aa8e84339bcfc6aee75502e1140339
+    restart: unless-stopped
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    networks: [frontend]
+    depends_on:
+      edge:
+        condition: service_healthy
+    command: ["tunnel", "--config", "/etc/cloudflared/config.yml", "run"]
+    volumes:
+      - type: bind
+        source: ${TUVI_TUNNEL_CONFIG:?Set TUVI_TUNNEL_CONFIG to the ingress file}
+        target: /etc/cloudflared/config.yml
+        read_only: true
+        bind: {create_host_path: false}
+    secrets: [tunnel, tls_ca]
+secrets:
+  tunnel:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/tunnel.json

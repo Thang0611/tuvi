@@ -1,0 +1,22 @@
+# Public test behind a tunnel. Layer after compose.yaml, compose.web.yaml and compose.edge.yaml.
+# The edge keeps TLS but asks for no client certificate. Synthetic or consented data only:
+# this is a development build and its rules are not verified.
+services:
+  postgres:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+    environment:
+      APP_ENV: test
+  web:
+    restart: unless-stopped
+  edge:
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./ops/nginx.public-test.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}
