@@ -278,4 +278,6 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
   6. Hai lượt sao lưu chồng nhau làm hỏng nhau. Nay chạy lần lượt bằng khóa tệp.
   7. Mã một lần hết hạn hoặc chuyển tab làm mất bản nháp đang soạn. Nay giữ nguyên.
   8. Rút hết vai trò chưa thu hồi lượt nhập mã; bản sao lưu giữ thừa một ngày; hướng dẫn trực thiếu vài điểm. Đã sửa. Phục hồi nay đưa quyền AI và tiếp thị về chưa đồng ý.
+- Kết quả trên commit `9f9a705`, 31/12/2026: `tools/ci.py all` đạt đủ 7 mốc, 8 ca, mã thoát 0. `tests/unit` 551 ca, web 79 ca, tiền kiểm 9 ca, ruff, mypy, eslint và tsc không lỗi. Trong bộ thử S06, từ lúc ngừng ứng dụng tới khi phục vụ lại mất 20–23 giây với dữ liệu thử rất nhỏ; số này không dùng để ước lượng cho dữ liệu thật.
+- Chưa chạy: CI trên GitHub cho nhánh này vì chưa đẩy. Chưa thử phục hồi trên một máy khác. Bản thử công khai chưa cập nhật.
 - Giới hạn. 240 mẫu do máy sinh, chưa có mẫu nào có đáp án từ sách. Bản sao lưu nằm cùng máy với DB, chưa có nơi chứa ngoài. Cảnh báo chưa gửi đi đâu ngoài trang quản trị. FR-73 phần đơn hàng và hoàn tiền, FR-79 phần mua, chi phí AI, phản hồi và đối soát sổ thanh toán chờ S07–S09. "Khôi phục tệp" mới có danh sách xóa, vì chưa có tệp nào của khách. Khi một bản quy tắc sửa vài ô Tứ Hóa, lá số vẫn ghi tên lựa chọn "Bảng Việt Nam" kèm mã phiên bản quy tắc.
