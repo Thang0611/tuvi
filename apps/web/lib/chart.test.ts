@@ -164,3 +164,23 @@ test("FR-13 rejects extra fields and an invalid age in a chart reply",()=>{
     {palaces:[{...palaces[0],stars:palaces[0]!.stars.map(s=>({...s,extra:true}))},...palaces.slice(1)]}])
     assert.equal(readChart({...facts,...patch},version,preview,2027),null);
 });
+
+test("FR-10–14 rejects altered contents of the only supported example before rendering",async()=>{
+  const variants=Array.from({length:6},()=>structuredClone(facts));
+  variants[0]!.heaven.age=999;
+  variants[1]!.palaces[0]!.markers=[];
+  variants[2]!.palaces[0]!.stars=palaces[0]!.stars.filter(s=>s.kind!=="transit");
+  variants[3]!.palaces[0]!.stars[0]!.name="Thay thế";
+  for (const [a,b] of [[0,7],[1,6]] as const) {
+    const altered=variants[4]!.palaces;
+    altered[a]!.opposite=altered[b]!.id;
+    altered[b]!.opposite=altered[a]!.id;
+  }
+  variants[5]!.palaces[0]!.stars[0]!.brightness="Khác";
+  const statuses=[];
+  for(const chart of variants) {
+    const send=async(path:RequestInfo|URL)=>path==="/v1/charts"?created():Response.json(chart);
+    statuses.push((await chartRequest(preview,2027,send).open())?.status);
+  }
+  assert.deepEqual(statuses,variants.map(()=>"retry"));
+});

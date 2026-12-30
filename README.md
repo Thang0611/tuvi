@@ -285,7 +285,7 @@ Bài thử kiểm tra phiên khách, ngày sai, tháng nhuận, gửi trùng, s�
 
 ## S03 · Đọc 12 cung trên mẫu tổng hợp
 
-Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_FIXTURE_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0004_charts`. Dùng phiên trình duyệt mới để tránh cookie của S02 còn giới hạn ở đường dẫn cũ.
+Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_FIXTURE_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0004_charts`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
 
 1. Mở trang chủ, chọn **Điền ví dụ** rồi **Đối chiếu ngày sinh**. Chỉ [đầu vào mẫu](contracts/examples/preview-solar.json) theo dương lịch, giờ chính xác, giới tính và năm xem đã định mới mở trình đọc. Biệt danh và bối cảnh không tham gia tính.
 2. Kiểm tra bản xác nhận và cảnh báo. Chọn **Mở lá số mẫu** để tạo và đọc bản chụp. Chọn từng cung bằng chuột hoặc bàn phím, đối chiếu tam hợp, xung chiếu, sao gốc và lưu tinh. Có thể đổi giữa danh sách và lưới, ẩn đường nối và phóng to.
@@ -299,7 +299,7 @@ API mặc định tắt tạo mẫu. Đặt lại `CHART_FIXTURE_ENABLED=0` và 
 | Phiên bản lịch, phiên bản mẫu và dữ kiện mã hóa | Đọc nguyên bản trong thời hạn nháp 24 giờ. Xóa theo nháp. Không sao chép biệt danh hay bối cảnh |
 | Nội dung trên trình duyệt | Chỉ giữ trong bộ nhớ trang. Không lưu hồ sơ, tạo đường dẫn chia sẻ hoặc xuất ảnh |
 
-`fixture-s03-v1` chỉ minh họa cấu trúc dữ kiện, chưa có trường phái hay ngày hiệu lực cho quy tắc thật. Các vị trí sao trên mẫu không có giá trị đối chứng. Không dùng mẫu để điền đáp án [QA-01](tests/README.md). Cần chuyên gia duyệt D03, D04 và 200 ca độc lập trước khi mở tính năng thật. Khi nguồn mâu thuẫn, dừng và chuyển trường sai lệch kèm phiên bản cho chuyên gia.
+`fixture-s03-v1` chỉ minh họa cấu trúc dữ kiện, chưa có trường phái hay ngày hiệu lực cho quy tắc thật. Trình đọc chỉ chấp nhận dữ kiện đúng với [mẫu hợp đồng](contracts/examples/chart.json), ngoại trừ UUID do API cấp. Các vị trí sao trên mẫu không có giá trị đối chứng chuyên môn. Không dùng mẫu để điền đáp án [QA-01](tests/README.md). Cần chuyên gia duyệt D03, D04 và 200 ca độc lập trước khi mở tính năng thật. Khi nguồn mâu thuẫn, dừng và chuyển trường sai lệch kèm phiên bản cho chuyên gia.
 
 Chạy từ checkout sạch với công cụ S00.08. Bài thử tự bật cờ trên project cách ly, kiểm tra gửi đồng thời, phân quyền, mất PostgreSQL, phục hồi và giao diện qua Chromium. Kết quả local trong `docs/tuvi/evidence/S03` chưa có chữ ký nghiệm thu.
 

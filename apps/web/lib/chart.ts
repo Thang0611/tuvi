@@ -1,3 +1,4 @@
+import example from "../../../contracts/examples/chart.json" with {type:"json"};
 import type {Preview} from "./preview.ts";
 
 type Confirmation = Extract<Preview,{can_create:true}>;
@@ -54,6 +55,17 @@ function validPalaces(palaces:Palace[]) {
       byId.get(p.opposite)?.opposite===p.id && p.trine.every(id=>byId.get(id)?.trine.includes(p.id)));
 }
 
+// This version has exactly one public synthetic example. Check the server data
+// without assigning or correcting any of its values. JSON object order can differ.
+function sameExample(value:unknown,expected:unknown):boolean {
+  if (value===expected) return true;
+  if (Array.isArray(expected))
+    return Array.isArray(value) && value.length===expected.length &&
+      expected.every((entry,i)=>sameExample(value[i],entry));
+  if (!expected || typeof expected!=="object" || !fields(value,Object.keys(expected))) return false;
+  return Object.entries(expected).every(([key,v])=>sameExample((value as Record<string,unknown>)[key],v));
+}
+
 export function readChart(data:unknown,version:string,preview:Confirmation,year:number):Chart|null {
   const chart=data as Chart;
   if (!fields(chart,["chart_version_id","is_example","calendar_version","rules_version","target_year","heaven","palaces"]) ||
@@ -62,7 +74,8 @@ export function readChart(data:unknown,version:string,preview:Confirmation,year:
       chart.target_year!==year || !fields(chart.heaven,[...Object.keys(heavenLabels),"age"]) ||
       !Number.isInteger(chart.heaven.age) || chart.heaven.age<1 ||
       !Object.keys(heavenLabels).every(k=>text(chart.heaven[k as keyof typeof heavenLabels])) ||
-      !Array.isArray(chart.palaces) || chart.palaces.length!==12 || !validPalaces(chart.palaces)) return null;
+      !Array.isArray(chart.palaces) || chart.palaces.length!==12 || !validPalaces(chart.palaces) ||
+      !sameExample(chart,{...example,chart_version_id:version})) return null;
   return chart;
 }
 

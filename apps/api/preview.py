@@ -111,6 +111,9 @@ async def handle(
                 "expires_at": expiry.isoformat().replace("+00:00", "Z"),
             }
         )
+        # The narrower S02 cookie would otherwise shadow this session on /preview/delete.
+        if COOKIE in request.cookies:
+            result.delete_cookie(COOKIE, path=PATH, secure=True, httponly=True, samesite="strict")
         result.set_cookie(
             COOKIE,
             fresh if rotated or previous is None else previous,

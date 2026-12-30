@@ -131,3 +131,15 @@ def test_staging_blocks_guest_charts_even_with_flag(config: Settings) -> None:
         assert guest.post(CHARTS + "/preview", headers=POST, json=SOLAR).status_code == 403
         assert guest.post(CHARTS, headers=POST, json=CREATE).status_code == 403
         assert guest.get(CHARTS + "/" + str(uuid4())).status_code == 403
+
+
+def test_upgrade_expires_s02_cookie(client: TestClient) -> None:
+    client.base_url = "https://testserver"
+    client.cookies.set(
+        "tuvi_guest", secrets.token_hex(32), domain="testserver.local", path=CHARTS + "/preview"
+    )
+    db = client.app.state.health.db  # type: ignore[attr-defined]
+    db.save_preview.return_value = (uuid4(), datetime(2030, 1, 1, tzinfo=UTC), True)
+    response = client.post(CHARTS + "/preview", headers=POST, json=SOLAR)
+    assert response.status_code == 200
+    assert [c.path for c in client.cookies.jar if c.name == "tuvi_guest"] == [CHARTS]

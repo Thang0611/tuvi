@@ -13,12 +13,21 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
       if (request.method() !== 'GET' && ![endpoint,endpoint+'/preview',endpoint+'/preview/delete'].includes(request.url()))
         errors.push('unexpected write');
     });
+    // Model a returning S02 guest. The old path takes precedence over /v1/charts.
+    const guestCookies=async()=> (await page.context().cookies(endpoint+'/preview/delete'))
+      .filter(c=>c.name==='tuvi_guest').map(c=>c.path);
+    await page.context().addCookies([{
+      name:'tuvi_guest',value:require('node:crypto').randomBytes(32).toString('hex'),
+      domain:new URL(origin).hostname,path:'/v1/charts/preview',secure:true,httpOnly:true,sameSite:'Strict'
+    }]);
+    assert.deepEqual(await guestCookies(),['/v1/charts/preview']);
     await page.goto(origin);
     await button('Điền ví dụ').press('Enter');
     assert.equal(await page.locator('#local').inputValue(),'01:00');
     await button('Đối chiếu ngày sinh').click();
     await title('Xác nhận thông tin');
     await open.waitFor();
+    assert.deepEqual(await guestCookies(),['/v1/charts']);
     assert.match(await page.locator('#confirmation').innerText(),/tổng hợp/i);
     await snap('chart-confirm');
   } else if (phase === 'chart-down') {
