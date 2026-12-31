@@ -11,7 +11,7 @@ from uuid import UUID
 # is asked for again. The words are in apps/web/lib/accounts.ts.
 NOTICES = {
     "profile_storage": "fixture-s05-v1",
-    "ai_processing": "fixture-s07-v2",
+    "ai_processing": "fixture-s08-v1",
     "marketing": "fixture-s05-v1",
 }
 PAGE_SIZE = 20

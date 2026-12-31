@@ -577,6 +577,16 @@ class AccountTest(Desk, ReadingCase):
         client.cookies.delete("tuvi_guest")
         self.assertEqual(self.send(client, SITE, 429), "TOO_MANY_TICKETS")
 
+    def test_thanks_never_use_up_the_reports(self) -> None:
+        client, profile = self.customer()
+        thanks = on_reading(self.article(client, profile)["id"], kind="useful", message="")
+        for _ in range(TICKETS_PER_HOUR):
+            self.send(client, thanks)
+        self.assertEqual(self.send(client, thanks, 429), "TOO_MANY_TICKETS")
+        self.send(client, SITE)
+        with patch.object(store, "TICKETS_PER_DAY", TICKETS_PER_HOUR):
+            self.send(self.customer()[0], SITE)
+
     def test_who_may_do_what_at_the_desk(self) -> None:
         guest = self.enterContext(TestClient(create_app(), base_url="https://testserver"))
         self.send(guest, on_chart(self.chart(guest), share_birth=True))

@@ -84,6 +84,10 @@ def test_polarity(text: str, expected: str) -> None:
         ("là hạng tham quan, làm giàu phi nghĩa.", ["nhan_pham"]),
         ("là người hoang đàng, tàn nhẫn.", ["nhan_pham"]),
         ("tính biến lận.", ["nhan_pham"]),
+        ("là người vô dụng, bỏ đi.", ["nhan_pham"]),
+        ("nên suốt đời cô đơn sầu khổ.", ["khon_cung"]),
+        ("là người yếm thế, làm việc gì cũng thất bại.", ["khon_cung"]),
+        ("lập nghiệp ở buổi đầu hay bị thất bại.", []),
         ("ví như ngọc có vết.", ["tinh_duc"]),
         # An ordinary setback or fault of temper stays visible.
         ("công danh trắc trở, thăng giáng thất thường.", []),

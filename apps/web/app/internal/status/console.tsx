@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { parseStatus, type SystemStatus, type ServiceStatus } from "../../../lib/status";
 import { basicHeader } from "../../../lib/signin";
+import { useMounted } from "../../loaded";
 import { Brand, Icon } from "../../symbols";
 
 const labels: Record<ServiceStatus, string> = {
@@ -66,6 +67,7 @@ function Report({ data }: { data: SystemStatus }) {
 
 export default function Console({ illustration }: { illustration: ReactNode }) {
   const [data,setData] = useState<SystemStatus | null>(null);
+  const mounted = useMounted();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [offline,setOffline] = useState(false);
@@ -203,7 +205,7 @@ export default function Console({ illustration }: { illustration: ReactNode }) {
             onClick={()=>setVisible(!visible)}><Icon name={visible ? "hide":"eye"}/></button>
         </div>
         {error && <div className="error" id="signin-error" role="alert">{error}</div>}
-        <button disabled={busy} type="submit" className="primary">{busy ? "Đang kiểm tra…" : "Đăng nhập"}<Icon name="arrow"/></button>
+        <button disabled={!mounted || busy} type="submit" className="primary">{busy ? "Đang kiểm tra…" : "Đăng nhập"}<Icon name="arrow"/></button>
         <small><Icon name="shield"/>Phiên kết thúc khi tải lại hoặc rời trang.</small>
       </form>
     </section>

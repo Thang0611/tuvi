@@ -60,7 +60,8 @@ class Tickets:
     async def create(
         self, request: UUID, sender: str, report: Report, source: Source | None
     ) -> str:
-        """Call known first: it holds the lock that keeps the limits."""
+        """Call known first: it holds the lock that keeps the limits. Thanks have limits of their
+        own, so that nobody who thanked a lot is refused when something is wrong."""
         who = keyed(self.key, "sender", sender)
         sent = (
             await self.db.execute(
@@ -68,8 +69,9 @@ class Tickets:
                     SELECT count(*) AS today, count(*) FILTER (WHERE sender=:sender
                         AND created_at>clock_timestamp()-interval '1 hour') AS mine
                     FROM tuvi.tickets WHERE created_at>clock_timestamp()-interval '24 hours'
+                        AND (kind='useful')=:thanks
                 """),
-                {"sender": who},
+                {"sender": who, "thanks": report.kind == "useful"},
             )
         ).one()
         if sent.mine >= TICKETS_PER_HOUR:

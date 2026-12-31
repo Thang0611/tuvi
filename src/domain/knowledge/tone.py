@@ -82,11 +82,11 @@ CARE = {
         # A tree of the garden may be struck too, that is a sign of the house.
         "bị thương|đâm chém|(?<!vườn )bị sét đánh|súng bắn|điện giật|(?:chó dại|thú dữ|ác thú) cắn|"
         "nạn sông nước|thủy nạn|phỏng (?:nước|lửa)|đè (?:phải|trúng)|đâm vào mắt|"
-        "cháy nhà|nhà (?:hay )?(?:bị )?cháy|có ma(?= |[.,;:]|$)"
+        "cháy nhà|nhà (?:hay )?(?:bị )?cháy|phóng hỏa|có ma(?= |[.,;:]|$)"
     ),
     "nhan_pham": (
         "bất lương|bất nhân|gian (?:ác|dối|giảo|hùng|quyệt|tà|tham|trá|xảo)|xảo quyệt|xảo trá|"
-        "độc ác|hiểm độc|nham hiểm|hung bạo|hung tợn|bạo ngược|tàn bạo|tham lận|bi[ểế]n lận|"
+        "vô dụng|vô hạnh|độc ác|hiểm độc|nham hiểm|hung bạo|hung tợn|bạo ngược|tàn bạo|tham lận|bi[ểế]n lận|"
         "phản trắc|ty tiện|đê tiện|(?:đê|nghèo) hèn|hèn (?:hạ|kém)|giang hồ|khinh bỉ|"
         "ngu (?:si|độn|đần)|đần độn|kém thông minh|thô (?:xấu|lỗ)|(?:da|mặt) thô|mặt choắt|răng xấu|"
         "xấu xí|tham quan|ô lại|ám muội|phi nghĩa|bất nghĩa|hoang đàng|phóng đãng|tàn nhẫn|khát máu|"
@@ -94,7 +94,8 @@ CARE = {
     ),
     "khon_cung": (
         "cùng khổ|cùng khốn|cùng cực|khốn (?:cùng|khổ)|bần cùng|ăn xin|ăn mày|"
-        "suốt đời (?:nghèo|khổ|lao khổ|túng thiếu|thiếu thốn)"
+        "suốt đời (?:nghèo|khổ|lao khổ|túng thiếu|thiếu thốn)|sầu khổ|"
+        "việc gì cũng thất bại"
     ),
 }
 
@@ -173,7 +174,7 @@ def care(text: str) -> list[str]:
 CUT = "(…)"
 # The sentence rests on the one before, or takes it back.
 _LEANS = re.compile(
-    r"(?:nhưng|song|tuy|nếu|may ra|vì|bởi|nên|cho nên|do đó|vậy|như|trái lại|nhờ|cũng|lại|trừ|"
+    r"(?:nhưng|song|tuy|nếu|may ra|vì|bởi|nên|cho nên|do đó|vậy|như|trái lại|nhờ|cũng|lại|trừ|chỉ có|"
     r"ngoại trừ|còn|có thế|được vậy|khi (?:đó|ấy))\b",
     re.IGNORECASE,
 )

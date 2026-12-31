@@ -46,7 +46,7 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   4. Câu nặng nề (chết, tù tội, bệnh, chê bai) không hiện, chỉ ghi số câu đã ẩn. Câu về cờ bạc và sức khỏe vẫn hiện ở tổng quan nhưng không đưa cho mô hình viết, vì bài viết không được bàn tới các chủ đề đó.
   5. **Bài viết không kể dữ kiện của lá số, kể cả khi đúng.** Phần mềm in dữ kiện cạnh từng ý, mô hình chỉ giải nghĩa câu sách. Nhờ vậy máy kiểm được bằng danh sách từ, không phải đoán ý câu.
   6. Bảng `readings` vừa là bài vừa là hàng việc. Yêu cầu trùng nhận ra bằng đầu mục `Idempotency-Key`. Cùng căn cứ, mô hình và mẫu lệnh thì trả bài cũ, không trừ lượt.
-  7. Khách rút đồng ý AI thì bài bị ẩn, đồng ý lại thì hiện lại. Xóa hồ sơ thì bài mất và lượt được trả; trần chi phí vẫn chặn được lạm dụng.
+  7. Khách rút đồng ý AI thì bài bị ẩn, đồng ý lại thì hiện lại. Xóa hồ sơ thì bài mất. ~~Lượt được trả~~: từ S08, lượt của bài hay lời đáp đã giao vẫn tính là đã dùng sau khi xóa, để xóa rồi hỏi lại không thành cách dùng không giới hạn.
   8. Bài sai hai lần thì khách thấy câu sách do máy ghép, không chuyển sang mô hình thứ hai. Mô hình dự phòng xét ở giai đoạn 5.
   9. Phục hồi từ bản sao lưu có thể mất tối đa 15 phút cuối của sổ chi phí AI và của thao tác thu hồi nguồn. Vì vậy bản vừa phục hồi mở ra với kho tri thức và AI **đều tắt**, và bài đang chờ thì dừng lại, trả lượt. Chủ máy kiểm hai mục đó rồi mới bật, theo bước 8 của [ops/recovery.md](../../ops/recovery.md).
   10. Cách dừng: tắt công tắc ở thẻ AI, hoặc bỏ `compose.readings.yaml`. Kho tri thức quay về "không dùng sách nào" thì lá số vẫn hiện.
@@ -70,6 +70,14 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   2. Bài tách lời sách, suy luận và việc nên thử. Trang ghi rõ phần nào do AI suy ra.
   3. Chỉ ghép câu của cung khác khi chính sách dặn xem cung đó, kèm câu dặn và số trang. Tam hợp, xung chiếu mà sách không dặn thì không ghép.
   4. Dữ kiện của lá số không còn gửi cho mô hình. Lời xin đồng ý đổi theo, nên ai đã đồng ý lời cũ sẽ được hỏi lại.
+- **Lựa chọn kỹ thuật 01/01/2027 của S08 · Phiên chính chọn, chủ dự án chưa xem từng điểm.**
+  1. Chuyên đề chỉ mở khi sách dặn xem các cung cùng nhau, kèm trang. Coi Quan Lộc, Phu Thê và Tài Bạch là cung gốc của ba chuyên đề là cách hiểu của dự án, sách không nói thẳng.
+  2. Một câu hỏi được trả lời từ một câu sách trở lên. Một bài luận vẫn cần ít nhất hai.
+  3. Khách không phải chọn chủ đề. Một lời gọi ngắn cho mô hình viết đọc câu hỏi và chọn chủ đề, tốn khoảng 0,00015 USD. Danh sách từ khóa cũ bị bỏ vì trên đề chưa từng thấy chỉ chọn đúng 55/100 câu và chỉ bắt được 5/25 câu nguy cơ; mô hình đúng 200/207 và 33/33.
+  4. Câu nói thẳng ý muốn chết thì máy chủ trả ngay số điện thoại hỗ trợ, không lưu và không gửi đi. Câu nói vòng thì mô hình nhận ra, và mô hình hay dịch vụ từ chối đọc cũng được coi như vậy. Lời hỗ trợ viết theo kiểu "nếu", vì có thể nhận nhầm.
+  5. Bệnh, thai nghén, sống chết, kiện tụng, đầu tư, vay mượn, cờ bạc: không luận, không mất lượt.
+  6. Lời luận nặng của sách không còn bị ẩn nguyên đoạn. Chỉ câu nặng bị cắt, chỗ cắt ghi "(…)" và trang nói rõ dấu đó là gì. Quy tắc ở R67 trong [knowledge-register.md](knowledge-register.md).
+  7. Cung Tật Ách không có bài luận và không nhận câu hỏi, vì chương sách này nói về bệnh và thương tật.
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |

@@ -40,7 +40,7 @@ class BackupTest(TemporaryPostgres):
 
     def script(self, *args: str, ok: bool = True) -> str:
         done = subprocess.run(
-            ["bash", str(SCRIPT), *args], env=self.run_env, text=True, capture_output=True,
+            ["bash", str(SCRIPT), *args], env=self.run_env, text=True, errors="replace", capture_output=True,
             timeout=60,
         )  # fmt: skip
         self.assertEqual(done.returncode == 0, ok, done.stdout + done.stderr)
