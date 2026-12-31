@@ -46,7 +46,7 @@ Thời hạn do luật của kho giữ, không nằm trong mã. Không đặt lu
 4. Tạo khóa truy cập loại **Object Read & Write**, giới hạn đúng một kho này. Không dùng loại Admin, vì loại đó sửa được luật khóa.
 5. Trên máy chủ, ghi hai dòng vào tệp `offsite_key` trong thư mục bí mật: dòng đầu là Access Key ID, dòng sau là Secret Access Key. Quyền tệp như các bí mật khác. Không gửi hai giá trị này qua chat hay email.
 6. Đặt `OFFSITE_ENDPOINT` (`https://<mã tài khoản>.r2.cloudflarestorage.com`) và `OFFSITE_BUCKET` trong tệp môi trường ngoài Git, ghép `compose.offsite.yaml` sau `compose.backup.yaml` rồi bật.
-7. Kiểm tra: `dc run --rm --no-deps offsite list` phải hiện bản mới. Sau đó thử xóa một tệp trong kho bằng chính khóa ở bước 4; kho phải từ chối. Chưa thử được bước này thì chưa coi luật khóa là có hiệu lực.
+7. Kiểm tra: `dc run --rm --no-deps offsite list` phải hiện bản mới. Rồi chạy `dc run --rm --no-deps offsite locks`. Lệnh ghi vào mỗi thư mục một tệp rỗng rồi thử xóa chính tệp đó. Cả năm dòng phải là `locked`. Dòng `NOT LOCKED` nghĩa là thư mục đó thiếu luật khóa; sửa rồi chạy lại. Lệnh không biết thời hạn khóa là bao lâu, nên vẫn phải nhìn lại năm con số ở bước 2. Tệp thử rỗng nằm lại tới khi luật dọn xóa, riêng `library/` thì nằm luôn.
 
 Production hiện chỉ có `backup_key`, `offsite_key`, và `ticket_key` khi có ghép `compose.tickets.yaml`. `profile_key` chỉ có khi đã bật tài khoản, `reading_key` chỉ có khi đã bật bài luận AI. Giữ `backup_key`, cùng `profile_key` và `ticket_key` nếu có, ở hai nơi, đều ngoài máy chủ và ngoài tài khoản chứa kho. Ví dụ một bản trong trình quản lý mật khẩu và một bản in cất riêng.
 

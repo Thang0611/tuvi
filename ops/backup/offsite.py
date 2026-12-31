@@ -2,13 +2,15 @@
 
 offsite.py loop          send new archives and the deletion list on a schedule
 offsite.py sync          one pass
+offsite.py locks         try in every folder whether the bucket refuses to give up an object
 offsite.py list          archives that can be fetched, and the newest deletion list
 offsite.py fetch [name]  download one archive (default: the newest) and the deletion list
 offsite.py fetch library[-...]  download the newest or the named archive of books and exams
 
 This runs next to the backup service but holds neither the backup key nor a database password,
-so it only ever sees encrypted archives. It never deletes or replaces an object: how long each
+so it only ever sees encrypted archives. It never deletes or replaces one: how long each
 prefix is kept, and that nobody can remove it earlier, are rules of the bucket (ops/recovery.md).
+"locks" tries those rules on empty objects of its own.
 Standard library only.
 """
 
@@ -32,11 +34,14 @@ UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 DELETION = re.compile(rf"{UUID},{UUID},[0-9]{{4}}-[0-9: .+-]+\n")
 # Every list holds all earlier rows. Reading many protects against one bad or shortened list.
 LISTS = 200
+PREFIXES = ("recent", "daily", "monthly", "deletions", "library")
 CHUNK = 1 << 20
 
 
 class OffsiteError(Exception):
     """A message that is safe to log."""
+
+    status = 0
 
 
 def signed(
@@ -127,8 +132,10 @@ class Bucket:
             else:
                 link.request(method, route, headers=headers)
                 reply = link.getresponse()
-            if reply.status != 200:
-                raise OffsiteError(f"{method} {key or 'list'} answered {reply.status}")
+            if reply.status not in {200, 204}:
+                refused = OffsiteError(f"{method} {key or 'list'} answered {reply.status}")
+                refused.status = reply.status
+                raise refused
             body = b""
             if target:
                 with target.open("wb") as handle:
@@ -240,6 +247,23 @@ class Offsite:
         ):
             self.send("deletions", f"{now:%Y%m%dT%H%M%SZ}{mark}", copy)
 
+    def locks(self) -> dict[str, bool]:
+        """Whether each prefix holds on to an object that was just written."""
+        # Sorts before every archive and list, and is none of them.
+        name, empty = f"0-lock-trial-{datetime.now(UTC):%Y%m%dT%H%M%S.%f}", self.state / ".trial"
+        empty.write_bytes(b"")
+        found = dict.fromkeys(PREFIXES, False)
+        for prefix in PREFIXES:
+            self.remote.request("PUT", f"{prefix}/{name}", source=empty)
+            try:
+                self.remote.request("DELETE", f"{prefix}/{name}")
+            except OffsiteError as error:
+                # 409 is the answer of a lock rule. Any other refusal says nothing about one.
+                if error.status != 409:
+                    raise
+                found[prefix] = True
+        return found
+
     def available(self) -> dict[str, str]:
         """Archive name to the prefix that holds it."""
         return {
@@ -298,13 +322,20 @@ def log(event: str, detail: str = "") -> None:
 
 def main(args: list[str]) -> int:
     os.umask(0o077)
-    if not (args in (["loop"], ["sync"], ["list"]) or args[:1] == ["fetch"] and len(args) < 3):
+    if not (
+        args in (["loop"], ["sync"], ["list"], ["locks"]) or args[:1] == ["fetch"] and len(args) < 3
+    ):
         print(__doc__, file=sys.stderr)
         return 2
     try:
         copies = Offsite()
         if args[0] == "sync":
             copies.sync()
+        elif args[0] == "locks":
+            found = copies.locks()
+            for prefix, held in found.items():
+                print(prefix, "locked" if held else "NOT LOCKED")
+            return 0 if all(found.values()) else 1
         elif args[0] == "list":
             for name, prefix in sorted(copies.available().items()):
                 print(name, prefix)

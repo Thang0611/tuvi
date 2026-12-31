@@ -96,6 +96,7 @@ def exercise_admin(
         return archive in found and f"-{listed}.csv" in found
 
     wait(away, 60)
+    assert "NOT" not in compose("exec", "-T", "offsite", *OFFSITE, "locks")
     path = ADMIN + "/metrics?days=7"
     wait(lambda: bool(boss.request("GET", path, 200)["operations"]["offsite"]), 90)
     phase("admin-operations")

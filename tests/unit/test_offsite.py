@@ -180,6 +180,36 @@ def test_a_refusing_store_is_a_failure_that_shows(case: Case) -> None:
     assert (case.state / "last-ok").is_file()
 
 
+def test_the_lock_of_every_folder_is_tried(case: Case) -> None:
+    name = case.archive(datetime(2027, 1, 1, tzinfo=UTC))
+    rows = case.deletions(2)
+    case.run("sync")
+    kept = dict(case.store.objects)
+    output = case.run("locks")
+    prefixes = ["recent", "daily", "monthly", "deletions", "library"]
+    assert all(f"{prefix} locked" in output for prefix in prefixes)
+    # A rule that is missing shows, and only the trial object was ever at risk.
+    case.store.unlocked = {"monthly", "library"}
+    output = case.run("locks", ok=False)
+    assert [line for line in output.splitlines() if "NOT LOCKED" in line] == [
+        "monthly NOT LOCKED",
+        "library NOT LOCKED",
+    ]
+    assert kept.items() <= case.store.objects.items()
+    # A key without the right to delete says nothing about the rules.
+    case.store.fail = 403
+    assert "403" in case.run("locks", ok=False)
+    case.store.fail = 0
+    # What the trial leaves behind is in nobody's way.
+    (case.local / name).unlink()
+    (case.local / "deletions.csv").unlink()
+    case.run("fetch")
+    assert (case.local / name).read_bytes() == kept["recent/" + name]
+    assert (case.local / "deletions.csv").read_text() == "".join(sorted(rows))
+    case.run("fetch", "library", ok=False)
+    case.run("sync")
+
+
 @pytest.mark.parametrize(
     "change",
     [

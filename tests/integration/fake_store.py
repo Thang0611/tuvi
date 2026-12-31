@@ -24,6 +24,8 @@ class Store(ThreadingHTTPServer):
         super().__init__((host, port), Handler)
         self.objects: dict[str, bytes] = {}
         self.refused: list[str] = []
+        # Set by a test: prefixes without a lock rule.
+        self.unlocked: set[str] = set()
         # Set by a test: answer every request with this status, or damage a download.
         self.fail, self.damage = 0, False
 
@@ -67,9 +69,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         if key in self.server.objects:
             self.server.refused.append(key)
-            return self.answer(403)
+            return self.answer(409)
         self.server.objects[key] = body
         self.answer(200, etag=md5(body).hexdigest())
+
+    def do_DELETE(self) -> None:
+        key = self.key(b"")
+        if key is None:
+            return
+        if key.split("/")[0] not in self.server.unlocked:
+            return self.answer(409)
+        self.server.objects.pop(key, None)
+        self.answer(204)
 
     def do_GET(self) -> None:
         key = self.key(b"")
