@@ -133,7 +133,8 @@ test("FR-72 staff answer the version they have read",async()=>{
 test("FR-72 what it was made with reads as words, also for a palace this page does not know",()=>{
   assert.deepEqual(madeWith({...ticket.made_with,palace:"quan_loc",reader:"gia-lap"}),
     [["Quy tắc",ticket.made_with.rules_version],["Cung hoặc chuyên đề","Quan Lộc"],["Mô hình đọc lại","gia-lap"]]);
-  assert.deepEqual(madeWith({...ticket.made_with,rules_version:null,palace:"cong_viec"}),[["Cung hoặc chuyên đề","cong_viec"]]);
+  assert.deepEqual(madeWith({...ticket.made_with,rules_version:null,palace:"cong_viec"}),[["Cung hoặc chuyên đề","Công việc"]]);
+  assert.deepEqual(madeWith({...ticket.made_with,rules_version:null,palace:"moi_co"}),[["Cung hoặc chuyên đề","moi_co"]]);
 });
 
 test("FR-72 shared birth data reads the way it was typed",()=>{

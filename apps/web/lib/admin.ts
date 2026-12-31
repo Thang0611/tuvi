@@ -106,7 +106,7 @@ const messages:Record<string,string>={
   PACK_NOT_READY:"Gói này chưa dùng được: nguồn đã thu hồi, hoặc gói dựng bằng bản đọc cũ. Hãy dựng và nhập lại.",
   SETTINGS_CHANGED:"Người khác vừa đổi cài đặt AI. Trang đã cập nhật, hãy lấy giá trị mới rồi sửa tiếp.",
   TRIAL_RUNNING:"Một lần thử của bạn đang chạy. Hãy chờ xong rồi thử tiếp.",
-  NOT_ENOUGH_EVIDENCE:"Lá số mẫu này chưa đủ câu sách cho cung đã chọn. Hãy chọn mẫu hoặc cung khác.",
+  NOT_ENOUGH_EVIDENCE:"Lá số mẫu này chưa đủ câu sách cho phần đã chọn. Hãy chọn mẫu, cung hoặc chuyên đề khác.",
   AI_BUDGET_REACHED:"Không còn đủ ngân sách tháng này cho một bài. Hãy nâng mức chi hoặc chờ tháng sau.",
   TICKET_CHANGED:"Người khác vừa sửa phiếu này. Trang đã cập nhật, hãy xem lại rồi gửi lại.",
   ANSWER_REQUIRED:"Hãy viết câu trả lời trước khi chuyển phiếu sang Đã trả lời.",

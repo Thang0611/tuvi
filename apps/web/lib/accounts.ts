@@ -5,12 +5,15 @@ export type Sort="newest"|"oldest"|"name";
 
 /** What a person agrees to when an article is written. Other words need another version in
  *  src/application/profiles.py, and everybody is asked again. */
-export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung và các câu sách khớp với cung đó, có thể "+
-  "thêm vài câu của những cung mà sách dặn phải xem cùng. Bài viết xong được gửi cho một mô hình AI thứ hai đọc lại. "+
-  "Tên, email, ngày giờ sinh, mã hồ sơ và các dòng dữ kiện của lá số không được gửi. Nhưng câu sách khớp vì vị trí sao, "+
-  "can hoặc chi của năm sinh, bản mệnh, Cục, giới tính hay cung an Thân, nên người có phần mềm lập lá số có thể dò ngược "+
-  "ra gần đúng ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch vụ trung gian, không phải hãng làm ra mô hình. Bên cung cấp đứng sau dịch vụ đó có "+
-  "thể giữ lại nội dung, nên hãy chỉ nhập ngày sinh giả. Tắt quyền này lúc nào cũng được, khi đó bài đã viết cũng ẩn đi.";
+export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung hoặc chuyên đề và các câu sách khớp với "+
+  "lá số của bạn ở đó, có thể thêm vài câu của những cung mà sách dặn phải xem cùng. Khi bạn hỏi về lá số, máy gửi thêm câu "+
+  "hỏi và nhiều nhất ba câu bạn hỏi trước đó cùng lời đáp. Ngày tháng, số dài, địa chỉ thư và đường dẫn trong câu hỏi được "+
+  "che trước, nhưng máy không nhận ra tên người, nên bạn đừng viết tên ai. Bài viết xong được gửi cho một mô hình AI thứ hai "+
+  "đọc lại. Tên, email, ngày giờ sinh, mã hồ sơ và các dòng dữ kiện của lá số không được gửi. Nhưng câu sách khớp vì vị trí "+
+  "sao, can hoặc chi của năm sinh, bản mệnh, Cục, giới tính hay cung an Thân, nên người có phần mềm lập lá số có thể dò ngược "+
+  "ra gần đúng ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch vụ trung gian, không phải hãng làm ra "+
+  "mô hình. Bên cung cấp đứng sau dịch vụ đó có thể giữ lại nội dung, nên hãy chỉ nhập ngày sinh giả. Tắt quyền này lúc nào "+
+  "cũng được, khi đó bài đã viết và phần hỏi đáp cũng ẩn đi.";
 
 export type Account={id:string;email:string};
 export type Consents={notice_versions:Record<Purpose,string>;choices:Record<Purpose,boolean>};
@@ -73,6 +76,9 @@ function isReceipt(value:unknown):value is Receipt {
 const accepted=(value:unknown):value is {accepted:true}=>object(value) && value.accepted===true;
 export const ok=(value:unknown):value is {ok:true}=>object(value) && value.ok===true;
 
+/** A phone that moves from Wi-Fi to 4G loses what was on its way. A moment later the new connection is there. */
+const reconnect=()=>new Promise(resolve=>setTimeout(resolve,400));
+
 type Method="POST"|"GET"|"DELETE"|"PUT"|"PATCH";
 /** key names a request that may be sent twice but must count once. */
 export type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal;key?:string};
@@ -88,13 +94,20 @@ export function accountRequests(send:typeof fetch,
   header="X-Tuvi-Account") {
   async function request(path:string,{method="GET",body,signal,key}:Options):Promise<Response> {
     const timeout=AbortSignal.timeout(10000);
+    const over=signal?AbortSignal.any([signal,timeout]):timeout;
+    const once=()=>send(path,{
+      method,credentials:"same-origin",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:over,
+      ...(body && {body:JSON.stringify(body),headers:{"Content-Type":"application/json",[header]:"1",
+        ...(key && {"Idempotency-Key":key})}}),
+    });
     let response:Response;
     try {
-      response=await send(path,{
-        method,credentials:"same-origin",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",
-        signal:signal?AbortSignal.any([signal,timeout]):timeout,
-        ...(body && {body:JSON.stringify(body),headers:{"Content-Type":"application/json",[header]:"1",
-          ...(key && {"Idempotency-Key":key})}}),
+      response=await once().catch(async failure=>{
+        // Only reading may be done twice without asking anybody.
+        if (method!=="GET" || over.aborted) throw failure;
+        await reconnect();
+        if (over.aborted) throw failure;
+        return once();
       });
     } catch {
       throw new AccountRequestError(0);

@@ -1,4 +1,5 @@
-/** Articles about one palace: asking for one, waiting for it and reading it with its evidence. */
+/** Articles about one palace or one topic: asking for one, waiting for it and reading it with its evidence. A question
+ *  about the chart is a reading too. */
 import {accountRequests,AccountRequestError,hasId,object} from "./accounts.ts";
 import {when} from "./format.ts";
 import {count,flag,id,list,maybe,names,one,shape,text,type Guard} from "./guards.ts";
@@ -7,18 +8,29 @@ import {isBooks,isFacts,isLines,isStatements,some,words,type Book,type Fact,type
 export const palaces=["menh","phu_mau","phuc_duc","dien_trach","quan_loc","no_boc","thien_di","tat_ach","tai_bach",
   "tu_tuc","phu_the","huynh_de"] as const;
 export type PalaceId=typeof palaces[number];
+export const topicNames={cong_viec:"Công việc",quan_he:"Quan hệ",quan_ly_tien:"Quản lý tiền"} as const;
+export type TopicId=keyof typeof topicNames;
+export type SubjectId=PalaceId|TopicId;
+export const isTopic=(id:string):id is TopicId=>id in topicNames;
+/** What a reading is about, as a heading says it. */
+export const subjectText=(id:string,name:string)=>`${isTopic(id)?"Chuyên đề":"Cung"} ${name}`;
 const states=["queued","running","ready","needs_review","canceled"] as const;
 export type ReadingState=typeof states[number];
 const stops={
-  failed_check:"Viết hai lần vẫn không qua được bước kiểm nên máy không hiện bài.",
-  refused:"Mô hình từ chối viết về cung này.",
-  cut:"Bài viết dài quá mức cho phép nên bị cắt giữa chừng, máy không hiện bài dở.",
+  failed_check:"Viết hai lần vẫn không qua được bước kiểm nên máy không hiện.",
+  refused:"Mô hình từ chối viết về điều này.",
+  cut:"Lời viết dài quá mức cho phép nên bị cắt giữa chừng, máy không hiện phần dở.",
   unavailable:"Gọi mô hình ba lần đều không được.",
-  budget:"Đã chạm mức chi cho AI của tháng này trước khi bài được viết.",
-  off:"Phần viết bài bị tắt trong lúc bài đang chờ.",
-  overdue:"Bài chờ quá nửa giờ mà chưa tới lượt nên máy dừng lại.",
-  consent:"Quyền xử lý bằng AI bị tắt trong lúc bài đang chờ.",
-  source_revoked:"Sách làm căn cứ bị thu hồi trong lúc bài đang chờ.",
+  budget:"Đã chạm mức chi cho AI của tháng này trước khi viết.",
+  off:"Phần này bị tắt trong lúc đang chờ.",
+  overdue:"Chờ quá nửa giờ mà chưa tới lượt nên máy dừng lại.",
+  consent:"Quyền xử lý bằng AI bị tắt trong lúc đang chờ.",
+  source_revoked:"Sách làm căn cứ bị thu hồi trong lúc đang chờ.",
+  // The rest belong to questions only.
+  not_in_books:"Các cuốn sách đang dùng không nói tới điều này ở lá số của bạn, nên máy không đoán thêm.",
+  not_told:"Câu này chạm tới điều chúng tôi không luận, như bệnh tật, sống chết, kiện tụng, đầu tư hay cờ bạc.",
+  not_about_chart:"Câu này không hỏi về lá số, nên không có câu sách nào để trả lời.",
+  need_help:"Có người sẵn sàng nghe bạn.",
 } as const;
 export type StopReason=keyof typeof stops;
 
@@ -29,18 +41,27 @@ export type Article={claims:Claim[];summary:Summary|null;limitations:string[];ne
 /** A palace the book itself says to read along, with the words and the page where it says so. */
 export type Related={palace:{id:string;name:string};basis:{source:string;page:number;quote:string};statements:Statement[]};
 export type Evidence={facts:Line[];links:Line[];statements:Statement[];hidden:number;related:Related[]};
-export type ReadingSummary={id:string;palace:PalaceId;state:ReadingState;reason:StopReason|null;created_at:string;
+export type ReadingSummary={id:string;palace:SubjectId;state:ReadingState;reason:StopReason|null;created_at:string;
   finished_at:string|null};
 export type Reading=ReadingSummary & {profile_id:string;palace_name:string;simulated:boolean;model:string;
   reader:string|null;prompt:string;
   knowledge_version:string;rules_version:string;chart_version_id:string;sources:Book[];evidence:Evidence;
-  article:Article|null};
+  article:Article|null;
+  /** What was asked, or null for an article. */
+  question:string|null};
 export type Turns={per_day:number;left:number;next_at:string|null};
-export type PalaceChoice={id:PalaceId;name:string;statements:number;own:number;enough:boolean};
-export type ReadingBoard={state:"on"|"off"|"budget";simulated:boolean;consent:boolean;turns:Turns;palaces:PalaceChoice[];
-  items:ReadingSummary[]};
+type Choice<Id>={id:Id;name:string;statements:number;own:number;enough:boolean};
+export type PalaceChoice=Choice<PalaceId>;
+export type TopicChoice=Choice<TopicId> & {about:string};
+/** Whether anything is taken in right now. The switch is only one reason for it. */
+export type Gate="on"|"off"|"budget";
+export type ReadingBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turns;palaces:PalaceChoice[];
+  topics:TopicChoice[];items:ReadingSummary[]};
 
-export const summary={id,palace:one(...palaces),state:one(...states),reason:maybe(one(...names(stops))),created_at:text,
+export const isSubject=one<SubjectId>(...palaces,...names(topicNames));
+export const isGate=one<Gate>("on","off","budget");
+export const isTurns=shape<Turns>({per_day:count,left:count,next_at:maybe(text)});
+export const summary={id,palace:isSubject,state:one(...states),reason:maybe(one(...names(stops))),created_at:text,
   finished_at:maybe(text)};
 export const isEvidence=shape<Evidence>({facts:isLines,links:isLines,statements:isStatements,hidden:count,
   related:list(shape<Related>({
@@ -54,12 +75,14 @@ export const isArticle=shape<Article>({
   summary:maybe(shape<Summary>({text:words,...grounds})),
   limitations:list(text),next_question:text,withdrawn:count,
 });
-const isShape=shape<Reading>({...summary,profile_id:id,palace_name:words,simulated:flag,model:text,reader:maybe(text),
-  prompt:text,knowledge_version:text,rules_version:text,chart_version_id:text,sources:isBooks,evidence:isEvidence,
-  article:maybe(isArticle)});
-const isBoard=shape<ReadingBoard>({state:one("on","off","budget"),simulated:flag,consent:flag,
-  turns:shape<Turns>({per_day:count,left:count,next_at:maybe(text)}),
-  palaces:list(shape<PalaceChoice>({id:one(...palaces),name:words,statements:count,own:count,enough:flag})),
+/** What an article and an answer have in common. */
+export const written={...summary,profile_id:id,palace_name:words,simulated:flag,model:text,reader:maybe(text),
+  prompt:text,knowledge_version:text,rules_version:text,chart_version_id:text,article:maybe(isArticle)};
+const isShape=shape<Reading>({...written,sources:isBooks,evidence:isEvidence,question:maybe(words)});
+const choice={name:words,statements:count,own:count,enough:flag};
+const isBoard=shape<ReadingBoard>({state:isGate,simulated:flag,consent:flag,turns:isTurns,
+  palaces:list(shape<PalaceChoice>({...choice,id:one(...palaces)})),
+  topics:list(shape<TopicChoice>({...choice,id:one(...names(topicNames)),about:words})),
   items:list(shape<ReadingSummary>(summary))});
 
 /** Every statement an article may rest on: about the palace itself, then about those read along. */
@@ -82,25 +105,26 @@ const refusals:Record<string,string>={
   AI_BUDGET_REACHED:"Đã chạm mức chi cho AI của tháng này nên chưa nhận bài mới. Bạn không mất lượt.",
   NO_TURNS_LEFT:"Bạn đã dùng hết lượt của 24 giờ. Bài đã viết vẫn đọc được.",
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
-  NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về cung này nên máy không viết bài. Hãy chọn cung khác.",
+  NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về phần này nên máy không viết bài. Hãy chọn phần khác.",
 };
-class ReadingError extends AccountRequestError {
-  constructor(status:number,code:string) {
+/** Names the refusal, so a page can do more than show its words. An unknown code falls back on the status. */
+export class RefusedError extends AccountRequestError {
+  constructor(status:number,readonly code:string,words:Record<string,string>) {
     super(status);
-    this.message=refusals[code]??this.message;
+    this.message=words[code]??this.message;
   }
 }
-async function refuse(response:Response) {
+export const refusing=(words:Record<string,string>)=>async(response:Response)=>{
   const data:unknown=await response.json().catch(()=>null);
-  return new ReadingError(response.status,object(data) && text(data.code)?data.code:"");
-}
+  return new RefusedError(response.status,object(data) && text(data.code)?data.code:"",words);
+};
 
+export function path(ident:string,before:string,after="") {
+  if (!hasId(ident)) throw new AccountRequestError(422);
+  return before+ident+after;
+}
 export function readingClient(send:typeof fetch=fetch) {
-  const {json}=accountRequests(send,refuse);
-  function path(ident:string,before:string,after="") {
-    if (!hasId(ident)) throw new AccountRequestError(422);
-    return before+ident+after;
-  }
+  const {json}=accountRequests(send,refusing(refusals));
   return {
     async board(profile:string,signal?:AbortSignal) {
       return json(path(profile,"/v1/profiles/","/readings"),{signal},isBoard);
@@ -108,7 +132,7 @@ export function readingClient(send:typeof fetch=fetch) {
     async read(ident:string,signal?:AbortSignal) {
       return json(path(ident,"/v1/readings/"),{signal},isReading);
     },
-    ask:(profile_id:string,palace:PalaceId,key:string,signal?:AbortSignal)=>
+    ask:(profile_id:string,palace:SubjectId,key:string,signal?:AbortSignal)=>
       json("/v1/readings",{method:"POST",body:{profile_id,palace},key,signal},isReading),
   };
 }
@@ -118,20 +142,22 @@ export const readingApi=readingClient();
 export function askKey(make:()=>string=()=>crypto.randomUUID()) {
   const open=new Map<string,string>();
   return {
-    of(palace:string) {
-      const key=open.get(palace)??make();
-      open.set(palace,key);
+    of(what:string) {
+      const key=open.get(what)??make();
+      open.set(what,key);
       return key;
     },
-    done:(palace:string)=>void open.delete(palace),
+    done:(what:string)=>void open.delete(what),
   };
 }
 
+/** How much there is to write from. */
+export const amountText=({id,statements,enough}:Choice<SubjectId>)=>
+  enough?`${statements} câu sách`:id==="tat_ach"?"không viết về bệnh":"chưa đủ câu sách";
 /** How a palace reads in the list of choices. */
-export const palaceText=({id,name,statements,enough}:PalaceChoice)=>
-  `${name} (${enough?`${statements} câu sách`:id==="tat_ach"?"không viết về bệnh":"chưa đủ câu sách"})`;
-/** Said before a turn is spent: some palaces have nothing that sets this person apart. */
-export const ownText=({statements,own}:PalaceChoice)=>own
+export const palaceText=(item:PalaceChoice)=>`${item.name} (${amountText(item)})`;
+/** Said before a turn is spent: some choices have nothing that sets this person apart. */
+export const ownText=({statements,own}:Pick<PalaceChoice,"statements"|"own">)=>own
   ?`Trong ${statements} câu có ${own} câu dựa vào nét riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
   :"Không câu nào dựa vào nét riêng của bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
 /** Why the list of statements may be longer than what an article was written from. */
@@ -144,11 +170,11 @@ export const progressText=(state:ReadingState)=>state==="queued"?"Bài đang ch�
 export const checkedText="Máy kiểm được ý nào cũng dẫn câu sách có thật, chữ trích đúng nguyên văn và không có lời cấm. "+
   "Một AI thứ hai đọc lại từng ý và bỏ ý nó thấy trái hoặc thêm vào lời sách. Cả hai đều có thể sót và không thay được "+
   "người có chuyên môn, nên bạn hãy đọc cả câu sách in cạnh mỗi ý.";
-/** Who has been over a finished article. */
-export const readText=({simulated,reader}:Pick<Reading,"simulated"|"reader">)=>simulated?
-  "Bài do mô hình giả lập viết để thử. Nội dung không có giá trị luận giải.":
-  reader?"Bài do AI viết, máy kiểm câu dẫn và từ ngữ, một AI khác đọc lại. Chưa có người có chuyên môn đọc lại.":
-  "Bài do AI viết. Máy chỉ kiểm được câu dẫn và từ ngữ, không kiểm được lời giải có sát ý sách. Chưa có người có "+
+/** Who has been over a finished article or answer. */
+export const readText=({simulated,reader}:Pick<Reading,"simulated"|"reader">,what="Bài")=>simulated?
+  `${what} do mô hình giả lập viết để thử. Nội dung không có giá trị luận giải.`:
+  reader?`${what} do AI viết, máy kiểm câu dẫn và từ ngữ, một AI khác đọc lại. Chưa có người có chuyên môn đọc lại.`:
+  `${what} do AI viết. Máy chỉ kiểm được câu dẫn và từ ngữ, không kiểm được lời giải có sát ý sách. Chưa có người có `+
     "chuyên môn đọc lại.";
 /** Whether an article has waited longer than usual. The server ends the wait by itself after half an hour. */
 export const isLate=(created_at:string,now=Date.now())=>now-Date.parse(created_at)>5*60*1000;
@@ -164,10 +190,10 @@ export function turnsText({per_day,left,next_at}:Turns) {
 }
 
 /** Why nothing can be asked for now, or null when it can. */
-export function unavailableText({state,palaces}:ReadingBoard) {
+export function unavailableText({state,palaces,topics}:ReadingBoard) {
   if (state==="off") return refusals.AI_OFF!;
   if (state==="budget") return "Đã chạm mức chi cho AI của tháng này nên tạm ngừng nhận bài mới. Bài đã viết vẫn đọc được.";
-  return palaces.some(item=>item.enough)?null:"Chưa cung nào có đủ câu sách để viết bài.";
+  return [...topics,...palaces].some(item=>item.enough)?null:"Chưa phần nào có đủ câu sách để viết bài.";
 }
 
 /** What the chart has for a claim, on one line. The article itself never names a star. */

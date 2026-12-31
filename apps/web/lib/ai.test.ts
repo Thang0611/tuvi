@@ -5,8 +5,9 @@ import {aiClient,budgetState,cents,dollars,fitsReader,gateText,problemNames,reas
 import {AdminRequestError} from "./admin.ts";
 
 const board=sample as unknown as AiBoard;
-const {enabled,model,reader,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns,revision}=board.settings;
-const values={enabled,model,reader,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns};
+const {enabled,chat_enabled,model,reader,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns,daily_questions,
+  revision}=board.settings;
+const values={enabled,chat_enabled,model,reader,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns,daily_questions};
 const answer=(body:unknown,status=200)=>aiClient(async()=>Response.json(body,{status}));
 
 test("FR-75 sends whole settings with the revision they were read at",async()=>{
@@ -17,11 +18,15 @@ test("FR-75 sends whole settings with the revision they were read at",async()=>{
   });
   assert.deepEqual(await api.board(),board);
   await api.change({...values,enabled:false},revision,"Tắt để kiểm");
-  const asked={sample:55,palace:"menh",model:"gia-lap",reader:"gia-lap-soat",prompt:"cung-2"} as const;
+  const asked={sample:55,palace:"cong_viec",model:"gia-lap",reader:"gia-lap-soat",prompt:"cung-2"} as const;
   await api.trial(asked);
   assert.deepEqual(sent.map(([path,options])=>`${options?.method} ${path}`),
     ["GET /v1/admin/ai","PUT /v1/admin/ai","POST /v1/admin/ai/trial"]);
-  assert.deepEqual(JSON.parse(String(sent[1]![1]!.body)),{...values,enabled:false,revision,reason:"Tắt để kiểm"});
+  const change=JSON.parse(String(sent[1]![1]!.body));
+  assert.deepEqual(change,{...values,enabled:false,revision,reason:"Tắt để kiểm"});
+  // Without these two the server refuses the whole form.
+  assert.equal(change.chat_enabled,false);
+  assert.equal(change.daily_questions,10);
   assert.deepEqual(JSON.parse(String(sent[2]![1]!.body)),asked);
 });
 
@@ -29,6 +34,8 @@ test("FR-75 refuses a board with a missing number",async()=>{
   const trial=board.trials[0]!;
   for (const wrong of [null,{...board,state:undefined},{...board,state:"open"},{...board,settings:{...board.settings,revision:"1"}},
     {...board,settings:{...board.settings,reader:undefined}},{...board,month:{spent_micro:1}},
+    {...board,chat_state:undefined},{...board,week_questions:undefined},
+    {...board,settings:{...board.settings,chat_enabled:undefined}},{...board,settings:{...board.settings,daily_questions:null}},
     {...board,queue:undefined},{...board,week:{...board.week,ready:-1}},{...board,trials:[{...trial,cost_micro:null}]},
     {...board,trials:[{...trial,state:"approved"}]},{...board,trials:[{...trial,reader:undefined}]},{...board,models:[{id:"x"}]}])
     await assert.rejects(answer(wrong).board(),JSON.stringify(wrong)?.slice(0,80));
@@ -76,7 +83,7 @@ test("FR-75 has a name for every code the board can carry",()=>{
   for (const trial of board.trials) for (const problem of trial.problems) assert.ok(problemNames[problem.code]);
   for (const {code} of [...board.week.problems]) assert.ok(problemNames[code]);
   for (const code of ["thin","reread_opposite","reread_added"]) assert.ok(problemNames[code]);
-  assert.equal(Object.keys(reasonNames).length,9);
+  assert.equal(Object.keys(reasonNames).length,13);
   const settings:AiSettings=board.settings;
   assert.ok(board.models.some(model=>model.id===settings.model));
 });
@@ -103,4 +110,13 @@ test("FR-75 tells staff what customers meet, also when the switch says otherwise
   assert.match(at("budget"),/không nhận bài mới.*tiền/);
   assert.match(at("off",true,false),/không nhận bài mới.*mo-hinh-cu/);
   for (const text of [at("budget"),at("off",true,false),at("off",false)]) assert.doesNotMatch(text,/Đang nhận/);
+});
+
+test("FR-29 tells staff what somebody with a question meets, apart from articles",()=>{
+  const at=(chat_state:AiBoard["state"],on=true)=>gateText({...board,state:"on",chat_state,
+    settings:{...board.settings,enabled:true,chat_enabled:on}},true);
+  assert.match(at("on"),/^Đang nhận câu hỏi từ khách\.$/);
+  assert.match(at("off",false),/^Đang tắt\. Khách vẫn đọc được các câu đã hỏi\.$/);
+  assert.match(at("budget"),/không nhận câu hỏi, vì tiền còn lại/);
+  assert.match(at("off"),/không nhận câu hỏi, vì mô hình viết gia-lap/);
 });
