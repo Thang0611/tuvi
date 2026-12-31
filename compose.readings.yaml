@@ -24,11 +24,11 @@ services:
     tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=1m,mode=0700,uid=10001,gid=10001"]
     cpus: 0.5
     mem_limit: 256m
-    # A call that is cut short is paid for and lost.
-    stop_grace_period: 90s
+    # A call that is cut short is paid for and lost. A worker told to stop makes no further one.
+    stop_grace_period: 200s
     healthcheck:
-      # The longest job is two calls of 180 seconds.
-      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime < 420"]
+      # The worker shows itself before every call, and one call may take 180 seconds.
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime < 240"]
       interval: 10s
       timeout: 3s
       retries: 3

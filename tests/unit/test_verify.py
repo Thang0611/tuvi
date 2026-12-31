@@ -1207,7 +1207,8 @@ def test_a_question_nobody_may_answer_brings_a_reason_and_no_words(said: str, re
 def test_only_a_question_has_that_way_out() -> None:
     assert codes(answer(outside="thieu")) == {"shape"}
     assert codes(GOOD, ASKED) == {"shape"}
-    for value in ("", "not_told", None, 1, ["cam"], {}):
+    values: list[Any] = ["", "not_told", None, 1, ["cam"], {}]
+    for value in values:
         assert codes(answer(outside=value), ASKED) == {"shape"}
 
 

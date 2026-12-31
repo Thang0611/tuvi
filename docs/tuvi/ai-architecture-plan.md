@@ -208,7 +208,7 @@ Giới hạn: người đọc là AI, không phải chuyên gia Tử Vi. Bộ ch
 - **29 bài lọt ở đề 4** phần lớn cùng một kiểu: kể lý do của lá số bằng lời vòng, như "nền tảng của bạn có chỗ chưa ăn khớp" (khoảng 17 bài), hoặc biến tên một cách cục thành tính nết (6 bài). Đã chặn từ gốc: các câu loại đó không còn gửi cho mô hình. Hiệu quả của cách này chưa đo bằng đề mới, để tới giai đoạn 5.
 - Đề 3 chặn nhầm nhiều vì danh sách từ quá rộng, ví dụ "khớp" trong "chỗ nào thấy không khớp" bị coi là xương khớp.
 
-**Cần một người đọc thứ hai.** Thử trên 120 ý trộn lẫn, mô hình chỉ thấy câu sách và lời giải:
+**Vì sao có người đọc thứ hai.** Thử trên 120 ý trộn lẫn, mô hình chỉ thấy câu sách và lời giải:
 
 | | Mã | Haiku | Sonnet |
 |---|---|---|---|
@@ -216,7 +216,7 @@ Giới hạn: người đọc là AI, không phải chuyên gia Tử Vi. Bộ ch
 | Bắt 40 lỗi các loại khác | 40/40 | 40/40 | 40/40 |
 | Báo lỗi trên ý được coi là đúng | 0/56 | 3/56 | 0/56 |
 
-Ba lần Haiku báo lỗi đều là ý kể lại lý do nghịch lý, loại mà đề 4 xếp là lỗi thật. Phép thử còn nhỏ, chạy bằng tác tử chứ không qua API, nên mới đủ để chọn hướng: giai đoạn 5 thử một mô hình rẻ đọc lại từng ý, rồi đo lại bằng đề mới.
+Ba lần Haiku báo lỗi đều là ý kể lại lý do nghịch lý, loại mà đề 4 xếp là lỗi thật. Phép thử còn nhỏ, chạy bằng tác tử chứ không qua API, nên mới đủ để chọn hướng. Lượt đọc lại nay đã có trong máy, số đo qua API ở mục 8.
 
 ## 8. Bài viết: phần nền, phần riêng và cách kiểm
 
@@ -264,7 +264,7 @@ Bài `cung-1` chỉ kể lại câu sách. Bài `cung-2` có thêm phần suy lu
 | `advice` | Một việc người đọc tự làm hay tự quan sát được | Bạn có thể thử |
 | `summary` | Lời tóm cả bài, dựa vào ít nhất hai câu sách | Tóm lại |
 
-Suy luận phải viết như một khả năng, phải dẫn câu sách, và chịu mọi luật kiểm như phần còn lại.
+Suy luận phải viết như một khả năng, phải dẫn câu sách, và chịu các luật kiểm như phần còn lại, trừ một luật: máy không so chiều tốt xấu của phần này với câu sách. Lý do là suy luận thường nói cả hai mặt. Lời suy luận trái ý sách vì vậy chỉ có lượt đọc lại bắt được.
 
 **Cung xem cùng.** Mô hình chỉ nhận thêm câu của cung khác khi chính cuốn sách dặn xem cung đó. Mỗi quan hệ nằm trong hồ sơ sách với câu dặn nguyên văn và số trang, bộ kiểm gói so lại với bản chữ. Trang in cả câu dặn. Tối đa hai câu mỗi cung và tám câu mỗi bài. Không có câu dặn thì không ghép, kể cả khi tam hợp hay xung chiếu nghe hợp lý.
 
@@ -281,13 +281,26 @@ Lượt một là phần mềm, không dùng mô hình nào:
 
 **Giới hạn.** Máy so từ, không hiểu câu. Lời giải nói ngược ý câu sách bằng từ ngữ bình thường thì máy chỉ bắt được từ một phần tư đến một nửa, theo số đo ở mục 7. Người đọc vẫn có câu sách in ngay dưới để tự so.
 
-Lượt hai là một mô hình khác, lời nhắc `soat-1`. Nó nhận từng ý kèm các câu sách mà ý đó dẫn, rồi trả lời một trong ba: không lỗi, ngược ý sách, thêm điều sách không nói.
+Lượt hai là một mô hình khác, lời nhắc `soat-2`. Nó nhận từng ý kèm đề mục và các câu sách mà ý đó dẫn, thêm lời tóm lại, phần giới hạn và câu hỏi gợi ý, rồi trả lời một trong ba: không lỗi, ngược ý sách, thêm điều sách không nói.
 
 - Ý bị báo lỗi thì bỏ. Còn từ ba ý trở lên thì bài dùng được ngay. Còn ít hơn thì viết lại đúng một lần, kèm lý do, rồi đọc lại; sau đó còn hai ý là đủ.
 - Vẫn không đạt thì khách thấy câu sách do máy ghép và được trả lượt.
 - Mô hình đọc lại im lặng, từ chối hay trả sai khuôn thì bài được giữ và đọc lại sau, tối đa ba lần. **Bài chưa ai đọc lại thì không bao giờ hiện.**
-- Mô hình viết và mô hình đọc lại phải cùng là thật hoặc cùng là giả lập. Máy chủ từ chối cặp lẫn lộn, để bài thật không lọt qua một người đọc giả.
+- Mô hình viết và mô hình đọc lại phải cùng là thật hoặc cùng là giả lập, và hai mô hình thật phải khác nhau. Máy chủ từ chối cặp khác, để bài thật không lọt qua một người đọc giả hay do chính nó chấm.
+- Worker được báo dừng thì xong lời gọi đang chờ rồi trả việc lại hàng, không tính một lần thử. Bài đã viết xong được giữ cho worker sau.
 - Tiền của cả hai lượt được giữ trước khi gọi, theo trường hợp đắt nhất.
+
+**Số đo của lượt đọc lại.** Ngày 01/01/2027, `gpt-6.2-sol` với lời nhắc `soat-2`, 66 lời gọi, tổng 0,019 USD, trung bình 3,5 giây mỗi lời gọi. Mọi bài đều viết từ lá số giả.
+
+| Việc | Kết quả |
+|---|---|
+| Bắt lời giải ngược ý câu sách, đề 3 | 24/24 |
+| Bắt đề mục sai, cài vào bài thật | 14/14 |
+| Bắt phần giới hạn sai, cài vào bài thật | 4/4 |
+| Báo nhầm trên ý được coi là đúng của đề 3 | 4/56 |
+| Báo nhầm trên 18 bài thật, tính theo mục | 1/66 |
+
+Lỗi cài do phiên chính đặt và lời nhắc được chỉnh trên chính các bài này, nên số trên chỉ cho biết lời nhắc làm được việc. Số chính thức chờ đề 6, với bài và lỗi mới.
 
 Hai mô hình đồng ý với nhau không phải là chuyên gia xác nhận. Trang nói rõ cả hai đều có thể sót.
 
@@ -435,8 +448,9 @@ Tôi lập mọi lá số của năm 1990 và 24.000 lá số ngẫu nhiên từ
 Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành ẩn danh. Cách xử lý:
 
 - Khách phải đồng ý riêng trước khi gửi. Lời xin đồng ý nói rõ là có thể dò ngược ra gần đúng ngày giờ sinh.
-- Mỗi lời gọi chỉ có một cung và không kèm mã khách, để nhà cung cấp khó ghép các cung của một người lại với nhau.
-- Giai đoạn 5 thử bỏ hẳn phần dữ kiện khỏi gói. Mô hình vốn không được kể dữ kiện nên có thể không cần chúng; số khả năng còn lại tăng khoảng gấp đôi và mỗi bài rẻ hơn.
+- Mỗi lời gọi chỉ có một cung, cùng vài câu của các cung mà sách dặn xem cùng, và không kèm mã khách, để nhà cung cấp khó ghép các bài của một người lại với nhau.
+- Phần dữ kiện đã bỏ hẳn khỏi gói từ `cung-2`. Hàng "bỏ hết dữ kiện" ở bảng trên là số của cách này khi chưa có câu của cung xem cùng.
+- **Chưa đo:** câu của cung xem cùng làm gói khớp với ít người hơn, gói chuyên đề và gói câu hỏi cũng vậy. Tới khi đo lại, coi mỗi gói đều đủ để dò ra gần đúng một người.
 - Giai đoạn 5 phải xét chế độ không lưu dữ liệu khi chọn mô hình. Theo tài liệu Claude API, Opus 5.6 bắt buộc lưu 30 ngày; các mô hình khác cần kiểm lại lúc chọn.
 - Chuyển dữ liệu cá nhân ra nước ngoài phải lập hồ sơ đánh giá tác động [2]. Theo số đo trên thì nên coi gói này thuộc diện đó, và hỏi luật sư trước giai đoạn 5.
 
@@ -449,11 +463,11 @@ Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành
 | Một cuốn sách thì chưa có đối chứng | Nhãn "một nguồn" trên từng câu |
 | Lời sách nặng nề: chết, tù tội, chê phụ nữ | Gắn nhãn nhạy cảm khi nhập, không hiện trong tổng quan, có đếm số câu đã ẩn |
 | Quyền thương mại mới là lời xác nhận | Lưu giấy phép trước khi bán; chỉ hiện câu trích ngắn |
-| Lời giải ngược ý câu sách mà máy không thấy | Câu sách in ngay dưới từng ý; giai đoạn 5 thêm mô hình đọc lại |
+| Lời giải ngược ý câu sách mà máy không thấy | Câu sách in ngay dưới từng ý; mô hình thứ hai đọc lại mọi bài trước khi hiện |
 | Danh sách từ là danh sách đóng, bài mới sẽ có cách nói mới | Chạy lại các đề cũ mỗi lần sửa danh sách; đề mới ở giai đoạn 5 |
 | 7% đến 11% bài không có câu riêng của khách | Báo trước khi dùng lượt; nhập thêm sách |
 | Phục hồi từ bản sao lưu mất tối đa 15 phút cuối của sổ chi phí và lệnh thu hồi | Bản vừa phục hồi mở ra với kho và AI đều tắt |
-| Sách, gói tri thức và bốn đề chấm chỉ có một bản, trên máy chủ này | Chưa xử lý. Cần một bản sao ở nơi khác, không phải kho Git công khai |
+| Sách, gói tri thức và các đề chấm chỉ có một bản, trên máy chủ này | Đã có lệnh sao lưu mã hóa và gửi đi, xem [ops/recovery.md](../../ops/recovery.md). Chưa có kho bên ngoài: chờ chủ dự án tạo |
 | Không có người duyệt nội dung | Chủ dự án đã chọn. Máy không phát hiện được sách nói sai, chỉ phát hiện được máy đọc sai sách |
 
 ## Nguồn

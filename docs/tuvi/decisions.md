@@ -58,18 +58,18 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   1. Chỉ có ở `local` và `test`, và chỉ khi ghép `compose.writer.yaml`. Khách thật không bao giờ nhận bài qua đường này.
   2. **Chỉ gửi dữ liệu giả** cho tới khi có nhà cung cấp chính thức và thỏa thuận xử lý dữ liệu. Phần đánh giá dịch vụ ghi ngoài Git. Lời xin đồng ý AI đã nói rõ có bên trung gian.
   3. Trước khi bán phải chuyển sang nhà cung cấp chính thức: đổi địa chỉ, khóa và bảng giá, không đổi lõi.
+  4. Tiết kiệm: mức suy nghĩ thấp, một lần sửa, không gọi lại cho cùng căn cứ, ngân sách tháng mặc định bằng 0 cho tới khi quản trị đặt, bộ kiểm thử không bao giờ gọi ra ngoài.
 - **Quyết định 31/12/2026 · Giao giai đoạn 5 và các giai đoạn sau, chỉ có Development và Production.** Chủ dự án yêu cầu:
   1. Dùng mô hình GPT qua dịch vụ đang có, giữ lớp gọi mô hình độc lập với nhà cung cấp, chọn mô hình bằng số đo về chất lượng, tốc độ và chi phí. Thử nhỏ trước khi chạy lớn.
   2. Bài luận phải có suy luận sâu, riêng cho từng người và kiểm chứng được, không chỉ kể lại quy tắc. Không tự suy ra quy tắc thiếu căn cứ.
   3. Không có staging. Được commit, đẩy GitHub và triển khai Production sau khi kiểm thử, rà soát mã, dữ liệu nhạy cảm, quyền dùng tài liệu và có đường quay lui. Chức năng AI chưa đạt tiêu chí thì đưa mã lên nhưng giữ tắt.
   4. Bản sao lưu phải có ở ngoài máy chủ và đã thử phục hồi.
   5. Chủ dự án chỉ cần được hỏi khi có quyết định lớn về nghiệp vụ, kiến trúc, ngân sách hoặc bảo mật. Thu tiền, gửi dữ liệu khách thật cho dịch vụ trung gian và cấp quyền thật vẫn chờ quyết định riêng.
-- **Lựa chọn kỹ thuật 31/12/2026 của giai đoạn 5 · Phiên chính chọn.** Lý do và số đo ở mục 8 và mục 14 của [ai-architecture-plan.md](ai-architecture-plan.md).
+- **Lựa chọn kỹ thuật 31/12/2026 của giai đoạn 5 · Phiên chính chọn.** Lý do và số đo ở mục 7, 8 và 14 của [ai-architecture-plan.md](ai-architecture-plan.md).
   1. Mọi bài đều được một mô hình khác đọc lại trước khi hiện. Tốn thêm khoảng một nửa tiền mỗi bài. Đọc lại chưa xong thì bài nằm chờ, không hiện tạm.
   2. Bài tách lời sách, suy luận và việc nên thử. Trang ghi rõ phần nào do AI suy ra.
   3. Chỉ ghép câu của cung khác khi chính sách dặn xem cung đó, kèm câu dặn và số trang. Tam hợp, xung chiếu mà sách không dặn thì không ghép.
   4. Dữ kiện của lá số không còn gửi cho mô hình. Lời xin đồng ý đổi theo, nên ai đã đồng ý lời cũ sẽ được hỏi lại.
-  4. Tiết kiệm: mức suy nghĩ thấp, một lần sửa, không gọi lại cho cùng căn cứ, ngân sách tháng mặc định bằng 0 cho tới khi quản trị đặt, bộ kiểm thử không bao giờ gọi ra ngoài.
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |

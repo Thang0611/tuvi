@@ -464,7 +464,7 @@ class Readings:
                 "milliseconds": row.ms,
                 "problems": [
                     {"code": item.code, "at": item.at, "detail": item.detail}
-                    for item in (_problems(row.draft, row.pack, row.review) if row.draft else ())
+                    for item in _found(row)
                 ],
                 "draft": row.draft,
                 "evidence": evidence_view(pack, gone),
@@ -472,6 +472,13 @@ class Readings:
             }
             for row, pack in zip(rows, packs, strict=True)
         ]
+
+
+def _found(row: Row[Any]) -> tuple[Problem, ...]:
+    """Nothing about a draft in the shape of a prompt that is gone: the check knows another one."""
+    if row.draft is None or row.prompt not in PROMPTS:
+        return ()
+    return _problems(row.draft, row.pack, row.review)
 
 
 @lru_cache(maxsize=16)

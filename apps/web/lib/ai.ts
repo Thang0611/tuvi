@@ -87,7 +87,7 @@ export const problemNames:Record<string,string>={
 /** A program that simulates a reader finds nothing, so a real writer needs a real one. */
 export const fitsReader=(models:AiModel[],model:string,reader:string)=>{
   const [writes,reads]=[model,reader].map(id=>models.find(item=>item.id===id));
-  return writes!==undefined && writes.simulated===reads?.simulated;
+  return writes!==undefined && writes.simulated===reads?.simulated && (writes.simulated || model!==reader);
 };
 
 export function gateText({state,settings}:AiBoard) {

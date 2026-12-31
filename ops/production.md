@@ -107,7 +107,7 @@ Tunnel xác minh chứng thư của `edge` bằng CA riêng của trang. Không 
 
 ## Cập nhật
 
-Làm lần lượt. Dừng ngay khi một bước lỗi.
+Mục này dành cho trang đã chạy bằng lớp `compose.production.yaml`. Bản thử cũ hơn thì làm mục [Chuyển bản thử cũ sang production](#chuyển-bản-thử-cũ-sang-production-làm-một-lần) trước. Làm lần lượt. Dừng ngay khi một bước lỗi.
 
 1. **Sao lưu.** Làm khi mã cũ còn nguyên. Lệnh phải in `backup_ok`.
 
@@ -128,10 +128,13 @@ Làm lần lượt. Dừng ngay khi một bước lỗi.
 3. **Lấy mã mới và dựng.** Trang vẫn chạy bản cũ trong lúc dựng. Cây mã phải sạch, vì `BUILD_SHA` chỉ nói về commit.
 
    ```sh
-   git fetch && git switch --detach COMMIT_MOI
-   test -z "$(git status --porcelain)" && export BUILD_SHA="$(git rev-parse HEAD)"
-   dc config -q && dc build migrate api web        # thêm offsite offsite-fetch nếu có ghép
+   git fetch && git switch --detach COMMIT_MOI && test -z "$(git status --porcelain)" &&
+     export BUILD_SHA="$(git rev-parse HEAD)" &&
+     dc config -q && dc build migrate api web && echo DA_DUNG    # thêm offsite offsite-fetch nếu có ghép
+   git diff "$old" HEAD -- db/bootstrap.sql
    ```
+
+   Không thấy `DA_DUNG` thì dừng lại: có bước chưa xong và `BUILD_SHA` có thể còn là của bản cũ. Lệnh `git diff` in ra dòng nào thì chạy dòng đó bằng tay sau bước 4, vì `db/bootstrap.sql` chỉ tự chạy lúc tạo cơ sở dữ liệu.
 
 4. **Nâng schema.** Từ lúc này bản cũ có thể báo `SCHEMA_NOT_READY` cho tới khi xong bước 5.
 
@@ -139,11 +142,12 @@ Làm lần lượt. Dừng ngay khi một bước lỗi.
    dc run --rm --no-deps migrate
    ```
 
-5. **Đổi bản.** Ghi thêm `tunnel`, `offsite` vào lệnh đầu nếu trang dùng các lớp đó. Lệnh sau luôn tạo lại `edge` và `backup`: hai dịch vụ này đọc tệp từ thư mục mã, và Compose không nhận ra khi chỉ nội dung tệp đổi.
+5. **Đổi bản.** Ghi thêm `tunnel`, `offsite` vào lệnh đầu nếu trang dùng các lớp đó. Hai lệnh sau luôn tạo lại `edge` và `backup`: hai dịch vụ này đọc tệp từ thư mục mã, và Compose không nhận ra khi chỉ nội dung tệp đổi. Bật riêng từng dịch vụ, để `backup` lỗi không giữ trang ở trạng thái đóng.
 
    ```sh
    dc up -d --no-build --wait api web redis
-   dc up -d --no-build --wait --no-deps --force-recreate edge backup
+   dc up -d --no-build --wait --no-deps --force-recreate edge
+   dc up -d --no-build --wait --no-deps --force-recreate backup
    ```
 
 6. **Kiểm sức khỏe và đi thử.** Lệnh thử lập một lá số giả, đọc tổng quan và thử các đường phải đóng. Chạy một lần trên máy chủ và một lần qua tên miền.
@@ -169,7 +173,8 @@ So `before` với kết quả `schema` lúc này.
 git switch --detach "$old" && export BUILD_SHA="$old"
 for name in api web migrate; do docker tag "tuvitest-$name:$old" "tuvitest-$name:latest"; done
 dc up -d --no-build --wait api web redis
-dc up -d --no-build --wait --no-deps --force-recreate edge backup
+dc up -d --no-build --wait --no-deps --force-recreate edge
+dc up -d --no-build --wait --no-deps --force-recreate backup
 ```
 
 Rồi làm lại bước 6.
@@ -181,27 +186,75 @@ Rồi làm lại bước 6.
 
 Chỉ phục hồi cơ sở dữ liệu trong hai trường hợp: phải bỏ một lần nâng schema, hoặc dữ liệu đã mất hay hỏng. Không chạy lệnh hạ migration trên cơ sở dữ liệu đang dùng.
 
-### Bản đang chạy chưa có dịch vụ `backup`
+## Chuyển bản thử cũ sang production, làm một lần
 
-Bản sao lưu của `backup.sh` cần schema từ `0008_admin`. Với bản cũ hơn, thay bước 1 bằng việc chép nguyên volume, làm ngay trước bước 4. Trang ngừng từ đây tới hết bước 5.
+Dành cho trang được dựng trước `0008_admin`. Mã cũ không có lớp `compose.production.yaml` và `compose.backup.yaml`, và ảnh cũ từ chối `APP_ENV=production`. Vì vậy có hai thư mục mã và hai hàm lệnh: `cu` chỉ dùng cho bản cũ, `dc` chỉ dùng cho bản mới. Hai mục Cập nhật và Quay lại ở trên không dùng được cho lần này. Trang ngừng từ bước 3 tới hết bước 5. Dừng ngay khi một bước lỗi.
+
+1. **Chuẩn bị.** Chạy trong `bash`. Thư mục mã mà trang cũ đang đọc tệp thì để yên, không đổi nhánh.
+
+   ```sh
+   export TUVI_SECRETS_DIR=/duong/dan/rieng/secrets TUVI_TUNNEL_CONFIG=/duong/dan/rieng/tunnel.yml
+   old=$(docker exec tuvitest-api-1 printenv BUILD_SHA); new=COMMIT_MOI_DAY_DU; echo "$old"
+   CU=/duong/dan/ma-cu; MOI=/duong/dan/ma-moi
+   git worktree add --detach "$CU" "$old" && git worktree add --detach "$MOI" "$new"
+   chay() { (cd "$1" && shift && docker compose --env-file /dev/null -p tuvitest -f compose.yaml -f compose.web.yaml -f compose.edge.yaml "$@"); }
+   cu() { APP_ENV=test BUILD_SHA="$old" chay "$CU" -f compose.public-test.yaml -f compose.tunnel.yaml "$@"; }
+   dc() { APP_ENV=production BUILD_SHA="$new" chay "$MOI" -f compose.production.yaml -f compose.backup.yaml -f compose.tunnel.yaml "$@"; }
+   chep() { docker run --rm --network none -v "$1:/cu:ro" -v "$2:/moi" --entrypoint cp postgres:17-bookworm -a /cu/. /moi/; }
+   python3 "$MOI/ops/scripts/init-secrets.py" --add-s06
+   ```
+
+   Lệnh cuối tạo `backup_key`. Cất một bản ở nơi khác máy chủ trước khi đi tiếp: mất khóa là mất mọi bản sao lưu.
+
+2. **Giữ ảnh cũ và dựng ảnh mới.** Trang vẫn chạy bản cũ.
+
+   ```sh
+   for name in api web migrate; do docker tag "tuvitest-$name:latest" "tuvitest-$name:$old"; done
+   cu config -q && dc config -q && dc build migrate api web
+   ```
+
+3. **Ngừng trang và chép nguyên volume.** Lệnh `du` phải cho thấy bản chép có dữ liệu.
+
+   ```sh
+   cu stop edge api postgres
+   docker volume create tuvitest_pgdata_truoc && chep tuvitest_pgdata tuvitest_pgdata_truoc
+   docker run --rm --network none -v tuvitest_pgdata_truoc:/giu:ro --entrypoint du postgres:17-bookworm -sh /giu
+   ```
+
+4. **Nâng schema.** `db/bootstrap.sql` chỉ chạy lúc tạo cơ sở dữ liệu, nên hai dòng mới của tệp đó phải làm bằng tay.
+
+   ```sh
+   dc up -d --wait --no-deps postgres && dc run --rm --no-deps migrate
+   dc exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d tuvi \
+     -c "ALTER ROLE tuvi_worker SET log_parameter_max_length = 0" \
+     -c "ALTER ROLE tuvi_worker SET log_parameter_max_length_on_error = 0"
+   ```
+
+5. **Bật bản mới.** `edge` và `backup` bật riêng, để một dịch vụ lỗi không che lỗi của dịch vụ kia.
+
+   ```sh
+   dc up -d --no-build --wait api web redis
+   dc up -d --no-build --wait --no-deps --force-recreate edge
+   dc up -d --no-build --wait --no-deps --force-recreate backup
+   dc up -d --no-build --wait --no-deps --force-recreate tunnel
+   dc exec backup bash /opt/tuvi/backup.sh backup        # phải in backup_ok
+   ```
+
+6. **Đi thử** như bước 6 của mục Cập nhật. Từ đây dùng mục Cập nhật với hàm `dc` này, và thư mục mã của trang là `$MOI`.
+
+**Quay lại bản cũ.** Mọi thứ khách ghi từ bước 3 sẽ mất. Chỉ chạy `volume rm` khi lệnh `du` ở bước 3 cho thấy bản chép có dữ liệu.
 
 ```sh
-dc stop edge api postgres
-chep() { docker run --rm --network none -v "$1:/cu:ro" -v "$2:/moi" --entrypoint cp postgres:17-bookworm -a /cu/. /moi/; }
-docker volume create tuvitest_pgdata_truoc && chep tuvitest_pgdata tuvitest_pgdata_truoc
-dc up -d --wait --no-deps postgres
-```
-
-Muốn quay lại sau khi đã nâng schema: đưa volume cũ về chỗ cũ, rồi quay mã và ảnh về bản cũ như trên. Mọi thứ ghi từ lúc chép sẽ mất. Chỉ chạy `volume rm` khi lệnh `du` cho thấy bản chép có dữ liệu.
-
-```sh
-docker run --rm --network none -v tuvitest_pgdata_truoc:/giu:ro --entrypoint du postgres:17-bookworm -sh /giu
-dc stop edge api backup && dc rm -sf postgres
+dc stop tunnel edge api backup && dc rm -sf postgres backup
 docker volume rm tuvitest_pgdata && docker volume create tuvitest_pgdata
 chep tuvitest_pgdata_truoc tuvitest_pgdata
+for name in api web migrate; do docker tag "tuvitest-$name:$old" "tuvitest-$name:latest"; done
+cu up -d --no-build --wait postgres redis api web
+cu up -d --no-build --wait --no-deps --force-recreate edge
+cu up -d --no-build --wait --no-deps --force-recreate tunnel
 ```
 
-Bản chép không mã hóa. Xóa nó khi bản mới đã chạy ổn và đã có bản sao lưu đầu tiên.
+Bản chép không mã hóa. Xóa nó bằng `docker volume rm tuvitest_pgdata_truoc` khi bản mới đã chạy ổn và đã có bản sao lưu đầu tiên.
 
 ## Dừng và gỡ
 

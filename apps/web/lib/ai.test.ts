@@ -86,6 +86,8 @@ test("FR-75 lets a simulated reader check a simulated writer only",()=>{
     AiBoard["models"];
   assert.equal(fitsReader(models,"that","that-2"),true);
   assert.equal(fitsReader(models,"thu","thu"),true);
+  // One model does not judge itself.
+  assert.equal(fitsReader(models,"that","that"),false);
   assert.equal(fitsReader(models,"that","thu"),false);
   assert.equal(fitsReader(models,"thu","that"),false);
   for (const [model,reader] of [["that","mat"],["mat","that"],["mat","mat"]])

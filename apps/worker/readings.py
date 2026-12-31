@@ -72,6 +72,8 @@ class Hand:
     pause: float = 5.0
     # Called before every call to a model. A job may take four of them.
     beat: Callable[[], None] = lambda: None
+    # Whether this worker was told to stop. It then finishes the call it is in and no other.
+    stopping: Callable[[], bool] = lambda: False
 
 
 @dataclass(frozen=True)
@@ -241,7 +243,10 @@ def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tupl
             # An article nobody has read is not shown. The article is kept and the reader is
             # asked again, as often as a silent provider would be.
             event("readings", f"reread_{reply.stop}")
-            raise _Stop(_later(hand, (job.id, job.lease), job.attempt))
+            # A reader that answers and never judges is no silent line: asked for again and again,
+            # such an article would cost only us.
+            why = "refused" if reply.stop == "refusal" else "failed_check"
+            raise _Stop(_later(hand, (job.id, job.lease), job.attempt, why))
         job = replace(job, review=reply.text)
     found = faults(job.review or "", claims)
     assert found is not None
@@ -263,6 +268,8 @@ def _ask(
     answer has the asked form. One that has not is paid for and not kept.
     """
     assert model
+    if hand.stopping():
+        raise _Stop(_give_back(hand, (job.id, job.lease)))
     entry = _pay(hand, job, model, kind, worst(model, asked))
     hand.beat()
     started = time.monotonic()
@@ -434,9 +441,10 @@ def _finish(hand: Hand, lease: tuple[UUID, UUID], state: str, reason: str) -> st
     return state if done else "lost"
 
 
-def _later(hand: Hand, lease: tuple[UUID, UUID], attempt: int) -> str:
+def _later(hand: Hand, lease: tuple[UUID, UUID], attempt: int, reason: str = "unavailable") -> str:
+    """Another attempt after a while. reason: how the job ends when this was the last one."""
     if attempt >= ATTEMPTS:
-        return _finish(hand, lease, "needs_review", "unavailable")
+        return _finish(hand, lease, "needs_review", reason)
     wait = hand.pause * 4 ** (attempt - 1) * uniform(0.75, 1.25)
     done = hand.db.execute(
         """
@@ -447,6 +455,18 @@ def _later(hand: Hand, lease: tuple[UUID, UUID], attempt: int) -> str:
         (wait, *lease),
     ).rowcount
     return "retry_wait" if done else "lost"
+
+
+def _give_back(hand: Hand, lease: tuple[UUID, UUID]) -> str:
+    """For the next worker, at once and without counting as an attempt."""
+    done = hand.db.execute(
+        """
+        UPDATE tuvi.readings SET state='retry_wait', retry_at=clock_timestamp(),
+            attempt=attempt-1 WHERE id=%s AND lease_token=%s AND finished_at IS NULL
+        """,
+        lease,
+    ).rowcount
+    return "given_back" if done else "lost"
 
 
 # --- The process
@@ -505,7 +525,7 @@ def run(desk: Desk, stop: Event) -> None:
                 options="-c statement_timeout=5000",
             ) as db:
                 models = available(desk.environment, desk.real)
-                hand = Hand(db, desk.key, models, beat=desk.alive.touch)
+                hand = Hand(db, desk.key, models, beat=desk.alive.touch, stopping=stop.is_set)
                 while not stop.is_set():
                     desk.alive.touch()
                     state = step(hand)

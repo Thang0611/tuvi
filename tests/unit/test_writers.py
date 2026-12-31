@@ -136,10 +136,11 @@ def test_a_simulated_model_reads_what_it_is_given() -> None:
     assert found("gia-lap-sai") is None
 
 
-def test_a_real_writer_is_read_by_a_real_reader_only() -> None:
+def test_a_real_writer_is_read_by_another_real_model_only() -> None:
     made, real = MODELS["gia-lap"], MODELS["gpt-6.2-sol"]
     assert pairs(made, made) and pairs(real, MODELS["gpt-6.3-astra"])
-    for wrong in ((real, made), (made, real), (None, made), (made, None), (None, None)):
+    for wrong in ((real, made), (made, real), (None, made), (made, None), (None, None),
+                  (real, real)):  # fmt: skip
         assert not pairs(*wrong)
 
 

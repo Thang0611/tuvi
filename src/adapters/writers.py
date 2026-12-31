@@ -99,8 +99,10 @@ def worst_reading(writer: Model, reader: Model, call: Call) -> int:
 
 def pairs(writer: Model | None, reader: Model | None) -> bool:
     """Whether one may read what the other wrote. A program that simulates a reader finds nothing,
-    so it never stands between a real writer and a customer."""
-    return writer is not None and reader is not None and writer.simulated == reader.simulated
+    so it never stands between a real writer and a customer. No real model judges itself."""
+    if writer is None or reader is None or writer.simulated != reader.simulated:
+        return False
+    return writer.simulated or writer.id != reader.id
 
 
 # --- Simulated models

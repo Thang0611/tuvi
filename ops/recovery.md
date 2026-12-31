@@ -48,7 +48,7 @@ Thời hạn do luật của kho giữ, không nằm trong mã. Không đặt lu
 6. Đặt `OFFSITE_ENDPOINT` (`https://<mã tài khoản>.r2.cloudflarestorage.com`) và `OFFSITE_BUCKET` trong tệp môi trường ngoài Git, ghép `compose.offsite.yaml` sau `compose.backup.yaml` rồi bật.
 7. Kiểm tra: `dc run --rm --no-deps offsite list` phải hiện bản mới. Sau đó thử xóa một tệp trong kho bằng chính khóa ở bước 4; kho phải từ chối. Chưa thử được bước này thì chưa coi luật khóa là có hiệu lực.
 
-Giữ `backup_key` và `profile_key` ở hai nơi, đều ngoài máy chủ và ngoài tài khoản chứa kho. Ví dụ một bản trong trình quản lý mật khẩu và một bản in cất riêng.
+Production hiện chỉ có `backup_key` và `offsite_key`. `profile_key` chỉ có khi đã bật tài khoản, `reading_key` chỉ có khi đã bật bài luận AI. Giữ `backup_key`, và `profile_key` nếu có, ở hai nơi, đều ngoài máy chủ và ngoài tài khoản chứa kho. Ví dụ một bản trong trình quản lý mật khẩu và một bản in cất riêng.
 
 ### Khi mất cả máy chủ
 
@@ -57,10 +57,14 @@ Trên máy mới, lấy mã nguồn đúng commit rồi dựng lại thư mục 
 ```sh
 export TUVI_SECRETS_DIR=/duong/dan/rieng/secrets
 python3 ops/scripts/init-secrets.py                        # thư mục mới, mật khẩu mới
-cp /noi/da/cat/{backup_key,profile_key,offsite_key} "$TUVI_SECRETS_DIR"/
-chmod 444 "$TUVI_SECRETS_DIR"/{backup_key,profile_key,offsite_key}
+cp /noi/da/cat/{backup_key,offsite_key} "$TUVI_SECRETS_DIR"/
+chmod 444 "$TUVI_SECRETS_DIR"/{backup_key,offsite_key}
+# Chỉ khi máy cũ có bật tài khoản:
+cp /noi/da/cat/profile_key "$TUVI_SECRETS_DIR"/ && chmod 444 "$TUVI_SECRETS_DIR"/profile_key
 python3 ops/scripts/init-secrets.py --add-s07              # tính lại reading_key từ profile_key
 ```
+
+Chưa ghép `compose.library.yaml` lúc này: thư mục sách chưa có trên máy mới, và lớp đó làm `backup` không khởi động được. Lấy lại kho sách trước, rồi mới ghép.
 
 `reading_key` không cần cất riêng. Nếu lệnh cuối báo "Thiếu tệp gốc hợp lệ cho postgres" thì lệnh đầu chưa chạy. Tạo chứng thư TLS như lần cài đầu. Rồi:
 

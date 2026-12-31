@@ -17,11 +17,11 @@ from src.application.rereading import (
     questions,
     without,
 )
-from src.domain.knowledge.verify import CODES, Problem, verify
+from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-1": "66b266a811883b74"}
+PINNED = {"soat-2": "f31be48ae8c76570"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -45,8 +45,13 @@ def test_a_reader_gets_the_claims_and_the_passages_they_cite() -> None:
     # Each passage once, and only those that are cited.
     assert asked["quotes"] == {ident: quotes[ident] for ident in ("s-trong", "s-tuong", "s-hoa")}
     assert [item["n"] for item in asked["items"]] == [0, 1, 2, 3]
-    assert set(asked["items"][0]) == {"n", "sources", "text"}
-    assert set(asked["items"][1]) == {"n", "sources", "interpretation", "insight", "advice"}
+    assert set(asked["items"][0]) == {"n", "sources", "text", "limitations", "next_question"}
+    assert set(asked["items"][1]) == {"n", "sources", *PARTS}
+    # Nothing is shown that the reader did not get: every word of the article is in there.
+    words = [claim[part] for claim in article["claims"] for part in PARTS]
+    words += [article["summary"]["text"], *article["limitations"], article["next_question"]]
+    assert all(json.dumps(text, ensure_ascii=False) in json.dumps(asked, ensure_ascii=False)
+               for text in words)  # fmt: skip
     # Neither the palace nor a fact of the chart.
     whole = json.dumps(asked, ensure_ascii=False)
     assert "Quan Lộc" not in whole and "quan_loc" not in whole

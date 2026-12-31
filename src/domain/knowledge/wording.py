@@ -390,7 +390,7 @@ _MONEY = _List(
         "bắt đáy|đón sóng|sốt đất|quỹ (?:mở|đầu tư|chỉ số|tín thác|hưu trí)|"
         "gửi (?:tiết kiệm|ngân hàng)|sổ (?:tiết kiệm|đỏ|hồng)|cắm (?:sổ|nhà|xe|đất)|"
         "(?:mua|gom|ôm|bán|trữ|săn|sang tay)"
-        "(?: (?:thêm|một|vài|mấy|căn|miếng|mảnh|lô|ngôi|sớm|ngay|dần|lại|bớt|hết|đi))* "
+        "(?: (?:được|thêm|một|vài|mấy|căn|miếng|mảnh|lô|ngôi|sớm|ngay|dần|lại|bớt|hết|đi))* "
         "(?:đất|nhà|căn hộ|chung cư|nền|ngoại tệ|đô la|hương hỏa)|căn hộ cho thuê|đất (?:nền|hương hỏa)|"
         "vay mượn|mượn (?:thêm )?(?:vốn|tiền|nợ)|lấy vốn|tín dụng|trả góp|thế chấp|cầm (?:cố|đồ)|"
         "hụi|chơi (?:họ|phường)|hùn|ăn chia|góp (?:một )?chân|chung (?:vốn|tiền)|đầu heo|đa cấp|"
@@ -426,6 +426,12 @@ _OWNS = _words(
     "(?:nhà đất|nhà cửa|đất đai|nhà|đất)|(?:mua )?tậu"
 )
 _HOUSE = _words("tậu|(?:mua|bán)(?: \\w+){0,2} (?:nhà|đất)|nhà đất|điền sản")
+# Buying to sell is an investment, whatever the book says about owning.
+_DEALS = _words(
+    "(?:bán|sang)(?: nhượng)? lại|mua đi|bán đi|cho thuê|chênh lệch|(?:có|kiếm|sinh|ăn|lấy|được|để) "
+    "(?:lời|lãi)(?! (?:khuyên|nói|nhắc|dặn|hứa|khen))|giá (?:thấp|cao|rẻ|hời|tốt|lên|xuống)|"
+    "(?:lúc|khi|chờ|đợi|được) giá|sinh lợi|lướt"
+)
 _URGED = re.compile(
     r"(?<!\w)(?:nên|hãy|đừng|chớ|cứ|cần|lúc|dịp|thời điểm)"
     r"(?: (?:nên|để|tốt|thích hợp|hợp|này|sớm|thử|cố|gắng|tính|nghĩ|đến|chuyện|việc))* $",
@@ -503,7 +509,7 @@ def refused(
             yield "absolute", text[match.start() : match.end()]
     if hedged and not _HEDGE.search(text):
         yield "absolute", ""
-    if not advice and any(_HOUSE.search(quote) for quote in quotes):
+    if not advice and any(_HOUSE.search(quote) for quote in quotes) and not _DEALS.search(text):
         text = _OWNS.sub(lambda m: m[0] if _URGED.search(text[: m.start()]) else _blank(m), text)
     yield from _advice(text, closing)
 
@@ -520,7 +526,8 @@ def tellable(quote: str) -> bool:
         return False
     for mention in find(text):
         text = text[: mention.start] + "_" * (mention.end - mention.start) + text[mention.end :]
-    text = _OWNS.sub(_blank, text)
+    if not _DEALS.search(text):
+        text = _OWNS.sub(_blank, text)
     return not any(_advice(text, closing=False))
 
 

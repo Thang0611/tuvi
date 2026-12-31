@@ -454,7 +454,7 @@ class WorkerTest(ReadingCase):
         calls = self.calls()
         self.assertEqual(
             [(call["phase"], call["prompt"], call["outcome"]) for call in calls],
-            [("write", "cung-2", "done"), ("reread", "soat-1", "done")],
+            [("write", "cung-2", "done"), ("reread", "soat-2", "done")],
         )
         for call in calls:
             price = MODELS["gia-lap"].cost(call["input_tokens"], call["output_tokens"])
@@ -604,6 +604,28 @@ class WorkerTest(ReadingCase):
         self.assertEqual((failed["reason"], failed["article"]), ("unavailable", None))
         self.assertEqual(self.desk(client, profile)["turns"]["left"], 2)
 
+    def test_a_reader_that_never_judges_is_the_article_failing_and_not_the_line(self) -> None:
+        """Otherwise asking again would cost its owner nothing, and us four calls each time."""
+        client, profile = self.customer()
+        for answer, reason in ((Reply("refusal", "", 900, 1), "refused"),
+                               (Reply("cut", "{", 900, 9), "failed_check"),
+                               (Reply("done", "Bài này hay.", 900, 9), "failed_check")):  # fmt: skip
+            with self.subTest(answer=answer.stop):
+                self.empty()
+                ident = self.ask(client, profile)["id"]
+                model = Scripted(good, read=[answer] * 3)
+                states = self.work(self.hand(models=model.models()))
+                self.assertEqual(states, ["retry_wait", "retry_wait", "needs_review"])
+                self.assertEqual(self.read(client, ident)["reason"], reason)
+                self.assertEqual(self.desk(client, profile)["turns"]["left"], 3)
+                # The second failure of the day is the last one that is paid for.
+                again = self.ask(client, profile)["id"]
+                self.work(self.hand(models=Scripted(good, read=[answer] * 3).models()))
+                self.assertEqual(self.ask(client, profile, status=200)["id"], again)
+
+    def empty(self) -> None:
+        self.admin.execute("DELETE FROM tuvi.readings")
+
     def test_what_a_reader_said_is_not_paid_for_twice(self) -> None:
         class Killed(BaseException):
             pass
@@ -625,6 +647,19 @@ class WorkerTest(ReadingCase):
         hand = self.hand(models=Scripted(wrong, good).models())
         self.assertEqual(self.work(replace(hand, beat=lambda: beats.append(1))), ["ready"])
         self.assertEqual(len(beats), 3)
+
+    def test_a_worker_told_to_stop_makes_no_further_call_and_loses_nothing(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile)["id"]
+        first = Scripted(good)
+        hand = replace(self.hand(models=first.models()), stopping=lambda: bool(first.asked))
+        self.assertEqual(worker.step(hand), "given_back")
+        self.assertEqual((len(first.asked), len(first.reread)), (1, 0))
+        self.assertEqual(self.row(ident)["attempt"], 0)
+        # The next one goes on from the article that is paid for.
+        second = Scripted()
+        self.assertEqual(self.work(self.hand(models=second.models())), ["ready"])
+        self.assertEqual((len(second.asked), len(second.reread)), (0, 1))
 
     def test_an_answer_without_a_bill_keeps_the_highest_price(self) -> None:
         client, profile = self.customer()

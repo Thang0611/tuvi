@@ -44,7 +44,8 @@ def test_a_statement_about_house_and_land_can_be_explained() -> None:
         "Phá tán tổ nghiệp, hay phải bán nhà đất.",
     ):
         assert tellable(quote)
-    for quote in ("Thích đánh bạc.", "Nên bỏ vốn mua tậu nhà đất.", "Buôn vàng nên giàu có."):
+    for quote in ("Thích đánh bạc.", "Nên bỏ vốn mua tậu nhà đất.", "Buôn vàng nên giàu có.",
+                  "Hay mua nhà đất rồi bán lại, có lời."):  # fmt: skip
         assert not tellable(quote)
 
 
@@ -60,6 +61,11 @@ def test_a_claim_may_repeat_that_the_book_speaks_of_house_and_land() -> None:
         "Đây có thể là lúc mua nhà.",
         "Bạn có thể vay để mua nhà đất.",
         "Thường nên bán nhà, đừng tậu thêm.",
+        # Dealing in land is no coming to own it.
+        "Bạn có thể mua thêm đất rồi bán lại để có lời.",
+        "Bạn thường hợp với việc mua đất lúc giá thấp.",
+        "Bạn dễ mua được nhà rồi cho thuê.",
+        "Bạn có thể tậu nhà đất để ăn chênh lệch.",
     ):
         assert "money" in within("Điền Trạch", urged, LAND), urged
     assert within("Điền Trạch", "Bạn có thể mua thêm một căn nhà.", LAND, advice=True) == {"money"}
