@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.domain.knowledge.tone import care, polarity
+from src.domain.knowledge.tone import care, mild, polarity
 
 
 @pytest.mark.parametrize(
@@ -258,3 +258,38 @@ def test_ordinary_setbacks_and_look_alikes_carry_no_label(text: str) -> None:
 )
 def test_the_loss_of_kin_and_frights_of_the_house(text: str, expected: list[str]) -> None:
     assert care(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "left"),
+    [
+        # Nothing heavy, nothing cut.
+        ("Đi xa thì gặp may. Hay được giúp đỡ.", "Đi xa thì gặp may. Hay được giúp đỡ."),
+        ("Hay gặp phiền lòng khi ra ngoài. Sau này chết ở xa nhà.",
+         "Hay gặp phiền lòng khi ra ngoài. (…)"),
+        ("Đồng cung: giảm thọ. Phải lập nghiệp ở xa quê. Họ hàng ly tán.",
+         "Đồng cung: (…) Phải lập nghiệp ở xa quê. (…)"),
+        ("Vợ hay ghen; chồng ngoại tình.", "Vợ hay ghen; (…)"),
+        # Heavy from end to end.
+        ("Hay mắc tai nạn. Sau này chết ở xa nhà.", ""),
+        # One sentence is not cut in two: its halves explain each other.
+        ("Hay gặp phiền lòng, lúc chết ở xa nhà.", ""),
+        # What leans on the part that is gone goes with it.
+        ("Sớm khắc một trong hai thân. Nếu không, cha mẹ cũng xa cách nhau. Nhà thiếu hòa khí.",
+         "(…) Nhà thiếu hòa khí."),
+        ("Mắc bệnh khó chữa. Nên cần đi xa mới yên. Vì vậy phải chăm chỉ.", ""),
+        # Praise that the heavy part takes back would be a lie on its own.
+        ("Được hưởng giàu sang. Nhưng về già tù tội.", ""),
+        ("Họ hàng khá giả. Song có nhiều người chết trẻ. Nhà cửa đẹp đẽ.", "(…) Nhà cửa đẹp đẽ."),
+        # A condition inside may belong to either part.
+        ("Mang tật trong mình. Trong trường hợp này, có nhiều sao tốt đẹp thì khéo tay.", ""),
+        ("Hay mắc tai nạn. Tuổi Thìn gặp cách này thì được giúp đỡ.", ""),
+        ("Hay mắc tai nạn. Cung Mệnh có Tử Vi tọa thủ thì được giúp đỡ.", ""),
+        ("Có con chết sớm. về sau thường ở xa cha mẹ.", ""),
+        # Too little is left to say anything.
+        ("Bất hòa. Sau này chết ở xa nhà.", ""),
+    ],
+)  # fmt: skip
+def test_only_the_heavy_sentences_of_a_statement_are_left_out(text: str, left: str) -> None:
+    assert mild(text) == left
+    assert not care(left)

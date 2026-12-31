@@ -516,13 +516,18 @@ def refused(
 
 # Such a sentence only weighs the rest of the chart, for a reason no claim may tell.
 _WEIGHS = _words("(?:thuận|nghịch) lý|độ số cũng bị")
+# It teaches how to read a chart, and says nothing about a person.
+_TEACHES = _words(
+    "coi chính diệu|nhận (?:định|xét)|luận đoán|chú trọng|ảnh hưởng|chi phối|người nghiên cứu"
+)
 
 
 @lru_cache(maxsize=8192)
 def tellable(quote: str) -> bool:
     """Whether a claim can explain this quotation without a subject that every claim must avoid."""
     text = plain(quote)
-    if _WEIGHS.search(text):
+    sentences = re.split(r"(?<=[.;])\s+", text.strip())
+    if _WEIGHS.search(text) or all(map(_TEACHES.search, sentences)):
         return False
     for mention in find(text):
         text = text[: mention.start] + "_" * (mention.end - mention.start) + text[mention.end :]
