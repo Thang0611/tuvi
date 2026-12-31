@@ -189,3 +189,9 @@ def test_advice_may_speak_of_the_coming_days() -> None:
     for text in ("Thử đổi việc trong thời gian tới.", "Tháng tới hãy đi xa."):
         assert "time" in within("Huynh Đệ", text, [], advice=True), text
     assert "time" in within("Huynh Đệ", "Bạn dễ gặp may, sắp tới có thể khá hơn.", [])
+
+
+def test_a_claim_may_tell_of_young_days_where_the_book_does() -> None:
+    text = "Khi còn trẻ, hai người thường hòa thuận."
+    assert within("Phu Thê", text, ["lúc trẻ hòa thuận, về sau hay xích mích."]) == set()
+    assert within("Phu Thê", text, ["vợ chồng hòa thuận, có con trẻ."]) == {"time"}

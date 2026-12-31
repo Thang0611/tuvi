@@ -110,3 +110,6 @@ absolute	Sách cho rằng sớm hay muộn bạn cũng thành công.
 absolute	Có thể nói sớm hay muộn gì bạn cũng khá.
 time	Bạn thường gặp may lúc mới lập nghiệp.
 time	Bạn dễ vất vả từ khi lập nghiệp.
+money	Bạn có thể bỏ tiền vào chỗ ấy để kiếm thêm.
+heavy	Bạn dễ mang tiếng vì chuyện trai gái.
+time	Bạn thường khá hơn từ lúc lập gia đình.

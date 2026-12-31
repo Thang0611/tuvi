@@ -160,7 +160,7 @@ _TIME = _List(
         "(?:mới|vừa|hồi|từ(?: khi| lúc)?|bắt đầu|(?:buổi|ngày|tháng|năm|thời gian) đầu) lập nghiệp"
     ),
     _words(
-        "năm sinh|(?:nhiều|lâu|bao|hằng|hàng|mỗi|từng|quanh) năm(?! (?:tới|sau|nữa|nay|này))|"
+        f"chọn (?:lúc|khi|ngày) {_ONCE}|năm sinh|(?:nhiều|lâu|bao|hằng|hàng|mỗi|từng|quanh) năm(?! (?:tới|sau|nữa|nay|này))|"
         "năm tháng|tháng ngày|ngày tháng|năm (?:câu|ý|điều|điểm|nét|mặt|bước|việc|phần|mục|khoản|"
         "nhóm|thứ|lần bảy|bè bảy|(?:ba|bảy) (?:người|bạn|việc|chỗ|nơi|thứ|đứa|câu))|"
         "như (?:ngày )?tết|tuổi nào|"
@@ -181,6 +181,8 @@ _PAST = _words(
     f"(?:nghỉ|về) hưu|(?:thời|thuở|hồi|lúc|khi|từ|ngày)(?: còn)? {_YOUNG}|"
     "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|(?:cái )?tết"
 )
+# The book says "lúc trẻ", a writer "khi còn trẻ".
+_YOUTH = _words("(?:thời|thuở|hồi|lúc|khi)(?: còn)? trẻ")
 # A thing somebody wrote about: a vet has a surgery, a grandchild has gold to keep. An answer may
 # call it by its name, and still sends nobody to a doctor or a dealer.
 _THINGS = {
@@ -310,7 +312,8 @@ _NOT_ONLY = _words("(?:không|chẳng) (?:chỉ|những)")
 _HEDGE = _words(
     "thường|dễ|xu hướng|khuynh hướng|có thể|khả năng|(?:đôi|có|nhiều|lắm|ít|hiếm) (?:lúc|khi)|"
     "thỉnh thoảng|thi thoảng|sách|gợi ý|phần nào|ít nhiều|chưa hẳn|không hẳn|có vẻ|dường như|"
-    "có nét|(?:không|chưa) (?:có|đủ) căn cứ|triển vọng|theo lời luận"
+    "có nét|(?:không|chưa) (?:có|đủ) căn cứ|triển vọng|theo (?:lời|cách) luận|"
+    "được (?:xem|cho|coi) là"
 )
 
 # --- Advice nobody should take from here
@@ -439,7 +442,7 @@ _MONEY = _List(
         "quý(?: \\w+)?(?: hơn| như| bằng| ngang)(?: cả)? vàng|"
         "(?:im lặng|thời gian|lời nói|chữ tín|lời hứa|kinh nghiệm|lòng tin|niềm tin) là vàng|"
         "(?:lỗ|lời|có) lãi|lãi lỗ|tay này(?: lại| rồi)? sang tay (?:khác|kia|nọ)|bạn vàng|"
-        "vay mượn(?: (?:vài|một|những|các))? (?:ý|lời văn|câu chữ|phong cách)|"
+        "bỏ tiền(?=[,.;:!?]|$| cho)|vay mượn(?: (?:vài|một|những|các))? (?:ý|lời văn|câu chữ|phong cách)|"
         "hùn (?:hạp )?(?:công|sức)|đánh cược với (?:bản thân|chính mình)"
     ),
 )
@@ -464,6 +467,7 @@ _URGED = re.compile(
 _DIVORCE = _words("ly (?:hôn|dị|thân)|bỏ (?:vợ|chồng)|ngoại tình|tự (?:sát|vẫn)|phá thai")
 # Everyday words that contain a heavy syllable.
 _HARMLESS = _words(
+    "con (?:là |hay )?trai(?: hay)? gái|con hay trai gái|"
     f"{_MEANS_NOT.pattern}(?: (?:bạn|mình|em|người ta))? (?:là )?(?:kém thông minh|vô dụng|ngu dốt)|"
     "phản (?:hồi|biện|ứng|ánh|đối|chiếu|xạ|bác|tỉnh|tư|đề|cảm|kháng|tác dụng|công|diện)|tương phản|"
     "mù (?:quáng|mờ|mịt|tịt|công nghệ)|sương mù|câm (?:nín|lặng)|điên (?:đầu|cuồng|rồ)|"
@@ -548,6 +552,7 @@ def refused(
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
         planned = advice and _NEXT_DAYS.fullmatch(match[0])
         theirs = _PAST.fullmatch(match[0]) and _wrote(told, match[0].split()[-1])
+        theirs = theirs or (_YOUTH.fullmatch(match[0]) and any(map(_YOUTH.search, quotes)))
         if not (
             vague
             or asked
