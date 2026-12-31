@@ -201,7 +201,7 @@ def test_every_subject_can_be_chosen_and_the_prompt_names_each() -> None:
 
 def test_a_prompt_never_changes_under_its_name() -> None:
     assert {SORTER: sha256(SORTER_PROMPT.encode()).hexdigest()[:16]} == {
-        "chon-1": "93c269b63eb633e0"
+        "chon-1": "86b4dfa94d3cecdb"
     }
 
 

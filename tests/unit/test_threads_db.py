@@ -132,7 +132,7 @@ class QuestionTest(ThreadCase):
         subjects = [item["id"] for item in self.chat(client, profile)["subjects"]]
         self.assertEqual(subjects, ["cong_viec", "menh", "quan_loc"])
         thread = self.open(client, profile)["id"]
-        for about in ("quan_loc", None):
+        for about in ("menh", None):
             ident = self.say(client, thread, "Tôi là người thế nào?", about)["id"]
             self.assertEqual(self.work(), ["ready"])
             shown = self.read(client, ident)
