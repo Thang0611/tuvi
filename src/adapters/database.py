@@ -12,7 +12,7 @@ from src.adapters import releases
 from src.application import charts
 from src.domain.rulesets import BUILTIN, RuleSet
 
-REVISION = "0011_second_reader"
+REVISION = "0012_tickets"
 
 
 class Database:
@@ -113,7 +113,7 @@ class Database:
             birth = charts.confirmed_birth(json.loads(row.draft), expected, enabled, served)
             if existing is not None:
                 # Never replay a success for a damaged or expired snapshot.
-                await self._read_chart(session, secret, existing)
+                await self.read_chart_in(session, secret, existing)
                 return existing
             ruleset = await releases.load(session, expected)
             if ruleset is None:
@@ -131,7 +131,9 @@ class Database:
                 raise charts.ChartError("PREVIEW_EXPIRED")
             return ident
 
-    async def _read_chart(self, session: AsyncSession, secret: str, ident: UUID) -> dict[str, Any]:
+    async def read_chart_in(
+        self, session: AsyncSession, secret: str, ident: UUID
+    ) -> dict[str, Any]:
         result = await session.execute(
             text("SELECT * FROM tuvi.read_chart(:secret,:ident)"),
             {"secret": secret, "ident": ident},
@@ -144,7 +146,7 @@ class Database:
 
     async def read_chart(self, secret: str, ident: UUID) -> dict[str, Any]:
         async with self.sessions() as session:
-            return await self._read_chart(session, secret, ident)
+            return await self.read_chart_in(session, secret, ident)
 
     async def rules(self, version: str) -> RuleSet:
         """Rules a stored chart was cast with. Older built-in versions use the current tables."""

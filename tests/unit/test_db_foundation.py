@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0011_second_reader"
+REVISION = "0012_tickets"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -187,6 +187,9 @@ class FoundationTest(TemporaryPostgres):
                     ("ai_settings",),
                     ("readings",),
                     ("llm_calls",),
+                    # S08 tickets. The API takes them in and answers them. It cannot delete one.
+                    ("tickets",),
+                    ("ticket_shares",),
                 ],
             )
 

@@ -1,7 +1,8 @@
 # Production: the public site behind a tunnel. Layer after compose.yaml, compose.web.yaml and
 # compose.edge.yaml, and add compose.backup.yaml. The edge keeps TLS but asks for no client
 # certificate. Accounts, the staff area and AI models are layers of their own and stay out:
-# ops/production.md says why. Keep the Compose project name, it names the volume of the database.
+# ops/production.md says why. compose.tickets.yaml may be added. Keep the Compose project name, it
+# names the volume of the database.
 services:
   postgres:
     restart: unless-stopped

@@ -27,6 +27,11 @@ upgrade.add_argument(
     help="Derive the key of AI readings from the profile key of an existing project",
 )
 upgrade.add_argument(
+    "--add-s08",
+    action="store_true",
+    help="Add the key of tickets to an existing project",
+)
+upgrade.add_argument(
     "--add-writer",
     action="store_true",
     help="Keep the key of the AI provider, read from standard input",
@@ -35,7 +40,14 @@ args = parser.parse_args()
 directory = Path(os.environ.get("TUVI_SECRETS_DIR", ".secrets"))
 base = ("postgres", "migrator", "api", "worker", "backup", "redis")
 monitor = ("status_admin", "status_viewer")
-added = args.add_status or args.add_s05 or args.add_s06 or args.add_s07 or args.add_writer
+added = (
+    args.add_status
+    or args.add_s05
+    or args.add_s06
+    or args.add_s07
+    or args.add_s08
+    or args.add_writer
+)
 if added:
     if (
         directory.is_symlink()
@@ -88,6 +100,8 @@ roles = (
     if args.add_s06
     else ("reading_key",)
     if args.add_s07
+    else ("ticket_key",)
+    if args.add_s08
     else ("writer_key",)
     if args.add_writer
     else base + monitor

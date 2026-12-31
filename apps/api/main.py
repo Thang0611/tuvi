@@ -14,7 +14,18 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
-from apps.api import accounts, admin, ai, charts, knowledge, overview, preview, profiles, readings
+from apps.api import (
+    accounts,
+    admin,
+    ai,
+    charts,
+    knowledge,
+    overview,
+    preview,
+    profiles,
+    readings,
+    tickets,
+)
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
@@ -58,6 +69,21 @@ def connect(config: Settings) -> Health:
     )
 
 
+def own_key(settings: Settings, name: str) -> str:
+    """A key of a layer that is not always there. It opens nothing else."""
+    try:
+        path = Path(os.getenv("SECRETS_DIR", "/run/secrets")) / name
+        value = path.read_text(encoding="ascii").rstrip("\n")
+    except OSError, UnicodeError:
+        raise ValueError(f"Missing or invalid secret: {name}") from None
+    others = (settings.api, settings.redis, settings.status_admin, settings.status_viewer)
+    if not re.fullmatch("[a-f0-9]{64}", value) or value in {
+        other.get_secret_value() for other in others
+    }:
+        raise ValueError(f"Invalid secret: {name}")
+    return value
+
+
 def create_app(config: Settings | None = None) -> FastAPI:
     settings = config or Settings.load()
     periods_flag = os.getenv("CHART_PERIODS_ENABLED", "1")
@@ -76,6 +102,11 @@ def create_app(config: Settings | None = None) -> FastAPI:
     if admin_flag not in {"0", "1"} or (admin_flag == "1" and not accounts_enabled):
         raise ValueError("Invalid ADMIN_ENABLED")
     usage = Usage(settings.build) if admin_flag == "1" else None
+    # Needs none of the above and runs in production too.
+    tickets_flag = os.getenv("TICKETS_ENABLED", "0")
+    if tickets_flag not in {"0", "1"}:
+        raise ValueError("Invalid TICKETS_ENABLED")
+    tickets_enabled = tickets_flag == "1"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -84,6 +115,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
         sweepers = [asyncio.create_task(preview.cleanup(health.db, settings.timeout))]
         if accounts_enabled:
             sweepers.append(asyncio.create_task(accounts.cleanup(health.db, settings.timeout)))
+        if tickets_enabled:
+            sweepers.append(asyncio.create_task(tickets.cleanup(health.db, settings.timeout)))
         if usage:
             sweepers.append(asyncio.create_task(usage.run(health.db.sessions, settings.timeout)))
         try:
@@ -100,24 +133,12 @@ def create_app(config: Settings | None = None) -> FastAPI:
 
     app = ContractAPI(lifespan=lifespan, openapi_url=None, redirect_slashes=False)
     app.add_middleware(RequestLog, config=settings, usage=usage)
-    app.state.accounts_enabled = accounts_enabled
+    # Where the browser sends the token of a guest. Claiming a chart and reporting one need it too.
+    app.state.guest_path = "/v1" if accounts_enabled or tickets_enabled else preview.CHARTS
     app.state.shelf = shelf = Shelf()
+    profile_key = None
     if accounts_enabled:
-        secrets_dir = Path(os.getenv("SECRETS_DIR", "/run/secrets"))
-        try:
-            profile_key = (secrets_dir / "profile_key").read_text(encoding="ascii").rstrip("\n")
-        except OSError, UnicodeError:
-            raise ValueError("Missing or invalid S05 profile key") from None
-        if not re.fullmatch("[a-f0-9]{64}", profile_key) or profile_key in {
-            value.get_secret_value()
-            for value in (
-                settings.api,
-                settings.redis,
-                settings.status_admin,
-                settings.status_viewer,
-            )
-        }:
-            raise ValueError("Invalid S05 profile key")
+        profile_key = own_key(settings, "profile_key")
         app.include_router(accounts.router(settings))
         app.include_router(profiles.router(settings, profile_key, shelf))
         app.include_router(readings.router(settings, profile_key, shelf))
@@ -125,6 +146,13 @@ def create_app(config: Settings | None = None) -> FastAPI:
             app.include_router(admin.router(settings, profile_key))
             app.include_router(knowledge.router(settings))
             app.include_router(ai.router(settings, profile_key, shelf))
+    if tickets_enabled:
+        ticket_key = own_key(settings, "ticket_key")
+        if ticket_key == profile_key:
+            raise ValueError("Secrets must be distinct")
+        app.include_router(tickets.router(settings, ticket_key, profile_key))
+        if usage:
+            app.include_router(tickets.desk(settings, ticket_key))
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:

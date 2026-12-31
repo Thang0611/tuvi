@@ -1,0 +1,9 @@
+{
+  "kind": "chart_wrong",
+  "message": "Sao Thiên Mã của tôi nằm ở cung khác.\nTôi đối chiếu với lá số giấy.",
+  "about": {
+    "chart_version_id": "00000000-0000-4000-8000-000000000003"
+  },
+  "share_excerpt": false,
+  "share_birth": true
+}

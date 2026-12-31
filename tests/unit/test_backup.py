@@ -34,7 +34,7 @@ class BackupTest(TemporaryPostgres):
             "TUVI_SQL_DIR": str(ROOT / "db"),
         }
         self.db = self.enterContext(self.connect("bootstrap"))
-        self.db.execute("TRUNCATE tuvi.accounts, tuvi.backup_runs CASCADE")
+        self.db.execute("TRUNCATE tuvi.accounts, tuvi.backup_runs, tuvi.tickets CASCADE")
         # The cascade also empties the single channel row, which nothing else can remove.
         self.db.execute("INSERT INTO tuvi.rule_channel DEFAULT VALUES")
 
@@ -84,6 +84,18 @@ class BackupTest(TemporaryPostgres):
         self.db.execute(
             "INSERT INTO tuvi.staff_roles(account_id,role) VALUES (%s,'admin')", (owner,)
         )
+        # A ticket with birth data of the profile that goes. Were it in the way, neither the backup
+        # role nor the list of deletions could do its work below.
+        self.db.execute(
+            """
+            WITH ticket AS (INSERT INTO tuvi.tickets(request_hash,report_mark,code_hash,code_start,
+                kind,state) VALUES (%(mark)s,%(mark)s,%(mark)s,'ABCD','chart_wrong','open')
+                RETURNING id)
+            INSERT INTO tuvi.ticket_shares(ticket_id,kind,profile_id,encrypted_data)
+            SELECT id,'birth',%(profile)s,'x' FROM ticket
+            """,
+            {"mark": secrets.token_bytes(32), "profile": removed},
+        )
         self.script("backup")
         (archive,) = self.store.glob("tuvi-*.dump.gpg")
         content = archive.read_bytes()
@@ -102,7 +114,7 @@ class BackupTest(TemporaryPostgres):
         self.assertTrue(ok)
         self.assertEqual(
             detail,
-            "reapplied=1 staff_revoked=1 accounts=2 profiles=1 revision=0011_second_reader",
+            "reapplied=1 staff_revoked=1 accounts=2 profiles=1 revision=0012_tickets",
         )
         self.assertEqual(list(self.work.glob("drill*")), [])
         # The live database was only read.

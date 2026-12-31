@@ -41,13 +41,15 @@ STAFF = (*BASE[:3], "compose.accounts.yaml", "compose.admin.yaml", "compose.back
     [
         BASE,
         (*BASE, "compose.tunnel.yaml", "compose.backup.yaml"),
+        (*BASE, "compose.backup.yaml", "compose.tickets.yaml"),
         (*BASE, "compose.backup.yaml", "compose.library.yaml", "compose.offsite.yaml"),
         (*BASE[:3], "compose.dev-http.yaml"),
         STAFF,
         (*STAFF, "compose.library.yaml", "compose.offsite.yaml"),
         (*STAFF, "compose.readings.yaml", "compose.writer.yaml"),
+        (*STAFF, "compose.readings.yaml", "compose.tickets.yaml"),
     ],
-    ids=lambda files: files[-1],
+    ids=lambda files: files[-1] + str(len(files)),
 )
 def test_every_supported_combination_renders(tmp_path: Path, files: tuple[str, ...]) -> None:
     env = {
@@ -82,6 +84,19 @@ def test_production_can_back_up_without_the_staff_area(tmp_path: Path) -> None:
     assert ".last-ok" in " ".join(backup["healthcheck"]["test"])
     assert "restore" not in found
     assert not {"ADMIN_ENABLED", "ACCOUNTS_ENABLED"} & set(found["api"]["environment"])
+
+
+def test_production_can_take_tickets_without_accounts_or_staff(tmp_path: Path) -> None:
+    found = services(*BASE, "compose.tickets.yaml", TUVI_SECRETS_DIR=str(tmp_path))
+    api = found["api"]
+    assert api["environment"]["APP_ENV"] == "production"
+    assert api["environment"]["TICKETS_ENABLED"] == "1"
+    assert not {"ADMIN_ENABLED", "ACCOUNTS_ENABLED"} & set(api["environment"])
+    assert {secret["source"] for secret in api["secrets"]} >= {"api", "ticket_key"}
+    assert {secret["source"] for secret in found["migrate"]["secrets"]} == {
+        "migrator",
+        "ticket_key",
+    }
 
 
 def test_only_the_edge_has_a_loopback_port(tmp_path: Path) -> None:

@@ -68,11 +68,20 @@ def test_openapi() -> None:
         "/v1/admin/knowledge/sources/{id}": {"put"},
         "/v1/admin/ai": {"get", "put"},
         "/v1/admin/ai/trial": {"post"},
+        "/v1/admin/tickets": {"get"},
+        "/v1/admin/tickets/{id}": {"get", "put"},
         "/v1/admin/metrics": {"get"},
         "/v1/admin/audit": {"get"},
         "/v1/admin/deletions/{id}": {"get"},
     }
-    assert set(spec["paths"]) == expected.keys() | account_methods.keys()
+    tickets = {"/v1/tickets", "/v1/tickets/lookup"}
+    assert set(spec["paths"]) == expected.keys() | account_methods.keys() | tickets
+    for path in tickets:
+        assert set(spec["paths"][path]) == {"post"}
+        # A guest needs no cookie at all. The header is what another site cannot send.
+        security = spec["paths"][path]["post"]["security"]
+        assert all("previewHeader" in choice for choice in security)
+        assert [*security[0]] == ["previewHeader"]
     for path, methods in account_methods.items():
         assert set(spec["paths"][path]) == methods
         for method in methods:
@@ -210,7 +219,17 @@ def test_engine_output_fits_the_contract() -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "wanted"), [("reading", "Reading"), ("readings", "ReadingBoard"), ("ai", "AiBoard")]
+    ("name", "wanted"),
+    [
+        ("reading", "Reading"),
+        ("readings", "ReadingBoard"),
+        ("ai", "AiBoard"),
+        ("ticket-create", "TicketReport"),
+        ("ticket-created", "TicketCode"),
+        ("ticket-status", "TicketStatus"),
+        ("tickets", "TicketList"),
+        ("ticket", "Ticket"),
+    ],
 )
 def test_the_answers_web_tests_use_fit_the_contract(name: str, wanted: str) -> None:
     spec = schema("openapi.yaml")

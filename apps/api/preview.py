@@ -91,6 +91,18 @@ def new_token(previous: str | None) -> str:
     return token
 
 
+def remember(request: Request, response: JSONResponse, token: str) -> None:
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=48 * 3600,
+        path=request.app.state.guest_path,
+        secure=via_https(request),
+        httponly=True,
+        samesite="strict",
+    )
+
+
 def canonical_id(value: object) -> UUID:
     if not isinstance(value, str):
         raise ValueError("Expected UUID")
@@ -137,18 +149,12 @@ async def handle(
             result.delete_cookie(
                 COOKIE, path=PATH, secure=secure_cookie, httponly=True, samesite="strict"
             )
-        accounts_enabled = getattr(request.app.state, "accounts_enabled", False) and secure_cookie
-        if accounts_enabled:
-            result.delete_cookie(COOKIE, path=CHARTS, secure=True, httponly=True, samesite="strict")
-        result.set_cookie(
-            COOKIE,
-            fresh if rotated or previous is None else previous,
-            max_age=48 * 3600,
-            path="/v1" if accounts_enabled else CHARTS,
-            secure=secure_cookie,
-            httponly=True,
-            samesite="strict",
-        )
+        # So would the one from before accounts or tickets were turned on.
+        if request.app.state.guest_path != CHARTS:
+            result.delete_cookie(
+                COOKIE, path=CHARTS, secure=secure_cookie, httponly=True, samesite="strict"
+            )
+        remember(request, result, fresh if rotated or previous is None else previous)
         return result
     except CalendarError as exc:
         return error(request, 422, exc.code, exc.message, exc.field)

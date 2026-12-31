@@ -34,6 +34,8 @@ Lập lá số, đối chiếu, xem năm, xuất ảnh và tổng quan miễn ph
 | `WORKER_ENABLED` | Profile `workers` | Chưa có việc nào cho worker khi các phần trên còn tắt |
 | `DEV_HTTP_ENABLED` | `compose.dev-http.yaml` | Chỉ cho máy phát triển |
 
+Phiếu phản ánh không nằm trong bảng này: xem mục riêng bên dưới.
+
 Không ghép các lớp này vào production. Muốn mở một phần thì phải đạt tiêu chí của phần đó, rồi sửa cả mã lẫn bảng này.
 
 ## Dựng lần đầu
@@ -80,6 +82,27 @@ dc run --rm --no-deps -T migrate python -m db.knowledge import < GOI.json
 dc run --rm --no-deps migrate python -m db.knowledge publish TEN_BAN MA_GOI
 dc run --rm --no-deps migrate python -m db.knowledge off      # ngừng dùng sách
 ```
+
+## Phiếu phản ánh
+
+Lớp `compose.tickets.yaml` đặt `TICKETS_ENABLED=1` cho API. Lớp này không cần tài khoản, trang quản trị hay AI, nên được phép dùng ở production. Chưa ghép thì trang `/ho-tro` vẫn mở, và nói kênh đang tắt khi khách bấm gửi.
+
+```sh
+python3 ops/scripts/init-secrets.py --add-s08      # tạo ticket_key, không thay khóa đã có
+```
+
+Cất `ticket_key` cùng chỗ với `backup_key`. Thêm `-f compose.tickets.yaml` vào hàm `dc`, rồi chạy lại lệnh `up`. Từ lúc bật, cookie `tuvi_guest` có đường dẫn `/v1` thay cho `/v1/charts`. Khách đã lập lá số trước lúc bật phải lập lại mới báo sai được lá số đó.
+
+Trang quản trị đang đóng, nên đọc và trả lời phiếu bằng lệnh. `ABCD` là bốn ký tự đầu của mã. Mỗi lần mở và mỗi lần trả lời đều vào nhật ký.
+
+```sh
+dc run --rm --no-deps migrate python -m db.tickets list --state open
+dc run --rm --no-deps migrate python -m db.tickets show ABCD
+dc run --rm --no-deps migrate python -m db.tickets answer ABCD "Câu trả lời khách sẽ đọc"
+dc run --rm --no-deps migrate python -m db.tickets answer ABCD --state closed
+```
+
+Không ai được báo khi có phiếu mới. Xem `list` mỗi ngày. Tối đa 5 phiếu một giờ cho mỗi người gửi và 300 phiếu trong 24 giờ cho cả trang; hai số này là `TICKETS_PER_HOUR` và `TICKETS_PER_DAY` trong `src/application/tickets.py`. Lời nhắn, phần đính kèm và câu trả lời bị xóa 90 ngày sau lần cập nhật cuối.
 
 ## Nối tunnel
 

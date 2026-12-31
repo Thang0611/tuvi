@@ -10,7 +10,8 @@ from urllib.parse import quote
 
 ROLES = ("editor", "support", "finance", "admin")
 # A permission is granted only when a listed role needs it for its own work. Nobody gets the
-# content of a profile, a birth date or a chat from any of these. orders:read and orders:refund
+# content of a profile, a birth date or a chat from any of these, unless its owner sent it along
+# with a ticket. orders:read and orders:refund
 # are named now so the split is fixed before S09 builds the endpoints.
 PERMISSIONS: dict[str, frozenset[str]] = {
     "releases:read": frozenset({"editor", "admin"}),
@@ -23,6 +24,10 @@ PERMISSIONS: dict[str, frozenset[str]] = {
     # Finance follows the money. Changing a limit or making a paid trial is for admins.
     "ai:read": frozenset({"editor", "finance", "admin"}),
     "ai:manage": frozenset({"admin"}),
+    # An editor corrects what a report is about. Answering, and birth data that somebody chose to
+    # send along, are for support.
+    "tickets:read": frozenset({"editor", "support", "admin"}),
+    "tickets:manage": frozenset({"support", "admin"}),
     "deletions:read": frozenset({"support", "admin"}),
     "metrics:read": frozenset({"finance", "admin"}),
     "audit:read": frozenset({"admin"}),

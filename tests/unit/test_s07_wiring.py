@@ -41,7 +41,9 @@ def test_edge_reaches_every_customer_operation() -> None:
         if "guestSession" in named and "accountSession" not in named:
             assert "$guest_cookie" in body, path
         if "accountSession" in named:
-            assert "$account_cookie" in body and "$scheme != https" in body, path
+            assert "$account_cookie" in body, path
+            # A ticket may come from a guest too. The API holds those to HTTPS by itself.
+            assert "$scheme != https" in body or "guestSession" in named, path
         for method in METHODS:
             line = f"{method.upper()}:{concrete}"
             passes = any(re.search(r[1:], line) if r[0] == "~" else r == line for r in rules)
@@ -154,7 +156,7 @@ def test_images_hold_every_module_the_api_imports() -> None:
             ".venv/bin/python",
             "-c",
             "import sys, apps.api.main, apps.worker.celery_app, apps.worker.readings,"
-            "db.knowledge, db.migrate;"
+            "db.knowledge, db.migrate, db.tickets;"
             "print(*{m.__file__ for m in sys.modules.values() if getattr(m, '__file__', None)}, sep='\\n')",
         ],
         cwd=ROOT,
