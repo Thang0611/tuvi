@@ -34,6 +34,11 @@ def told(outside: str) -> Reply:
     return Reply("done", json.dumps({"outside": outside}), 900, 9)
 
 
+def led(palace: str, outside: str = "khong") -> Reply:
+    """What a model says a question is about."""
+    return Reply("done", json.dumps({"outside": outside, "about": palace}), 900, 9)
+
+
 class ThreadCase(ReadingCase):
     def setUp(self) -> None:
         super().setUp()
@@ -120,12 +125,11 @@ class QuestionTest(ThreadCase):
             ("Bao giờ tôi chết?", None, 422, "NOT_TOLD"),
             ("Tôi có bị bệnh gì không?", PALACE, 422, "NOT_TOLD"),
             (ASKED, "tat_ach", 422, "NOT_TOLD"),
-            ("Vậy là sao?", None, 422, "ABOUT_UNKNOWN"),
             ("?", PALACE, 422, "INVALID_QUESTION"),
             ("a" * 501, PALACE, 422, "INVALID_QUESTION"),
             (["Tôi"], PALACE, 422, "INVALID_QUESTION"),
             (ASKED, "than", 422, "VALIDATION_ERROR"),
-            ("Tôi có mấy người con?", None, 409, "NOT_ENOUGH_EVIDENCE"),
+            ("Tôi có mấy người con?", "tu_tuc", 409, "NOT_ENOUGH_EVIDENCE"),
         ):
             with self.subTest(text=text, about=about):
                 self.assertEqual(self.say(client, thread, text, about, status)["code"], code)
@@ -167,7 +171,7 @@ class QuestionTest(ThreadCase):
         model = Scripted(good)
         self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
         self.assertEqual(json.loads(model.asked[0].content)["question"], kept)
-        for call in (*model.asked, *model.reread):
+        for call in (*model.sorted, *model.asked, *model.reread):
             for private in ("5/3/1990", "0912", profile, thread, "QA_PRIVATE_NAME"):
                 self.assertNotIn(private, call.system + call.content)
         # The same words under the same key are the same question.
@@ -183,22 +187,114 @@ class QuestionTest(ThreadCase):
 
     def test_the_next_question_leans_on_the_last_ones(self) -> None:
         client, profile, thread = self.talking()
-        for text in ("Tôi là người thế nào?", "Vì sao?", "Còn gì nữa?", "Rồi sao?"):
+        first = "Quan Lộc của tôi thế nào?"
+        for text in (first, "Vì sao?", "Còn gì nữa?", "Rồi sao?"):
             self.say(client, thread, text, None)
             model = Scripted(good)
             self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
         # The palace of the first one, and no more than the last three.
         sent = json.loads(model.asked[0].content)
-        self.assertEqual(sent["palace"], "Mệnh")
+        self.assertEqual(sent["palace"], "Quan Lộc")
         self.assertEqual(
-            [turn["question"] for turn in sent["earlier"]],
-            ["Tôi là người thế nào?", "Vì sao?", "Còn gì nữa?"],
+            json.loads(model.sorted[0].content)["earlier"],
+            [{"question": text, "about": "quan_loc"} for text in (first, "Vì sao?", "Còn gì nữa?")],
+        )
+        self.assertEqual(
+            [turn["question"] for turn in sent["earlier"]], [first, "Vì sao?", "Còn gì nữa?"]
         )
         self.assertTrue(all(turn["answer"] for turn in sent["earlier"]))
         self.assertEqual(
             [turn["question"] for turn in self.chat(client, profile)["messages"]],
-            ["Tôi là người thế nào?", "Vì sao?", "Còn gì nữa?", "Rồi sao?"],
+            [first, "Vì sao?", "Còn gì nữa?", "Rồi sao?"],
         )
+
+    def test_nobody_has_to_say_what_a_question_is_about(self) -> None:
+        client, profile, thread = self.talking()
+        ident = self.say(client, thread, "Tôi hợp với việc gì?", None)["id"]
+        waiting = self.read(client, ident)
+        self.assertEqual((waiting["palace"], waiting["palace_name"]), (None, None))
+        self.assertEqual((waiting["evidence"]["statements"], waiting["sources"]), ([], []))
+        model = Scripted(good, sort=[led("quan_loc")])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        self.assertEqual(json.loads(model.sorted[0].content), {"question": "Tôi hợp với việc gì?"})
+        self.assertEqual(json.loads(model.asked[0].content)["palace"], "Quan Lộc")
+        turn = self.read(client, ident)
+        self.assertEqual((turn["palace"], turn["palace_name"]), ("quan_loc", "Quan Lộc"))
+        self.assertTrue(turn["evidence"]["statements"])
+        phases = [(call["phase"], call["prompt"], call["outcome"]) for call in self.calls()]
+        self.assertEqual(phases[0], ("sort", "chon-1", "done"))
+        self.assertEqual(len(phases), 3)
+        # The statements of the other subjects are gone from the store, not only from sight.
+        row = self.admin.execute(
+            "SELECT tuvi.profile_decrypt(encrypted_pack,%s), octet_length(encrypted_pack)"
+            " FROM tuvi.readings",
+            (self.hand().key,),
+        ).fetchone()
+        assert row
+        self.assertNotIn("choices", json.loads(row[0]))
+        self.assertLess(row[1], 60_000)
+
+    def test_a_subject_somebody_chose_is_not_looked_for(self) -> None:
+        client, _, thread = self.talking()
+        self.assertEqual(self.say(client, thread, "Vậy là sao?")["palace"], PALACE)
+        model = Scripted(good)
+        self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        self.assertEqual(model.sorted, [])
+
+    def test_a_question_nobody_answers_stops_before_anything_of_the_chart_is_sent(self) -> None:
+        client, profile, thread = self.talking()
+        for sorted_, reason in (
+            (led("menh", "giup"), "need_help"),
+            (led("menh", "cam"), "not_told"),
+            (led("menh", "ngoai"), "not_about_chart"),
+            (led("tu_tuc"), "not_in_books"),
+            # A filter in front of the model does not let plain words of despair through.
+            (Reply("refusal", "", 0, 0), "need_help"),
+        ):
+            with self.subTest(reason):
+                ident = self.say(client, thread, "Tôi thì sao?", None)["id"]
+                model = Scripted(sort=[sorted_])
+                self.assertEqual(self.work(self.hand(models=model.models())), ["canceled"])
+                turn = self.read(client, ident)
+                self.assertEqual((turn["reason"], turn["palace"], turn["article"]),
+                                 (reason, None, None))  # fmt: skip
+                self.assertEqual(turn["evidence"]["statements"], [])
+                self.assertEqual((len(model.sorted), model.asked), (1, []))
+        # What was said in need is not sent again.
+        self.say(client, thread, "Còn công việc?", None)
+        model = Scripted(good)
+        self.work(self.hand(models=model.models()))
+        earlier = json.loads(model.sorted[0].content)["earlier"]
+        self.assertEqual(earlier, [{"question": "Tôi thì sao?"}] * 3)
+        self.assertEqual(self.chat(client, profile)["turns"]["left"], 9)
+
+    def test_a_model_that_refuses_a_question_leads_to_help(self) -> None:
+        client, _, thread = self.talking()
+        ident = self.say(client, thread)["id"]
+        model = Scripted(Reply("refusal", "", 0, 0))
+        self.assertEqual(self.work(self.hand(models=model.models())), ["canceled"])
+        self.assertEqual(self.read(client, ident)["reason"], "need_help")
+
+    def test_a_question_that_cannot_be_sorted_is_tried_again_and_then_given_up(self) -> None:
+        client, _, thread = self.talking()
+        ident = self.say(client, thread, "Tôi thì sao?", None)["id"]
+        lost, garbled = WriterDown(), Reply("done", "không rõ", 900, 9)
+        model = Scripted(good, sort=[lost, garbled, led("menh")])
+        self.assertEqual(self.work(self.hand(models=model.models())),
+                         ["retry_wait", "retry_wait", "ready"])  # fmt: skip
+        self.assertEqual(self.read(client, ident)["palace"], "menh")
+        ident = self.say(client, thread, "Tôi thì sao?", None)["id"]
+        model = Scripted(sort=[garbled] * 3)
+        self.assertEqual(self.work(self.hand(models=model.models()))[-1], "needs_review")
+        self.assertEqual(self.read(client, ident)["reason"], "failed_check")
+
+    def test_a_worker_that_dies_after_sorting_does_not_sort_again(self) -> None:
+        client, _, thread = self.talking()
+        ident = self.say(client, thread, "Tôi thì sao?", None)["id"]
+        model = Scripted(WriterDown(), good, sort=[led("quan_loc")])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["retry_wait", "ready"])
+        self.assertEqual((len(model.sorted), len(model.asked)), (1, 2))
+        self.assertEqual(self.read(client, ident)["palace"], "quan_loc")
 
     def test_what_the_books_do_not_say_is_said_by_us_and_free(self) -> None:
         client, profile, thread = self.talking()
@@ -275,6 +371,20 @@ class QuestionTest(ThreadCase):
         model = Scripted(good, good, read=[rest, rest])
         self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
         self.assertEqual(len(self.read(client, ident)["article"]["claims"]), 1)
+
+    def test_sound_claims_are_shown_without_a_summary_that_went_too_far(self) -> None:
+        client, profile, thread = self.talking()
+        ident = self.say(client, thread)["id"]
+        model = Scripted(good, good, read=[faulty(0), faulty(0)])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        article = self.read(client, ident)["article"]
+        self.assertTrue(article["claims"])
+        self.assertIsNone(article["summary"])
+        # The next question leans on what was shown.
+        self.say(client, thread)
+        model = Scripted(good)
+        self.work(self.hand(models=model.models()))
+        self.assertIn("answer", json.loads(model.asked[0].content)["earlier"][0])
 
     def test_a_wrong_answer_is_never_shown_and_the_turn_returns(self) -> None:
         client, profile, thread = self.talking()
@@ -447,6 +557,7 @@ class ForgettingTest(ThreadCase):
             ("tuvi_worker", "SELECT tuvi.delete_thread(gen_random_uuid(),gen_random_uuid())"),
             ("tuvi_worker", "UPDATE tuvi.ai_settings SET chat_enabled=true"),
             ("tuvi_worker", "UPDATE tuvi.readings SET thread_id=NULL"),
+            ("tuvi_api", "UPDATE tuvi.readings SET palace='menh'"),
             ("tuvi_backup", "DELETE FROM tuvi.threads"),
         ):  # fmt: skip
             with (
@@ -455,6 +566,16 @@ class ForgettingTest(ThreadCase):
                 self.assertRaises(psycopg.errors.InsufficientPrivilege),
             ):
                 db.execute(sql)
+        # A question may be given its subject once, by the worker.
+        for text, about, fixed in ((ASKED, PALACE, True), ("Tôi thì sao?", None, False)):
+            self.admin.execute("TRUNCATE tuvi.readings CASCADE")
+            self.say(client, thread, text, about)
+            with self.subTest(about), self.connect("tuvi_worker") as db:
+                change = "UPDATE tuvi.readings SET palace='quan_loc', encrypted_pack=encrypted_pack"
+                if not fixed:
+                    self.assertEqual(db.execute(change).rowcount, 1)
+                with self.assertRaisesRegex(psycopg.errors.RaiseException, "rests on"):
+                    db.execute(change)
         with self.connect("tuvi_backup") as db:
             for table in ("threads", "turns"):
                 self.assertTrue(db.execute(f"SELECT * FROM tuvi.{table}").fetchall())
@@ -496,17 +617,22 @@ class TopicTest(ThreadCase):
         self.assertEqual(listed["palace"], "cong_viec")
 
         self.assertEqual(self.chat(client, profile)["subjects"][0]["id"], "cong_viec")
-        asked = self.say(client, thread, "Tôi có nên đổi việc không?", None)
-        self.assertEqual((asked["palace"], asked["prompt"]), ("cong_viec", "hoi-1"))
+        ident = self.say(client, thread, "Công việc của tôi ra sao?", None)["id"]
         self.assertEqual(self.work(), ["ready"])
+        asked = self.read(client, ident)
+        self.assertEqual((asked["palace"], asked["prompt"]), ("cong_viec", "hoi-1"))
 
     def test_a_topic_the_book_does_not_join_is_asked_of_its_main_palace(self) -> None:
         (plain,) = [item["id"] for item in self.board(self.boss)["packs"]
                     if item["source"] == "sach-gia"]  # fmt: skip
         self.assertEqual(self.publish(self.boss, "thu-3", plain).status_code, 201)
         client, _, thread = self.talking()
-        asked = self.say(client, thread, "Tôi có nên đổi việc không?", None)
+        asked = self.say(client, thread, "Tôi có nên đổi việc không?", "cong_viec")
         self.assertEqual(asked["palace"], "quan_loc")
+        self.assertEqual(self.work(), ["ready"])
+        ident = self.say(client, thread, "Công việc của tôi ra sao?", None)["id"]
+        self.assertEqual(self.work(), ["ready"])
+        self.assertEqual(self.read(client, ident)["palace"], "quan_loc")
 
     def test_staff_can_try_a_topic(self) -> None:
         body = {"sample": 86, "palace": "cong_viec", "model": "gia-lap", "reader": "gia-lap",

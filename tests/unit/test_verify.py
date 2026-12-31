@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from src.domain.knowledge.verify import PARTS, Verdict, form, verify
+from src.domain.knowledge.wording import refused
 
 # Quan Lộc without a major star. Thiên Tướng and Tử Vi sit opposite, in Phu Thê.
 FACTS = {
@@ -1022,6 +1023,15 @@ def test_everyday_advice_passes(text: str) -> None:
 )
 def test_heavy_words_are_refused(text: str) -> None:
     assert "heavy" in says(text + TAIL)
+
+
+def test_a_writer_is_told_which_word_was_too_heavy() -> None:
+    for text, word in (
+        ("Bạn dễ gặp cảnh tù tội vì tin người.", "tù"),
+        ("Bạn nên ly hôn để rảnh tay làm việc.", "ly hôn"),
+    ):
+        found = [words for code, words in refused(text, "Quan Lộc", ()) if code == "heavy"]
+        assert found == [word]
 
 
 def test_a_claim_may_not_turn_the_statement_around() -> None:

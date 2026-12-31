@@ -2018,8 +2018,8 @@ paths:
         câu trả lời đã xong. Trạng thái và lời đáp đọc ở /v1/readings/{id}. Ngày tháng, số dài, địa
         chỉ thư và đường dẫn trong câu hỏi bị che trước khi lưu. Lỗi 422 NEED_HELP là câu hỏi có ý
         muốn tự hại mình: trang phải hiện nơi giúp đỡ, câu đó không lưu và không gửi đi.
-        NOT_TOLD là điều không luận, như bệnh và tuổi thọ. ABOUT_UNKNOWN là máy không đoán được câu
-        hỏi thuộc chủ đề nào, người hỏi phải tự chọn. Ba lỗi này không mất lượt.
+        NOT_TOLD là điều không luận, như bệnh và tuổi thọ. Hai lỗi này không mất lượt. Người hỏi
+        không chọn chủ đề thì mô hình đọc câu hỏi và chọn, nên palace là null cho tới lúc đó.
       security:
       - accountSession: []
         accountHeader: []
@@ -3291,7 +3291,7 @@ components:
           description: >-
             Với bài luận: CONSENT_REQUIRED, IDEMPOTENCY_CONFLICT, NOT_ENOUGH_EVIDENCE,
             NO_TURNS_LEFT, AI_OFF, AI_BUDGET_REACHED. Với câu hỏi còn có INVALID_QUESTION, NEED_HELP,
-            NOT_TOLD, ABOUT_UNKNOWN, QUESTION_RUNNING.
+            NOT_TOLD, QUESTION_RUNNING.
           type: string
         request_id:
           type: string
@@ -4538,8 +4538,8 @@ components:
       description: >-
         Vì sao bài dừng. Null khi đang chờ, đang viết hoặc đã xong. overdue là chờ quá 30 phút mà
         không worker nào nhận. Bốn mã cuối chỉ có ở câu hỏi: sách không nói tới, điều không luận, và
-        câu không hỏi về lá số. need_help là câu cho thấy người hỏi có thể tự hại mình: trang phải
-        hiện nơi giúp đỡ. Trang tự viết lời đáp cho bốn mã đó, người hỏi không mất lượt.
+        câu không hỏi về lá số. need_help là câu cho thấy người hỏi có thể tự hại mình, hoặc câu mà
+        dịch vụ AI không chịu đọc: trang phải hiện nơi giúp đỡ, viết theo kiểu "nếu". Trang tự viết lời đáp cho bốn mã đó, người hỏi không mất lượt.
       enum: [failed_check, refused, cut, unavailable, budget, 'off', consent, source_revoked,
         overdue, not_in_books, not_told, not_about_chart, need_help, null]
     ReadingRequest:
@@ -4697,7 +4697,8 @@ components:
                 $ref: '#/components/schemas/ReadingCited'
         summary:
           description: >-
-            Lời tóm lại cả bài. Null ở bài cũ, hoặc khi một câu sách mà nó dựa vào đã bị thu hồi.
+            Lời tóm lại cả bài. Null ở bài cũ, khi một câu sách mà nó dựa vào đã bị thu hồi, hoặc ở câu
+            trả lời mà người soát chỉ bác lời tóm lại.
           oneOf:
           - type: object
             required: [text, facts, statements]
@@ -4793,9 +4794,12 @@ components:
           type: string
           format: uuid
         palace:
-          $ref: '#/components/schemas/ReadingSubject'
+          description: Null ở câu hỏi mà chưa ai biết thuộc chủ đề nào, hoặc bị dừng trước bước đó.
+          oneOf:
+          - $ref: '#/components/schemas/ReadingSubject'
+          - type: 'null'
         palace_name:
-          type: string
+          type: [string, 'null']
         question:
           description: Câu người đọc đã hỏi, sau khi che phần riêng tư. Null khi đây là một bài luận.
           type: [string, 'null']
@@ -4877,8 +4881,7 @@ components:
           maxLength: 500
         about:
           description: >-
-            Chủ đề người hỏi chọn. Null thì máy đoán theo chữ trong câu hỏi, không đoán được thì theo chủ
-            đề của câu trước.
+            Chủ đề người hỏi chọn. Null thì mô hình đọc câu hỏi, cùng vài câu trước, rồi chọn.
           oneOf:
           - $ref: '#/components/schemas/ReadingSubject'
           - type: 'null'
@@ -4897,9 +4900,13 @@ components:
           type: string
           format: uuid
         palace:
-          $ref: '#/components/schemas/ReadingSubject'
+          description: >-
+            Null khi chưa ai biết câu hỏi thuộc chủ đề nào, hoặc câu bị dừng trước bước đó.
+          oneOf:
+          - $ref: '#/components/schemas/ReadingSubject'
+          - type: 'null'
         palace_name:
-          type: string
+          type: [string, 'null']
         question:
           description: Câu người đọc đã hỏi, sau khi che phần riêng tư.
           type: string
