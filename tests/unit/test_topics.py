@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from src.application.reading import (
+    ANSWERABLE,
     PLACES,
     PROMPTS,
     compose,
@@ -86,6 +87,17 @@ def test_a_topic_needs_a_book_that_joins_the_palaces() -> None:
     assert pack_of("quan_he") is None
     # The palace alone can still be told.
     assert pack_of("quan_loc", ALONE) is not None
+
+
+def test_an_answer_may_rest_on_one_statement_and_an_article_may_not() -> None:
+    library = Library([WORK], UNITS)
+    assert compose(CHART, "dien_trach", "thu-1", library) is None
+    pack = compose(CHART, "dien_trach", "thu-1", library, least=ANSWERABLE)
+    assert pack is not None and [item["unit"] for item in pack["statements"]] == ["nha"]
+    assert compose(CHART, "huynh_de", "thu-1", library, least=ANSWERABLE) is None
+    # A topic still needs a book that joins the palaces, however little is asked for.
+    alone = Library([ALONE], UNITS)
+    assert compose(CHART, "cong_viec", "thu-1", alone, least=ANSWERABLE) is None
 
 
 def test_a_model_is_told_the_subject_and_which_palace_a_statement_is_from() -> None:

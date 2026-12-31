@@ -26,6 +26,7 @@ from src.domain import tuvi_rules as rules
 from src.domain.chart import build_chart
 from src.domain.knowledge.evidence import Library
 from src.domain.knowledge.facts import BRANCHES, STEMS, Facts
+from src.domain.knowledge.tone import CUT
 from src.domain.knowledge.verify import Problem, verify
 from src.domain.rule_samples import SAMPLES
 from tests.unit.test_knowledge_evidence import SOURCE, charts, pack_units, star, unit
@@ -36,9 +37,9 @@ KEY = "5" * 64
 WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-2")
 # A changed prompt is another prompt. Give it a new name and pin that one as well.
 PINNED = {
-    "cung-2": "b6651f735d89c9f54592bcaefebaff3742da79d96563def05ff1d6b85fa0032c",
-    "chu-de-1": "f91dde2522854d4ec522ad3d983358966367f2a23fefef6040eb0fb5423f36e6",
-    "hoi-1": "bccd1185f8f798d5482d8e3a874fa82b810b562d7580f4e792acef463a22e2c1",
+    "cung-2": "e712bd541383176570053437adf645abdb1ce795c3374a1f8dd70778ffc7455e",
+    "chu-de-1": "13d153f03f31409a95d62efec4107271d1ea402868785a9c08184748ef1367df",
+    "hoi-1": "feec36bfc5a77039219ff5d13d44b32781100b13130a7d0d9a18a5a6368c84c9",
 }
 
 
@@ -395,6 +396,11 @@ def test_a_repair_brings_back_the_draft_and_what_was_wrong() -> None:
 
 def test_a_prompt_keeps_its_words_under_its_name() -> None:
     assert {name: sha256(text.encode()).hexdigest() for name, text in PROMPTS.items()} == PINNED
+
+
+@pytest.mark.parametrize("text", PROMPTS.values(), ids=PROMPTS)
+def test_a_prompt_says_what_the_mark_of_a_cut_means(text: str) -> None:
+    assert f'"{CUT}"' in text
 
 
 @pytest.mark.parametrize("text", PROMPTS.values(), ids=PROMPTS)

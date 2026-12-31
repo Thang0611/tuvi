@@ -31,13 +31,13 @@ READINGS = "/v1/readings"
 
 
 async def evidence(
-    db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any], palace: str
+    db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any], palace: str, least: int = LEAST
 ) -> dict[str, Any]:
     """The pack a reading rests on, from what is served at this moment."""
     ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
     served = await shelf.serving(db)
     pack = served and compose(
-        chart, palace, served.version, served.library, served.reviews, ruleset
+        chart, palace, served.version, served.library, served.reviews, ruleset, least
     )
     if not pack:
         raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")

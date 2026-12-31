@@ -25,8 +25,9 @@ from src.domain.rulesets import BUILTIN, RuleSet
 # either of them promises any, so the last cent and the last turn are given once.
 ACTIVE = "('queued','running','validating','retry_wait')"
 LOCK = "SELECT pg_advisory_xact_lock(71007)"
-# Fewer statements than this are read faster than any article about them.
-LEAST = 2
+# Fewer statements than this are read faster than any article about them. A question is answered
+# from a single one: somebody asked, and "the books say nothing" would not be true.
+LEAST, ANSWERABLE = 2, 1
 # More than this would only make the model choose at random.
 MOST = 40
 PLACES = dict(rules.PALACES)
@@ -73,6 +74,8 @@ Tránh các chữ sẽ, chắc chắn, nhất định, luôn luôn, cả đời,
 7. Dùng ít nhất một câu có layer "rieng", nếu có.
 8. Không đổi ý sách từ xấu thành tốt hay từ tốt thành xấu. Gặp câu không hay thì nói nhẹ nhàng mà \
 vẫn đúng ý. Chữ "nếu" về việc đời trong câu sách thì giữ là "nếu".
+9. Dấu "(…)" trong quote là chỗ sách nói nặng lời, phần mềm đã cắt. Chỉ dùng phần còn lại. Không \
+đoán chỗ ấy nói gì, không nhắc tới nó, không chép dấu này, và không khen quá điều còn đọc được.
 Gọi người đọc là "bạn". Không chào, không giới thiệu mình, không nhắc tới JSON, mã, quy tắc hay \
 phần mềm.
 """
@@ -156,7 +159,8 @@ trống. Đừng đoán khi sách không nói.
 
 Khi trả lời, viết như sau. summary trả lời thẳng câu hỏi. claims có 1 đến 3 ý làm rõ câu trả lời, \
 chỉ lấy câu sách giúp cho câu hỏi này. Không kể lại những gì không được hỏi, không nhắc lại điều đã \
-nói ở earlier.
+nói ở earlier. Câu hỏi có chữ nặng lời, như nói về phản bội, tan vỡ, thì đáp bằng chữ nhẹ hơn, \
+đừng lặp lại chữ ấy.
 
 """
 _ANSWER = """\
@@ -200,10 +204,12 @@ def compose(
     library: Library,
     reviews: Mapping[str, Mapping[str, str]] | None = None,
     ruleset: RuleSet = BUILTIN,
+    least: int = LEAST,
 ) -> dict[str, Any] | None:
     """Everything one reading rests on, or None when the books say too little.
 
     asked: a palace or a topic. A topic is more than its main palace, so a book has to join others.
+    least: how many statements about the palace itself it takes.
     """
     topic = TOPICS.get(asked)
     here = topic.main if topic else asked
@@ -211,7 +217,7 @@ def compose(
         return None
     section, books = one_palace(chart, here, library, reviews, ruleset)
     rows = _spoken_of(section["statements"])
-    if len(rows) < LEAST:
+    if len(rows) < least:
         return None
     # What disagreed with a line left out as a repetition disagrees with the one that was kept.
     kept = {row["id"] for row in rows}

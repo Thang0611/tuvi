@@ -222,7 +222,7 @@ def tidy(value: object) -> str:
 
 
 _UNANSWERED = {
-    "not_in_books": "Sách không nói tới điều này.",
+    "not_in_books": "Phần sách đang dùng không có câu nào nói tới điều này.",
     "not_told": "Điều này không luận.",
     "not_about_chart": "Câu này không hỏi về lá số.",
     # Nothing. Words said in need are not sent again with every later question.

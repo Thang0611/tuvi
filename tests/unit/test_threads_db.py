@@ -13,6 +13,7 @@ from httpx2 import Response
 
 from src.adapters.writers import Call, Reply, WriterDown
 from src.domain.knowledge.build import build
+from src.domain.rule_samples import GENERATED
 from tests.unit.test_knowledge_db import BOOK
 from tests.unit.test_profiles_db import AUTH, PASSWORD, PROFILES
 from tests.unit.test_readings_db import (
@@ -93,8 +94,11 @@ class QuestionTest(ThreadCase):
         empty = self.chat(client, profile)
         self.assertEqual((empty["state"], empty["thread"], empty["messages"]), ("on", None, []))
         self.assertEqual(empty["turns"], {"per_day": 10, "left": 10, "next_at": None})
-        # Only what the books can answer is offered.
-        self.assertEqual([item["id"] for item in empty["subjects"]], ["menh", "quan_loc"])
+        # Only what the books can answer is offered. This book joins no palaces, so a question about
+        # work is answered from Quan Lộc alone.
+        self.assertEqual(
+            [item["id"] for item in empty["subjects"]], ["cong_viec", "menh", "quan_loc"]
+        )
         thread = self.open(client, profile)
         self.assertEqual(self.open(client, profile), thread)
 
@@ -114,6 +118,24 @@ class QuestionTest(ThreadCase):
         # An article has turns and a list of its own.
         desk = self.desk(client, profile)
         self.assertEqual((desk["turns"]["left"], desk["items"]), (3, []))
+
+    def test_one_statement_is_enough_for_an_answer_and_not_for_an_article(self) -> None:
+        client, profile = self.customer(**GENERATED[1]["input"])
+        palaces = {item["id"]: item for item in self.desk(client, profile)["palaces"]}
+        self.assertEqual(
+            [(palaces[one]["statements"], palaces[one]["enough"]) for one in ("menh", "tu_tuc")],
+            [(1, False), (0, False)],
+        )
+        self.assertEqual(self.ask(client, profile, "menh", 409)["code"], "NOT_ENOUGH_EVIDENCE")
+        subjects = [item["id"] for item in self.chat(client, profile)["subjects"]]
+        self.assertEqual(subjects, ["cong_viec", "menh", "quan_loc"])
+        thread = self.open(client, profile)["id"]
+        for about in ("menh", None):
+            ident = self.say(client, thread, "Tôi là người thế nào?", about)["id"]
+            self.assertEqual(self.work(), ["ready"])
+            shown = self.read(client, ident)
+            cited = {one for claim in shown["article"]["claims"] for one in claim["statements"]}
+            self.assertEqual((shown["palace"], len(cited)), ("menh", 1))
 
     def test_every_refusal_says_why_and_costs_nothing(self) -> None:
         client, profile, thread = self.talking()

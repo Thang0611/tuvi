@@ -17,7 +17,7 @@ from src.adapters.threads import Threads
 from src.adapters.writers import available
 from src.application.chat import SUGGESTED, asked, past, sent_away, tidy, unsorted
 from src.application.profiles import invalid
-from src.application.reading import LEAST, PLACES, ReadingError, reading_key
+from src.application.reading import ANSWERABLE, PLACES, ReadingError, reading_key
 from src.application.topics import TOPICS
 
 THREADS = "/v1/threads"
@@ -43,7 +43,7 @@ async def _packs(
     packs = {}
     for one in wanted:
         try:
-            packs[one] = await evidence(db, shelf, chart, one)
+            packs[one] = await evidence(db, shelf, chart, one, ANSWERABLE)
         except ReadingError:
             continue
     if not packs:
@@ -82,7 +82,9 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                             "questions": list(offered),
                         }
                         for about, offered in SUGGESTED.items()
-                        if about in counts and counts[about].statements >= LEAST
+                        # A topic falls back on its main palace, as it does when it is asked.
+                        if counts[TOPICS[about].main if about in TOPICS else about].statements
+                        >= ANSWERABLE
                     ],
                     "thread": thread
                     and {"id": str(thread.id), "created_at": utc(thread.created_at)},
