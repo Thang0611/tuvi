@@ -464,9 +464,7 @@ _HARMLESS = _words(
     f"(?:hiểu|thấu) nhân tình|nhân tình (?:thế thái|ấm lạnh)|{_VICES}"
 )
 # The book says nothing of it.
-_SILENT = (
-    "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đoán|so sánh|quyết|trả lời|xác định|giải thích"
-)
+_SILENT = "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đoán|so sánh|quyết|trả lời|xác định|giải thích"
 # From there to the end of the thought stands what it does not tell.
 _UNTOLD = re.compile(
     rf"(?<!\w)(?:không|chẳng|chưa)(?: \w+){{0,2}} (?:{_SILENT})(?!\w)"

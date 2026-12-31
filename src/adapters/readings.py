@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.releases import utc
 from src.adapters.writers import Call, Model, pairs, worst, worst_reading
-from src.application.chat import SORT_TOKENS, SORTER_PROMPT, SORTS, chosen
+from src.application.chat import SORT_TOKENS, SORTER_PROMPT, SORTS, chosen, unfiled
 from src.application.reading import (
     ACTIVE,
     LOCK,
@@ -189,6 +189,7 @@ class Readings:
         return [
             _summary(row)
             | {
+                "reason": unfiled(row.reason, row.draft),
                 "profile_id": str(row.profile_id),
                 "palace_name": (subject(pack) or {}).get("name"),
                 "question": pack["question"]["text"] if "question" in pack else None,

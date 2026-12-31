@@ -35,7 +35,7 @@ from src.adapters.writers import (
     real_enabled,
     worst,
 )
-from src.application.chat import SORT_TOKENS, SORTER, SORTER_PROMPT, SORTS, settled
+from src.application.chat import SORT_TOKENS, SORTER, SORTER_PROMPT, SORTS, filed, settled
 from src.application.profiles import NOTICES
 from src.application.reading import LOCK, PROMPTS, message, sealed
 from src.application.rereading import (
@@ -489,14 +489,16 @@ def _publish(hand: Hand, job: Job, article: Mapping[str, Any]) -> str:
 
 def _finish(hand: Hand, lease: tuple[UUID, UUID], state: str, reason: str) -> str:
     """The turn comes back by itself: only delivered and unfinished readings are counted."""
+    clear, kept = filed(reason)
     done = hand.db.execute(
         """
         UPDATE tuvi.readings SET state=%s, reason=%s, reserved=0, finished_at=clock_timestamp(),
-            encrypted_draft=CASE WHEN profile_id IS NULL THEN encrypted_draft END,
+            encrypted_draft=CASE WHEN profile_id IS NULL THEN encrypted_draft
+                ELSE tuvi.profile_encrypt(%s::text,%s) END,
             encrypted_review=CASE WHEN profile_id IS NULL THEN encrypted_review END
         WHERE id=%s AND lease_token=%s AND finished_at IS NULL
         """,
-        (state, reason, *lease),
+        (state, clear, kept, hand.key, *lease),
     ).rowcount
     return state if done else "lost"
 

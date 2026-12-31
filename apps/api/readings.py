@@ -1,5 +1,6 @@
 """S07 routes for readings of a saved profile. The API queues and shows, the worker writes."""
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any
 
@@ -36,12 +37,14 @@ async def evidence(
     """The pack a reading rests on, from what is served at this moment."""
     ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
     served = await shelf.serving(db)
-    pack = served and compose(
-        chart, palace, served.version, served.library, served.reviews, ruleset, least
-    )
-    if not pack:
-        raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")
-    return pack
+    # A question about nothing in particular needs one of these for every subject. Nobody else waits.
+    if served:
+        pack = await asyncio.to_thread(
+            compose, chart, palace, served.version, served.library, served.reviews, ruleset, least
+        )
+        if pack:
+            return pack
+    raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")
 
 
 async def counted(db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any]) -> dict[str, Count]:

@@ -10,8 +10,9 @@ REASONS = (
     "'failed_check','refused','cut','unavailable','budget','off','consent','source_revoked',"
     "'overdue'"
 )
-# The question was answered by code: the books say nothing about it, nobody should, or people have to.
-OUTSIDE = "'not_in_books','not_told','not_about_chart','need_help'"
+# The question was answered by code: the books say nothing about it, or nobody should. Whether people
+# have to answer it is never in clear, see filed() in src/application/chat.py.
+OUTSIDE = "'not_in_books','not_told','not_about_chart'"
 ENDING = """
     CREATE OR REPLACE FUNCTION tuvi.end_waiting_readings() RETURNS integer
     LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -131,7 +132,7 @@ def upgrade() -> None:
     """)
     op.execute("""
         CREATE TRIGGER turn_returned BEFORE DELETE ON tuvi.readings
-        FOR EACH ROW WHEN (OLD.state IN ('needs_review','canceled'))
+        FOR EACH ROW WHEN (OLD.state <> 'ready')
         EXECUTE FUNCTION tuvi.turn_returned()
     """)
     op.execute("REVOKE ALL ON FUNCTION tuvi.turn_returned() FROM PUBLIC")

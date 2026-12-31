@@ -11,7 +11,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.readings import WHOLE, Readings
-from src.application.chat import masked
+from src.application.chat import same
 from src.application.reading import ACTIVE, LOCK, ReadingError
 
 # How many a page shows. The export of the profile has all of them.
@@ -74,7 +74,9 @@ class Threads:
             for item in await self.readings.shown(rows[::-1])
         ]
 
-    async def known(self, owner: UUID, request_key: UUID, thread: UUID, said: str) -> UUID | None:
+    async def known(
+        self, owner: UUID, request_key: UUID, thread: UUID, said: str, about: str | None
+    ) -> UUID | None:
         """The question this key was used for. Another question needs another key."""
         row = (
             await self.db.execute(
@@ -87,7 +89,7 @@ class Threads:
         ).one_or_none()
         if row is None:
             return None
-        if row.thread_id != thread or json.loads(row.pack)["question"]["text"] != masked(said):
+        if row.thread_id != thread or not same(json.loads(row.pack)["question"], said, about):
             raise ReadingError(409, "IDEMPOTENCY_CONFLICT")
         found: UUID = row.id
         return found
@@ -100,9 +102,12 @@ class Threads:
         request_key: UUID,
         pack: Mapping[str, Any],
         said: str,
+        about: str | None,
     ) -> UUID:
         await self.db.execute(text(LOCK))
-        if ident := await self.known(owner, request_key, thread, said):
+        # It may have been deleted since it was looked up. From here on that has to wait.
+        await self.profile(owner, thread)
+        if ident := await self.known(owner, request_key, thread, said, about):
             return ident
         busy = await self.db.scalar(
             text(f"""
@@ -117,6 +122,7 @@ class Threads:
         return await self.readings.taken(owner, profile, request_key, pack, config, thread)
 
     async def delete(self, owner: UUID, thread: UUID) -> None:
+        await self.db.execute(text(LOCK))
         if not await self.db.scalar(
             text("SELECT tuvi.delete_thread(:thread,:owner)"), {"thread": thread, "owner": owner}
         ):

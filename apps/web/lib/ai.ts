@@ -68,9 +68,8 @@ export const reasonNames:Record<string,string>={
   consent:"Khách rút quyền hoặc xóa hồ sơ",
   source_revoked:"Sách bị thu hồi",
   not_in_books:"Sách không nói tới điều được hỏi",
-  not_told:"Hỏi điều không luận",
+  not_told:"Hỏi điều không luận, hoặc người hỏi có thể cần giúp",
   not_about_chart:"Câu hỏi không về lá số",
-  need_help:"Người hỏi có thể cần giúp, hoặc dịch vụ AI không chịu đọc câu hỏi",
 };
 export const problemNames:Record<string,string>={
   shape:"Sai khuôn trả lời",

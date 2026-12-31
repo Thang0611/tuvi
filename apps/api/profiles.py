@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from apps.api import accounts, overview, preview
@@ -33,6 +34,8 @@ from src.application.reading import ReadingError, reading_key
 NOT_FOUND = "NOT_FOUND"
 SESSION = "/v1/me"
 PROFILES = "/v1/profiles"
+# Everything ever written for a profile is decrypted for one export, about a thousand texts a second.
+EXPORT_SECONDS = 25
 
 
 class ProfileRoute(APIRoute):
@@ -103,9 +106,20 @@ class Owner:
         return APIRouter(route_class=ProfileRoute, dependencies=[Depends(boundary)])
 
     @asynccontextmanager
-    async def store(self, request: Request) -> AsyncIterator[Profiles]:
+    async def store(
+        self, request: Request, seconds: float | None = None
+    ) -> AsyncIterator[Profiles]:
+        """seconds: for the rare request that needs longer than all others."""
         db: Database = request.app.state.health.db
-        async with asyncio.timeout(self.settings.timeout), db.sessions.begin() as session:
+        async with (
+            asyncio.timeout(seconds or self.settings.timeout),
+            db.sessions.begin() as session,
+        ):
+            if seconds:
+                await session.execute(
+                    text("SELECT set_config('statement_timeout',:limit,true)"),
+                    {"limit": str(int(seconds * 1000))},
+                )
             owner = await accounts.require_account(session, request)
             yield Profiles(session, owner, self.profile_key)
 
@@ -202,7 +216,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
     @routes.post(PROFILES + "/{id}/export", operation_id="exportProfile")
     async def export_profile(request: Request, id: str) -> JSONResponse:
         ident, password = object_id(id), await password_body(request)
-        async with store(request) as profiles:
+        async with store(request, EXPORT_SECONDS) as profiles:
             if not await profiles.active(ident):
                 raise ProfileError(404, NOT_FOUND)
             if await accounts.verify_account_password(profiles.session, profiles.owner, password):

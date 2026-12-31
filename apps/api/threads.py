@@ -107,26 +107,26 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         request_key = object_id(request.headers.get("idempotency-key"))
         data = await json_body(request, {"text", "about"})
         said, about = tidy(data["text"]), _about(data["about"])
+        # Before anything that can fail or be switched off: somebody may need help at once.
+        if why := sent_away(said, about):
+            raise ReadingError(422, why)
         async with store(request) as profiles:
             readings = Readings(profiles.session, key, models)
             threads = Threads(readings)
             profile = await threads.profile(profiles.owner, ident)
-            # Before the switch, the consent and the count: somebody may need help at once.
-            if why := sent_away(said, about):
-                raise ReadingError(422, why)
             chart = chart_of(request, await profiles.read(profile))
             if not await consent(profiles):
                 raise ReadingError(403, "CONSENT_REQUIRED")
-            question = await threads.known(profiles.owner, request_key, ident, said)
+            question = await threads.known(profiles.owner, request_key, ident, said, about)
             if question is None:
                 packs = await _packs(profiles.session, shelf, chart, about)
                 turns = past(await threads.messages(ident))
                 if about:
-                    pack = asked(next(iter(packs.values())), said, turns)
+                    pack = asked(next(iter(packs.values())), said, turns, about)
                 else:
                     pack = unsorted(packs, said, turns)
                 question = await threads.ask(
-                    profiles.owner, profile, ident, request_key, pack, said
+                    profiles.owner, profile, ident, request_key, pack, said, about
                 )
             reading = await readings.read(profiles.owner, question)
             return JSONResponse(reading, 202 if reading["finished_at"] is None else 200)

@@ -127,4 +127,6 @@ def without(
     raw = json.loads(draft)
     raw["claims"] = [claim for at, claim in enumerate(raw["claims"]) if f"claims.{at}" not in wrong]
     article = verify(json.dumps(raw), pack).article if len(raw["claims"]) >= least else None
-    return article and article | ({"summary": None} if "summary" in wrong else {})
+    # The reader judged these three as one, and does not say which of them it was.
+    common: dict[str, Any] = {"summary": None, "limitations": [], "next_question": ""}
+    return article and article | (common if "summary" in wrong else {})

@@ -398,3 +398,6 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 |---|---|---|
 | Tác tử phiếu phản ánh | `src/{application,adapters}/tickets.py`, `apps/api/tickets.py`, phần dọn phiếu trong `apps/api/main.py`, `db/tickets.py`, `db/bootstrap.sql`, `ops/nginx*.conf`, `ops/production.md`, `apps/web/app/ticket-form.tsx`, `apps/web/lib/tickets{,.test}.ts`, `tests/integration/tickets{.py,-browser.cjs}`, ca kiểm tương ứng | worktree riêng, nhánh `work/s08-ticket-fixes` |
 | Phiên chính | `src/application/{chat,reading,rereading}.py`, `src/domain/knowledge/**`, `src/adapters/{readings,threads}.py`, `apps/api/threads.py`, `apps/web/**` còn lại, `compose*.yaml`, `contracts/**`, migration, sổ và tài liệu còn lại | `feature/S07-deep-reading` |
+| Tác tử giao diện | `apps/web/app/{profile-chat,profile-reading,chart-overview,account-panel,account-access,account-profiles}.tsx`, `apps/web/app/chat.css`, `apps/web/lib/{threads,readings,accounts,overview}{,.test}.ts`, `tests/integration/chat-browser.cjs` | worktree riêng, nhánh `work/s08-web-fixes`, từ khi có dòng này |
+
+  Kết quả rà soát: không có điểm chặn. Máy chủ 10 điểm, bảo mật 14 điểm, bộ đọc sách 10 điểm, giao diện 9 điểm. Lời nhắc `cung-2` đã đổi chữ mà giữ tên: chưa kho nào giữ bài viết bằng `cung-2`, nên không đổi tên trước khi phát hành. Sau lần phát hành đầu tiên, đổi chữ là phải đổi tên.

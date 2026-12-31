@@ -230,6 +230,23 @@ _UNANSWERED = {
 }
 
 
+# In clear beside an account, either word would tell of an illness or of despair. The store calls both
+# by the first name and keeps the right one encrypted, always as long.
+_GUARDED = ("not_told", "need_help")
+
+
+def filed(reason: str) -> tuple[str, str | None]:
+    """The word the store keeps in clear, and what it keeps encrypted."""
+    if reason not in _GUARDED:
+        return reason, None
+    return _GUARDED[0], reason.ljust(max(map(len, _GUARDED)))
+
+
+def unfiled(reason: str | None, kept: str | None) -> str | None:
+    """The reason as whoever asked is told it."""
+    return kept.strip() if reason == _GUARDED[0] and kept else reason
+
+
 def gist(turn: Mapping[str, Any]) -> str:
     """What a turn as it is shown came to, in a few words, for the next question to lean on."""
     if article := turn["article"]:
@@ -249,9 +266,21 @@ def past(turns: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def asked(pack: Mapping[str, Any], text: str, turns: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """The pack of a question. turns: earlier questions, their answers and what they were about."""
-    return {**pack, "question": {"text": masked(text), "earlier": list(turns[-EARLIER:])}}
+def asked(
+    pack: Mapping[str, Any],
+    text: str,
+    turns: Sequence[Mapping[str, Any]],
+    about: str | None = None,
+) -> dict[str, Any]:
+    """The pack of a question. turns: earlier questions, their answers and what they were about.
+    about: what somebody chose for it, which may be another subject than that of the pack."""
+    question = {"text": masked(text), "about": about, "earlier": list(turns[-EARLIER:])}
+    return {**pack, "question": question}
+
+
+def same(question: Mapping[str, Any], text: str, about: str | None) -> bool:
+    """Whether a stored question is this one."""
+    return (question["text"], question["about"]) == (masked(text), about)
 
 
 # --- What a question is about, when nobody chose it

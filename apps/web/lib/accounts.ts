@@ -81,7 +81,8 @@ const reconnect=()=>new Promise(resolve=>setTimeout(resolve,400));
 
 type Method="POST"|"GET"|"DELETE"|"PUT"|"PATCH";
 /** key names a request that may be sent twice but must count once. */
-export type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal;key?:string};
+export type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal;key?:string;
+  /** Longest wait in milliseconds. */ wait?:number};
 function profilePath(id:string,tail="" ) {
   if (!hasId(id)) throw new AccountRequestError(422);
   return `/v1/profiles/${id}${tail}`;
@@ -92,8 +93,8 @@ function profilePath(id:string,tail="" ) {
 export function accountRequests(send:typeof fetch,
   refuse:(response:Response)=>Promise<AccountRequestError>=async response=>new AccountRequestError(response.status),
   header="X-Tuvi-Account") {
-  async function request(path:string,{method="GET",body,signal,key}:Options):Promise<Response> {
-    const timeout=AbortSignal.timeout(10000);
+  async function request(path:string,{method="GET",body,signal,key,wait=10000}:Options):Promise<Response> {
+    const timeout=AbortSignal.timeout(wait);
     const over=signal?AbortSignal.any([signal,timeout]):timeout;
     const once=()=>send(path,{
       method,credentials:"same-origin",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:over,
@@ -165,7 +166,7 @@ export function accountClient(send:typeof fetch=fetch) {
       return json(profilePath(id,"/impact"),{signal},isImpact);
     },
     async exportProfile(id:string,password:string,signal?:AbortSignal):Promise<Blob> {
-      const response=await request(profilePath(id,"/export"),{method:"POST",body:{password},signal});
+      const response=await request(profilePath(id,"/export"),{method:"POST",body:{password},signal,wait:30000});
       if (!response.headers.get("Content-Type")?.startsWith("application/json")) throw new AccountRequestError(502);
       return response.blob();
     },

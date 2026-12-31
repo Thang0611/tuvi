@@ -5,12 +5,14 @@ import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
+from apps.api.threads import _packs
 from src.adapters.writers import Call, Reply, WriterDown
 from src.domain.knowledge.build import build
 from src.domain.rule_samples import GENERATED
@@ -130,7 +132,7 @@ class QuestionTest(ThreadCase):
         subjects = [item["id"] for item in self.chat(client, profile)["subjects"]]
         self.assertEqual(subjects, ["cong_viec", "menh", "quan_loc"])
         thread = self.open(client, profile)["id"]
-        for about in ("menh", None):
+        for about in ("quan_loc", None):
             ident = self.say(client, thread, "Tôi là người thế nào?", about)["id"]
             self.assertEqual(self.work(), ["ready"])
             shown = self.read(client, ident)
@@ -183,6 +185,11 @@ class QuestionTest(ThreadCase):
         for text in ("Tôi không muốn sống nữa", "toi muon tu tu"):
             self.assertEqual(self.say(client, thread, text, None, 422)["code"], "NEED_HELP")
         self.assertEqual(self.count("readings"), 0)
+        # Nor does it take a database.
+        app: Any = client.app
+        with patch.object(app.state.health.db.sessions, "begin", side_effect=OSError):
+            self.say(client, thread, status=503)
+            self.assertEqual(self.say(client, thread, text, None, 422)["code"], "NEED_HELP")
 
     def test_what_points_at_a_person_is_neither_stored_nor_sent(self) -> None:
         client, profile, thread = self.talking()
@@ -290,6 +297,21 @@ class QuestionTest(ThreadCase):
         self.assertEqual(earlier, [{"question": "Tôi thì sao?"}] * 3)
         self.assertEqual(self.chat(client, profile)["turns"]["left"], 9)
 
+    def test_the_store_does_not_tell_who_was_shown_where_help_is(self) -> None:
+        """A list of accounts in despair, or ill, is what nobody should be able to read or copy."""
+        client, _, thread = self.talking()
+        for word in ("giup", "cam"):
+            self.say(client, thread, "Tôi thì sao?", None)
+            self.work(self.hand(models=Scripted(sort=[led("menh", word)]).models()))
+            self.say(client, thread)
+            self.work(self.hand(models=Scripted(told(word)).models()))
+        rows = self.admin.execute(
+            "SELECT state, reason, octet_length(encrypted_draft), octet_length(encrypted_review)"
+            " FROM tuvi.readings"
+        ).fetchall()
+        self.assertEqual((len(rows), len(set(rows))), (4, 1), rows)
+        self.assertEqual(rows[0][:2], ("canceled", "not_told"))
+
     def test_a_model_that_refuses_a_question_leads_to_help(self) -> None:
         client, _, thread = self.talking()
         ident = self.say(client, thread)["id"]
@@ -348,6 +370,12 @@ class QuestionTest(ThreadCase):
             self.say(client, thread, "Tôi mạnh ở đâu?", status=409, key=key)["code"],
             "IDEMPOTENCY_CONFLICT",
         )
+        # So are the same words about something else.
+        for about in ("quan_loc", None):
+            self.assertEqual(
+                self.say(client, thread, about=about, status=409, key=key)["code"],
+                "IDEMPOTENCY_CONFLICT",
+            )
         self.assertEqual(self.say(client, thread, status=409)["code"], "QUESTION_RUNNING")
         # A key that named an article names no question, and the other way round.
         self.assertEqual(self.ask(client, profile, status=409, key=key)["code"],
@@ -402,6 +430,7 @@ class QuestionTest(ThreadCase):
         article = self.read(client, ident)["article"]
         self.assertTrue(article["claims"])
         self.assertIsNone(article["summary"])
+        self.assertEqual((article["limitations"], article["next_question"]), ([], ""))
         # The next question leans on what was shown.
         self.say(client, thread)
         model = Scripted(good)
@@ -441,6 +470,49 @@ class QuestionTest(ThreadCase):
 
 
 class ForgettingTest(ThreadCase):
+    def test_a_question_deleted_before_its_answer_costs_no_turn(self) -> None:
+        client, profile, thread = self.talking()
+        self.say(client, thread)
+        self.forget(client, thread)
+        self.assertEqual(self.chat(client, profile)["turns"]["left"], 10)
+
+    def test_a_conversation_deleted_while_a_question_is_sent_is_not_there(self) -> None:
+        client, _, thread = self.talking()
+
+        async def meanwhile(*args: Any) -> Any:
+            packs = await _packs(*args)
+            self.admin.execute(
+                "SELECT tuvi.delete_thread(t.id,p.owner_id) FROM tuvi.threads t"
+                " JOIN tuvi.profiles p ON p.id=t.profile_id"
+            )
+            return packs
+
+        with patch("apps.api.threads._packs", meanwhile):
+            self.assertEqual(self.say(client, thread, status=404)["code"], "NOT_FOUND")
+        self.assertEqual(self.count("readings"), 0)
+
+    def test_a_long_history_can_still_be_taken_along(self) -> None:
+        client, profile, thread = self.talking()
+        self.say(client, thread)
+        self.assertEqual(self.work(), ["ready"])
+        names = [
+            str(row[0])
+            for row in self.admin.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_schema='tuvi'"
+                " AND table_name='readings' AND column_name NOT IN ('id','request_key')"
+            )
+        ]
+        copied = ",".join(names)
+        self.admin.execute(
+            f"INSERT INTO tuvi.readings(id,request_key,{copied}) SELECT gen_random_uuid(),"
+            f" gen_random_uuid(),{copied} FROM tuvi.readings, generate_series(1,2999)"
+        )
+        reply = client.post(
+            f"{PROFILES}/{profile}/export", headers=AUTH, json={"password": PASSWORD}
+        )
+        self.assertEqual(reply.status_code, 200, reply.text[:200])
+        self.assertEqual(len(reply.json()["readings"]), 3000)
+
     def test_a_deleted_conversation_is_gone_and_buys_no_turns(self) -> None:
         client, profile, thread = self.talking()
         self.set(daily_questions=2)
