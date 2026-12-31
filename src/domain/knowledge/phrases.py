@@ -257,6 +257,7 @@ def clean(text: str) -> str:
     """One spelling for forms that differ only in where the tone mark sits."""
     text = unicodedata.normalize("NFC", text)
     text = re.sub(r"([qQ])úy", r"\1uý", text)
+    text = re.sub(r"([qQ])ủa", r"\1uả", text)
     # Glosses that add nothing: "Mão, Tỵ (Âm cung)", "Tý (Khảm)", "đơn thủ (không gặp ...)".
     text = re.sub(r"\((?:\w+ cung|không gặp Chính diệu khác đồng cung|tuy [^()]*)\)", " ", text)
     text = re.sub(rf"\b({'|'.join(BRANCHES)})\s*\(\w+\)", r"\1", text)
@@ -345,13 +346,13 @@ def _possible(condition: str, here: str) -> bool:
     return any(truth is not Truth.NOT_MATCH for _, truth in found)
 
 
+def _fits(nodes: list[Node], here: str) -> bool:
+    return _possible(json.dumps({"all": nodes}, sort_keys=True), here)
+
+
 def exclusive(first: list[Node], second: list[Node], here: str) -> bool:
     """Whether each part fits some chart and no chart fits both, so they are separate cases."""
-
-    def possible(nodes: list[Node]) -> bool:
-        return _possible(json.dumps({"all": nodes}, sort_keys=True), here)
-
-    return possible(first) and possible(second) and not possible([*first, *second])
+    return _fits(first, here) and _fits(second, here) and not _fits([*first, *second], here)
 
 
 def names_of(node: Node) -> set[str]:
@@ -1208,7 +1209,11 @@ class Reader:
 
     def apart(self, run: list[tuple[str, Node]], node: Node) -> bool:
         """ "A đồng cung, B đồng cung": two cases when no chart seats both beside the star of the
-        section. The placement rules decide, first without the places, which may be misprinted."""
+        section. The placement rules decide, first without the places, which may be misprinted.
+
+        One of the two may never sit there at all: the book prints one line under each of its
+        stars. The other one is a case all the same.
+        """
         if not run:
             return False
         here = self.topic.judged_at
@@ -1218,7 +1223,10 @@ class Reader:
             for nodes in ([*topic, *(item for _, item in run)], [*topic, node])
         )
         bare = [[part for part in side if part.get("is") != "branch"] for side in (before, after)]
-        return exclusive(bare[0], bare[1], here) or exclusive(before, after, here)
+        if exclusive(bare[0], bare[1], here) or exclusive(before, after, here):
+            return True
+        seated = all(leaf.get("at", "here") == "here" for leaf in leaves({"all": sum(bare, [])}))
+        return seated and _fits(bare[0], here) != _fits(bare[1], here)
 
     @staticmethod
     def another(run: list[tuple[str, Node]], node: Node) -> bool:
@@ -1420,6 +1428,41 @@ def read_whole(text: str, topic: Topic) -> Node:
     if reader.kind() == "end" and node:
         return node
     return with_unread(node, reader.tokens[reader.i :] or reader.tokens)
+
+
+def read_case(text: str, topic: Topic) -> Node:
+    """The words before the colon of a keyword line."""
+    return _bare(text, topic) or read_whole(text, topic)
+
+
+def _bare(text: str, topic: Topic) -> Node | None:
+    """ "Kình, Đà" or "Sáng sủa, Riêu, Kỵ": stars, and not a word on where they stand.
+
+    The book says neither whether one of them is enough nor whether they share the palace or only
+    meet it. All of them seated satisfy every reading, none within reach satisfies no reading, and
+    whatever lies between stays open.
+    """
+    reader = Reader(tokenize(text), topic)
+    light = reader.attempt(reader.light)
+    reader.skip("and")
+    names = reader.names()
+    if names is None or reader.kind() != "end":
+        return None
+    seated = reader.stars(names, ["here"])
+    node = _at("near", seated)
+    if seated.get("why") == "partial" and set(names.meanings) <= set(MAJORS):
+        majors = [_leaf(name, "here", None) for name in topic.stars if name in MAJORS]
+        _, whole = seated["agree"]
+        if not _fits([*majors, whole], topic.judged_at):
+            # The frame of the major stars keeps them apart, so together they can only meet.
+            node["agree"][1] = _at("meet", whole)
+    return all_of([light, node]) if light else node
+
+
+def _at(distance: str, seated: Node) -> Node:
+    """The same stars, looked for further than the palace itself."""
+    moved: Node = json.loads(json.dumps(seated).replace('"at": "here"', f'"at": "{distance}"'))
+    return moved
 
 
 def read_places(text: str) -> tuple[Node, tuple[str, ...]] | None:

@@ -12,10 +12,10 @@ from typing import Any
 
 from src.domain.knowledge import tone
 from src.domain.knowledge.conditions import Truth, layer
-from src.domain.knowledge.facts import BRANCHES, MAJORS
+from src.domain.knowledge.facts import BRANCHES
 from src.domain.knowledge.pack import CHECKER, FORMAT, judged, kind, problems_of, unit_id
 from src.domain.knowledge.passages import Book, Line, Passage, load, span
-from src.domain.knowledge.phrases import Node, names_of
+from src.domain.knowledge.phrases import Node
 
 REPEATED = "lặp lại câu đã có"
 # Branches that differ by one stroke in print.
@@ -95,31 +95,21 @@ def _unit(
 
 
 def _fitting(passage: Passage, section: Mapping[str, Any]) -> Passage:
-    """A list no chart can hold as a whole, such as eight major stars, means any of them.
-
-    With minor stars in it, "Đà, Phá, Hình" under Thất Sát may also mean that all of them meet.
-    """
+    """A list no chart can hold as a whole, such as eight major stars, means any of them."""
     scope, borrow = passage.scope or section["scope"], bool(section.get("borrow"))
 
     def fits(when: Node) -> bool:
         return any(truth is not Truth.NOT_MATCH for _, truth in judged(when, scope, borrow))
-
-    apart = section["style"] == "outline" and "đồng cung" not in passage.quote.split(":")[0]
 
     def reduced(when: Node) -> tuple[Node, str] | None:
         for path, spot in _spots(when):
             if spot.get("why") == "partial":
                 left = [part for part in spot["agree"] if fits(_put(when, path, part))]
                 if len(left) == 1:
-                    met = json.loads(json.dumps(spot["agree"][-1]).replace('"here"', '"near"'))
-                    mixed = not names_of(spot) <= set(MAJORS)
-                    note = f"không lá số nào có đủ {spot['text']} như câu này, "
-                    if apart and mixed and fits(_put(when, path, met)):
-                        either = {**spot, "agree": [*left, met]}
-                        return _put(
-                            when, path, either
-                        ), note + "có thể là một sao hoặc đủ sao hội về"
-                    return _put(when, path, left[0]), note + "nên hiểu là một trong các sao đó"
+                    return _put(when, path, left[0]), (
+                        f"không lá số nào có đủ {spot['text']} như câu này, nên hiểu là một trong "
+                        "các sao đó"
+                    )
         return None
 
     while passage.when and (found := reduced(passage.when)):

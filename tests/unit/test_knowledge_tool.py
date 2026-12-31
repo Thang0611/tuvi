@@ -231,17 +231,19 @@ def test_a_line_that_claims_the_place_of_two_others_is_still_set_aside() -> None
     assert problems == [[], ["overlap"], ["overlap"], []]
 
 
-def test_a_list_with_minor_stars_may_also_meet_from_afar() -> None:
-    """Two major stars that never sit together may still meet, so one star alone is not enough."""
+def test_a_line_of_bare_star_names_does_not_say_where_they_stand() -> None:
     built = chapter("1.1. Thất Sát\n- Đà, Phá, Hình: chậm.\n1.2. Tả Phù\n- Tham, Phá: nhanh.")
-    mixed, major = (unit["when"] for unit in built["units"])
-    seated = [
-        {"is": "star", "star": name, "at": "here"} for name in ("Đà La", "Phá Quân", "Thiên Hình")
-    ]
-    met = [{**leaf, "at": "near"} for leaf in seated]
-    assert mixed["all"][1]["agree"] == [{"any": seated}, {"all": met}]
-    # Major stars only: any of them.
-    assert [part["star"] for part in major["all"][1]["any"]] == ["Tham Lang", "Phá Quân"]
+    mixed, major = (unit["when"]["all"][1] for unit in built["units"])
+
+    def at(where: str, *names: str) -> list[Any]:
+        return [{"is": "star", "star": name, "at": where} for name in names]
+
+    three, two = ("Đà La", "Phá Quân", "Thiên Hình"), ("Tham Lang", "Phá Quân")
+    assert mixed["agree"] == [{"any": at("near", *three)}, {"all": at("near", *three)}]
+    assert major["agree"] == [{"any": at("near", *two)}, {"all": at("meet", *two)}]
+    # Said to be bright, a list of major stars tells kinds of palaces apart: one star is enough.
+    built = chapter("1.1. Sát tinh\n- Tham, Phá sáng sủa tốt đẹp: nhanh.")
+    assert [part["is"] for part in built["units"][0]["when"]["all"][1]["any"]] == ["light"] * 2
 
 
 def test_a_branch_the_star_never_takes_may_be_its_look_alike() -> None:
