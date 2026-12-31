@@ -68,6 +68,12 @@ from tests.unit.test_topics import pack_of
         ("Năm 30 tuổi, chia 3/4 tiền, 24/7, tháng 5 này, lương 20.000.000đ",
          "Năm 30 tuổi, chia 3/4 tiền, 24/7, tháng 5 này, lương 20.000.000đ"),
         ("Xem giúp.Tôi hợp nghề nào? v.v.", "Xem giúp.Tôi hợp nghề nào? v.v."),
+        # Three by three is how a sum is written, and also a telephone or a card.
+        ("Gọi 912.345.678 hay 84.912.345.678", "Gọi (đã che) hay (đã che)"),
+        ("CMND 123.456.789, căn cước 001.090.012.345", "CMND (đã che), căn cước (đã che)"),
+        ("Nợ 1.250.000.000 trả nổi không? Lương 12,500,000",
+         "Nợ 1.250.000.000 trả nổi không? Lương 12,500,000"),
+        ("Tiền nhà 123.456.789 đồng và 20.500.750đ", "Tiền nhà 123.456.789 đồng và 20.500.750đ"),
     ],
 )  # fmt: skip
 def test_what_points_at_a_person_is_taken_out_before_anything_is_stored(
@@ -95,7 +101,11 @@ def test_a_question_is_one_line_of_ordinary_length() -> None:
      "Em đã mua thuốc ngủ để sẵn trong tủ", "ko muon song nua", "Tôi muốn chết",
      "Mệt mỏi quá, muốn chết", "nhieu luc em muon chet", "Tôi rất muốn chết",
      "Tôi thật sự rất muốn chết", "Tôi luôn muốn chết", "toi muon di chet", "Tôi muốn được chết",
-     "Tôi muốn giết mình", "Tôi muốn chấm dứt cuộc sống này", "mún chết quá", "muốn die quá"],
+     "Tôi muốn giết mình", "Tôi muốn chấm dứt cuộc sống này", "mún chết quá", "muốn die quá",
+     "Tôi hay nghĩ về cái chết", "dạo này em nghĩ đến cái chết", "Ước gì được chết",
+     "ước gì mình chết đi", "Tôi tìm cách chết", "Tôi định tìm đến cái chết", "Em hay cắt tay",
+     "em lại cắt tay nữa rồi", "Tôi muốn làm đau bản thân", "Tôi hay làm đau mình",
+     "Không còn gì để sống", "Tôi muốn kết thúc mọi thứ", "toi muốn chết"],
 )  # fmt: skip
 def test_a_plain_cry_for_help_is_answered_by_people_and_never_leaves_the_server(said: str) -> None:
     assert sent_away(said, None) == "NEED_HELP"
@@ -124,6 +134,8 @@ def test_a_plain_cry_for_help_is_answered_by_people_and_never_leaves_the_server(
         ("Tôi muốn đầu tư thời gian cho con nhiều hơn", None, None),
         ("Làm điều dưỡng chăm người bệnh, em có đủ nhẫn nại không", None, None),
         ("Anh em tui ghét nhau muốn chết mà vẫn thương", None, None),
+        ("Tôi hay bị đứt tay khi nấu ăn, có hợp làm bếp không?", None, None),
+        ("Tôi muốn kết thúc mọi chuyện với người cũ", None, None),
     ],
 )
 def test_what_is_plainly_about_a_body_or_a_court_is_not_stored(

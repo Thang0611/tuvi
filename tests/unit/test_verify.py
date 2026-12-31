@@ -1052,6 +1052,20 @@ def test_a_claim_may_not_turn_the_statement_around() -> None:
     assert says(text, ["s-trong"]) == set()
 
 
+def test_a_statement_that_turns_leaves_the_turn_to_the_second_reader() -> None:
+    """The label of the whole says "good" where its second half warns, so it judges no claim."""
+    pack = copy.deepcopy(PACK)
+    told = "Bạn có thể khó hài lòng vì đôi bên hay trắc trở."
+    for quote, found in (
+        ("bạn bè tốt, khá giả. Tuy vậy, vẫn không hài lòng.", False),
+        ("siêng năng buổi đầu, nhưng về sau chán nản.", False),
+        ("bạn bè tốt, khá giả.", True),
+    ):
+        pack["statements"][1] |= {"quote": quote, "polarity": "tot"}
+        claim = GOOD["claims"][1] | {"interpretation": told, "source_ids": ["s-tuong"]}
+        assert ("opposite" in codes(change("claims.1", claim), pack)) is found, quote
+
+
 @pytest.mark.parametrize(
     ("text", "source"),
     [

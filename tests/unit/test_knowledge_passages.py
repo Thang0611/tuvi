@@ -538,7 +538,7 @@ def test_a_line_that_sends_the_reader_elsewhere_says_nothing_itself() -> None:
 def test_a_section_about_the_whole_chart_seats_no_star_in_the_palace() -> None:
     found = read(
         "1.1.1. Nhật tọa thủ Dần, Mão. Nguyệt tọa thủ Tuất,\nHợi\n"
-        "Trong trường hợp này, sao nào không gặp Tuần hay Triệt án ngữ, được coi là sáng sủa.\n"
+        "Ở mục này, sao nào không gặp Tuần hay Triệt án ngữ, coi như sáng sủa.\n"
         "- Nhật sáng sủa, Nguyệt mờ ám: vui.\n- Nhật, Nguyệt cùng sáng sủa\n+ Sinh ban ngày: êm.\n"
         "1.1.2. Nhật, Nguyệt tọa thủ đồng cung tại Sửu, Mùi\n- Gặp Tuần hay Triệt án ngữ: chậm.\n"
         "1.2. Thái Dương\n- Sáng sủa tốt đẹp: vững.",

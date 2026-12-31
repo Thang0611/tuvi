@@ -145,7 +145,13 @@ _HELP = _any(
     "quyên sinh|tuyệt mệnh|di thư|viết (?:sẵn )?thư để lại|"
     # "Mệt muốn chết" is only a way of speaking.
     r"(?:(?:^|[^\w\s] |(?:tôi|em|con|cháu|anh|chị|cô|bác|ông|bà|chỉ|cứ|đang|thật sự|thực sự|lúc|"
-    "cũng|nghĩ|từng|giờ|không|rất|luôn|vẫn|khi) )muốn(?: đi| được)?|định|sẽ|nên|thà|đòi) chết|"
+    "cũng|nghĩ|từng|giờ|không|rất|luôn|vẫn|khi|toi|minh) )muốn(?: đi| được)?|định|sẽ|nên|thà|đòi) chết|"
+    "(?:nghĩ (?:về|đến|tới)|tìm(?: đến| cách)?)(?: cái)? chết|"
+    "ước(?: gì| sao)?(?: tôi| em| con| cháu)?(?: được)? chết|"
+    "(?:hay|muốn|định|tự|lại|từng) cắt tay(?! (?:áo|nghề))|"
+    "(?:hay|muốn|định|tự|từng|lại) làm (?:đau|hại|tổn thương) (?:chính )?(?:bản thân|tôi|em)|"
+    "không (?:còn )?gì (?:để|đáng(?: để)?) sống|"
+    "(?:muốn|định) kết thúc (?:hết|mọi (?:thứ|chuyện|việc))(?! (?:với|giữa|cho))|"
     "(?:muốn|định|sẽ) giết (?:chính )?(?:tôi|bản thân|em)|chết (?:quách|đi cho|cho (?:xong|rồi|nhẹ|khỏe|"
     "rảnh)|còn hơn|sướng hơn)|"
     "không (?:còn )?(?:muốn|thiết|cần|đáng|ham)(?: gì)? sống|chán sống|chán đời|hết muốn sống|"
@@ -208,8 +214,10 @@ _PERSONAL = re.compile(
     rf"(?<![\d/.-])\d{{1,2}}\s?,?\s?{_MONTH}\s?\d{{1,2}}(?!\d)"
     rf"(?!\s(?:{_DAY}|tu[ầa]n|tri[ệe]u|t[ỷy]|l[ầa]n|ng[ưu][ờo]i))"
     rf"(?:\s?,?\s?(?:{_YEAR}\s?)?(?:(?:19|20)\d\d|(?<=m )\d\d)(?!\d))?|"
-    # Long numbers: a telephone, an identity card, an account. Not a sum such as 20.000.000.
-    r"(?!\d{1,3}(?:[.,]\d{3})+(?!\d))\+?\d(?:[ ._/–-]?\d){7,}|"
+    # Long numbers: a telephone, an identity card, an account. Not a sum such as 20.000.000, which
+    # is round or names its money.
+    r"(?![1-9]\d{0,2}(?:[.,]\d{3})+(?!\d)(?:(?<=000)|\s?(?:đ|đồng|dong|vn[dđ]|triệu|trieu|tr|usd)\b))"
+    r"(?<!\d)(?<!\d[.,])\+?\d(?:[ ._/–-]?\d){7,}|"
     # A year somebody may be born in, by its number or its name.
     r"(?<!\d)(?:19[2-9]\d|200\d|201\d)(?!\d)|"
     rf"\b(?:{_either(_STEMS)}) (?:{_either(_BRANCHES)})\b|"

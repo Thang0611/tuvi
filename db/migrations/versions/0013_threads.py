@@ -165,6 +165,8 @@ def upgrade() -> None:
             PERFORM tuvi.end_waiting_readings();
             DELETE FROM tuvi.threads t WHERE EXISTS (
                 SELECT FROM pg_temp.deletion_journal j WHERE j.id = t.id);
+            -- No list says which drafts were deleted after the backup.
+            DELETE FROM tuvi.ticket_shares WHERE profile_id IS NULL;
             RETURN QUERY SELECT * FROM tuvi.close_restore_accounts();
         END;
         $$

@@ -46,6 +46,8 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     },{times:1});
     await press(box,'Gửi phản ánh');
     await refused(box,'Chưa kết nối được');
+    // Whoever wrote in need sees the numbers without any answer of the server.
+    assert.equal(await box.locator('[data-listeners] a[href^="tel:"]').count(),2);
     assert.equal(await box.locator('textarea').inputValue(),MESSAGE);
     assert.equal(await share.isChecked(),true);
     await press(box,'Gửi phản ánh');
@@ -137,6 +139,8 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     await button('Mở hồ sơ Hồ sơ phản ánh').press('Enter');
     await page.locator('[data-reading-list] button').filter({hasText:'Cung Mệnh'}).press('Enter');
     const box = page.locator('[data-reading=ready] [data-ticket=reading]');
+    // The list of texts waits for nothing.
+    await box.waitFor();
     assert.deepEqual(await box.locator('[data-ticket-kind]').allInnerTexts(),
       ['Hữu ích','Sai dữ kiện','Khó hiểu','Nội dung gây lo lắng']);
     // One key, no form and no code to keep.

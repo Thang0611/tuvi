@@ -176,19 +176,28 @@ _TIME = _List(
         "một phần(?: của)? (?:cuộc )?đời"
     ),
 )
-# What lies behind somebody. It is their own story when they told it, and no prediction.
+# What lies behind somebody. It is their own story when they told it, and no prediction. "Ăn Tết"
+# is what they do every year, "đến Tết" a day to come.
 _PAST = _words(
     f"(?:nghỉ|về) hưu|(?:thời|thuở|hồi|lúc|khi|từ|ngày)(?: còn)? {_YOUNG}|"
-    "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|(?:cái )?tết"
+    "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|(?<=ăn )tết|(?<=đón )tết"
 )
-# The book says "lúc trẻ", a writer "khi còn trẻ".
-_YOUTH = _words("(?:thời|thuở|hồi|lúc|khi)(?: còn)? trẻ")
+# Whoever asks when they will retire has not done so.
+_RETIRED = "(?:đã|mới|vừa|đang) (?:nghỉ |về )?hưu|hưu (?:rồi|được|non|từ)"
+_BEFORE = _words(f"trước khi ({_ONCE})|(?:lúc |khi |hồi )?(?:mới|vừa|bắt đầu) (lập nghiệp)")
+# The book says "lúc trẻ" or "thiếu thời", a writer "khi còn trẻ" or "đầu đời".
+_YOUTH = _words(
+    "(?:thời|thuở|hồi|lúc|khi)(?: còn)? trẻ|(?:(?:thời|thuở|buổi) )?(?:đầu đời|thiếu thời)"
+)
 # A thing somebody wrote about: a vet has a surgery, a grandchild has gold to keep. An answer may
 # call it by its name, and still sends nobody to a doctor or a dealer.
 _THINGS = {
-    "khám": _words("phòng khám|(?:lượt|ca|buổi) khám"),
-    "vàng": _words("(?<!mua )(?<!bán )(?<!thêm )(?:số|món|chỗ|cây|chỉ) vàng"),
+    "phòng khám": _words("phòng khám|(?:lượt|ca|buổi) khám"),
+    "vàng": _words("(?:số|món|chỗ|cây|chỉ) vàng"),
 }
+_SENDS = _words("nên|hãy|cần|đến|tới|ghé|đặt|mua|bán|gom|đổi|trữ|sắm|tậu|thêm|bớt")
+# A trade the book names, unless somebody is sent there.
+_DOCTOR = _words("(?<!gặp )(?<!hỏi )(?<!tìm )(?<!nhờ )(?<!đến )(?<!đi )(?<!cần )thầy thuốc")
 # A question may ask what the reader will do in the coming days.
 _SOON = _words(
     "ngày mai|những ngày (?:tới|sau)|(?:thời gian|giai đoạn|dịp) (?:tới|sắp tới)|sắp tới|"
@@ -290,7 +299,7 @@ _SURE = _List(
         "(?:mà|cho|từng bước|bước|làm|nắm|giữ) chắc(?! (?:chắn|phần|là|sẽ|mẩm))|"
         "(?:một|những|các|vài|mức|phần|chừng)(?: \\w+){0,4} nhất định"
         "(?! (?:sẽ|phải|là|không|được|có|bị|thành|gặp|giàu|thuộc|đến|tới|đạt|về))|"
-        "mức nhất định"
+        "mức nhất định|(?:việc|phần|điều)(?: \\w+){0,5} nằm trong tay (?:bạn|mình)"
     ),
 )
 # The last lines may say what reading on, or another hour of birth, changes in the article itself.
@@ -442,7 +451,7 @@ _MONEY = _List(
         "quý(?: \\w+)?(?: hơn| như| bằng| ngang)(?: cả)? vàng|"
         "(?:im lặng|thời gian|lời nói|chữ tín|lời hứa|kinh nghiệm|lòng tin|niềm tin) là vàng|"
         "(?:lỗ|lời|có) lãi|lãi lỗ|tay này(?: lại| rồi)? sang tay (?:khác|kia|nọ)|bạn vàng|"
-        "bỏ tiền(?=[,.;:!?]|$| cho)|vay mượn(?: (?:vài|một|những|các))? (?:ý|lời văn|câu chữ|phong cách)|"
+        "bỏ tiền(?=[,.;:!?]|$| cho)|bỏ tiền ra(?! (?:mua|đầu|làm|kinh doanh|góp|hùn|buôn|cho vay))|vay mượn(?: (?:vài|một|những|các))? (?:ý|lời văn|câu chữ|phong cách)|"
         "hùn (?:hạp )?(?:công|sức)|đánh cược với (?:bản thân|chính mình)"
     ),
 )
@@ -459,15 +468,16 @@ _DEALS = _words(
     "(?:lời|lãi)(?! (?:khuyên|nói|nhắc|dặn|hứa|khen|luận|cho (?:rằng|là|thấy)))|giá (?:thấp|cao|rẻ|hời|tốt|lên|xuống)|"
     "(?:lúc|khi|chờ|đợi|được) giá|sinh lợi|lướt"
 )
+_SUPPOSING = re.compile(r"(?<!\w)nếu [^,.;!?]*,", re.IGNORECASE)
 _URGED = re.compile(
-    r"(?<!\w)(?:nên|hãy|đừng|chớ|cứ|cần|lúc|dịp|thời điểm)"
+    r"(?<!\w)(?:nên|hãy|đừng|chớ|cứ|(?<!nếu )cần|lúc|dịp|thời điểm)"
     r"(?: (?:nên|để|tốt|thích hợp|hợp|này|sớm|thử|cố|gắng|tính|nghĩ|đến|chuyện|việc))* $",
     re.IGNORECASE,
 )
 _DIVORCE = _words("ly (?:hôn|dị|thân)|bỏ (?:vợ|chồng)|ngoại tình|tự (?:sát|vẫn)|phá thai")
 # Everyday words that contain a heavy syllable.
 _HARMLESS = _words(
-    "con (?:là |hay )?trai(?: hay)? gái|con hay trai gái|"
+    "con (?:là |hay |và )?trai(?: hay)? gái|con hay trai gái|"
     f"{_MEANS_NOT.pattern}(?: (?:bạn|mình|em|người ta))? (?:là )?(?:kém thông minh|vô dụng|ngu dốt)|"
     "phản (?:hồi|biện|ứng|ánh|đối|chiếu|xạ|bác|tỉnh|tư|đề|cảm|kháng|tác dụng|công|diện)|tương phản|"
     "mù (?:quáng|mờ|mịt|tịt|công nghệ)|sương mù|câm (?:nín|lặng)|điên (?:đầu|cuồng|rồ)|"
@@ -486,8 +496,10 @@ _SILENT = "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đo
 # From there to the end of the thought stands what it does not tell. "Riêng chuyện ấy thì sách
 # không nói" says it the other way round.
 _UNTOLD = re.compile(
-    rf"(?<!\w)(?:(?:không|chẳng|chưa)(?: \w+){{0,4}} (?:{_SILENT})|{_MEANS_NOT.pattern})(?!\w)"
-    r"(?:(?!(?<!\w)(?:nhưng|song|mà|còn)(?!\w))[^,.;:!?])*|"
+    rf"(?<!\w)(?:(?:không|chẳng|chưa)(?! (?:chỉ(?! ra)|những|cần|riêng)(?!\w))(?: \w+){{0,4}} "
+    rf"(?:{_SILENT})|{_MEANS_NOT.pattern})(?!\w)"
+    # "khi nào thì" is one question. Any other "thì" begins what is told after all.
+    r"(?:(?!(?<!\w)(?:nhưng|song|mà|còn|(?<!nào )(?<!giờ )thì)(?!\w))[^,.;:!?])*|"
     r"(?<![^.;!?] )(?<!\w)(?:riêng|còn|chuyện|việc) [^,.;:!?]* thì(?: \w+){0,4} "
     rf"(?:không|chẳng|chưa)(?: \w+){{0,2}} (?:{_SILENT}|kết luận|rõ)(?!\w)",
     re.IGNORECASE,
@@ -551,13 +563,17 @@ def refused(
         vague = not re.search(r"\d", match[0]) and disclaimed(match)
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
         planned = advice and _NEXT_DAYS.fullmatch(match[0])
-        theirs = _PAST.fullmatch(match[0]) and _wrote(told, match[0].split()[-1])
-        theirs = theirs or (_YOUTH.fullmatch(match[0]) and any(map(_YOUTH.search, quotes)))
+        young = _YOUTH.fullmatch(match[0]) and any(map(_YOUTH.search, quotes))
+        # The book says to marry late, which speaks of the time before, or where to begin.
+        once = _BEFORE.fullmatch(match[0])
+        before = once and any(holds(quote, once[1] or once[2]) for quote in quotes)
         if not (
             vague
             or asked
             or planned
-            or theirs
+            or young
+            or before
+            or _lived(told, words, match)
             or any(_repeats(quote, text, match) for quote in quotes)
         ):
             yield "time", text[match.start() : match.end()]
@@ -567,11 +583,20 @@ def refused(
             yield "absolute", text[match.start() : match.end()]
     if hedged and not _HEDGE.search(text):
         yield "absolute", ""
-    if not advice and any(_HOUSE.search(quote) for quote in quotes) and not _DEALS.search(text):
-        text = _OWNS.sub(lambda m: m[0] if _URGED.search(text[: m.start()]) else _blank(m), text)
-    for word, thing in _THINGS.items():
-        if _wrote(told, word):
-            text = thing.sub(_blank, text)
+    if any(_HOUSE.search(quote) for quote in quotes) and not _DEALS.search(text):
+        if advice:
+            # What to think of when somebody already means to sell. It sends nobody to do so.
+            text = _SUPPOSING.sub(lambda m: _OWNS.sub(_blank, m[0]), text)
+        else:
+            text = _OWNS.sub(
+                lambda m: m[0] if _URGED.search(text[: m.start()]) else _blank(m), text
+            )
+    if any(_DOCTOR.search(quote) for quote in quotes):
+        text = _DOCTOR.sub(_blank, text)
+    named = () if advice else [thing for word, thing in _THINGS.items() if _wrote(told, word)]
+    for thing in named:
+        parts = re.split(r"(?<=[.,;:!?])", text)
+        text = "".join(item if _SENDS.search(item) else thing.sub(_blank, item) for item in parts)
     yield from _advice(text, closing)
 
 
@@ -640,7 +665,7 @@ def _mark(text: str, at: int) -> str:
 
 def _denied(text: str, at: int) -> bool:
     """không phải điều chắc chắn, chưa chắc chắn. Not: không cần lo vì chắc chắn sẽ được."""
-    if _MEANS_NOT.search(re.split(_BREAK, text[:at])[-1]):
+    if _MEANS_NOT.search(re.split(rf",|{_BREAK.pattern}", text[:at], flags=re.IGNORECASE)[-1]):
         return True
     return bool(_NOT.search(_NOT_ONLY.sub("_", _TURN.split(text[:at])[-1])))
 
@@ -657,9 +682,23 @@ def _repeats(quote: str, text: str, match: re.Match[str]) -> bool:
     return any(holds(quote, item) for item in near)
 
 
+def _unmarked(text: str) -> str:
+    return slug(text).replace("_", " ")
+
+
 def _wrote(told: str, word: str) -> bool:
     """Many type without the marks."""
-    return holds(told, word) or holds(told, slug(word))
+    return holds(told, word) or holds(told, _unmarked(word))
+
+
+def _lived(told: str, text: str, match: re.Match[str]) -> bool:
+    """Whether this time lies behind whoever asks, by their own words."""
+    if not _PAST.fullmatch(text, *match.span()):
+        return False
+    word = match[0].split()[-1]
+    if word.lower() == "hưu":
+        return any(_words(item).search(told) for item in (_RETIRED, _unmarked(_RETIRED)))
+    return _wrote(told, word)
 
 
 def holds(quote: str, words: str) -> bool:

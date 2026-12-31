@@ -70,7 +70,7 @@ CARE = {
         "sinh đẻ khó khăn|thiếu tháng|hình dáng kỳ dị"
     ),
     "gia_dinh": (
-        "khắc chồng|khắc vợ|khắc hại|sát vợ|sát phu|hại con|góa|bỏ chồng|bỏ vợ|lấy lẽ|lấy kế|"
+        "khắc chồng|khắc vợ|khắc hại|sát vợ|sát ch[ồổ]ng|sát phu|hại con|góa|bỏ chồng|bỏ vợ|lấy lẽ|lấy kế|"
         "vợ lẽ|nàng hầu|hiếm con|mồ côi|khắc một trong hai thân|ly tổ|"
         # Some copies print "bình" for "hình" and "khác" for "khắc".
         "hình khắc|mọi bình khắc|(?:bị|tránh được) hình khác|sớm khắc(?! phục)|lìa bỏ một trong hai thân|"
@@ -110,8 +110,8 @@ def _words(text: str) -> re.Pattern[str]:
 _GOOD_RE, _BAD_RE = _words(_GOOD), _words(_BAD)
 _CARE_RE = {name: _words(text) for name, text in CARE.items()}
 _DENIAL = _words(
-    "không|chẳng|chưa|kém|khó|đỡ|ít(?= (?:khi|có|được|bị|gặp|mắc|phải))|hết|giải|bớt|"
-    "(?:tránh|thoát|khỏi)(?: thoát| khỏi)?"
+    "không|chẳng|chưa|kém|khó|(?<!giúp )(?<!nâng )(?<!che )(?<!nhờ )đỡ(?! đần)|ít(?= (?:khi|có|được|bị|gặp|mắc|phải))|hết|giải|bớt|"
+    "(?:tránh|thoát|khỏi|tranh(?= được| khỏi| thoát))(?: thoát| khỏi)?"
 )
 # "Not only", "if it is not this, it is that", "marry late to avoid ...".
 _NO_DENIAL = _words(

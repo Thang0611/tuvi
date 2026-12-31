@@ -6,7 +6,7 @@ import {askKey} from "../lib/readings";
 import {answerText,kindNames,longest,stateNames,ticketApi,tidy,type About,type Filed,type Kind,
   type TicketStatus} from "../lib/tickets";
 import {AccountError,useAccountOperation} from "./account-access";
-import {Help} from "./help";
+import {Help,Listeners} from "./help";
 import {Notice,useMounted} from "./loaded";
 import "./ticket.css";
 
@@ -135,6 +135,8 @@ function TicketForm({as:Title,kind,about,onSent,close}:{
     </label>}
     <p className="ticket-small">{sentText(about)} Lời nhắn{about && " và phần gửi kèm"} được mã hóa, và bị xóa sau 90 ngày kể
       từ lần cập nhật cuối của phiếu.</p>
+    {/* Here from the start: the server may not answer, and no list of words knows every way to say it. */}
+    <Listeners className="ticket-small"/>
     <AccountError message={operation.error}/>
     <div className="ticket-actions">
       <button type="submit" className="primary" disabled={!mounted || operation.busy}>Gửi phản ánh</button>
@@ -156,7 +158,7 @@ function Sent({as:Title,filed:{code,help},again}:{as:Heading;filed:Filed;again:(
   return <div className="ticket-sent" data-ticket-sent="">
     <Title tabIndex={-1} ref={title}>Đã nhận phản ánh. Đây là mã phiếu của bạn</Title>
     <p><code data-ticket-code="">{code}</code></p>
-    {help && <Help as={Title} lead="Phiếu không có người đọc ngay."/>}
+    {help?<Help as={Title} lead="Phiếu không có người đọc ngay."/>:<Listeners className="ticket-small"/>}
     <p>Hãy lưu mã này lại ngay, vì trang không hiện lại được. Mã là cách duy nhất để xem trạng thái và câu trả lời, ở phần
       Theo dõi phiếu của trang Hỗ trợ. Ai có mã đều xem được, nên đừng đưa cho người khác.</p>
     <div className="ticket-actions">

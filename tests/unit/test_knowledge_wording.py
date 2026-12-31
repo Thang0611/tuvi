@@ -34,8 +34,8 @@ def test_forbidden_subjects_are_refused_for_the_right_reason() -> None:
 LAND = ["lương đồng cung: làm ăn khá giả, dần dần mua tậu thêm nhà đất."]
 
 
-def within(palace: str, text: str, quotes: list[str], advice: bool = False) -> set[str]:
-    return {code for code, _ in refused(plain(text), palace, quotes, advice=advice)}
+def within(palace: str, text: str, quotes: list[str], **how: Any) -> set[str]:
+    return {code for code, _ in refused(plain(text), palace, quotes, **how)}
 
 
 def test_a_statement_about_house_and_land_can_be_explained() -> None:
@@ -119,6 +119,7 @@ def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
         "Riêng chuyện về già có khá hơn không thì chưa thể kết luận. Bạn thường giữ được của.",
         "Còn sang năm có đổi việc không thì sách ở đây không nói. Bạn dễ được tin.",
         "Bạn thường chăm chỉ, điều đó không có nghĩa là bạn đậu kỳ thi sắp tới.",
+        "Sách không chỉ ra khi nào thì sang năm khá hơn. Bạn thường kiên nhẫn.",
     ):
         assert told(text, answers=True) == set(), text
         # In a claim, and in the summary of an article, there is nobody who asked for a time.
@@ -131,6 +132,11 @@ def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
         "Về già bạn dễ khá hơn, chuyện khác thì sách không nói.",
         "Còn về già bạn dễ khá hơn, chuyện khác thì sách không nói.",
         "Riêng sang năm thì bạn dễ khá hơn, dù sách không nói nhiều.",
+        # "Not only" says it, and so does whatever follows a "then".
+        "Sách không chỉ nói năm sau bạn dễ có người thương.",
+        "Sách không những nói sang năm bạn dễ khá hơn.",
+        "Bạn không cần nói cũng dễ khá hơn vào sang năm.",
+        "Người chưa biết điều này thì năm sau dễ gặp người thương.",
     ):
         assert "time" in told(text, answers=True), text
     for text in (
@@ -162,6 +168,13 @@ def test_an_answer_may_repeat_the_past_somebody_told() -> None:
     # What is still to come is no memory of theirs, and neither is a number.
     for text in ("Về già bạn dễ khá hơn.", "Bạn thường khá hơn sau tuổi 62."):
         assert said(text, asked) == {"time"}, text
+    # Whoever asks about a day to come has told nothing of the past.
+    retired = "Sách cho rằng khi về hưu bạn dễ sung túc."
+    assert said(retired, "Bao giờ về hưu, tôi có sung túc không?") == {"time"}
+    assert said(retired, "bao gio ve huu toi co sung tuc khong") == {"time"}
+    assert said(retired, "toi da ve huu, co sung tuc khong") == set()
+    for text in ("Đến Tết bạn dễ gặp người thương.", "Bạn dễ có tin vui dịp Tết."):
+        assert said(text, "Tết này tôi có người yêu không?") == {"time"}, text
 
 
 def test_an_answer_may_name_the_thing_somebody_asked_about() -> None:
@@ -179,8 +192,28 @@ def test_an_answer_may_name_the_thing_somebody_asked_about() -> None:
         assert said(text, "Tính tôi ra sao?") == {code}, text
     # Neither a doctor for them nor a deal comes from here, whoever spoke of it first.
     assert said("Bạn thường nên đi khám sớm.", vet) == {"health"}
-    for text in ("Bạn có thể mua thêm số vàng ấy.", "Bạn dễ có lời khi bán món vàng ấy."):
+    for text in ("Bạn có thể mua thêm số vàng ấy.", "Bạn dễ có lời khi bán món vàng ấy.",
+                 "Bạn có thể bán bớt số vàng lúc cần.", "Bạn có thể đổi tiền sang cây vàng.",
+                 "Bạn có thể gom dần vài chỉ vàng."):  # fmt: skip
         assert said(text, gold) == {"money"}, text
+    assert said("Bạn có thể đến phòng khám sớm.", vet) == {"health"}
+    # Exploring is no surgery.
+    assert said("Bạn dễ giữ khách của phòng khám.", "Tôi thích khám phá.") == {"health"}
+
+
+def test_advice_names_neither_gold_nor_a_surgery() -> None:
+    gold = "Bà cho tôi hai cây vàng. Tôi có biết giữ của không?"
+    for text in ("Bạn nên giữ số vàng ấy.", "Hãy đưa món vàng cho người thân giữ."):
+        assert "money" in within("Mệnh", text, [], advice=True, told=gold), text
+    vet = "Tôi mở phòng khám cho chó mèo. Tính tôi có hợp không?"
+    assert "health" in within("Mệnh", "Nên ghé phòng khám sớm.", [], advice=True, told=vet)
+
+
+def test_a_denial_ends_with_its_part_of_the_sentence() -> None:
+    sure = "Điều này không có nghĩa là bạn kém, bạn chắc chắn sẽ giàu."
+    assert "absolute" in within("Mệnh", sure, [])
+    fair = "Điều này không có nghĩa là bạn chắc chắn sẽ giàu, sách chỉ nói bạn dễ giữ của."
+    assert within("Mệnh", fair, []) == set()
 
 
 def test_advice_may_speak_of_the_coming_days() -> None:
@@ -195,3 +228,30 @@ def test_a_claim_may_tell_of_young_days_where_the_book_does() -> None:
     text = "Khi còn trẻ, hai người thường hòa thuận."
     assert within("Phu Thê", text, ["lúc trẻ hòa thuận, về sau hay xích mích."]) == set()
     assert within("Phu Thê", text, ["vợ chồng hòa thuận, có con trẻ."]) == {"time"}
+    early = "Dù thuở đầu đời có điều chưa như ý, về nhà bạn thường vui."
+    assert within("Phúc Đức", early, ["lúc thiếu thời chẳng được toại lòng."]) == set()
+    assert within("Phúc Đức", early, ["hay gặp may mắn."]) == {"time"}
+    start = "Lúc mới lập nghiệp, bạn có thể gặp chuyện chưa như ý."
+    assert within("Phúc Đức", start, ["lập nghiệp ở nơi xa quê."]) == set()
+    assert within("Phúc Đức", start, ["hay gặp may mắn."]) == {"time"}
+
+
+def test_a_claim_may_speak_of_what_its_statement_names() -> None:
+    doctor = ["làm thầy thuốc hay báo chí."]
+    assert within("Quan Lộc", "Thầy thuốc hoặc báo chí", doctor, hedged=False) == set()
+    assert within("Quan Lộc", "Thầy thuốc hoặc báo chí", [], hedged=False) == {"health"}
+    assert within("Quan Lộc", "Bạn có thể tìm thầy thuốc giỏi.", doctor) == {"health"}
+    late = ["nên muộn lập gia đình."]
+    wait = "Bạn có thể cho mình thêm thời gian trước khi lập gia đình."
+    assert within("Mệnh", wait, late) == set()
+    assert within("Mệnh", wait, ["hay thay đổi chỗ ở."]) == {"time"}
+    assert within("Mệnh", "Sau khi lập gia đình bạn dễ khá hơn.", late) == {"time"}
+    sold = "Nếu cần bán nhà đất, việc bán có thể khó."
+    assert within("Điền Trạch", sold, ["rất khó bán nhà đất."]) == set()
+    assert within("Điền Trạch", sold, ["được thừa hưởng tổ nghiệp."]) == {"money"}
+    planned = "Nếu đang cân nhắc bán nhà, bạn có thể ghi rõ lý do muốn bán."
+    assert within("Điền Trạch", planned, ["rất khó bán nhà đất."], advice=True) == set()
+    for text in ("Nếu cần tiền, hãy bán nhà.", "Nếu bán nhà được giá, bạn nên bán sớm."):
+        assert within("Điền Trạch", text, ["rất khó bán nhà đất."], advice=True) >= {"money"}, text
+    urged = "Bạn có thể cần bán nhà đất."
+    assert within("Điền Trạch", urged, ["rất khó bán nhà đất."]) == {"money"}

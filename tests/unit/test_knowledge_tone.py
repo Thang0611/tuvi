@@ -32,6 +32,8 @@ from src.domain.knowledge.tone import care, mild, polarity
         # Advice to avoid something is still a warning.
         ("nên muộn lập gia đình để tránh những sự dở dang.", "xau"),
         ("khó tránh thoát được tai họa.", "xau"),
+        # One copy leaves the mark out.
+        ("khó tranh được tai họa.", "xau"),
         ("phải lấy kế mới tránh được mấy độ buồn thương.", "xau"),
         ("không yểu tử thì cũng cô đơn.", "xau"),
         ("trong đời vui ít buồn nhiều.", "xau"),
@@ -46,6 +48,9 @@ from src.domain.knowledge.tone import care, mild, polarity
         # Parts of other words.
         ("có thời gian nghỉ, dáng yểu điệu.", "khong_ro"),
         ("tính gian trá.", "xau"),
+        # A helping hand denies nothing.
+        ("dễ gặp người giúp đỡ về tiền bạc hoặc nâng đỡ khi làm ăn.", "tot"),
+        ("được đỡ vất vả.", "tot"),
     ],
 )
 def test_polarity(text: str, expected: str) -> None:
@@ -60,6 +65,9 @@ def test_polarity(text: str, expected: str) -> None:
         ("Bệnh tật liên miên.", ["suc_khoe"]),
         ("hay bị giam cầm và chết sớm.", ["cai_chet", "phap_luat"]),
         ("tất khắc hại chồng con.", ["gia_dinh"]),
+        ("gái sát chồng.", ["gia_dinh"]),
+        # One copy has the wrong mark.
+        ("gái sát chổng.", ["gia_dinh"]),
         ("là kẻ dâm đãng.", ["tinh_duc"]),
         ("đi chơi lâu, có thời gian nghỉ.", []),
         ("hay mắc tai nạn xe cộ.", ["tai_nan"]),
@@ -293,7 +301,7 @@ def test_the_loss_of_kin_and_frights_of_the_house(text: str, expected: list[str]
         # One sentence is not cut in two: its halves explain each other.
         ("Hay gặp phiền lòng, lúc chết ở nơi khác.", ""),
         # What leans on the part that is gone goes with it.
-        ("Sớm khắc mẹ hay khắc cha. Nếu không, hai người cũng xa cách nhau. Nhà thiếu hòa khí.",
+        ("Sớm khắc mẹ. Nếu không, cha mẹ cũng ít gặp nhau. Nhà thiếu hòa khí.",
          "(…) Nhà thiếu hòa khí."),
         ("Mắc bệnh khó chữa. Nên cần đi xa mới yên. Vì vậy phải chăm chỉ.", ""),
         # Praise that the heavy part takes back would be a lie on its own.

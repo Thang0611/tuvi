@@ -163,6 +163,7 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 - Bản quy tắc đang phục vụ cũng về thời điểm sao lưu. Xem lại mục "Bản đang phục vụ" ngay sau khi bật.
 - Kho tri thức không phục vụ sách nào và công tắc AI tắt, cho tới khi làm xong bước 8. Bản phát hành cuối có thể phải phát hành lại nếu nó ra sau bản sao lưu.
 - Bài luận đang chờ viết lúc sao lưu bị dừng và khách được trả lượt.
+- Ngày giờ sinh khách gửi kèm phiếu từ một bản nháp chưa lưu thành hồ sơ bị xóa khỏi phiếu, vì danh sách xóa không ghi bản nháp nào đã bị xóa. Lời nhắn của phiếu còn nguyên.
 - Khách mất phần lưu trong khoảng giữa bản sao lưu cuối và sự cố. Cần báo cho họ.
 
 ## Cảnh báo ở trang Vận hành

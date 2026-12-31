@@ -337,9 +337,14 @@ def _wording(
     if not at.endswith(".interpretation"):
         return
     tones = {item["polarity"] for item in used}
-    # With the words of the book next to them, readers see for themselves what was made of them.
-    if len(tones) == 1 and "_" not in own and _turned(_told(own), *tones):
+    # With the words of the book next to them, readers see for themselves what was made of them. A
+    # statement that turns in its middle has no one tone; whether a claim keeps it, a model judges.
+    split = any(_TURNS.search(quote) for quote in quotes)
+    if len(tones) == 1 and not split and "_" not in own and _turned(_told(own), *tones):
         yield _problem("opposite", at)
+
+
+_TURNS = re.compile(r"\b(?:nhưng|tuy vậy|tuy nhiên|dù vậy|song(?! song| toàn| h[ảỷ]o| lộc))\b")
 
 
 def _turned(told: str, tone: str) -> bool:

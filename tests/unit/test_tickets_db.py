@@ -1,5 +1,6 @@
 """FR-32/72. Tickets through the real API and PostgreSQL, with everything else off and with it on."""
 
+import hashlib
 import io
 import os
 import re
@@ -580,6 +581,35 @@ class GuestTest(Desk):
         self.admin.execute("SELECT tuvi.purge_previews()")
         self.assertEqual([row["shared"] for row in self.rows()], [None, "birth"])
 
+    def test_a_draft_that_is_deleted_waits_for_the_ticket_being_filed_about_it(self) -> None:
+        client = self.guest()
+        self.send(client, on_chart(self.chart(client), share_birth=True))
+        ((draft, session),) = self.admin.execute(
+            "SELECT preview_id, session_hash FROM tuvi.previews"
+        ).fetchall()
+        secret = client.cookies["tuvi_guest"]
+        self.assertEqual(session, hashlib.sha256(bytes.fromhex(secret)).digest())
+        with self.connect("tuvi_migrator") as filing, self.connect("tuvi_api") as deleting:
+            with filing.transaction():
+                filing.execute("SELECT FROM tuvi.previews FOR SHARE")
+                deleting.execute("SET lock_timeout='200ms'")
+                with self.assertRaises(psycopg.errors.LockNotAvailable):
+                    deleting.execute("SELECT tuvi.delete_draft_shares(%s,%s)", (secret, draft))
+            deleting.execute("SELECT tuvi.delete_draft_shares(%s,%s)", (secret, draft))
+        self.assertEqual([row["shared"] for row in self.rows()], [None])
+
+    def test_a_restore_drops_birth_shared_from_a_draft(self) -> None:
+        """Nothing outside the database says which drafts were deleted after the backup."""
+        client = self.guest()
+        self.send(client, on_chart(self.chart(client), share_birth=True))
+        with self.admin.transaction(force_rollback=True):
+            self.admin.execute(
+                "CREATE TEMP TABLE deletion_journal(id uuid, owner_id uuid, requested_at timestamptz)"
+            )
+            self.admin.execute("SELECT * FROM tuvi.close_restore()")
+            (row,) = self.rows()
+            self.assertEqual((row["shared"], bool(row["encrypted_message"])), (None, True))
+
     def test_the_key_of_tickets_stays_out_of_the_log_of_the_database(self) -> None:
         marker = secrets.token_hex(32)
         with self.connect("tuvi_migrator") as db, self.assertRaises(psycopg.errors.DivisionByZero):
@@ -755,6 +785,28 @@ class AccountTest(Desk, ReadingCase):
             self.admin.execute("SELECT count(*) FROM tuvi.ticket_shares").fetchone(), (0,)
         )
         self.assertEqual(self.rows()[0]["knowledge_version"], reading["knowledge_version"])
+
+    def test_birth_shared_from_a_draft_goes_with_the_profile_made_of_it(self) -> None:
+        client = self.customer()[0]
+        client.cookies.delete("tuvi_guest")
+        self.send(client, on_chart(self.chart(client), share_birth=True))
+        self.send(client, on_chart(self.chart(client), share_birth=True))
+        self.assertEqual([row["profile_id"] for row in self.rows()], [None, None])
+        ((draft,),) = self.admin.execute(
+            "SELECT preview_id FROM tuvi.previews ORDER BY created_at DESC LIMIT 1"
+        ).fetchall()
+        saved = self.claim(client, str(draft), "QA_PRIVATE_NAME")
+        self.assertEqual(saved.status_code, 200, saved.text)
+        profile = saved.json()["id"]
+        linked = [str(row["profile_id"]) for row in self.rows()]
+        self.assertEqual(linked, ["None", profile])
+        gone = client.request(
+            "DELETE", f"{PROFILES}/{profile}", headers=AUTH, json={"password": PASSWORD}
+        )
+        self.assertEqual(gone.status_code, 202)
+        with self.connect("tuvi_worker") as db:
+            db.execute("SELECT tuvi.purge_profile_batch()")
+        self.assertEqual([row["shared"] for row in self.rows()], ["birth", None])
 
     def test_an_excerpt_goes_with_its_article(self) -> None:
         client, profile = self.customer()

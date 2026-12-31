@@ -56,6 +56,9 @@ def upgrade() -> None:
     op.execute("""
         CREATE FUNCTION tuvi.delete_draft_shares(secret text, target uuid) RETURNS void
         LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+            -- A ticket about this draft that is being filed right now holds the draft. Wait for it.
+            SELECT FROM tuvi.previews
+            WHERE preview_id = target AND session_hash = sha256(decode(secret,'hex')) FOR UPDATE;
             DELETE FROM tuvi.ticket_shares s USING tuvi.chart_versions c
             WHERE c.preview_id = target AND c.session_hash = sha256(decode(secret,'hex'))
                 AND s.chart_mark = sha256(uuid_send(c.chart_version_id))
@@ -63,6 +66,25 @@ def upgrade() -> None:
     """)
     op.execute("REVOKE ALL ON FUNCTION tuvi.delete_draft_shares(text,uuid) FROM PUBLIC")
     op.execute("GRANT EXECUTE ON FUNCTION tuvi.delete_draft_shares(text,uuid) TO tuvi_api")
+    # A draft that somebody saves as a profile hands over what was shared of it: that goes with the
+    # profile from then on.
+    op.execute("""
+        CREATE FUNCTION tuvi.keep_draft_shares() RETURNS trigger
+        LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+        BEGIN
+            UPDATE tuvi.ticket_shares s SET profile_id = NEW.profile_id
+            FROM tuvi.chart_versions c
+            WHERE c.preview_id = NEW.preview_id
+                AND s.chart_mark = sha256(uuid_send(c.chart_version_id));
+            RETURN NULL;
+        END;
+        $$
+    """)
+    op.execute("REVOKE ALL ON FUNCTION tuvi.keep_draft_shares() FROM PUBLIC")
+    op.execute("""
+        CREATE TRIGGER keep_draft_shares AFTER INSERT ON tuvi.profile_claims
+        FOR EACH ROW EXECUTE FUNCTION tuvi.keep_draft_shares()
+    """)
     # The API may not delete, so a function with one purpose does it. It keeps the date of the last
     # update: that is when somebody last worked on the ticket. Lookups are counted in a table that
     # is otherwise swept only where accounts are on.
@@ -103,6 +125,8 @@ def downgrade() -> None:
         END;
         $$
     """)
+    op.execute("DROP TRIGGER keep_draft_shares ON tuvi.profile_claims")
+    op.execute("DROP FUNCTION tuvi.keep_draft_shares()")
     op.execute("DROP FUNCTION tuvi.purge_tickets()")
     op.execute("DROP FUNCTION tuvi.delete_draft_shares(text,uuid)")
     op.execute("DROP TABLE tuvi.ticket_shares, tuvi.tickets")
