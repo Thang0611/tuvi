@@ -80,6 +80,7 @@ _FULL = {
     **{tuple(name.lower().split()): frozenset[str]() for name in _NOBODY.split("|")},
 }
 _LONGEST = max(map(len, _FULL))
+_FIRST = frozenset(words[0] for words in _FULL)
 # Names that are ordinary words when written without capitals.
 _EVERYDAY = frozenset(
     "tử vi|linh tinh|đào hoa|bác sĩ|lực sĩ|thiên tài|tướng quân|phúc đức|thai phụ|thiên sứ|"
@@ -147,12 +148,9 @@ class Mention:
 @dataclass(frozen=True)
 class _Token:
     text: str
+    low: str
     start: int
     end: int
-
-    @property
-    def low(self) -> str:
-        return self.text.lower()
 
     @property
     def capital(self) -> bool:
@@ -162,7 +160,7 @@ class _Token:
 def find(text: str) -> list[Mention]:
     """Names in text that went through plain()."""
     tokens = [
-        _Token(match[0], match.start(), match.end())
+        _Token(match[0], match[0].lower(), match.start(), match.end())
         for match in re.finditer(r"[^\W\d_]+|\d+|[^\w\s]|_", text)
     ]
     found, at = [], 0
@@ -182,6 +180,8 @@ def _word(tokens: list[_Token], at: int) -> str:
 
 def _full(tokens: list[_Token], at: int) -> tuple[int, frozenset[str]]:
     """How many words were read, and the name. Words that only look like a name are read as well."""
+    if tokens[at].low not in _FIRST:
+        return 1, frozenset()
     for size in range(min(_LONGEST, len(tokens) - at), 1, -1):
         words = tokens[at : at + size]
         key = tuple(word.low for word in words)

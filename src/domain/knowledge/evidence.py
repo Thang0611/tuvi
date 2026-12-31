@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from typing import Any, Protocol
 
 from src.domain import tuvi_rules as rules
@@ -269,17 +270,18 @@ def _printed(unit: Unit) -> Unit:
     return _milder(unit) | {"partial": _partial(unit)}
 
 
-def _told_to(unit: Unit, sex: str) -> Unit | None:
-    """The statement for a man or for a woman, None when it speaks of the other one alone."""
-    quote = theirs(unit["quote"], sex) if ABOUT_THEM.issuperset(unit["scope"]) else unit["quote"]
-    if quote is None:
-        return None
-    if quote != unit["quote"]:
-        # Labels that no word explains stay, the others go with their words.
-        gone = {*care(unit["quote"])} - {*care(quote)}
-        left = [label for label in unit["care"] if label not in gone]
-        unit = {**unit, "quote": quote, "care": left, "polarity": _tone(quote)}
-    return _printed(unit)
+def _told_to(unit: Unit, printed: Unit, sex: str) -> Unit | None:
+    """The statement for a man or for a woman, None when it speaks of the other one alone.
+    printed: as everybody reads it. Most are about everybody, and reading one takes a while."""
+    if not ABOUT_THEM.issuperset(unit["scope"]):
+        return printed
+    quote = theirs(unit["quote"], sex)
+    if quote is None or quote == unit["quote"]:
+        return printed if quote else None
+    # Labels that no word explains stay, the others go with their words.
+    gone = {*care(unit["quote"])} - {*care(quote)}
+    left = [label for label in unit["care"] if label not in gone]
+    return _printed({**unit, "quote": quote, "care": left, "polarity": _tone(quote)})
 
 
 # What an unread remark in a condition may quote is no name that was checked.
@@ -304,7 +306,13 @@ def _checked(unit: Unit) -> set[str]:
     found |= {f"Hóa {name}" for name in rules.HOA_TYPES if name in found}
     if found.issuperset(SAT_TINH):
         found.add("Sát tinh")
-    return found.union(*(m.names for head in unit["path"] for m in find(plain(head))))
+    return found.union(*map(_named, unit["path"]))
+
+
+@lru_cache(maxsize=4096)
+def _named(heading: str) -> frozenset[str]:
+    """One heading stands above many statements."""
+    return frozenset().union(*(mention.names for mention in find(plain(heading))))
 
 
 def _partial(unit: Unit) -> bool:
@@ -338,7 +346,11 @@ class Library:
         self.units: dict[str, Unit] = {unit["id"]: _printed(unit) for unit in units}
         # Who the chart was cast for decides which words of a statement are about them.
         self._told: dict[str, dict[str, Unit]] = {
-            sex: {unit["id"]: told for unit in units if (told := _told_to(unit, sex))}
+            sex: {
+                unit["id"]: told
+                for unit in units
+                if (told := _told_to(unit, self.units[unit["id"]], sex))
+            }
             for sex in ("male", "female")
         }
         if any(unit["source"] not in self.sources for unit in self.units.values()):

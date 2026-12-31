@@ -543,6 +543,7 @@ Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành
 | Mô hình lấp chỗ trống: sách không nói đúng chuyện mà vẫn kể câu gần nhất | Lời nhắc bắt nói rõ sách không nói; đề 4 còn 5/160 câu mắc |
 | 7% đến 11% bài không có câu riêng của khách | Báo trước khi dùng lượt; nhập thêm sách |
 | Nhà cung cấp từ chối đọc một câu hỏi thì sổ chi phí ghi chữ "refusal". Ai đọc được cơ sở dữ liệu đoán được câu ấy nhạy cảm, dù không đọc được chữ nào | Chưa xử lý. Trang không hiện sổ này cho ai ngoài quản trị viên |
+| Máy chủ đọc cả gói sách một lần sau mỗi lần phát hành hay khởi động lại. Một cuốn mất khoảng 0,65 giây, hạn trả lời là 1,7 giây | Đủ cho một cuốn. Trước khi thêm cuốn thứ hai phải đo lại, và chuyển phần đọc sang lúc nhập sách nếu quá một giây |
 | Phục hồi từ bản sao lưu mất tối đa 15 phút cuối của sổ chi phí và lệnh thu hồi | Bản vừa phục hồi mở ra với kho và AI đều tắt |
 | Sách, gói tri thức và các đề chấm chỉ có một bản, trên máy chủ này | Đã có lệnh sao lưu mã hóa và gửi đi, xem [ops/recovery.md](../../ops/recovery.md). Chưa có kho bên ngoài: chờ chủ dự án tạo |
 | Không có người duyệt nội dung | Chủ dự án đã chọn. Máy không phát hiện được sách nói sai, chỉ phát hiện được máy đọc sai sách |

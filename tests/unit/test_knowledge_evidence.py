@@ -177,6 +177,22 @@ def test_each_sex_gets_its_half_of_a_statement() -> None:
     assert seen["male", "phuc_duc"] == {"ho": ("Gái lấy chồng xa.", [])}
 
 
+def test_a_statement_about_everybody_is_read_once() -> None:
+    """A book has thousands. Read again for each sex, the first visitor waited longer than allowed."""
+    library = Library(
+        [SOURCE],
+        [
+            unit("chung", star("Tử Vi"), quote="Tính hiền hòa.", scope=["menh"]),
+            unit("ho", star("Tử Vi"), quote="Gái lấy chồng xa.", scope=["phuc_duc"]),
+            unit("rieng", star("Tử Vi"), quote="Trai khéo tay, gái đảm đang.", scope=["menh"]),
+        ],
+    )
+    for sex in ("male", "female"):
+        told = library.told_to(sex)
+        assert told["chung"] is library.units["chung"] and told["ho"] is library.units["ho"]
+        assert told["rieng"] is not library.units["rieng"]
+
+
 def test_a_palace_without_a_major_star_borrows_and_says_so(library: Library) -> None:
     facts = facts_of(EMPTY_CAREER)
     evidence = library.palace(facts, "quan_loc")
