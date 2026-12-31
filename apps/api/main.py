@@ -113,11 +113,13 @@ def create_app(config: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         health = connect(settings)
         app.state.health = health
-        sweepers = [asyncio.create_task(preview.cleanup(health.db, settings.timeout))]
+        sweepers = [
+            asyncio.create_task(preview.cleanup(health.db, settings.timeout)),
+            # Also where tickets are off: what was taken in before has to go in time. Needs no key.
+            asyncio.create_task(tickets.cleanup(health.db, settings.timeout)),
+        ]
         if accounts_enabled:
             sweepers.append(asyncio.create_task(accounts.cleanup(health.db, settings.timeout)))
-        if tickets_enabled:
-            sweepers.append(asyncio.create_task(tickets.cleanup(health.db, settings.timeout)))
         if usage:
             sweepers.append(asyncio.create_task(usage.run(health.db.sessions, settings.timeout)))
         try:

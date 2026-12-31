@@ -2,10 +2,13 @@
 
     python -m db.tickets list --state open
     python -m db.tickets show ABCD
-    python -m db.tickets answer ABCD "Đã sửa lỗi này, cảm ơn bạn."
+    python -m db.tickets answer ABCD
     python -m db.tickets answer ABCD --state closed
+    python -m db.tickets erase ABCD
 
 ABCD is the start of the code, or the long number of the ticket when two codes start alike.
+The answer is read from standard input. Nothing there changes the state alone, which the state
+"answered" does not allow. What was erased does not come back.
 """
 
 import argparse
@@ -32,6 +35,12 @@ _KINDS = {
     "site": "Lỗi của trang",
     "privacy": "Dữ liệu riêng tư",
     "other": "Việc khác",
+}
+_PARTS = {
+    "message": "lời nhắn",
+    "answer": "câu trả lời",
+    "excerpt": "trích đoạn đính kèm",
+    "birth": "ngày giờ sinh đính kèm",
 }
 
 
@@ -89,6 +98,33 @@ async def _answer(tickets: Tickets, args: argparse.Namespace) -> tuple[str, str,
     return "ticket.change", f"{ident} {args.state}{' answer' if words else ''}", done
 
 
+async def _erase(tickets: Tickets, args: argparse.Namespace) -> tuple[str, str, str]:
+    ident = await _find(tickets, args.code)
+    gone = await tickets.erase(ident)
+    line = _line(await tickets.read(ident, birth=False))
+    if gone:
+        done = (
+            f"Đã xóa hẳn: {', '.join(_PARTS[name] for name in gone)}.\n"
+            "Còn giữ: loại, trạng thái, thời điểm và các phiên bản đã dùng.\n"
+            "Bản sao lưu tạo trước lúc này vẫn còn các phần đó, ở dạng mã hóa."
+        )
+    else:
+        done = "Phiếu này không còn gì để xóa."
+    return "ticket.erase", " ".join([str(ident), *gone]), f"{line}\n\n{done}"
+
+
+def _typed(state: str) -> str | None:
+    """An argument would stay in the history of the shell and show in the list of processes."""
+    if sys.stdin.isatty():
+        empty = "" if state == "answered" else " Bỏ trống nếu chỉ đổi trạng thái."
+        print(f"Gõ câu trả lời, xuống dòng rồi bấm Ctrl+D.{empty}", file=sys.stderr)
+    try:
+        words = sys.stdin.read()
+    except UnicodeDecodeError:
+        raise SystemExit(_ERRORS["VALIDATION_ERROR"]) from None
+    return words if words.strip() or state == "answered" else None
+
+
 def _options(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python -m db.tickets",
@@ -104,9 +140,11 @@ def _options(argv: Sequence[str]) -> argparse.Namespace:
     item.set_defaults(run=_show)
     item = commands.add_parser("answer")
     item.add_argument("code")
-    item.add_argument("text", nargs="?")
     item.add_argument("--state", choices=STATES, default="answered")
     item.set_defaults(run=_answer)
+    item = commands.add_parser("erase")
+    item.add_argument("code")
+    item.set_defaults(run=_erase)
     return parser.parse_args(argv)
 
 
@@ -156,6 +194,8 @@ def main(
     password, key = (
         (folder / name).read_text(encoding="ascii").strip() for name in ("migrator", "ticket_key")
     )
+    if args.run is _answer:
+        args.text = _typed(args.state)
     print(asyncio.run(_run(args, host or os.environ.get("DB_HOST", "postgres"), password, key)))
 
 

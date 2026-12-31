@@ -47,7 +47,7 @@ export function TicketDesk({staff,sessionLost,guarded}:Shared & {staff:Staff}) {
         <p id="ticket-filter-hint">Khi có mã, danh sách bỏ qua ô trạng thái.</p>
         <button className="primary" type="submit">Lọc</button>
       </form>
-      <LoadState ready={data!==null} error={error} loading={loading && !current} reload={reload}/>
+      <LoadState ready={data!==null && current} error={error} loading={loading && !current} reload={reload}/>
       {data && current && <>
         <p role="status" data-ticket-total={data.total}>{data.total===0?"Không có phiếu nào.":data.total>data.items.length?
           `${data.items.length} phiếu mới nhất trong ${data.total} phiếu.`:`${data.total} phiếu.`}</p>
@@ -92,7 +92,7 @@ function TicketView({ticket,manages,sessionLost,guarded,onDone}:Shared & {
     <h2 id="ticket-title" tabIndex={-1} ref={title}>Phiếu {ticket.code_start} · {kindNames[ticket.kind]}</h2>
     <Facts lines={facts}/>
     <h3>Lời nhắn</h3>
-    {message===null?<p>Phiếu không có lời nhắn, hoặc lời nhắn đã được xóa sau 90 ngày.</p>:
+    {message===null?<p>Phiếu không có lời nhắn, hoặc lời nhắn đã được xóa.</p>:
       <p className="ai-draft" data-ticket-message="">{message}</p>}
     {shared==="excerpt" && <>
       <h3>Chữ của bài lúc gửi phiếu</h3>

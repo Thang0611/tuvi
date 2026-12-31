@@ -27,6 +27,7 @@ from src.adapters.profiles import Profiles
 from src.adapters.readings import Readings
 from src.adapters.tickets import MADE_WITH, Source, Tickets
 from src.application.charts import ChartError
+from src.application.chat import sent_away
 from src.application.profiles import ProfileError, invalid
 from src.application.reading import ReadingError, reading_key
 from src.application.staff import PERMISSIONS
@@ -129,7 +130,12 @@ def router(settings: Settings, key: str, profile_key: str | None) -> APIRouter:
                     code = await tickets.create(ident, sender, report, source)
         except TicketError as exc:
             return refused(request, exc)
-        response = JSONResponse({"code": shown(code)}, 201)
+        body: dict[str, object] = {"code": shown(code)}
+        # Nobody reads a ticket at once, so the page names people who listen now. The report is
+        # filed like any other.
+        if sent_away(report.message, None) == "NEED_HELP":
+            body["need_help"] = True
+        response = JSONResponse(body, 201)
         if token is None:
             # Without it the next ticket of this guest would count as somebody else's.
             preview.remember(request, response, fresh)

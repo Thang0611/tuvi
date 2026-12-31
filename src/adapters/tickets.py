@@ -12,11 +12,11 @@ from src.adapters.releases import utc
 from src.application.tickets import (
     LOOKUPS,
     LOOKUPS_PER_SENDER,
+    PLACES_FOR_PRIVACY,
     TICKETS_PER_DAY,
     TICKETS_PER_HOUR,
     Report,
     TicketError,
-    code_for,
     code_hash,
     code_start,
     keyed,
@@ -55,19 +55,26 @@ class Tickets:
             return None
         if bytes(mark) != report.mark(self.key):
             raise TicketError(409, "IDEMPOTENCY_CONFLICT")
-        return code_for(self.key, request)
+        return report.code(self.key, request)
 
     async def create(
         self, request: UUID, sender: str, report: Report, source: Source | None
     ) -> str:
         """Call known first: it holds the lock that keeps the limits. Thanks have limits of their
         own, so that nobody who thanked a lot is refused when something is wrong."""
+        code = report.code(self.key, request)
+        if report.kind == "useful" and await self.db.scalar(
+            text("SELECT EXISTS (SELECT FROM tuvi.tickets WHERE code_hash=:code)"),
+            {"code": code_hash(self.key, code)},
+        ):
+            return code
         who = keyed(self.key, "sender", sender)
         sent = (
             await self.db.execute(
                 text("""
-                    SELECT count(*) AS today, count(*) FILTER (WHERE sender=:sender
-                        AND created_at>clock_timestamp()-interval '1 hour') AS mine
+                    SELECT count(*) FILTER (WHERE kind<>'worrying') AS today,
+                        count(*) FILTER (WHERE sender=:sender
+                            AND created_at>clock_timestamp()-interval '1 hour') AS mine
                     FROM tuvi.tickets WHERE created_at>clock_timestamp()-interval '24 hours'
                         AND (kind='useful')=:thanks
                 """),
@@ -76,9 +83,10 @@ class Tickets:
         ).one()
         if sent.mine >= TICKETS_PER_HOUR:
             raise TicketError(429, "TOO_MANY_TICKETS")
-        if sent.today >= TICKETS_PER_DAY:
+        # Thanks are never about private data, so there is nothing to keep free among them.
+        kept = 0 if report.kind in ("privacy", "useful") else PLACES_FOR_PRIVACY
+        if report.kind != "worrying" and sent.today >= TICKETS_PER_DAY - kept:
             raise TicketError(429, "TICKETS_FULL_TODAY")
-        code = code_for(self.key, request)
         made_with = source.made_with if source else {}
         ident = await self.db.scalar(
             text(f"""
@@ -120,10 +128,11 @@ class Tickets:
         return code
 
     async def may_look(self, sender: str | None) -> bool:
-        """The count has to be committed whatever the answer is."""
-        if not await attempt(self.db, "ticket_lookup", "", LOOKUPS):
+        """The count has to be committed whatever the answer is. The sender comes first: whoever is
+        refused takes nothing from what everybody has together."""
+        if sender and not await attempt(self.db, "ticket_lookup", sender, LOOKUPS_PER_SENDER):
             return False
-        return sender is None or await attempt(self.db, "ticket_lookup", sender, LOOKUPS_PER_SENDER)
+        return await attempt(self.db, "ticket_lookup", "", LOOKUPS)
 
     async def lookup(self, code: object) -> dict[str, Any]:
         row = (
@@ -222,6 +231,41 @@ class Tickets:
             """),
             {"id": ident, "state": state, "answer": answer, "key": self.key},
         )
+
+    async def erase(self, ident: UUID) -> list[str]:
+        """Every word of a ticket and what was added to it, for good. Returns what there was.
+
+        Only the owner of the tables may: the API can delete nothing.
+        """
+        there = (
+            await self.db.execute(
+                text("""
+                    SELECT encrypted_message IS NOT NULL AS message,
+                        encrypted_answer IS NOT NULL AS answer
+                    FROM tuvi.tickets WHERE id=:id FOR UPDATE
+                """),
+                {"id": ident},
+            )
+        ).one_or_none()
+        if there is None:
+            raise TicketError(404, "NOT_FOUND")
+        shared = await self.db.scalar(
+            text("DELETE FROM tuvi.ticket_shares WHERE ticket_id=:id RETURNING kind"), {"id": ident}
+        )
+        gone = [name for name in ("message", "answer") if getattr(there, name)]
+        if shared:
+            gone.append(shared)
+        if gone:
+            # The new revision stops a member of staff who still has the old words open.
+            await self.db.execute(
+                text("""
+                    UPDATE tuvi.tickets SET encrypted_message=NULL, encrypted_answer=NULL,
+                        revision=revision+1, updated_at=clock_timestamp()
+                    WHERE id=:id
+                """),
+                {"id": ident},
+            )
+        return gone
 
 
 def _summary(row: Row[Any]) -> dict[str, Any]:

@@ -23,9 +23,12 @@ FIELDS = frozenset({"kind", "message", "about", "share_excerpt", "share_birth"})
 STATES = ("open", "in_progress", "answered", "closed")
 MESSAGE_LENGTH = 1000
 # Per guest or account, and for the whole site. A guest can always start again as somebody new,
-# so the second number is the one that holds.
+# so the second number is the one that holds, and the edge limits every address.
 TICKETS_PER_HOUR = 5
 TICKETS_PER_DAY = 300
+# Of those, the last ones only take reports about private data: nobody else may use them up. What
+# worried a reader is never refused for a full day. It takes an account, whose own limit holds.
+PLACES_FOR_PRIVACY = 50
 # In the quarter of an hour that every counter of attempts runs.
 LOOKUPS_PER_SENDER = 30
 LOOKUPS = 600
@@ -89,6 +92,13 @@ class Report(NamedTuple):
         """Tells whether a repeated request still says the same, without keeping what it said."""
         said = [self.kind, self.message, str(self.about), self.share]
         return keyed(key, "report", json.dumps(said))
+
+    def code(self, key: str, request: UUID) -> str:
+        """Thanks without words have one code for each article, so a second press finds the first.
+        Only the owner of an article can thank for it, so the article stands for the sender too."""
+        if self.kind == "useful" and not self.message:
+            request = UUID(bytes=keyed(key, "thanks", str(self.about))[:16])
+        return code_for(key, request)
 
 
 def answered(state: object, answer: object) -> str | None:

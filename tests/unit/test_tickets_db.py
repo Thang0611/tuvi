@@ -5,6 +5,8 @@ import os
 import re
 import secrets
 import subprocess
+import time
+import unittest
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
@@ -119,9 +121,10 @@ class Desk(TemporaryPostgres):
             f" updated_at=updated_at-interval '{period}'"
         )
 
-    def run_command(self, *args: str) -> str:
-        """Runs the command on the server and returns what it prints."""
-        with redirect_stdout(io.StringIO()) as out:
+    def run_command(self, *args: str, typed: str = "") -> str:
+        """Runs the command on the server and returns what it prints. typed: standard input."""
+        given = io.TextIOWrapper(io.BytesIO(typed.encode()), encoding="utf-8")
+        with patch("sys.stdin", given), redirect_stdout(io.StringIO()) as out:
             command(args, host=self.socket, secrets=Path(self.socket))
         return out.getvalue()
 
@@ -231,12 +234,51 @@ class GuestTest(Desk):
         self.send(client, SITE)
 
     def test_a_limit_for_the_whole_site(self) -> None:
-        with patch.object(store, "TICKETS_PER_DAY", 3):
+        with (
+            patch.object(store, "TICKETS_PER_DAY", 3),
+            patch.object(store, "PLACES_FOR_PRIVACY", 0),
+        ):
             for _ in range(3):
                 self.send(self.guest(), SITE)
             self.assertEqual(self.send(self.guest(), SITE, 429), "TICKETS_FULL_TODAY")
             self.make_older("25 hours")
             self.send(self.guest(), SITE)
+
+    def test_the_last_places_of_a_day_are_for_privacy(self) -> None:
+        privacy = SITE | {"kind": "privacy"}
+        with (
+            patch.object(store, "TICKETS_PER_DAY", 5),
+            patch.object(store, "PLACES_FOR_PRIVACY", 2),
+        ):
+            for kind in ("site", "other", "site"):
+                self.send(self.guest(), SITE | {"kind": kind})
+            for kind in ("site", "other"):
+                body = SITE | {"kind": kind}
+                self.assertEqual(self.send(self.guest(), body, 429), "TICKETS_FULL_TODAY")
+            for _ in range(2):
+                self.send(self.guest(), privacy)
+            self.assertEqual(self.send(self.guest(), privacy, 429), "TICKETS_FULL_TODAY")
+
+    def test_the_limits_hold_when_everybody_comes_at_once(self) -> None:
+        kinds = ["site"] * 8 + ["privacy"] * 6
+        people = [self.guest() for _ in kinds]
+
+        def sent(client: TestClient, kind: str) -> int:
+            reply = client.post(
+                TICKETS,
+                headers={**GUEST, "Idempotency-Key": str(uuid4())},
+                json=SITE | {"kind": kind},
+            )
+            return reply.status_code
+
+        with (
+            patch.object(store, "TICKETS_PER_DAY", 5),
+            patch.object(store, "PLACES_FOR_PRIVACY", 2),
+            ThreadPoolExecutor(max_workers=6) as pool,
+        ):
+            answers = [*pool.map(sent, people, kinds)]
+        self.assertEqual((answers.count(201), answers.count(429)), (5, 9))
+        self.assertLessEqual([row["kind"] for row in self.rows()].count("site"), 3)
 
     def test_a_code_is_found_the_way_it_is_typed_and_nothing_else_is(self) -> None:
         client = self.guest()
@@ -264,7 +306,8 @@ class GuestTest(Desk):
             reply = client.post(LOOKUP, headers=GUEST, json={"code": code})
         self.assertEqual((reply.status_code, reply.json()["code"]), (429, "TOO_MANY_LOOKUPS"))
         self.assertEqual(reply.headers["retry-after"], "900")
-        with patch.object(store, "LOOKUPS", 4):
+        # The third try was refused, so it took nothing from everybody else.
+        with patch.object(store, "LOOKUPS", 3):
             self.look(self.guest(), code)
             self.assertEqual(self.look(self.guest(), code, 429)["code"], "TOO_MANY_LOOKUPS")
         self.admin.execute("UPDATE tuvi.account_attempts SET expires_at=clock_timestamp()")
@@ -272,6 +315,22 @@ class GuestTest(Desk):
         self.assertEqual(
             self.admin.execute("SELECT count(*) FROM tuvi.account_attempts").fetchone(), (0,)
         )
+
+    def test_a_refused_sender_leaves_the_lookups_of_others_alone(self) -> None:
+        client, other = self.guest(), self.guest()
+        code = self.send(client, SITE)
+        self.send(other, SITE)
+        with patch.object(store, "LOOKUPS_PER_SENDER", 2), patch.object(store, "LOOKUPS", 4):
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                answers = [
+                    *pool.map(
+                        lambda _: client.post(LOOKUP, headers=GUEST, json={"code": code}), range(8)
+                    )
+                ]
+            self.assertEqual(sorted(reply.status_code for reply in answers), [200] * 2 + [429] * 6)
+            for _ in range(2):
+                self.look(other, code)
+            self.assertEqual(self.look(self.guest(), code, 429)["code"], "TOO_MANY_LOOKUPS")
 
     def test_what_the_boundary_refuses(self) -> None:
         client = self.guest()
@@ -326,6 +385,24 @@ class GuestTest(Desk):
         ):
             create_app()
 
+    def test_what_was_promised_is_erased_after_the_switch_is_off_too(self) -> None:
+        self.send(self.guest(), SITE)
+        self.make_older("91 days")
+        self.send(self.guest(), SITE)
+        self.admin.execute("UPDATE tuvi.tickets SET created_at=created_at-interval '61 minutes'")
+        key = Path(self.socket) / "ticket_key"
+        self.addCleanup(key.write_text, key.read_text())
+        key.unlink()
+        with patch.dict(os.environ, {"TICKETS_ENABLED": "0"}):
+            client = self.guest()
+            until = time.monotonic() + 5
+            while any(row["sender"] for row in self.rows()) and time.monotonic() < until:
+                time.sleep(0.05)
+        old, new = self.rows()
+        self.assertEqual((old["encrypted_message"], old["sender"], new["sender"]), (None,) * 3)
+        self.assertIsNotNone(new["encrypted_message"])
+        self.assertEqual(client.get("/health/live").status_code, 200)
+
     def test_the_key_is_its_own(self) -> None:
         folder = Path(self.socket)
         good = (folder / "ticket_key").read_text()
@@ -361,7 +438,7 @@ class GuestTest(Desk):
     def test_the_contents_go_after_ninety_days(self) -> None:
         client = self.guest()
         code = self.send(client, on_chart(self.chart(client), share_birth=True))
-        self.run_command("answer", code[:4], "Đã sửa.")
+        self.run_command("answer", code[:4], typed="Đã sửa.\n")
         self.make_older("89 days")
         self.purge()
         (row,) = self.rows()
@@ -393,7 +470,7 @@ class GuestTest(Desk):
         shown = self.run_command("show", code[:4].lower())
         for part in (WORDS, SOLAR["date"], RULES_VERSION, "Lá số sai"):
             self.assertIn(part, shown)
-        self.assertIn("Đã sửa.", self.run_command("answer", code[:4], "Đã sửa."))
+        self.assertIn("Đã sửa.", self.run_command("answer", code[:4], typed="Đã sửa."))
         seen = self.look(client, code)
         self.assertEqual((seen["state"], seen["answer"]), ("answered", "Đã sửa."))
         ident = str(self.rows()[1]["id"])
@@ -403,10 +480,11 @@ class GuestTest(Desk):
             ("show", "2222"),
             ("show", str(uuid4())),
             ("answer", ident),
-            ("answer", ident, " "),
+            ("erase", "2222"),
+            ("erase", str(uuid4())),
         ):
             with self.subTest(args=args), self.assertRaises(SystemExit) as stop:
-                self.run_command(*args)
+                self.run_command(*args, typed=" \n")
             self.assertNotIn(stop.exception.code, (0, None))
         trail = self.admin.execute(
             "SELECT action,actor,object FROM tuvi.audit_log ORDER BY id"
@@ -422,6 +500,100 @@ class GuestTest(Desk):
         with self.assertRaises(SystemExit) as stop:
             self.run_command("show", "ABCD")
         self.assertIn(ident, str(stop.exception.code))
+
+    def test_an_answer_never_travels_in_the_arguments(self) -> None:
+        client = self.guest()
+        code = self.send(client, SITE)
+        with patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as stop:
+            self.run_command("answer", code[:4], "Đã sửa.")
+        self.assertNotIn(stop.exception.code, (0, None))
+        # Nothing typed is no answer, and closing needs none.
+        with self.assertRaises(SystemExit):
+            self.run_command("answer", code[:4])
+        self.assertEqual(self.look(client, code)["state"], "open")
+        self.run_command("answer", code[:4], typed="Dòng một\r\nDòng hai\n")
+        self.run_command("answer", code[:4], "--state", "closed", typed="\n")
+        seen = self.look(client, code)
+        self.assertEqual((seen["state"], seen["answer"]), ("closed", "Dòng một\nDòng hai"))
+        # An answer that was there does not stand in for an empty one.
+        with self.assertRaises(SystemExit):
+            self.run_command("answer", code[:4], typed=" ")
+        self.run_command("answer", code[:4], "--state", "closed", typed="Lời cuối.")
+        self.assertEqual(self.look(client, code)["answer"], "Lời cuối.")
+
+    def test_what_a_guest_sent_is_erased_on_request(self) -> None:
+        client = self.guest()
+        code = self.send(client, on_chart(self.chart(client), share_birth=True))
+        other = self.send(client, on_chart(self.chart(client), share_birth=True))
+        self.run_command("answer", code[:4], typed="QA_PRIVATE_ANSWER")
+        said = self.run_command("erase", code[:4].lower())
+        for part in (code[:4], "lời nhắn", "câu trả lời", "ngày giờ sinh"):
+            self.assertIn(part, said)
+        self.assertNotIn("QA_PRIVATE", said)
+        row, kept = self.rows()
+        self.assertEqual(
+            (row["encrypted_message"], row["encrypted_answer"], row["shared"]), (None,) * 3
+        )
+        self.assertEqual((row["kind"], row["rules_version"]), ("chart_wrong", RULES_VERSION))
+        self.assertEqual((kept["shared"], kept["encrypted_message"] is None), ("birth", False))
+        self.assertEqual(self.look(client, code)["answer"], None)
+        # Whoever has an older copy open does not write over it. A second time changes nothing.
+        self.assertEqual(row["revision"], 3)
+        self.assertIn("không còn gì", self.run_command("erase", code[:4]))
+        self.assertEqual(self.rows()[0], row)
+        self.assertIn("lời nhắn", self.run_command("erase", str(kept["id"])))
+        # The sender can still be told that it was done.
+        self.run_command("answer", code[:4], typed="Đã xóa theo yêu cầu.")
+        self.assertEqual(self.look(client, code)["answer"], "Đã xóa theo yêu cầu.")
+        self.assertEqual(self.look(client, other)["state"], "open")
+        trail = self.admin.execute(
+            "SELECT object, reason FROM tuvi.audit_log WHERE action='ticket.erase' ORDER BY id"
+        ).fetchall()
+        self.assertEqual(
+            trail,
+            [
+                (f"{row['id']} message answer birth", "Lệnh trên máy chủ"),
+                (str(row["id"]), "Lệnh trên máy chủ"),
+                (f"{kept['id']} message birth", "Lệnh trên máy chủ"),
+            ],
+        )
+
+    def test_the_key_of_tickets_stays_out_of_the_log_of_the_database(self) -> None:
+        marker = secrets.token_hex(32)
+        with self.connect("tuvi_migrator") as db, self.assertRaises(psycopg.errors.DivisionByZero):
+            for option in ("log_parameter_max_length", "log_parameter_max_length_on_error"):
+                self.assertEqual(db.execute(f"SHOW {option}").fetchone(), ("0",))
+            db.execute("SELECT %s::text, 1/0", (marker,))
+        self.assertNotIn(marker, (Path(self.socket) / "log").read_text())
+
+    def test_words_of_somebody_in_danger_are_filed_and_bring_help(self) -> None:
+        client, key = self.guest(), str(uuid4())
+        body = SITE | {"message": "Bài luận này làm tôi không muốn sống nữa."}
+        headers = {**GUEST, "Idempotency-Key": key}
+        # The same after an answer that got lost.
+        replies = [client.post(TICKETS, headers=headers, json=body) for _ in range(2)]
+        for reply in replies:
+            self.assertEqual(reply.status_code, 201, reply.text)
+            self.assertEqual({*reply.json()}, {"code", "need_help"})
+            self.assertIs(reply.json()["need_help"], True)
+        code = replies[0].json()["code"]
+        self.assertEqual(replies[1].json()["code"], code)
+        self.assertEqual(len(self.rows()), 1)
+        self.assertIn(body["message"], self.run_command("show", code[:4]))
+        # Nobody else is offered it, not even who writes about an illness.
+        for words in (WORDS, "Trang mệt muốn chết, tải mãi không xong.", "Tôi bị bệnh tim."):
+            reply = client.post(
+                TICKETS,
+                headers={**GUEST, "Idempotency-Key": str(uuid4())},
+                json=SITE | {"message": words},
+            )
+            self.assertEqual({*reply.json()}, {"code"})
+
+    # Waits for need_help in contracts/openapi.yaml. It fails as soon as the field is there: take
+    # the mark away then.
+    @unittest.expectedFailure
+    def test_the_offer_of_help_is_in_the_contract(self) -> None:
+        self.send(self.guest(), SITE | {"message": "Tôi không muốn sống nữa."})
 
     def test_each_role_can_do_its_own_part_only(self) -> None:
         client = self.guest()
@@ -579,13 +751,58 @@ class AccountTest(Desk, ReadingCase):
 
     def test_thanks_never_use_up_the_reports(self) -> None:
         client, profile = self.customer()
-        thanks = on_reading(self.article(client, profile)["id"], kind="useful", message="")
-        for _ in range(TICKETS_PER_HOUR):
-            self.send(client, thanks)
-        self.assertEqual(self.send(client, thanks, 429), "TOO_MANY_TICKETS")
+        ident = self.article(client, profile)["id"]
+        thanks = [
+            on_reading(ident, kind="useful", message=f"Cảm ơn lần {number}")
+            for number in range(TICKETS_PER_HOUR + 1)
+        ]
+        for body in thanks[:-1]:
+            self.send(client, body)
+        self.assertEqual(self.send(client, thanks[-1], 429), "TOO_MANY_TICKETS")
         self.send(client, SITE)
-        with patch.object(store, "TICKETS_PER_DAY", TICKETS_PER_HOUR):
+        with (
+            patch.object(store, "TICKETS_PER_DAY", TICKETS_PER_HOUR),
+            patch.object(store, "PLACES_FOR_PRIVACY", 0),
+        ):
             self.send(self.customer()[0], SITE)
+
+    def test_an_article_is_thanked_for_once(self) -> None:
+        client, profile = self.customer()
+        ident = self.article(client, profile)["id"]
+        thanks = on_reading(ident, kind="useful", message="")
+        self.look(client, "ABCD", 404)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            codes = {*pool.map(lambda _: self.send(client, thanks), range(TICKETS_PER_HOUR + 3))}
+        self.assertEqual((len(codes), len(self.rows())), (1, 1))
+        # The page forgets the press when the article is opened again, the server does not.
+        self.make_older("2 days")
+        self.purge()
+        codes.add(self.send(client, thanks))
+        self.assertEqual((len(codes), len(self.rows())), (1, 1))
+        self.assertEqual(self.look(client, codes.pop())["kind"], "useful")
+        # Words that come along are not thrown away, and neither is a report on the same article.
+        self.send(client, thanks | {"message": "Đúng với tôi."})
+        self.send(client, on_reading(ident))
+        self.assertEqual(len(self.rows()), 3)
+
+    def test_what_cannot_wait_gets_through_a_full_day(self) -> None:
+        client, profile = self.customer()
+        worrying = on_reading(self.article(client, profile)["id"], kind="worrying")
+        with (
+            patch.object(store, "TICKETS_PER_DAY", 3),
+            patch.object(store, "PLACES_FOR_PRIVACY", 1),
+        ):
+            # They need an account, so its own limit holds them, and they take no place of others.
+            for _ in range(2):
+                self.send(client, worrying)
+            for _ in range(2):
+                self.send(self.customer()[0], SITE)
+            self.assertEqual(self.send(self.customer()[0], SITE, 429), "TICKETS_FULL_TODAY")
+            self.send(self.customer()[0], SITE | {"kind": "privacy"})
+            # Even when somebody spent every place on what sounds like privacy.
+            for _ in range(TICKETS_PER_HOUR - 2):
+                self.send(client, worrying)
+            self.assertEqual(self.send(client, worrying, 429), "TOO_MANY_TICKETS")
 
     def test_who_may_do_what_at_the_desk(self) -> None:
         guest = self.enterContext(TestClient(create_app(), base_url="https://testserver"))

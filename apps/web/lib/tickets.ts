@@ -24,6 +24,8 @@ export type TicketState=keyof typeof stateNames;
 export type About={chart:string}|{reading:string}|null;
 /** share: the birth input goes along with a chart, the words of the article with an article. */
 export type Report={kind:Kind;message:string;about:About;share:boolean};
+/** help: the words may come from somebody in danger, so the page names people who listen. */
+export type Filed={code:string;help:boolean};
 export type TicketStatus={kind:Kind;state:TicketState;created_at:string;updated_at:string;answer:string|null};
 export const longest=1000;
 
@@ -46,32 +48,46 @@ const messages:Record<string,string>={
   FORBIDDEN:"Kết nối này chưa cho gửi phiếu. Hãy mở lại trang bằng địa chỉ bắt đầu bằng https.",
 };
 
+/** Whoever pressed one button never sent a ticket. */
+const ofThanks:Record<string,string>={
+  TOO_MANY_TICKETS:"Bạn đã bấm Hữu ích nhiều lần trong một giờ qua, nên lần này chưa được ghi. Hãy chờ rồi bấm lại.",
+  TICKETS_FULL_TODAY:"Hôm nay trang đã ghi đủ số lần bấm Hữu ích, nên lần này chưa được ghi. Bạn hãy bấm lại vào ngày mai.",
+};
+const empty="Lời nhắn đang trống. Hãy viết vài chữ về việc bạn gặp rồi gửi lại.";
+
 class TicketRequestError extends AccountRequestError {
-  constructor(status:number,code:string) {
+  constructor(status:number,message?:string) {
     super(status);
-    this.message=messages[code]??(status===404?off:this.message);
+    this.message=message??(status===404?off:this.message);
   }
 }
-async function refuse(response:Response) {
+const refuse=(own:Record<string,string>={})=>async(response:Response)=>{
   const data:unknown=await response.json().catch(()=>null);
-  return new TicketRequestError(response.status,object(data) && text(data.code)?data.code:"");
-}
+  const code=object(data) && text(data.code)?data.code:"";
+  return new TicketRequestError(response.status,own[code]??messages[code]);
+};
 
 /** Pasted text brings marks nobody sees, and the server takes only what can be printed. */
 export const tidy=(value:string)=>value.replace(/\r\n?|[\u2028\u2029]/g,"\n").replace(/[^\S\n]/g," ")
   .replace(/[^\P{C}\n]/gu,"").trim();
 
 export function ticketClient(send:typeof fetch=fetch) {
-  const {json}=accountRequests(send,refuse,"X-Tuvi-Preview");
+  const {json}=accountRequests(send,refuse(),"X-Tuvi-Preview");
+  const thanks=accountRequests(send,refuse(ofThanks),"X-Tuvi-Preview");
   return {
-    async send({kind,message,about,share}:Report,key:string,signal?:AbortSignal) {
+    async send({kind,message,about,share}:Report,key:string,signal?:AbortSignal):Promise<Filed> {
+      // A box full of spaces satisfies the browser.
+      if (kind!=="useful" && !message.trim()) throw new TicketRequestError(422,empty);
       const reading=about!==null && "reading" in about;
       const body={
         kind,message,
         about:about===null?null:"reading" in about?{reading_id:about.reading}:{chart_version_id:about.chart},
         share_excerpt:share && reading,share_birth:share && about!==null && !reading,
       };
-      return (await json("/v1/tickets",{method:"POST",body,key,signal},isCreated)).code;
+      // The code is there only once, so nothing odd in the offer of help may cost it.
+      const reply:{code:string;need_help?:unknown}=
+        await (kind==="useful"?thanks.json:json)("/v1/tickets",{method:"POST",body,key,signal},isCreated);
+      return {code:reply.code,help:reply.need_help===true};
     },
     look:(code:string,signal?:AbortSignal)=>json("/v1/tickets/lookup",{method:"POST",body:{code},signal},isStatus),
   };
@@ -81,7 +97,7 @@ export const ticketApi=ticketClient();
 /** What to say where the answer would be, or null when there is one. */
 export function answerText({state,answer}:TicketStatus) {
   if (answer!==null) return null;
-  if (state==="answered") return "Câu trả lời đã được xóa, vì đã hơn 90 ngày từ lần cập nhật cuối.";
-  if (state==="closed") return "Phiếu đã đóng và không có câu trả lời, hoặc câu trả lời đã được xóa sau 90 ngày.";
+  if (state==="answered") return "Câu trả lời đã được xóa, vì đã hơn 90 ngày từ lần cập nhật cuối hoặc vì có yêu cầu xóa phiếu này.";
+  if (state==="closed") return "Phiếu đã đóng và không có câu trả lời, hoặc câu trả lời đã được xóa.";
   return "Chưa có câu trả lời.";
 }
