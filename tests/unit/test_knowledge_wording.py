@@ -228,12 +228,14 @@ def test_a_claim_may_tell_of_young_days_where_the_book_does() -> None:
     text = "Khi còn trẻ, hai người thường hòa thuận."
     assert within("Phu Thê", text, ["lúc trẻ hòa thuận, về sau hay xích mích."]) == set()
     assert within("Phu Thê", text, ["vợ chồng hòa thuận, có con trẻ."]) == {"time"}
-    early = "Dù thuở đầu đời có điều chưa như ý, về nhà bạn thường vui."
-    assert within("Phúc Đức", early, ["lúc thiếu thời chẳng được toại lòng."]) == set()
-    assert within("Phúc Đức", early, ["hay gặp may mắn."]) == {"time"}
-    start = "Lúc mới lập nghiệp, bạn có thể gặp chuyện chưa như ý."
-    assert within("Phúc Đức", start, ["lập nghiệp ở nơi xa quê."]) == set()
-    assert within("Phúc Đức", start, ["hay gặp may mắn."]) == {"time"}
+    for early in ("Dù thuở đầu đời có điều chưa như ý, về nhà bạn thường vui.",
+                  "Bạn có thể vui dù chặng đầu đời có điều không như ý."):  # fmt: skip
+        assert within("Phúc Đức", early, ["lúc thiếu thời chẳng được toại lòng."]) == set()
+        assert within("Phúc Đức", early, ["hay gặp may mắn."]) == {"time"}
+    for start in ("Lúc mới lập nghiệp, bạn có thể gặp chuyện chưa như ý.",
+                  "Buổi đầu lập nghiệp có thể khó hơn."):  # fmt: skip
+        assert within("Phúc Đức", start, ["lập nghiệp trước khó sau dễ."]) == set()
+        assert within("Phúc Đức", start, ["hay gặp may mắn."]) == {"time"}
 
 
 def test_a_claim_may_speak_of_what_its_statement_names() -> None:

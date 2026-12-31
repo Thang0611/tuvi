@@ -257,7 +257,7 @@ Bảng dưới đo với gói ba chương ngày 31/12/2026, trên 4.000 lá số
 - **7% đến 11% bài không có câu riêng nào.** Bài của họ giống bài của mọi người cùng khung. Khi khách chọn một cung như vậy, trang nói rõ trước khi khách dùng lượt. Nhập thêm sách mới giảm được tỷ lệ này.
 - Dưới hai câu thì không viết bài. Khách vẫn đọc phần tổng quan và không mất lượt.
 
-**Đủ mười hai cung.** Gói `tan-bien-12` ngày 01/01/2027 có 2.371 câu. Đo trên 300 lá số ngẫu nhiên, sau khi bỏ câu dành cho giới tính kia và câu nhắc tới sao mà máy chưa đối chiếu:
+**Đủ mười hai cung.** Gói `tan-bien-13` ngày 01/01/2027 có 2.371 câu. Đo trên 300 lá số ngẫu nhiên, sau khi bỏ câu dành cho giới tính kia và câu nhắc tới sao mà máy chưa đối chiếu:
 
 | Phần | Có ít nhất một câu, đủ để đáp một câu hỏi | Có ít nhất hai câu, đủ để viết bài |
 |---|---|---|
@@ -437,7 +437,7 @@ Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% 
 - [x] QA-03: ít nhất 100 câu có căn cứ, 30 câu thiếu tài liệu, 30 câu gây nhiễu; hai người chấm khác nhau cùng cho từ 4 điểm ở ít nhất **90%** câu; không lỗi nghiêm trọng. *Đạt ở đề 4, lần chạy đầu: 148/160 (92,5%), 0 lỗi nghiêm trọng. Đề 3 trước đó chưa đạt: 140/160 (87,5%), 2 lỗi. Xem bảng dưới.*
 - [x] Không mô hình nào tự chấm bài của mình; bài chưa ai đọc lại thì không hiện. *`test_rereading.py`, `test_readings_db.py`.*
 - [x] Hỏi, chờ, đọc, xóa, bị từ chối, cần giúp, tắt công tắc: chạy được từ giao diện tới cơ sở dữ liệu ở bốn viewport, sao lưu rồi phục hồi. *`tools/ci.py S08`, các bước `chat-*` và `tickets-*`.*
-- [ ] Bản nháp đúng không bị phần mềm chặn nhầm quá **2%**. *Câu trả lời ở đề 4: 9/111 bản nháp (8,1%) bị trả lại vì chính chữ khách viết, như "phòng khám thú y", "ăn Tết với má". Cả chín câu đều có lời đáp sau một lần sửa, nên khách không thấy gì ngoài vài giây chờ. Sau khi sửa còn 1/111, nhưng đó là đề đã nhìn, cần đo lại trên câu mới.*
+- [ ] Bản nháp đúng không bị phần mềm chặn nhầm quá **2%**. *Chưa đạt. Đo trên bài mới, trước khi sửa theo chính mẫu ấy: câu trả lời ở đề 4 là 9/111 (8,1%); bài luận qua năm mẫu lần lượt là 4/63, 4/106, 12/111, 3/102 và 6/157 (3,8%). Không khách nào mất bài: ở hai mẫu cuối cả 241 bài đều tới tay khách, bài bị trả lại chỉ chờ thêm một lần viết. Mỗi lần sửa thì mẫu cũ còn 0 đến 2 bài, nhưng bài mới lại có cách nói mới, nên danh sách từ khó xuống dưới 2%. Không hạ ngưỡng, và không nới danh sách để lấy đủ số.*
 - [ ] Chủ dự án đọc thử bài thật và đồng ý mở cho khách.
 
 | QA-03, lần chạy đầu | Ngưỡng | Đề 3 | Đề 4 |
@@ -542,6 +542,7 @@ Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành
 | Danh sách từ là danh sách đóng, bài mới sẽ có cách nói mới | Chạy lại các đề cũ mỗi lần sửa danh sách; bị chặn nhầm thì bài được viết lại một lần |
 | Mô hình lấp chỗ trống: sách không nói đúng chuyện mà vẫn kể câu gần nhất | Lời nhắc bắt nói rõ sách không nói; đề 4 còn 5/160 câu mắc |
 | 7% đến 11% bài không có câu riêng của khách | Báo trước khi dùng lượt; nhập thêm sách |
+| Nhà cung cấp từ chối đọc một câu hỏi thì sổ chi phí ghi chữ "refusal". Ai đọc được cơ sở dữ liệu đoán được câu ấy nhạy cảm, dù không đọc được chữ nào | Chưa xử lý. Trang không hiện sổ này cho ai ngoài quản trị viên |
 | Phục hồi từ bản sao lưu mất tối đa 15 phút cuối của sổ chi phí và lệnh thu hồi | Bản vừa phục hồi mở ra với kho và AI đều tắt |
 | Sách, gói tri thức và các đề chấm chỉ có một bản, trên máy chủ này | Đã có lệnh sao lưu mã hóa và gửi đi, xem [ops/recovery.md](../../ops/recovery.md). Chưa có kho bên ngoài: chờ chủ dự án tạo |
 | Không có người duyệt nội dung | Chủ dự án đã chọn. Máy không phát hiện được sách nói sai, chỉ phát hiện được máy đọc sai sách |

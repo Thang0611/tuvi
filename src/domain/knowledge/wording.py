@@ -184,10 +184,12 @@ _PAST = _words(
 )
 # Whoever asks when they will retire has not done so.
 _RETIRED = "(?:đã|mới|vừa|đang) (?:nghỉ |về )?hưu|hưu (?:rồi|được|non|từ)"
-_BEFORE = _words(f"trước khi ({_ONCE})|(?:lúc |khi |hồi )?(?:mới|vừa|bắt đầu) (lập nghiệp)")
+_BEFORE = _words(
+    f"trước khi ({_ONCE})|(?:lúc |khi |hồi )?(?:mới|vừa|bắt đầu|buổi đầu) (lập nghiệp)"
+)
 # The book says "lúc trẻ" or "thiếu thời", a writer "khi còn trẻ" or "đầu đời".
 _YOUTH = _words(
-    "(?:thời|thuở|hồi|lúc|khi)(?: còn)? trẻ|(?:(?:thời|thuở|buổi) )?(?:đầu đời|thiếu thời)"
+    "(?:thời|thuở|hồi|lúc|khi)(?: còn)? trẻ|(?:(?:thời|thuở|buổi|chặng|quãng) )?(?:đầu đời|thiếu thời)"
 )
 # A thing somebody wrote about: a vet has a surgery, a grandchild has gold to keep. An answer may
 # call it by its name, and still sends nobody to a doctor or a dealer.
@@ -451,7 +453,7 @@ _MONEY = _List(
         "quý(?: \\w+)?(?: hơn| như| bằng| ngang)(?: cả)? vàng|"
         "(?:im lặng|thời gian|lời nói|chữ tín|lời hứa|kinh nghiệm|lòng tin|niềm tin) là vàng|"
         "(?:lỗ|lời|có) lãi|lãi lỗ|tay này(?: lại| rồi)? sang tay (?:khác|kia|nọ)|bạn vàng|"
-        "bỏ tiền(?=[,.;:!?]|$| cho)|bỏ tiền ra(?! (?:mua|đầu|làm|kinh doanh|góp|hùn|buôn|cho vay))|vay mượn(?: (?:vài|một|những|các))? (?:ý|lời văn|câu chữ|phong cách)|"
+        "sinh lời qua tiếng lại|bỏ tiền(?=[,.;:!?]|$| cho| ngay cả)|bỏ tiền ra(?! (?:mua|đầu|làm|kinh doanh|góp|hùn|buôn|cho vay))|vay mượn(?: (?:vài|một|những|các))? (?:ý|lời văn|câu chữ|phong cách)|"
         "hùn (?:hạp )?(?:công|sức)|đánh cược với (?:bản thân|chính mình)"
     ),
 )
@@ -477,7 +479,7 @@ _URGED = re.compile(
 _DIVORCE = _words("ly (?:hôn|dị|thân)|bỏ (?:vợ|chồng)|ngoại tình|tự (?:sát|vẫn)|phá thai")
 # Everyday words that contain a heavy syllable.
 _HARMLESS = _words(
-    "con (?:là |hay |và )?trai(?: hay)? gái|con hay trai gái|"
+    "muốn sống lâu (?:ở|với)|con (?:là |hay |và )?trai(?: hay)? gái|con hay trai gái|"
     f"{_MEANS_NOT.pattern}(?: (?:bạn|mình|em|người ta))? (?:là )?(?:kém thông minh|vô dụng|ngu dốt)|"
     "phản (?:hồi|biện|ứng|ánh|đối|chiếu|xạ|bác|tỉnh|tư|đề|cảm|kháng|tác dụng|công|diện)|tương phản|"
     "mù (?:quáng|mờ|mịt|tịt|công nghệ)|sương mù|câm (?:nín|lặng)|điên (?:đầu|cuồng|rồ)|"
