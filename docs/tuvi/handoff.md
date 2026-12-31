@@ -416,3 +416,26 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
   - Còn giữ một bản sao dữ liệu cũ chưa mã hóa trên máy chủ để quay lui. Xóa khi bản mới đã chạy ổn.
 - Tệp tĩnh, 01/01/2027. Bốn trình duyệt mở trang cùng lúc từ một địa chỉ thì có lượt bị từ chối 429. Nguyên nhân gốc: cổng vào ghi `no-store` lên cả tệp mã và kiểu chữ, nên mỗi lần xem tải lại toàn bộ và tốn khoảng 36 lượt. Nay `/_next/static/` giữ đúng lời của Next.js, tệp không có thì vẫn không được giữ. Ca `Edge.files` hỏng trước khi sửa, đạt sau khi sửa. Giới hạn 20 lượt mỗi giây không đổi.
 - Sao lưu ngoài máy chủ, 01/01/2027. Thêm lệnh `offsite.py locks`: ghi vào mỗi thư mục của kho một tệp rỗng rồi thử xóa, để bước cuối trong [recovery.md](../../ops/recovery.md) không phải làm tay. Mã 409 là câu trả lời của luật khóa theo tài liệu Cloudflare; lời từ chối khác không được tính là đã khóa. Kịch bản hỏi đáp để chủ dự án tự bật nằm ngoài Git, cạnh thư mục bí mật; đã thử bằng kho giả với bảy tình huống hỏng và đủ. Còn chờ: chủ dự án tạo kho và khóa truy cập, sau đó thử phục hồi thật từ kho ngoài.
+- Cập nhật trang thật lên `437c709`, 01/01/2027 lúc 05:21. `tools/ci.py all` đạt 9/9 mốc, không bỏ qua ca nào; CI trên GitHub xanh. Không đổi schema, trang ngừng tối đa 17 giây, sao lưu trước đó `backup_ok`. Đo trên trang thật bằng trình duyệt:
+  - Bốn trình duyệt mở cùng lúc từ một địa chỉ: 0 lỗi, trước đó có 429.
+  - Trang chủ lần đầu tải 227 KB và hiện chữ sau 264 ms. Lần sau chỉ tải lại trang, hiện chữ sau 132 ms. Đo từ chính máy chủ, nên khách thật sẽ chậm hơn.
+  - Một phiếu phản ánh đi trọn vòng: gửi, tra mã từ máy khác, trả lời bằng lệnh, khách đọc được, xóa nội dung. Phiếu thử đã xóa.
+
+### S09 · Đề xuất, chờ chủ dự án quyết D07 và D08, 01/01/2027
+
+Chưa viết mã. Đọc trang chính thức của hai cổng ngày 01/01/2027:
+
+| | SePay | payOS |
+|---|---|---|
+| Giá | 0 đồng cho 50 giao dịch mỗi tháng, gói sau từ 120.000 đồng mỗi tháng [1] | Gói miễn phí 1.000 giao dịch một năm qua BIDV ghi hạn 31/12/2026; không thấy bảng giá [2] |
+| Người đăng ký | Tài khoản ngân hàng cá nhân hoặc doanh nghiệp [1] | Cá nhân có căn cước [2] |
+| Báo tiền về | Mã giao dịch không đổi khi gửi lại, gửi lại tối đa 7 lần [3] | Có chữ ký HMAC; không thấy lời nào về gửi lại [4] |
+| Tra lại giao dịch để đối soát | Có [5] | Không thấy trên các trang đã đọc |
+| Hoàn tiền qua API | Không thấy | Không thấy |
+| Điều khoản nhắc tới tử vi, bói toán | Không | Không |
+
+- Đề xuất: SePay, vì tra lại được giao dịch khi mất tin báo, điều phiếu S09 bắt buộc. Phần nối cổng viết sau một lớp chung để đổi được. Hoàn tiền thì chủ dự án chuyển khoản tay, hệ thống ghi sổ khi thấy khoản tiền ra.
+- Chưa đọc: chi tiết chữ ký và môi trường thử của SePay, các điều 22 và 23 trong điều khoản. Đọc trước khi viết mã. Điều khoản không nhắc tới tử vi không có nghĩa là được phép; nên hỏi thẳng cổng trước khi bán.
+- Quyền mua nối vào chỗ đếm lượt có sẵn (`tuvi.turns`), không thêm hàng đợi.
+
+[1] https://sepay.vn/bang-gia.html · [2] https://payos.vn · [3] https://docs.sepay.vn/tich-hop-webhooks.html · [4] https://payos.vn/docs/tich-hop-webhook/kiem-tra-du-lieu-voi-signature · [5] https://docs.sepay.vn/api-giao-dich.html
