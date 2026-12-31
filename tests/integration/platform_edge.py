@@ -1,6 +1,7 @@
 """Exercise the S00 edge only on a new loopback test project."""
 
 import json
+import re
 import ssl
 import time
 from base64 import b64encode
@@ -9,6 +10,8 @@ from http.client import HTTPSConnection
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
+
+STATIC = "/_next/static/"
 
 
 class Edge:
@@ -57,7 +60,13 @@ class Edge:
             assert str(UUID(rid)) == rid and provided != rid
             self.last_id = rid
             self.last_elapsed = elapsed
-            assert response.getheader("Cache-Control") == "no-store"
+            kept = response.getheader("Cache-Control", "")
+            if not path.startswith(STATIC):
+                assert kept == "no-store"
+            elif expected == 200:
+                assert kept == "public, max-age=31536000, immutable", (path, kept)
+            else:
+                assert "no-store" in kept, (path, kept)
             if expected == 401:
                 assert response.getheader("WWW-Authenticate") == 'Basic realm="tuvi-internal"'
                 assert json.loads(body) == {"code": "UNAUTHENTICATED"}
@@ -86,6 +95,15 @@ class Edge:
             self.check("/health/ready", 200)
             samples.append(self.last_elapsed * 1000)
         print(f"Ready: 20/20 HTTP 200, nearest-rank P95 {sorted(samples)[18]:.2f} ms", flush=True)
+
+    def files(self) -> None:
+        """A file named after its content may be kept. The page, and a file that is not there, not."""
+        page = self.check("/", 200, role="").decode()
+        found = sorted(set(re.findall(STATIC + r"[a-zA-Z0-9._/~-]+[.](?:js|css)", page)))
+        assert {name.rsplit(".", 1)[1] for name in found} == {"js", "css"}, found
+        for name in found:
+            assert self.check(name, 200, role="")
+        self.check(STATIC + "chunks/missing.js", 404, role="")
 
     def permissions(self) -> None:
         for path in ("/internal/status", "/v1/internal/status"):

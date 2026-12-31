@@ -18,6 +18,7 @@ Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng
 | HTTP thường | Bật được bằng `compose.dev-http.yaml` | API từ chối khởi động nếu có `DEV_HTTP_ENABLED=1` |
 | `/internal/status`, `/v1/internal/status` | Basic Auth sau mTLS | Cổng vào trả 404, API trả 403. Dùng `dc ps` và `/health/ready` |
 | Giới hạn tần suất | Không | 20 yêu cầu/giây mỗi địa chỉ, dồn tối đa 60. Gửi phiếu: 5 lần liền, rồi 2 lần/phút. Tra mã phiếu: 6 lần liền, rồi 6 lần/phút |
+| Tệp mã và kiểu chữ trong `/_next/static/` | Trình duyệt giữ một năm | Như Development. Mạng phân phối trước tunnel cũng giữ, nên phần lớn không tới cổng vào và không tốn lượt. Mọi đường khác vẫn `no-store` |
 | Khởi động lại | Thủ công | `restart: unless-stopped` |
 | Sao lưu | Khi ghép lớp `compose.backup.yaml` | Luôn ghép `compose.backup.yaml` |
 
@@ -29,8 +30,8 @@ Lập lá số, đối chiếu, xem năm, xuất ảnh và tổng quan miễn ph
 |---|---|---|
 | `ACCOUNTS_ENABLED` | `compose.accounts.yaml` | Chưa gửi được thư thật. Mã xác minh nằm dạng rõ trong bảng thử. API từ chối khởi động nếu bật |
 | `ADMIN_ENABLED` | `compose.admin.yaml` | Cần tài khoản. Cổng vào cũng chặn `/quan-tri` và `/v1/admin` |
-| Worker `worker-readings` | `compose.readings.yaml` | Bài luận AI chưa đạt tiêu chí nghiệm thu QA-03. Worker từ chối `production` |
-| `WRITER_ENABLED` | `compose.writer.yaml` | Mô hình thật tốn tiền và chưa đạt QA-03. Danh sách mô hình ở production luôn rỗng |
+| Worker `worker-readings` | `compose.readings.yaml` | Bài luận AI gắn với hồ sơ, nên cần tài khoản. QA-03 đã đạt, nhưng tỷ lệ bài bị chặn nhầm còn trên 2% và chủ dự án chưa đọc thử 20 bài. Worker từ chối `production` |
+| `WRITER_ENABLED` | `compose.writer.yaml` | Nhà cung cấp hiện dùng chỉ được nhận ngày sinh do máy sinh. Cần nhà cung cấp chính thức trước khi gửi dữ liệu của khách. Danh sách mô hình ở production luôn rỗng |
 | `WORKER_ENABLED` | Profile `workers` | Chưa có việc nào cho worker khi các phần trên còn tắt |
 | `DEV_HTTP_ENABLED` | `compose.dev-http.yaml` | Chỉ cho máy phát triển |
 

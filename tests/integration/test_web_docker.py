@@ -282,6 +282,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         healthy()
         if edge and stage == "S00":
             edge.permissions()
+            edge.files()
             edge.measure_ready()
             exercise_database(compose, check)
             rollback(run, compose, edge, project, directory.parent, check_logs)
