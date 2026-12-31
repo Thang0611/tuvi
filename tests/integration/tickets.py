@@ -1,4 +1,7 @@
-"""S08. A guest reports a wrong chart, staff answer, and the code is all it takes to read the answer."""
+"""S08. A guest reports a wrong chart, staff answer, and the code is all it takes to read the answer.
+
+The conversation about a chart, in chat.py, runs in the same stage.
+"""
 
 import json
 import sys
@@ -10,6 +13,7 @@ from uuid import uuid4
 
 from tests.integration.accounts import PASSWORD, Client, sign_up
 from tests.integration.admin import ADMIN, PEOPLE, SCRIPT, STORE, bootstrap, enrol, save, wait
+from tests.integration.chat import exercise_chat
 from tests.integration.content import fixture_sql
 from tests.integration.platform_edge import Edge
 from tests.integration.readings import BIRTH, BOOK, LIBRARY, VERSION, settings
@@ -142,6 +146,8 @@ def exercise_tickets(
     assert {"ticket.read", "ticket.change"} <= {*trail}
     rights(sql)
 
+    conversation = exercise_chat(run, compose, boss, guest, sql, phase, private, directory)
+
     # A backup first, then the profile goes and takes the words of its article along.
     compose("exec", "-T", "backup", *SCRIPT, "backup", timeout=120)
     archive = max(
@@ -168,7 +174,8 @@ def exercise_tickets(
     healthy()
     assert look(Client(edge), code) == found
     assert sql(excerpts) == "0"
-    assert sql("SELECT count(*) FROM tuvi.tickets") == "10"
+    assert sql("SELECT count(*) FROM tuvi.tickets") == "11"
+    conversation()
 
 
 def general(message: str) -> dict[str, Any]:

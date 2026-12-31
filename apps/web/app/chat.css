@@ -1,0 +1,44 @@
+/* Questions about a saved chart. The sections around it share chart-overview.css. */
+.chat > .plain { margin-top: 12px }
+.chat-turns { max-width: 72ch; margin: 20px 0 0; padding: 0 }
+.chat .chat-turns > li { padding-block: 20px 12px; border-top: 1px solid var(--hairline) }
+.chat .chat-turns > li > h3 {
+  padding: 12px 16px; background: #e8efea; border-radius: 10px; color: var(--ink);
+  font-family: inherit; font-size: 1.1rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere
+}
+.chat-turns > li > p { margin-top: 10px }
+.chat-answer > .chat-summary { margin-top: 14px; color: var(--ink); font-size: 1.1rem; line-height: 1.7 }
+.chat-answer > .reading-claims { margin-top: 14px }
+.chat-answer > .overview-status { margin-top: 12px; font-size: .94rem }
+.chat-answer > details { margin-top: 12px; border-top: 1px solid var(--line) }
+.chat-answer > details + details { margin-top: 0 }
+.chat-answer .ticket { margin: 0 0 16px; padding: 0; border: 0 }
+
+.overview .chat-ask { max-width: 40rem; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--hairline) }
+.chat .chat-ask label { margin: 0; font-size: 1.02rem }
+.chat .chat-ask select { margin-top: 6px }
+.chat .chat-ask .overview-small { margin: 4px 0 10px }
+.chat-ask textarea {
+  display: block; width: 100%; min-width: 0; min-height: 6.5rem; padding: 10px 12px; resize: vertical;
+  color: var(--ink); background: white; border: 1px solid #788d8c; border-radius: 8px; font: inherit
+}
+.chat-ask textarea:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
+.chat .chat-ask .chat-count { margin: 4px 0 8px; text-align: end; font-size: .9rem; font-variant-numeric: tabular-nums }
+.chat :is(.chat-suggested,.chat-help,.account-impact) h3 { margin: 0; font: bold 1.15rem/1.4 var(--serif); color: var(--ink) }
+.overview > .chat-suggested { margin-top: 24px }
+.chat-suggested li { margin-top: 8px }
+.chat-suggested .plain {
+  max-width: 100%; justify-content: flex-start; padding: 8px 14px; text-align: start; font-weight: 500;
+  border: 1px solid var(--hairline); border-radius: 10px
+}
+
+/* Calm on purpose: neither a warning nor an error. */
+.chat-help { max-width: 68ch; margin-top: 16px; padding: 18px 20px; background: #e8f1ed; border: 1px solid #bcdac9; border-radius: 12px }
+.overview > .chat-help { margin-top: 24px }
+.chat-help p { margin-top: 10px; color: var(--ink) }
+.chat .chat-help li { margin-top: 6px }
+.public .chat-help a { font-size: 1.15rem; font-weight: 700; text-decoration: underline }
+.chat-help .plain { margin-top: 10px; padding-inline: 14px; background: #fffefa; border: 1px solid var(--teal) }
+.overview > .chat-remove { margin-top: 28px }
+.chat-remove .account-impact { margin-top: 12px }
+.chat-remove .account-actions { margin-top: 12px }

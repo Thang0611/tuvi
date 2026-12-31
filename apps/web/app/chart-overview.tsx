@@ -2,7 +2,7 @@
 
 import {useEffect,useState} from "react";
 import type {Chart} from "../lib/chart";
-import {coverageText,emptyText,gapText,groupStatements,loadOverview,oppositeText,reasonText,sections,shownIn,type Book,
+import {coverageText,emptyText,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,sections,shownIn,type Book,
   type Line,type Overview,type OverviewResult,type Section,type Statement} from "../lib/overview";
 import {authorships,editions,pageText,verdicts} from "../lib/sources";
 import "./chart-overview.css";
@@ -60,9 +60,15 @@ function Reading({overview}:{overview:Overview}) {
     </>}
     {overview.sections.map(section=>
       <SectionView key={section.id} section={section} titles={titles} everywhere={everywhere}/>)}
+    <CutNote items={overview.sections.flatMap(({statements,open})=>[...statements,...open])}/>
     <Books items={overview.sources}/>
     {overview.knowledge_version && <p className="overview-small">Bản tri thức {overview.knowledge_version}</p>}
   </>;
+}
+
+/** Once for all the quotations of a list, under them. */
+export function CutNote({items}:{items:{quote:string}[]}) {
+  return isCut(items) && <p className="overview-small" data-cut-note="">Dấu (…) là chỗ sách nói nặng lời, trang không in.</p>;
 }
 
 export function Books({items}:{items:Book[]}) {

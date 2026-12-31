@@ -8,6 +8,7 @@ import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
 import {LoadState,onReturn,useLoaded} from "./loaded";
+import {ProfileChat} from "./profile-chat";
 import {ProfileReading} from "./profile-reading";
 import {PublicLink} from "./public-shell";
 
@@ -235,7 +236,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     {action==="delete" && <div className="account-impact">
       <h3>Ảnh hưởng khi xóa</h3>
       <p>Quyền truy cập bị thu hồi ngay. Dữ liệu sẽ được dọn sau đó.</p>
-      {impact && <p data-account-impact="">Bài luận {impact.readings} · Chat {impact.chat} · Cặp {impact.pairs} · PDF {impact.pdfs}</p>}
+      {impact && <p data-account-impact="">Bài luận {impact.readings} · Câu hỏi {impact.chat} · Cặp {impact.pairs} · PDF {impact.pdfs}</p>}
     </div>}
     {(action==="export" || (action==="delete" && impact)) && <form method="post" key={action}
       data-account-reauth={action} onSubmit={authorize}>
@@ -250,8 +251,12 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     <AccountError message={operation.error}/>
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
       identity={{nickname:initial.name,birth:initial.birth_date}}
-      reading={<ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>}>
-      <button type="button" className="plain" data-to-reading="" onClick={()=>goTo("reading-title")}>Bài luận từng cung</button>
+      reading={<>
+        <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
+        <ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
+      </>}>
+      <button type="button" className="plain" data-to-reading="" onClick={()=>goTo("reading-title")}>Bài luận</button>
+      <button type="button" className="plain" data-to-chat="" onClick={()=>goTo("chat-title")}>Hỏi về lá số</button>
     </ChartReader>}
   </section>;
 }

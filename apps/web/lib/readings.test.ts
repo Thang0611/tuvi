@@ -3,12 +3,14 @@ import test from "node:test";
 import board from "../../../contracts/examples/readings.json" with {type:"json"};
 import sample from "../../../contracts/examples/reading.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
-import {allStatements,askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readText,
-  readingClient,stopText,turnsText,unavailableText,type Reading,type ReadingBoard} from "./readings.ts";
+import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readText,
+  readingClient,stopText,subjectText,turnsText,unavailableText,type Reading,type ReadingBoard} from "./readings.ts";
 
 const reading=sample as unknown as Reading;
 const desk=board as unknown as ReadingBoard;
 const profile="65318b4c-9354-43ab-9b32-93c196c39a25";
+const reasons=["failed_check","refused","cut","unavailable","budget","off","overdue","consent","source_revoked",
+  "not_in_books","not_told","not_about_chart","need_help"] as const;
 const answer=(body:unknown,status=200)=>readingClient(async()=>Response.json(body,{status}));
 
 test("FR-31 asks with a key, so a second click is never a second job",async()=>{
@@ -68,6 +70,23 @@ test("FR-31 says how many statements are written from, and why the list below ma
   for (const kept of [/tuổi/,/giới tính/,/Mệnh và Cục/,/đầu tư, vay mượn, cờ bạc/,/không gửi cho AI/]) assert.match(keptText,kept);
 });
 
+test("FR-28 asks for a topic like for a palace, and never calls it one",async()=>{
+  const [topic]=desk.topics;
+  assert.equal(subjectText(topic!.id,topic!.name),"Chuyên đề Công việc");
+  assert.equal(subjectText("quan_loc","Quan Lộc"),"Cung Quan Lộc");
+  assert.equal(amountText(topic!),"7 câu sách");
+  assert.equal(amountText({...topic!,enough:false}),"chưa đủ câu sách");
+  assert.match(ownText(topic!),/^Trong 7 câu có 3 câu/);
+  const sent:unknown[]=[];
+  const written={...reading,palace:topic!.id,palace_name:topic!.name};
+  const api=readingClient(async(_,options)=>{
+    sent.push(JSON.parse(String(options?.body)));
+    return Response.json(written,{status:202});
+  });
+  assert.deepEqual(await api.ask(profile,topic!.id,"key-1"),written);
+  assert.deepEqual(sent,[{profile_id:profile,palace:"cong_viec"}]);
+});
+
 test("FR-31 refuses an article whose ground is missing",async()=>{
   const article=reading.article!;
   const claim=article.claims[0]!;
@@ -76,7 +95,7 @@ test("FR-31 refuses an article whose ground is missing",async()=>{
   const along=(patch:object)=>({...reading,evidence:{...reading.evidence,related:[{...related[0]!,...patch}]}});
   const withClaim=(patch:object)=>({...reading,article:{...article,claims:[{...claim,...patch}]}});
   for (const wrong of [null,{...reading,state:"approved"},{...reading,reason:"other"},{...reading,evidence:undefined},
-    {...reading,sources:[]},{...reading,simulated:undefined},{...reading,palace:"than"},
+    {...reading,sources:[]},{...reading,simulated:undefined},{...reading,palace:"than"},{...reading,question:undefined},{...reading,question:" "},
     withClaim({facts:[]}),withClaim({statements:[]}),withClaim({statements:["not-shown"]}),withClaim({interpretation:" "}),
     withClaim({insight:undefined}),withClaim({title:null}),{...reading,reader:undefined},
     {...reading,article:{...article,summary:undefined}},{...reading,article:{...article,summary:{...summary,text:" "}}},
@@ -91,7 +110,9 @@ test("FR-31 refuses an article whose ground is missing",async()=>{
       JSON.stringify(wrong)?.slice(0,100));
   }
   for (const wrong of [{...desk,state:"maybe"},{...desk,consent:"yes"},{...desk,palaces:[{id:"than",name:"Thân"}]},
-    {...desk,items:[{id:reading.id}]},{...desk,turns:{per_day:3}}])
+    {...desk,items:[{id:reading.id}]},
+    {...desk,topics:undefined},{...desk,topics:[{...desk.topics[0]!,id:"menh"}]},{...desk,topics:[{...desk.topics[0]!,about:""}]},
+    {...desk,turns:{per_day:3}}])
     await assert.rejects(answer(wrong).board(profile),(error:AccountRequestError)=>error.status===502);
 });
 
@@ -153,7 +174,6 @@ test("FR-75 says why a request was refused, and that nothing was lost",async()=>
 });
 
 test("FR-75 tells every stop apart and returns the turn",()=>{
-  const reasons=["failed_check","refused","cut","unavailable","budget","off","overdue","consent","source_revoked"] as const;
   const texts=reasons.map(stopText);
   assert.equal(new Set(texts).size,reasons.length);
   for (const text of texts) assert.match(text,/không mất lượt/);
@@ -171,7 +191,10 @@ test("FR-75 counts turns and says when the next one comes",()=>{
   assert.equal(unavailableText(desk),null);
   assert.match(unavailableText({...desk,state:"off"})!,/tạm tắt/);
   assert.match(unavailableText({...desk,state:"budget"})!,/mức chi/);
-  assert.match(unavailableText({...desk,palaces:desk.palaces.map(item=>({...item,enough:false}))})!,/Chưa cung nào/);
+  const shut=<T,>(items:T[])=>items.map(item=>({...item,enough:false}));
+  // A topic can be open where no palace is.
+  assert.equal(unavailableText({...desk,palaces:shut(desk.palaces)}),null);
+  assert.match(unavailableText({...desk,palaces:shut(desk.palaces),topics:shut(desk.topics)})!,/Chưa phần nào/);
 });
 
 test("FR-31 promises no more checking than the code does",()=>{

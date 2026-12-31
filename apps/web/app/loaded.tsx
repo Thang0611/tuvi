@@ -1,6 +1,6 @@
 "use client";
 
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {AccountRequestError} from "../lib/accounts";
 import {isFinal,nextPause} from "../lib/waiting";
 import {keepPlace} from "./account-access";
@@ -25,6 +25,11 @@ type State<T>={
   /** The load that was answered last, or null while somebody who asked for a fresh copy waits for it. */
   answered:Load<T>|null;
 };
+
+const never=()=>()=>{};
+/** False in the page as the server sent it. On a slow phone it is there long before anything answers a key, and the
+ *  browser would send a form by itself, to an address that takes none. A send button that is disabled stops that. */
+export const useMounted=()=>useSyncExternalStore(never,()=>true,()=>false);
 
 /** For data that only coming back to the page may have made old. */
 export const onReturn=()=>0;

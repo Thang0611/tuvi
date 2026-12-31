@@ -3,20 +3,21 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readText,
-  readingApi,stateNames,stopText,turnsText,unavailableText,type Claim,type PalaceId,type Reading,type ReadingBoard,type Related} from "../lib/readings";
+import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,isTopic,keptText,ownText,palaceText,
+  progressText,readText,readingApi,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,type Claim,
+  type Reading,type ReadingBoard,type Related,type SubjectId} from "../lib/readings";
 import {pageText} from "../lib/sources";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,Lines,Quotations} from "./chart-overview";
+import {Books,CutNote,Lines,Quotations} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
 import {ReadingFeedback} from "./ticket-form";
 
 const followBoard=(board:ReadingBoard)=>board.items.some(item=>isPending(item.state))?3000:0;
 const followReading=(reading:Reading)=>isPending(reading.state)?1500:0;
 
-/** Articles written by a model, one palace at a time. The chart and the overview do without them. */
+/** Articles written by a model, about one topic or one palace at a time. The chart and the overview do without them. */
 export function ProfileReading({profile,agreement,sessionLost}:{
   profile:string;agreement:Agreement;sessionLost:()=>void;
 }) {
@@ -37,22 +38,25 @@ export function ProfileReading({profile,agreement,sessionLost}:{
     if (board && current && agreed!==undefined && board.consent!==agreed) askConsents();
   },[board,current,agreed,askConsents]);
 
+  const nameOf=(id:SubjectId)=>subjectText(id,isTopic(id)?topicNames[id]:board?.palaces.find(item=>item.id===id)?.name??"");
+
   return <section className="overview" aria-labelledby="reading-title" data-readings={board?.state??"loading"}>
-    <h2 id="reading-title" tabIndex={-1}>Bài luận từng cung</h2>
-    <p>AI đọc các câu sách khớp với một cung, đặt chúng cạnh nhau rồi viết thành bài cho riêng bạn. {checkedText}</p>
+    <h2 id="reading-title" tabIndex={-1}>Bài luận</h2>
+    <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các câu sách khớp với lá số của bạn ở đó, đặt chúng cạnh nhau rồi viết
+      thành bài cho riêng bạn. {checkedText}</p>
     <LoadState ready={board!==null} error={error} reload={reload}/>
     {board && allowed===false && <div data-reading-consent="">
       <p>{aiNotice}</p>
       <button type="button" className="primary" disabled={agreement.busy} onClick={agreement.agree}>
         Đồng ý cho xử lý bằng AI</button>
     </div>}
-    {board && allowed && <Ask board={board} busy={operation.busy} refused={operation.error!==""} ask={palace=>void operation.run(signal=>
-      readingApi.ask(profile,palace,keys.of(palace),signal).catch(failure=>{
+    {board && allowed && <Ask board={board} busy={operation.busy} refused={operation.error!==""} ask={what=>void operation.run(signal=>
+      readingApi.ask(profile,what,keys.of(what),signal).catch(failure=>{
         // Whatever refused it may have changed the turns or the switch.
         refresh();
         throw failure;
       }),reading=>{
-        keys.done(palace);
+        keys.done(what);
         show(reading);
         refresh();
       })}/>}
@@ -64,33 +68,53 @@ export function ProfileReading({profile,agreement,sessionLost}:{
       <ul className="reading-list" data-reading-list="">{board.items.map(item=><li key={item.id}>
         <button type="button" className="plain" disabled={operation.busy} data-reading-open={item.id}
           onClick={()=>void operation.run(signal=>readingApi.read(item.id,signal),show)}>
-          Cung {board.palaces.find(palace=>palace.id===item.palace)?.name}, {when(item.created_at)}</button>
+          {nameOf(item.palace)}, {when(item.created_at)}</button>
         <span>{stateNames[item.state]}</span>
       </li>)}</ul>
     </div>}
   </section>;
 }
 
-function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:boolean;ask:(palace:PalaceId)=>void}) {
+/** Topics come first: work, love and money are what people ask about. A palace is for those who know the chart. */
+function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:boolean;ask:(what:SubjectId)=>void}) {
+  const {topics,palaces}=board;
   const [chosen,setChosen]=useState("");
-  const open=board.palaces.filter(item=>item.enough);
-  const palace=open.find(item=>item.id===chosen) ?? open[0];
+  const [last,setLast]=useState("");
+  const topic=topics.filter(item=>item.enough);
+  const open=palaces.filter(item=>item.enough);
+  const palace=open.find(item=>item.id===last) ?? open[0];
+  // Until somebody chooses, and when the choice has closed meanwhile, the first that is open.
+  const picked=topic.find(item=>item.id===chosen) ?? (chosen==="palace"?palace:undefined) ?? topic[0] ?? palace;
   const closed=unavailableText(board);
   // Somebody who has just been refused reads the reason in the alert. Once is enough.
   if (closed) return refused?null:<p data-reading-closed="">{closed}</p>;
+  const choose=(event:React.ChangeEvent<HTMLInputElement>)=>setChosen(event.currentTarget.value);
   return <form method="post" data-reading-ask="" onSubmit={event=>{
     event.preventDefault();
-    ask(String(new FormData(event.currentTarget).get("palace")) as PalaceId);
+    if (picked) ask(picked.id);
   }}>
+    {topics.length>0 && <fieldset className="reading-choices">
+      <legend>Bạn muốn đọc về điều gì?</legend>
+      {topics.map(item=><label key={item.id}>
+        <input type="radio" name="about" value={item.id} checked={picked===item} disabled={!item.enough} onChange={choose}/>
+        <span><strong>{item.name}</strong> ({amountText(item)})<span>{item.about}</span></span>
+      </label>)}
+      <label>
+        <input type="radio" name="about" value="palace" checked={picked===palace} disabled={!palace} onChange={choose}/>
+        <span><strong>Một cung trong lá số</strong><span>Chọn cung ở ô ngay dưới.</span></span>
+      </label>
+    </fieldset>}
     <label>Cung muốn đọc
-      <select name="palace" value={palace?.id} onChange={event=>setChosen(event.currentTarget.value)}
-        aria-describedby="reading-own">
-        {board.palaces.map(item=><option key={item.id} value={item.id} disabled={!item.enough}>{palaceText(item)}</option>)}
+      <select name="palace" value={palace?.id} disabled={!palace} aria-describedby="reading-own" onChange={event=>{
+        setLast(event.currentTarget.value);
+        setChosen("palace");
+      }}>
+        {palaces.map(item=><option key={item.id} value={item.id} disabled={!item.enough}>{palaceText(item)}</option>)}
       </select>
     </label>
-    <p id="reading-own" role="status" className="overview-small">{palace && ownText(palace)}</p>
+    <p id="reading-own" role="status" className="overview-small">{picked && ownText(picked)}</p>
     <p data-reading-turns={board.turns.left}>{turnsText(board.turns)}</p>
-    <button type="submit" className="primary" disabled={busy}>Viết bài cho cung này</button>
+    <button type="submit" className="primary" disabled={busy}>Viết bài{picked && `: ${subjectText(picked.id,picked.name)}`}</button>
   </form>;
 }
 
@@ -110,7 +134,7 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
     if (waited) settled();
   },[waited,settled]);
 
-  const heading=<h3 id="reading-heading" tabIndex={-1} ref={title}>Cung {reading.palace_name}</h3>;
+  const heading=<h3 id="reading-heading" tabIndex={-1} ref={title}>{subjectText(reading.palace,reading.palace_name)}</h3>;
   if (failure && isFinal(failure.status)) {
     return <section className="overview-section reading-view" aria-labelledby="reading-heading" data-reading="gone">
       {heading}
@@ -118,6 +142,7 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
     </section>;
   }
   const titles=new Map(sources.map(book=>[book.id,book.title]));
+  const here=isTopic(reading.palace)?"chuyên đề này":"cung này";
   return <section className="overview-section reading-view" aria-labelledby="reading-heading" data-reading={state}>
     {heading}
     <div className="reading-state">
@@ -149,25 +174,32 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
         <p className="reading-question">{article.next_question}</p>
       </>}
       {article?<details>
-        <summary>Mọi câu sách khớp với cung này: {evidence.statements.length}</summary>
+        <summary>Mọi câu sách khớp với {here}: {evidence.statements.length}</summary>
         <p className="overview-small">{keptText}</p>
         <Quotations statements={evidence.statements} titles={titles}/>
         <Along items={evidence.related} titles={titles}/>
       </details>:<>
         <h4>Sách nói gì</h4>
-        <p>Các câu sách khớp với cung này, do máy ghép, không dùng AI. {keptText}</p>
+        <p>Các câu sách khớp với {here}, do máy ghép, không dùng AI. {keptText}</p>
         <Quotations statements={evidence.statements} titles={titles}/>
         <Along items={evidence.related} titles={titles}/>
       </>}
       {evidence.hidden>0 && <p className="overview-small">Còn {evidence.hidden} câu khớp với lá số nhưng không hiện và không
         đưa cho AI, vì lời nặng nề.</p>}
+      <CutNote items={[...allStatements(evidence),...evidence.related.map(item=>item.basis)]}/>
       <Books items={sources}/>
-      <p className="overview-small">Bản tri thức {reading.knowledge_version}. Mô hình viết {reading.model},
-        {reading.reader && ` mô hình đọc lại ${reading.reader},`} lời nhắc {reading.prompt}
-        {reading.finished_at && `, xong lúc ${when(reading.finished_at)}`}.</p>
+      <WrittenWith reading={reading}/>
     </div>
     {article && <ReadingFeedback reading={reading.id}/>}
   </section>;
+}
+
+export function WrittenWith({reading}:{
+  reading:Pick<Reading,"knowledge_version"|"model"|"reader"|"prompt"|"finished_at">;
+}) {
+  return <p className="overview-small">Bản tri thức {reading.knowledge_version}. Mô hình viết {reading.model},
+    {reading.reader && ` mô hình đọc lại ${reading.reader},`} lời nhắc {reading.prompt}
+    {reading.finished_at && `, xong lúc ${when(reading.finished_at)}`}.</p>;
 }
 
 /** Palaces the book says to read along, each with the page that says so. */
@@ -180,14 +212,21 @@ function Along({items,titles}:{items:Related[];titles:Map<string,string>}) {
   </div>);
 }
 
-function ClaimView({reading,claim}:{reading:Reading;claim:Claim}) {
-  const quotes=claimQuotes(reading,claim);
-  return <li data-claim="">
+/** The words of one point, in an article and in an answer. What the book says and what the writer adds stand apart. */
+export function ClaimText({claim}:{claim:Claim}) {
+  return <>
     {claim.title && <h5>{claim.title}</h5>}
     <p>{claim.insight && <strong>Sách nói: </strong>}{claim.interpretation}</p>
     {claim.insight && <p data-insight=""><strong>AI suy ra: </strong>{claim.insight}</p>}
     {claim.advice && <p><strong>Bạn có thể thử: </strong>{claim.advice}</p>}
     <p className="overview-small">{basisText(claim.facts)}</p>
+  </>;
+}
+
+function ClaimView({reading,claim}:{reading:Reading;claim:Claim}) {
+  const quotes=claimQuotes(reading,claim);
+  return <li data-claim="">
+    <ClaimText claim={claim}/>
     <details>
       <summary>Căn cứ: {claim.facts.length} dữ kiện, {quotes.length} câu sách</summary>
       <dl>

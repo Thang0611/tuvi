@@ -4,6 +4,7 @@ import {refuse} from "./admin.ts";
 import {count,id,list,maybe,one,record,shape,text} from "./guards.ts";
 import {places} from "./knowledge.ts";
 import {branches,kinds as precision} from "./preview.ts";
+import {topicNames} from "./readings.ts";
 import {isKind,isState,type Kind,type TicketState} from "./tickets.ts";
 
 export type TicketLine={id:string;code_start:string;kind:Kind;state:TicketState;created_at:string;updated_at:string};
@@ -61,7 +62,7 @@ const labels:[keyof MadeWith,string][]=[
 export const madeWith=(made:MadeWith):[string,string][]=>labels.flatMap(([key,label])=>{
   const value=made[key];
   if (value===null) return [];
-  return [[label,key==="palace"?named(places,value):value]];
+  return [[label,key==="palace"?named({...places,...topicNames},value):value]];
 });
 
 const sexes={male:"Nam",female:"Nữ"};

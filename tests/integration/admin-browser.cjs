@@ -181,3 +181,20 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
   assert(await page.evaluate(() => !localStorage.length && !sessionStorage.length && !document.cookie));
 };
 module.exports.totp = code;
+
+/** The staff area in a window of its own, so nobody has to sign out between the phases. */
+module.exports.openDesk = async ({browser,options,origin,secrets,errors}) => {
+  const desk = await (await browser.newContext(options)).newPage();
+  desk.setDefaultTimeout(8000);
+  desk.on('pageerror', () => errors.push('staff page error'));
+  await desk.goto(origin+'/quan-tri');
+  const form = desk.locator('[data-account-form="login"]');
+  await form.locator('input[name=email]').fill('boss@example.test');
+  await form.locator('input[name=password]').fill(PASSWORD);
+  await form.locator('input[name=password]').press('Enter');
+  const input = desk.locator('[data-admin-code] input');
+  await input.fill(code(fs.readFileSync(secrets+'/boss_totp','ascii')));
+  await input.press('Enter');
+  await desk.locator('.admin-tabs').waitFor();
+  return desk;
+};

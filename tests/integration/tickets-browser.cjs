@@ -1,7 +1,7 @@
 // S08: a guest reports a chart, staff answer, and the guest reads the answer with nothing but the code.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const {totp} = require('./admin-browser.cjs');
+const {openDesk} = require('./admin-browser.cjs');
 
 const PASSWORD = 'Mat-khau-QA-2026';
 const MESSAGE = 'Sao Thiên Mã của tôi ở cung khác.\nTôi đối chiếu với lá số giấy.';
@@ -13,12 +13,6 @@ let code;
 module.exports = async function tickets({page,phase,origin,snap,button,title,errors,secrets,browser,options}) {
   const press = (box, name) => box.getByRole('button',{name,exact:true}).press('Enter');
   const refused = (box, text, timeout = 8000) => box.getByRole('alert').filter({hasText:text}).waitFor({timeout});
-  async function signIn(view, name) {
-    const form = view.locator('[data-account-form="login"]');
-    await form.locator('input[name=email]').fill(name+'@example.test');
-    await form.locator('input[name=password]').fill(PASSWORD);
-    await form.locator('input[name=password]').press('Enter');
-  }
 
   if (phase === 'ticket-report') {
     page.on('request', request => {
@@ -59,16 +53,7 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     fs.writeFileSync(secrets+'/ticket_code',code);
     await snap('ticket-sent');
   } else if (phase === 'ticket-answer') {
-    const context = await browser.newContext(options);
-    const desk = await context.newPage();
-    desk.setDefaultTimeout(8000);
-    desk.on('pageerror', () => errors.push('staff page error'));
-    await desk.goto(origin+'/quan-tri');
-    await signIn(desk,'boss');
-    const input = desk.locator('[data-admin-code] input');
-    await input.fill(totp(fs.readFileSync(secrets+'/boss_totp','ascii')));
-    await input.press('Enter');
-    await desk.locator('.admin-tabs').waitFor();
+    const desk = await openDesk({browser,options,origin,secrets,errors});
     await press(desk,'Phản ánh');
     await desk.locator('[data-ticket-total="1"]').waitFor();
     // Of a whole code that somebody pastes only the start leaves the page.
@@ -94,12 +79,14 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     await desk.locator('#ticket-title:focus').waitFor();
     assert.equal(await desk.locator('[data-ticket-reply]').innerText(),ANSWER);
     await desk.getByRole('status').filter({hasText:'Đã lưu lúc'}).waitFor();
-    await context.close();
+    await desk.context().close();
   } else if (phase === 'ticket-follow') {
     await page.goto(origin);
     await page.getByRole('link',{name:'Hỗ trợ',exact:true}).press('Enter');
     await title('Hỗ trợ');
     const form = page.locator('[data-ticket-lookup]');
+    // The page is there before it can answer, and its buttons say so.
+    await form.locator('button:enabled').waitFor();
     const look = async typed => {
       await form.locator('[name=code]').fill(typed);
       await form.locator('[name=code]').press('Enter');
@@ -131,7 +118,10 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     assert(!(await page.content()).includes(other));
   } else if (phase === 'ticket-article') {
     await page.goto(origin+'/ho-so');
-    await signIn(page,'guest');
+    const form = page.locator('[data-account-form="login"]');
+    await form.locator('input[name=email]').fill('guest@example.test');
+    await form.locator('input[name=password]').fill(PASSWORD);
+    await form.locator('input[name=password]').press('Enter');
     await button('Mở hồ sơ Hồ sơ phản ánh').press('Enter');
     await page.locator('[data-reading-list] button').filter({hasText:'Cung Mệnh'}).press('Enter');
     const box = page.locator('[data-reading=ready] [data-ticket=reading]');

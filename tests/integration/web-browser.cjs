@@ -84,6 +84,9 @@ async function main() {
       } else if(phase.startsWith('ticket-')) {
         await require('./tickets-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets,browser,
           options:{reducedMotion:'reduce',locale:'vi-VN',clientCertificates}});
+      } else if(phase.startsWith('chat-')) {
+        await require('./chat-browser.cjs')({page,phase,origin,snap,button,errors,secrets,browser,
+          options:{reducedMotion:'reduce',locale:'vi-VN',clientCertificates}});
       } else if(phase==='baseline') {
         await page.clock.install();
         await page.goto(origin+'/internal/status');

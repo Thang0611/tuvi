@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import board from "../../../contracts/examples/thread.json" with {type:"json"};
+import sample from "../../../contracts/examples/question.json" with {type:"json"};
+import {AccountRequestError} from "./accounts.ts";
+import {RefusedError} from "./readings.ts";
+import {aboutText,closedText,isWaiting,questionTurns,suggestions,threadClient,waitingText,withQuestion,type Question,
+  type ThreadBoard} from "./threads.ts";
+
+const desk=board as unknown as ThreadBoard;
+const answer=sample as unknown as Question;
+const [turn]=desk.messages as [Question];
+const profile="65318b4c-9354-43ab-9b32-93c196c39a25";
+const thread=desk.thread!;
+const client=(body:unknown,status=200)=>threadClient(async()=>Response.json(body,{status}));
+const refused=(status:number)=>(error:AccountRequestError)=>error.status===status;
+
+test("FR-29 reads, opens, asks and deletes on paths of its own",async()=>{
+  const sent:[string,string|undefined,unknown,string|null][]=[];
+  const replies:unknown[]=[desk,thread,answer,{id:thread.id,status:"completed"}];
+  const api=threadClient(async(input,options)=>{
+    const {method,body,headers}=options!;
+    sent.push([String(input),method,body && JSON.parse(String(body)),new Headers(headers).get("Idempotency-Key")]);
+    return Response.json(replies.shift());
+  });
+  assert.deepEqual(await api.board(profile),desk);
+  assert.deepEqual(await api.open(profile),thread);
+  assert.equal((await api.ask(thread.id,"Tôi hợp việc gì?",null,"key-1")).id,answer.id);
+  await api.delete(thread.id);
+  assert.deepEqual(sent,[
+    [`/v1/profiles/${profile}/thread`,"GET",undefined,null],
+    ["/v1/threads","POST",{profile_id:profile},null],
+    [`/v1/threads/${thread.id}/messages`,"POST",{text:"Tôi hợp việc gì?",about:null},"key-1"],
+    [`/v1/threads/${thread.id}`,"DELETE",{},null],
+  ]);
+  for (const call of [()=>api.board("../me"),()=>api.ask("x","Tôi hợp việc gì?",null,"key-1"),()=>api.delete("x")])
+    await assert.rejects(call,refused(422));
+  assert.equal(sent.length,4);
+});
+
+test("FR-29 takes no answer without a question, nor one that is half there",async()=>{
+  for (const wrong of [null,{...desk,state:"open"},{...desk,consent:null},{...desk,total:-1},{...desk,thread:{id:"x"}},
+    {...desk,subjects:[{id:"menh",name:"Mệnh",questions:[]}]},{...desk,subjects:[{id:"than",name:"Thân",questions:["?"]}]},
+    {...desk,messages:[{...turn,question:null}]},{...desk,messages:[{...turn,article:null}]},
+    {...desk,messages:[{...turn,state:"running"}]},{...desk,messages:[{...turn,reason:"other"}]}])
+    await assert.rejects(client(wrong).board(profile),refused(502),JSON.stringify(wrong)?.slice(0,100));
+  await assert.rejects(client({...answer,question:null}).ask(thread.id,"Câu nào?",null,"key-1"),refused(502));
+  const waiting={...turn,state:"queued",article:null};
+  assert.equal(isWaiting(await client({...desk,messages:[turn,waiting]}).board(profile)),true);
+  assert.equal(isWaiting(desk),false);
+});
+
+test("FR-29 takes a question nobody has read yet, but no answer about nothing",async()=>{
+  const unread={palace:null,palace_name:null};
+  const waiting={...answer,...unread,state:"queued",article:null,finished_at:null};
+  assert.equal((await client(waiting,202).ask(thread.id,"Câu nào?",null,"key-1")).palace,null);
+  const stopped={...turn,...unread,state:"canceled",reason:"need_help",article:null};
+  assert.equal((await client({...desk,messages:[stopped]}).board(profile)).messages[0]!.reason,"need_help");
+  for (const wrong of [{...answer,...unread},{...waiting,palace:"menh"},{...waiting,palace_name:"Mệnh"}])
+    await assert.rejects(client(wrong).ask(thread.id,"Câu nào?",null,"key-1"),refused(502));
+});
+
+test("FR-29 takes an answer whose summary the second reader turned down",async()=>{
+  const bare={...turn,article:{...turn.article!,summary:null}};
+  assert.equal((await client({...desk,messages:[bare]}).board(profile)).messages[0]!.article!.summary,null);
+});
+
+test("FR-29 names a refusal, so the page can offer a way on",async()=>{
+  const failure=async(status:number,code:string)=>{
+    try {
+      await client({code},status).ask(thread.id,"Câu nào?",null,"key-1");
+    } catch (error) {
+      assert.ok(error instanceof RefusedError);
+      assert.equal(error.code,code);
+      return error.message;
+    }
+    return assert.fail("must refuse");
+  };
+  for (const [status,code,told] of [[503,"AI_OFF",/tạm tắt.*không mất lượt/],[503,"AI_BUDGET_REACHED",/mức chi.*không mất lượt/],
+    [429,"NO_TURNS_LEFT",/hết lượt/],[403,"CONSENT_REQUIRED",/đồng ý/],[409,"NOT_ENOUGH_EVIDENCE",/câu sách.*chuyện khác/],
+    [409,"QUESTION_RUNNING",/chờ xong/],[422,"NOT_TOLD",/bác sĩ.*không mất lượt/],
+    [422,"INVALID_QUESTION",/3 đến 500/],[404,"NOT_FOUND",/mở cuộc mới/]] as const)
+    assert.match(await failure(status,code),told);
+  assert.equal(await failure(503,"<b>x</b>"),new AccountRequestError(503).message);
+});
+
+test("FR-29 takes a conversation that is gone already as deleted",async()=>{
+  await client({code:"NOT_FOUND"},404).delete(thread.id);
+  await assert.rejects(client({code:"FORBIDDEN"},403).delete(thread.id),refused(403));
+});
+
+test("FR-29 shows a question at once, and once",()=>{
+  const waiting:Question={...turn,id:profile,state:"queued",article:null};
+  const more=withQuestion({...desk,thread:null},thread,waiting);
+  assert.deepEqual([more.total,more.thread,more.messages.length,isWaiting(more)],[2,thread,2,true]);
+  const done={...waiting,state:"ready" as const,article:turn.article};
+  const again=withQuestion(more,thread,done);
+  assert.deepEqual([again.total,again.messages.length,isWaiting(again)],[2,2,false]);
+});
+
+test("FR-29 offers what follows from the last answer, then questions nobody asked yet",()=>{
+  const [subject]=desk.subjects;
+  const next=turn.article!.next_question;
+  // The answer was about a palace the chart has too little on, so the machine chooses again.
+  assert.deepEqual(suggestions(desk,null),[{text:next,about:null},{text:subject!.questions[0],about:"menh"}]);
+  assert.deepEqual(suggestions({...desk,messages:[{...turn,palace:"menh"}]},null)[0],{text:next,about:"menh"});
+  // The second one has been answered.
+  assert.deepEqual(suggestions(desk,"menh").map(item=>item.text),[next,subject!.questions[0]]);
+  assert.deepEqual(suggestions({...desk,messages:[]},"menh").map(item=>item.text),subject!.questions);
+  assert.deepEqual(suggestions({...desk,subjects:[],messages:[]},null),[]);
+});
+
+test("FR-29 offers a question again when the machine failed, not when the answer was no",()=>{
+  const stopped=(reason:Question["reason"])=>suggestions({...desk,messages:[{...turn,question:"Vì sao?",article:null,
+    state:"canceled",reason}]},null).some(item=>item.text==="Vì sao?");
+  for (const reason of ["unavailable","off","overdue","budget","failed_check"] as const) assert.equal(stopped(reason),true);
+  for (const reason of ["not_in_books","not_told","not_about_chart","need_help"] as const) assert.equal(stopped(reason),false);
+});
+
+test("FR-29 speaks of questions in everyday words",()=>{
+  assert.equal(aboutText("cong_viec","Công việc"),"Công việc");
+  assert.equal(aboutText("no_boc","Nô Bộc"),"Bạn bè, người làm cùng (cung Nô Bộc)");
+  // Until the subject is known there is nothing more to say than this.
+  for (const state of ["queued","running"] as const) assert.equal(waitingText({state,palace:null}),"Đang đọc câu hỏi…");
+  assert.match(waitingText({state:"queued",palace:"menh"}),/chờ tới lượt/);
+  assert.match(waitingText({state:"running",palace:"menh"}),/AI thứ hai đọc lại/);
+  assert.match(questionTurns({per_day:10,left:9,next_at:null}),/^Còn 9 trong 10 lượt hỏi/);
+  assert.match(questionTurns({per_day:10,left:0,next_at:"2026-12-31T05:00:00Z"}),/hết 10 lượt.*12:00/);
+  assert.match(questionTurns({per_day:0,left:0,next_at:null}),/chưa mở/);
+});
+
+test("FR-29 says why nothing can be asked, and speaks of old questions only where there are some",()=>{
+  assert.equal(closedText(desk),null);
+  assert.match(closedText({...desk,state:"off"})!,/tạm tắt\. Các câu đã hỏi vẫn đọc được/);
+  assert.equal(closedText({...desk,state:"off",total:0}),"Phần hỏi đáp đang tạm tắt.");
+  assert.match(closedText({...desk,state:"budget"})!,/mức chi/);
+  assert.match(closedText({...desk,subjects:[]})!,/câu sách/);
+});

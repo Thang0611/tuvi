@@ -54,7 +54,8 @@ test("S07 reads which notice each purpose was asked with, and refuses the single
 test("S07 names every personal fact a model receives before anyone agrees", () => {
   // docs/tuvi/ai-architecture-plan.md lists the facts of a birth that a statement can rest on.
   for (const sent of [/tên cung/,/câu sách/,/can hoặc chi của năm sinh/,/bản mệnh/,/Cục/,/giới tính/,/an Thân/,
-    /cung mà sách dặn phải xem cùng/,/mô hình AI thứ hai đọc lại/])
+    /cung mà sách dặn phải xem cùng/,/mô hình AI thứ hai đọc lại/,/câu hỏi và nhiều nhất ba câu bạn hỏi trước đó cùng lời đáp/,
+    /không nhận ra tên người/])
     assert.match(aiNotice,sent);
   // Measured on 31/12/2026: one palace leaves a few dozen possible births in sixty years.
   assert.match(aiNotice,/có thể dò ngược ra gần đúng ngày giờ sinh của bạn/);
@@ -79,5 +80,48 @@ test("S07 tells a lost connection and a server in trouble apart", async () => {
     const down=await failure(async()=>Response.json({},{status}));
     assert.equal(down.status,status);
     assert.match(down.message,/Máy chủ chưa trả lời được/);
+  }
+});
+
+test("S08 asks once more when the connection changed under a question to read, and never when it writes", async () => {
+  const account={id:"65318b4c-9354-43ab-9b32-93c196c39a25",email:"a@example.test"};
+  let sent:string[]=[];
+  const failing=(times:number)=>{
+    sent=[];
+    return accountClient(async(_,options)=>{
+      sent.push(options?.method??"");
+      if (sent.length<=times) throw new TypeError("network changed");
+      return Response.json(account);
+    });
+  };
+  const refused=(call:Promise<unknown>)=>assert.rejects(call,(error:AccountRequestError)=>error.status===0);
+  assert.deepEqual(await failing(1).me(),account);
+  assert.deepEqual(sent,["GET","GET"]);
+  // The server may have done what it was told, so nothing that writes is sent twice.
+  await refused(failing(1).login("a@example.test","x"));
+  assert.deepEqual(sent,["POST"]);
+  await refused(failing(9).me());
+  assert.deepEqual(sent,["GET","GET"]);
+  // An answer is an answer, also when it is a refusal.
+  let answers=0;
+  await assert.rejects(accountClient(async()=>{
+    answers++;
+    return Response.json({},{status:503});
+  }).consents(),(error:AccountRequestError)=>error.status===503);
+  assert.equal(answers,1);
+});
+
+test("S08 does not ask again for somebody who has left", async () => {
+  for (const pause of [0,50]) {
+    const leave=new AbortController();
+    let sent=0;
+    const client=accountClient(async()=>{
+      sent++;
+      if (pause) setTimeout(()=>leave.abort(),pause);
+      else leave.abort();
+      throw new TypeError("aborted");
+    });
+    await assert.rejects(client.me(leave.signal),AccountRequestError);
+    assert.equal(sent,1);
   }
 });

@@ -5,15 +5,15 @@ import {when} from "../lib/format";
 import {askKey} from "../lib/readings";
 import {answerText,kindNames,longest,stateNames,ticketApi,tidy,type About,type Kind,type TicketStatus} from "../lib/tickets";
 import {AccountError,useAccountOperation} from "./account-access";
-import {Notice} from "./loaded";
+import {Notice,useMounted} from "./loaded";
 import "./ticket.css";
 
 const readingKinds=["useful","wrong_fact","unclear","worrying"] as const;
 const generalKinds=["site","privacy","other"] as const;
 type Heading="h3"|"h5";
 
-/** Under an article that is finished. */
-export function ReadingFeedback({reading}:{reading:string}) {
+/** Under an article or an answer that is finished. */
+export function ReadingFeedback({reading,name="Bài này"}:{reading:string;name?:string}) {
   const title=useId();
   const [kind,setKind]=useState<Kind|null>(null);
   const [code,setCode]=useState("");
@@ -32,14 +32,14 @@ export function ReadingFeedback({reading}:{reading:string}) {
   }
 
   return <section className="ticket" aria-labelledby={title} data-ticket="reading">
-    <h4 id={title}>Bài này thế nào?</h4>
+    <h4 id={title}>{name} thế nào?</h4>
     {code?<Sent as="h5" code={code} again={()=>setCode("")}/>:<>
       <div className="modes" role="group" aria-labelledby={title}>
         {readingKinds.map(item=><button key={item} type="button" data-ticket-kind={item}
           aria-pressed={item==="useful"?thanked:kind===item} disabled={operation.busy}
           onClick={()=>press(item)}>{kindNames[item]}</button>)}
       </div>
-      <Notice text={thanked?"Đã ghi nhận bài này hữu ích. Cảm ơn bạn.":""}/>
+      <Notice text={thanked?"Đã ghi nhận là hữu ích. Cảm ơn bạn.":""}/>
       <AccountError message={operation.error}/>
       {kind && <TicketForm as="h5" kind={kind} about={about} onSent={setCode} close={()=>setKind(null)}/>}
     </>}
@@ -85,8 +85,8 @@ export function GeneralTicket() {
 const sentText=(about:About)=>about===null
   ?"Phiếu chỉ gồm việc bạn chọn và lời nhắn."
   :"reading" in about
-    ?"Phiếu gồm lời nhắn, tên cung và các phiên bản đã dùng để viết bài. Người đọc phiếu không thấy tên, email hay ngày sinh "+
-      "của bạn, và chỉ thấy chữ của bài khi bạn đánh dấu ô trên."
+    ?"Phiếu gồm lời nhắn, tên cung hoặc chuyên đề và các phiên bản đã dùng để viết. Người đọc phiếu không thấy tên, email, "+
+      "ngày sinh hay câu bạn hỏi, và chỉ thấy chữ AI đã viết khi bạn đánh dấu ô trên."
     :"Phiếu gồm lời nhắn và phiên bản quy tắc của lá số. Người đọc phiếu không thấy tên hay email của bạn, và chỉ thấy ngày "+
       "giờ sinh khi bạn đánh dấu ô trên.";
 
@@ -97,6 +97,7 @@ function TicketForm({as:Title,kind,about,onSent,close}:{
   const hint=useId();
   const [keys]=useState(()=>askKey());
   const operation=useAccountOperation();
+  const mounted=useMounted();
   const title=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
     if (kind) title.current?.focus();
@@ -128,13 +129,13 @@ function TicketForm({as:Title,kind,about,onSent,close}:{
     <p id={hint} className="ticket-small">Tối đa 1.000 ký tự. Đừng viết tên, số điện thoại hay số thẻ của bạn hoặc của người
       khác.</p>
     {about && <label className="ticket-share"><input type="checkbox" name="share"/>
-      <span>{"reading" in about?"Gửi kèm phần chữ AI viết trong bài này":"Gửi kèm ngày giờ sinh và giới tính đã nhập cho lá số này"}</span>
+      <span>{"reading" in about?"Gửi kèm phần chữ AI viết ở trên":"Gửi kèm ngày giờ sinh và giới tính đã nhập cho lá số này"}</span>
     </label>}
     <p className="ticket-small">{sentText(about)} Lời nhắn{about && " và phần gửi kèm"} được mã hóa, và bị xóa sau 90 ngày kể
       từ lần cập nhật cuối của phiếu.</p>
     <AccountError message={operation.error}/>
     <div className="ticket-actions">
-      <button type="submit" className="primary" disabled={operation.busy}>Gửi phản ánh</button>
+      <button type="submit" className="primary" disabled={!mounted || operation.busy}>Gửi phản ánh</button>
       {close && <button type="button" className="plain" disabled={operation.busy} onClick={event=>{
         // This button goes away. The one that opened the form is still there.
         event.currentTarget.closest("section")?.querySelector<HTMLElement>(`[data-ticket-kind=${kind}]`)?.focus();
@@ -170,6 +171,7 @@ function Sent({as:Title,code,again}:{as:Heading;code:string;again:()=>void}) {
 export function TicketLookup() {
   const [status,setStatus]=useState<TicketStatus|null>(null);
   const operation=useAccountOperation();
+  const mounted=useMounted();
   const title=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
     if (status) title.current?.focus();
@@ -189,7 +191,7 @@ export function TicketLookup() {
       <p id="lookup-hint" className="ticket-small">Mã gồm 16 chữ và số, chia bốn nhóm. Mã không có số 0, số 1, chữ I và chữ O.</p>
       <AccountError message={operation.error}/>
       <div className="ticket-actions">
-        <button type="submit" className="primary" disabled={operation.busy}>Xem phiếu</button>
+        <button type="submit" className="primary" disabled={!mounted || operation.busy}>Xem phiếu</button>
       </div>
       {operation.busy && <p role="status">Đang tra mã…</p>}
     </form>
