@@ -1,0 +1,132 @@
+"""S08 routes for questions about a saved chart. A question is a reading: the worker writes it."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.profiles import PROFILES, Owner, chart_of, json_body, object_id
+from apps.api.readings import consent, counted, evidence
+from apps.api.settings import Settings
+from src.adapters.knowledge import Shelf
+from src.adapters.readings import Readings
+from src.adapters.releases import utc
+from src.adapters.threads import Threads
+from src.adapters.writers import available
+from src.application.chat import SUGGESTED, guess, sent_away, tidy
+from src.application.profiles import invalid
+from src.application.reading import LEAST, PLACES, ReadingError, reading_key
+from src.application.topics import TOPICS
+
+THREADS = "/v1/threads"
+
+
+def _about(value: object) -> str | None:
+    """What somebody chose to ask about, or nothing."""
+    if value is None:
+        return None
+    if type(value) is not str or value not in PLACES | TOPICS:
+        raise invalid()
+    return value
+
+
+async def _pack(
+    db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any], about: str
+) -> dict[str, Any]:
+    """A topic the books cannot carry is asked of its main palace alone."""
+    try:
+        return await evidence(db, shelf, chart, about)
+    except ReadingError:
+        if about not in TOPICS:
+            raise
+        return await evidence(db, shelf, chart, TOPICS[about].main)
+
+
+def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
+    owner = Owner(settings, profile_key)
+    routes, store = owner.routes(), owner.store
+    key, models = reading_key(profile_key), available(settings.environment, settings.writer_enabled)
+
+    @routes.get(PROFILES + "/{id}/thread", operation_id="readProfileThread")
+    async def read(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            chart = chart_of(request, await profiles.read(ident))
+            readings = Readings(profiles.session, key, models)
+            threads, agreed = Threads(readings), await consent(profiles)
+            config, counts = (
+                await readings.settings(),
+                await counted(profiles.session, shelf, chart),
+            )
+            thread = await threads.of(ident)
+            _, questions = await readings.counts(ident)
+            return JSONResponse(
+                {
+                    "state": await readings.state(config, "question"),
+                    "simulated": config.model in models and models[config.model].simulated,
+                    "consent": agreed,
+                    "turns": await readings.turns(profiles.owner, config, "question"),
+                    "subjects": [
+                        {
+                            "id": about,
+                            "name": TOPICS[about].name if about in TOPICS else PLACES[about],
+                            "questions": list(offered),
+                        }
+                        for about, offered in SUGGESTED.items()
+                        if about in counts and counts[about].statements >= LEAST
+                    ],
+                    "thread": thread
+                    and {"id": str(thread.id), "created_at": utc(thread.created_at)},
+                    "total": questions,
+                    "messages": await threads.messages(thread.id) if thread and agreed else [],
+                }
+            )
+
+    @routes.post(THREADS, operation_id="openThread")
+    async def open_(request: Request) -> JSONResponse:
+        ident = object_id((await json_body(request, {"profile_id"}))["profile_id"])
+        async with store(request) as profiles:
+            chart_of(request, await profiles.read(ident))
+            thread = await Threads(Readings(profiles.session, key, models)).opened(ident)
+            return JSONResponse({"id": str(thread.id), "created_at": utc(thread.created_at)})
+
+    @routes.post(THREADS + "/{id}/messages", operation_id="askQuestion")
+    async def ask(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        request_key = object_id(request.headers.get("idempotency-key"))
+        data = await json_body(request, {"text", "about"})
+        said, about = tidy(data["text"]), _about(data["about"])
+        async with store(request) as profiles:
+            readings = Readings(profiles.session, key, models)
+            threads = Threads(readings)
+            profile = await threads.profile(profiles.owner, ident)
+            # Before the switch, the consent and the count: somebody may need help at once.
+            if why := sent_away(said, about):
+                raise ReadingError(422, why)
+            chart = chart_of(request, await profiles.read(profile))
+            if not await consent(profiles):
+                raise ReadingError(403, "CONSENT_REQUIRED")
+            asked = await threads.known(profiles.owner, request_key, ident, said)
+            if asked is None:
+                turns = await threads.messages(ident)
+                # "Why is that?" goes on with what was talked about.
+                about = about or guess(said) or (turns[-1]["palace"] if turns else None)
+                if about is None:
+                    raise ReadingError(422, "ABOUT_UNKNOWN")
+                pack = await _pack(profiles.session, shelf, chart, about)
+                asked = await threads.ask(
+                    profiles.owner, profile, ident, request_key, pack, said, turns
+                )
+            reading = await readings.read(profiles.owner, asked)
+            return JSONResponse(reading, 202 if reading["finished_at"] is None else 200)
+
+    @routes.delete(THREADS + "/{id}", operation_id="deleteThread")
+    async def delete(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            await Threads(Readings(profiles.session, key, models)).delete(profiles.owner, ident)
+            return JSONResponse({"id": id, "status": "completed"})
+
+    return routes

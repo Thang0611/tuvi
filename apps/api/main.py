@@ -24,6 +24,7 @@ from apps.api import (
     preview,
     profiles,
     readings,
+    threads,
     tickets,
 )
 from apps.api.auth import require_admin
@@ -142,6 +143,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         app.include_router(accounts.router(settings))
         app.include_router(profiles.router(settings, profile_key, shelf))
         app.include_router(readings.router(settings, profile_key, shelf))
+        app.include_router(threads.router(settings, profile_key, shelf))
         if usage:
             app.include_router(admin.router(settings, profile_key))
             app.include_router(knowledge.router(settings))

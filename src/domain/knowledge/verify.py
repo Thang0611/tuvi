@@ -74,7 +74,7 @@ SHAPE = _form(**_ARTICLE)
 # of its own then: code has them ready.
 OUTSIDE = {"khong": None, "thieu": "not_in_books", "cam": "not_told", "ngoai": "not_about_chart"}
 # First, so that a model decides before it writes.
-_ANSWER = _form(outside=_WORDS | {"enum": list(OUTSIDE)}, **_ARTICLE)
+ANSWER = _form(outside=_WORDS | {"enum": list(OUTSIDE)}, **_ARTICLE)
 # Characters of a whole answer, then of its parts.
 MOST = 60_000
 CLAIMS, LIMITS = (1, 10), (0, 4)
@@ -106,7 +106,7 @@ class Verdict:
 
 def form(pack: Mapping[str, Any]) -> dict[str, Any]:
     """The shape of what is asked for: an article, or the answer to a question."""
-    return _ANSWER if "question" in pack else SHAPE
+    return ANSWER if "question" in pack else SHAPE
 
 
 def verify(text: str, pack: Mapping[str, Any]) -> Verdict:

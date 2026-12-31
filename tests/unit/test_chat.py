@@ -74,6 +74,7 @@ def test_a_question_is_one_line_of_ordinary_length() -> None:
         ("Vợ tôi là người thế nào?", "quan_he"),
         ("Làm sao để tôi giữ được tiền?", "quan_ly_tien"),
         ("Con cái tôi sau này ra sao?", "tu_tuc"),
+        ("Tôi có mấy người con?", "tu_tuc"),
         ("Tôi với bố mẹ có hợp nhau không?", "phu_mau"),
         ("Anh em trong nhà tôi có giúp nhau không?", "huynh_de"),
         ("Đồng nghiệp có tin tôi không?", "no_boc"),

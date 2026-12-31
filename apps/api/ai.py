@@ -12,7 +12,7 @@ from apps.api.settings import Settings
 from src.adapters.knowledge import Shelf
 from src.adapters.readings import Readings
 from src.adapters.writers import available, pairs
-from src.application.reading import PROMPTS, reading_key
+from src.application.reading import PALACE_PROMPTS, reading_key
 from src.application.staff import reason
 from src.domain.chart import build_chart
 from src.domain.rule_samples import GENERATED
@@ -23,6 +23,7 @@ _LIMITS = {
     "timeout_seconds": (10, 180),
     "monthly_budget_cents": (0, 1_000_000),
     "daily_turns": (0, 100),
+    "daily_questions": (0, 100),
 }
 
 
@@ -33,7 +34,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
 
     def chosen(data: dict[str, Any]) -> tuple[str, str, str]:
         model, reader, prompt = (words(data[name]) for name in ("model", "reader", "prompt"))
-        if not pairs(models.get(model), models.get(reader)) or prompt not in PROMPTS:
+        if not pairs(models.get(model), models.get(reader)) or prompt not in PALACE_PROMPTS:
             raise ValueError("Unknown models or prompt")
         return model, reader, prompt
 
@@ -44,13 +45,23 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
 
     @routes.put(AI, operation_id="setAi")
     async def change(request: Request) -> JSONResponse:
-        names = {"enabled", "model", "reader", "prompt", "revision", "reason", *_LIMITS}
+        names = {
+            "enabled",
+            "chat_enabled",
+            "model",
+            "reader",
+            "prompt",
+            "revision",
+            "reason",
+            *_LIMITS,
+        }
         data = await fields(request, names)
         model, reader, prompt = chosen(data)
-        if type(data["enabled"]) is not bool:
+        switches = {name: data[name] for name in ("enabled", "chat_enabled")}
+        if any(type(switch) is not bool for switch in switches.values()):
             raise ValueError("Expected a switch")
         limits = {name: whole(data[name], *ends) for name, ends in _LIMITS.items()}
-        values: dict[str, Any] = {**limits, "enabled": data["enabled"]}
+        values: dict[str, Any] = {**limits, **switches}
         values |= {"model": model, "reader": reader, "prompt": prompt}
         revision, why = whole(data["revision"], 1, 2**31 - 1), reason(data["reason"])
         async with member(request, "ai:manage") as (db, person):

@@ -18,22 +18,26 @@ from src.adapters.writers import Call, Model, pairs, worst_reading
 from src.application.reading import (
     ACTIVE,
     LOCK,
+    PALACE_PROMPTS,
     PROMPTS,
+    QUESTION_PROMPT,
     ReadingError,
     evidence_view,
     fingerprint,
     message,
+    prompt_of,
     reader_article,
     sealed,
+    subject,
     units_of,
 )
 from src.application.rereading import READER, faults
-from src.domain.knowledge.verify import SHAPE, Problem, verify
+from src.domain.knowledge.verify import ANSWER, SHAPE, Problem, form, verify
 
 # Checking and waiting for another attempt are the worker's business.
 _PUBLIC = {"validating": "running", "retry_wait": "queued"}
 _SUMMARY = "id, profile_id, palace, state, reason, created_at, finished_at"
-_WHOLE = f"""
+WHOLE = f"""
     {_SUMMARY}, model, reader, simulated, prompt, knowledge_version,
     tuvi.profile_decrypt(encrypted_pack,:key) AS pack,
     tuvi.profile_decrypt(encrypted_article,:key) AS article,
@@ -44,6 +48,8 @@ _MONTH = """
     date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh'
 """
 _CENT = 10_000
+# Failed ones cost their reader nothing and us a little, so there is an end to them as well.
+_TRIES = 3
 
 
 def _summary(row: Row[Any]) -> dict[str, Any]:
@@ -68,15 +74,17 @@ class Readings:
 
     # --- Customers
 
-    def _ready(self, config: Row[Any]) -> bool:
+    def _ready(self, config: Row[Any], kind: str) -> bool:
         """A setting may name a model or a prompt this build does not have."""
+        enabled = config.chat_enabled if kind == "question" else config.reading_enabled
         known = pairs(self.models.get(config.model), self.models.get(config.reader))
-        return bool(config.reading_enabled) and known and config.prompt in PROMPTS
+        return bool(enabled) and known and config.prompt in PALACE_PROMPTS
 
-    async def state(self, config: Row[Any]) -> str:
-        if not self._ready(config):
+    async def state(self, config: Row[Any], kind: str = "reading") -> str:
+        if not self._ready(config, kind):
             return "off"
-        smallest = Call(PROMPTS[config.prompt], "", config.max_tokens, 0, SHAPE)
+        asked = (QUESTION_PROMPT, ANSWER) if kind == "question" else (config.prompt, SHAPE)
+        smallest = Call(PROMPTS[asked[0]], "", config.max_tokens, 0, asked[1])
         whole = worst_reading(self.models[config.model], self.models[config.reader], smallest)
         return "on" if await self._fits(config, whole) else "budget"
 
@@ -85,47 +93,66 @@ class Readings:
         assert committed is not None
         return bool(committed + cost <= config.monthly_budget_cents * _CENT)
 
-    async def turns(self, owner: UUID, per_day: int) -> dict[str, Any]:
-        """A turn is a reading of the last day that was delivered or still may be."""
-        taken = (
-            await self.db.scalars(
+    async def turns(self, owner: UUID, config: Row[Any], kind: str = "reading") -> dict[str, Any]:
+        """A turn is what was asked for in the last day and was delivered or still may be."""
+        per_day = config.daily_questions if kind == "question" else config.daily_turns
+        rows = (
+            await self.db.execute(
                 text("""
-                    SELECT created_at FROM tuvi.readings
-                    WHERE owner_id=:owner AND profile_id IS NOT NULL
-                        AND created_at>clock_timestamp()-interval '24 hours'
-                        AND state NOT IN ('needs_review','canceled')
-                    ORDER BY created_at
+                    SELECT t.at, NOT t.returned
+                        AND coalesce(r.state NOT IN ('needs_review','canceled'), true) AS taken
+                    FROM tuvi.turns t LEFT JOIN tuvi.readings r ON r.id=t.reading_id
+                    WHERE t.owner_id=:owner AND t.kind=:kind
+                        AND t.at>clock_timestamp()-interval '24 hours'
+                    ORDER BY t.at
                 """),
-                {"owner": owner},
+                {"owner": owner, "kind": kind},
             )
         ).all()
-        left = max(per_day - len(taken), 0)
-        # When enough of them are a day old for one to be free again.
-        frees = None if left or not per_day else taken[len(taken) - per_day] + timedelta(days=1)
-        return {"per_day": per_day, "left": left, "next_at": utc(frees)}
+        # The earliest time from which fewer than so many of these are left within a day.
+        ends = [
+            times[len(times) - most] + timedelta(days=1)
+            for times, most in (
+                ([row.at for row in rows if row.taken], per_day),
+                ([row.at for row in rows], per_day * _TRIES),
+            )
+            if most and len(times) >= most
+        ]
+        taken = sum(row.taken for row in rows)
+        left = 0 if ends else max(per_day - taken, 0)
+        return {"per_day": per_day, "left": left, "next_at": utc(max(ends, default=None))}
 
     async def listed(self, profile: UUID) -> list[dict[str, Any]]:
         rows = await self.db.execute(
             text(f"""
-                SELECT {_SUMMARY} FROM tuvi.readings WHERE profile_id=:profile
+                SELECT {_SUMMARY} FROM tuvi.readings
+                WHERE profile_id=:profile AND thread_id IS NULL
                 ORDER BY created_at DESC, id LIMIT 50
             """),
             {"profile": profile},
         )
         return [_summary(row) for row in rows]
 
-    async def count(self, profile: UUID) -> int:
-        found = await self.db.scalar(
-            text("SELECT count(*) FROM tuvi.readings WHERE profile_id=:profile"),
-            {"profile": profile},
-        )
-        return int(found or 0)
+    async def counts(self, profile: UUID) -> tuple[int, int]:
+        """Articles, and questions about the chart."""
+        row = (
+            await self.db.execute(
+                text("""
+                    SELECT count(*) FILTER (WHERE thread_id IS NULL) AS articles,
+                        count(thread_id) AS questions
+                    FROM tuvi.readings WHERE profile_id=:profile
+                """),
+                {"profile": profile},
+            )
+        ).one()
+        return row.articles, row.questions
 
     async def read(self, owner: UUID, ident: UUID) -> dict[str, Any]:
+        """An article, or the answer to a question."""
         rows = (
             await self.db.execute(
                 text(f"""
-                    SELECT {_WHOLE} FROM tuvi.readings r WHERE id=:id AND owner_id=:owner
+                    SELECT {WHOLE} FROM tuvi.readings r WHERE id=:id AND owner_id=:owner
                         AND EXISTS (SELECT FROM tuvi.profiles p
                             WHERE p.id=r.profile_id AND p.deleted_at IS NULL)
                 """),
@@ -134,17 +161,18 @@ class Readings:
         ).all()
         if not rows:
             raise ReadingError(404, "NOT_FOUND")
-        return (await self._shown(rows))[0]
+        return (await self.shown(rows))[0]
 
     async def exported(self, profile: UUID) -> list[dict[str, Any]]:
+        """All that was written for this profile, answers included."""
         rows = await self.db.execute(
             text(f"""
-                SELECT {_WHOLE} FROM tuvi.readings WHERE profile_id=:profile
+                SELECT {WHOLE} FROM tuvi.readings WHERE profile_id=:profile
                 ORDER BY created_at, id
             """),
             {"profile": profile, "key": self.key},
         )
-        return await self._shown(rows.all())
+        return await self.shown(rows.all())
 
     async def _withdrawn(self, packs: Sequence[Mapping[str, Any]]) -> set[str]:
         units = {unit for pack in packs for unit in units_of(pack)}
@@ -153,7 +181,7 @@ class Readings:
         )
         return set(found.all())
 
-    async def _shown(self, rows: Sequence[Row[Any]]) -> list[dict[str, Any]]:
+    async def shown(self, rows: Sequence[Row[Any]]) -> list[dict[str, Any]]:
         """Readings as their owner sees them now, without what was withdrawn since."""
         packs = [json.loads(row.pack) for row in rows]
         gone = await self._withdrawn(packs)
@@ -161,7 +189,8 @@ class Readings:
             _summary(row)
             | {
                 "profile_id": str(row.profile_id),
-                "palace_name": pack["palace"]["name"],
+                "palace_name": subject(pack)["name"],
+                "question": pack["question"]["text"] if "question" in pack else None,
                 "simulated": row.simulated,
                 "model": row.model,
                 "reader": row.reader,
@@ -183,7 +212,7 @@ class Readings:
         row = (
             await self.db.execute(
                 text("""
-                    SELECT id, profile_id, palace FROM tuvi.readings
+                    SELECT id, profile_id, palace, thread_id FROM tuvi.readings
                     WHERE owner_id=:owner AND request_key=:request_key
                 """),
                 {"owner": owner, "request_key": request_key},
@@ -191,7 +220,7 @@ class Readings:
         ).one_or_none()
         if row is None:
             return None
-        if (row.profile_id, row.palace) != (profile, palace):
+        if (row.profile_id, row.palace, row.thread_id) != (profile, palace, None):
             raise ReadingError(409, "IDEMPOTENCY_CONFLICT")
         found: UUID = row.id
         return found
@@ -201,11 +230,13 @@ class Readings:
     ) -> UUID:
         """The reading that answers this request: one that is there already, or a new job."""
         await self.db.execute(text(LOCK))
-        config, palace = await self.settings(), pack["palace"]["id"]
-        mark = self._mark(pack, config.model, config.reader, config.prompt)
+        config, palace = await self.settings(), subject(pack)["id"]
+        prompt = prompt_of(pack, config.prompt)
+        mark = self._mark(pack, config.model, config.reader, prompt)
         existing = await self.known(owner, request_key, profile, palace) or await self.db.scalar(
             text(f"""
-                SELECT id FROM tuvi.readings WHERE profile_id=:profile AND palace=:palace
+                SELECT id FROM tuvi.readings
+                WHERE profile_id=:profile AND thread_id IS NULL AND palace=:palace
                     AND (state IN {ACTIVE} OR (state='ready' AND fingerprint=:mark))
                 ORDER BY created_at DESC LIMIT 1
             """),
@@ -214,12 +245,30 @@ class Readings:
         existing = existing or await self._given_up(profile, palace, mark)
         if existing is not None:
             return existing
-        if not self._ready(config):
+        return await self.taken(owner, profile, request_key, pack, config, None)
+
+    async def taken(
+        self,
+        owner: UUID,
+        profile: UUID,
+        request_key: UUID,
+        pack: Mapping[str, Any],
+        config: Row[Any],
+        thread: UUID | None,
+    ) -> UUID:
+        """A new job for one turn, when there is one left and money for it. Needs LOCK."""
+        kind = "question" if thread else "reading"
+        if not self._ready(config, kind):
             raise ReadingError(503, "AI_OFF")
-        if not (await self.turns(owner, config.daily_turns))["left"]:
+        if not (await self.turns(owner, config, kind))["left"]:
             raise ReadingError(429, "NO_TURNS_LEFT")
-        chosen = config.model, config.reader, config.prompt
-        return await self._queue(owner, profile, request_key, pack, config, *chosen)
+        chosen = config.model, config.reader, prompt_of(pack, config.prompt)
+        ident = await self._queue(owner, profile, request_key, pack, config, *chosen, thread)
+        await self.db.execute(
+            text("INSERT INTO tuvi.turns(owner_id,kind,reading_id) VALUES (:owner,:kind,:id)"),
+            {"owner": owner, "kind": kind, "id": ident},
+        )
+        return ident
 
     def _mark(self, pack: Mapping[str, Any], model: str, reader: str, prompt: str) -> str:
         return fingerprint(pack, (model, prompt, reader, READER), self.key)
@@ -233,7 +282,8 @@ class Readings:
         failed = (
             await self.db.scalars(
                 text("""
-                    SELECT id FROM tuvi.readings WHERE profile_id=:profile AND palace=:palace
+                    SELECT id FROM tuvi.readings
+                    WHERE profile_id=:profile AND thread_id IS NULL AND palace=:palace
                         AND fingerprint=:mark AND state='needs_review' AND reason<>'unavailable'
                         AND created_at>clock_timestamp()-interval '24 hours'
                     ORDER BY created_at DESC LIMIT 2
@@ -253,25 +303,27 @@ class Readings:
         model: str,
         reader: str,
         prompt: str,
+        thread: UUID | None = None,
     ) -> UUID:
-        asked = Call(PROMPTS[prompt], message(pack), config.max_tokens, 0, SHAPE)
+        asked = Call(PROMPTS[prompt], message(pack), config.max_tokens, 0, form(pack))
         whole = worst_reading(self.models[model], self.models[reader], asked)
         if not await self._fits(config, whole):
             raise ReadingError(503, "AI_BUDGET_REACHED")
         ident: UUID | None = await self.db.scalar(
             text("""
-                INSERT INTO tuvi.readings(owner_id,profile_id,request_key,palace,fingerprint,
-                    knowledge_version,model,reader,simulated,prompt,max_tokens,timeout_seconds,
-                    encrypted_pack,reserved)
-                VALUES (:owner,:profile,:request_key,:palace,:mark,:version,:model,:reader,
+                INSERT INTO tuvi.readings(owner_id,profile_id,thread_id,request_key,palace,
+                    fingerprint,knowledge_version,model,reader,simulated,prompt,max_tokens,
+                    timeout_seconds,encrypted_pack,reserved)
+                VALUES (:owner,:profile,:thread,:request_key,:palace,:mark,:version,:model,:reader,
                     :simulated,:prompt,:max_tokens,:timeout,tuvi.profile_encrypt(:pack,:key),:reserved)
                 RETURNING id
             """),
             {
                 "owner": owner,
                 "profile": profile,
+                "thread": thread,
                 "request_key": request_key,
-                "palace": pack["palace"]["id"],
+                "palace": subject(pack)["id"],
                 "mark": self._mark(pack, model, reader, prompt),
                 "version": pack["knowledge_version"],
                 "model": model,
@@ -294,9 +346,10 @@ class Readings:
         await self.db.execute(text(LOCK))
         done = await self.db.scalar(
             text("""
-                UPDATE tuvi.ai_settings SET reading_enabled=:enabled, model=:model, reader=:reader,
-                    prompt=:prompt, max_tokens=:max_tokens, timeout_seconds=:timeout_seconds,
-                    monthly_budget_cents=:monthly_budget_cents, daily_turns=:daily_turns,
+                UPDATE tuvi.ai_settings SET reading_enabled=:enabled, chat_enabled=:chat_enabled,
+                    model=:model, reader=:reader, prompt=:prompt, max_tokens=:max_tokens,
+                    timeout_seconds=:timeout_seconds, monthly_budget_cents=:monthly_budget_cents,
+                    daily_turns=:daily_turns, daily_questions=:daily_questions,
                     revision=revision+1, changed_at=clock_timestamp()
                 WHERE revision=:revision RETURNING revision
             """),
@@ -327,7 +380,7 @@ class Readings:
         )
         if busy:
             raise ReadingError(409, "TRIAL_RUNNING")
-        config = await self.settings()
+        config, prompt = await self.settings(), prompt_of(pack, prompt)
         await self._queue(person, None, request_key, pack, config, model, reader, prompt)
 
     async def board(self) -> dict[str, Any]:
@@ -355,8 +408,10 @@ class Readings:
         ).one()
         return {
             "state": await self.state(config),
+            "chat_state": await self.state(config, "question"),
             "settings": {
                 "enabled": config.reading_enabled,
+                "chat_enabled": config.chat_enabled,
                 "model": config.model,
                 "reader": config.reader,
                 "prompt": config.prompt,
@@ -364,6 +419,7 @@ class Readings:
                 "timeout_seconds": config.timeout_seconds,
                 "monthly_budget_cents": config.monthly_budget_cents,
                 "daily_turns": config.daily_turns,
+                "daily_questions": config.daily_questions,
                 "revision": config.revision,
                 "changed_at": utc(config.changed_at),
             },
@@ -377,7 +433,7 @@ class Readings:
                 }
                 for model in self.models.values()
             ],
-            "prompts": list(PROMPTS),
+            "prompts": list(PALACE_PROMPTS),
             "month": {
                 "spent_micro": money.spent,
                 "reserved_micro": money.reserved,
@@ -388,13 +444,14 @@ class Readings:
                 "running": queue.running,
                 "oldest_seconds": queue.oldest,
             },
-            "week": await self._week(),
+            "week": await self._week("IS NULL"),
+            "week_questions": await self._week("IS NOT NULL"),
             "trials": await self._trials(),
         }
 
-    async def _week(self) -> dict[str, Any]:
-        recent = """
-            FROM tuvi.readings WHERE profile_id IS NOT NULL
+    async def _week(self, thread: str) -> dict[str, Any]:
+        recent = f"""
+            FROM tuvi.readings WHERE profile_id IS NOT NULL AND thread_id {thread}
                 AND finished_at>clock_timestamp()-interval '7 days'
         """
         row = (
@@ -437,7 +494,7 @@ class Readings:
         rows = (
             await self.db.execute(
                 text(f"""
-                    SELECT {_WHOLE}, c.* FROM tuvi.readings r CROSS JOIN LATERAL (
+                    SELECT {WHOLE}, c.* FROM tuvi.readings r CROSS JOIN LATERAL (
                         SELECT count(*) AS calls, coalesce(sum(input_tokens),0) AS input_tokens,
                             coalesce(sum(output_tokens),0) AS output_tokens,
                             coalesce(sum(cost),0)::bigint AS cost, coalesce(sum(ms),0) AS ms
@@ -453,7 +510,7 @@ class Readings:
             _summary(row)
             | {
                 "sample": pack["sample"],
-                "palace_name": pack["palace"]["name"],
+                "palace_name": subject(pack)["name"],
                 "model": row.model,
                 "reader": row.reader,
                 "prompt": row.prompt,

@@ -49,6 +49,10 @@ def test_openapi() -> None:
         "/v1/profiles/{id}/readings": {"get"},
         "/v1/readings": {"post"},
         "/v1/readings/{id}": {"get"},
+        "/v1/profiles/{id}/thread": {"get"},
+        "/v1/threads": {"post"},
+        "/v1/threads/{id}": {"delete"},
+        "/v1/threads/{id}/messages": {"post"},
         "/v1/profiles/{id}/export": {"post"},
         "/v1/profiles/{id}/deletion": {"get"},
         "/v1/admin/me": {"get"},
@@ -89,8 +93,8 @@ def test_openapi() -> None:
             assert ("accountHeader" in security) == (method != "get")
             if path == "/v1/profiles/claim":
                 assert security.keys() == {"accountHeader", "accountSession", "guestSession"}
-            if path == "/v1/readings":
-                key = spec["paths"][path][method]["parameters"][0]
+            if path in {"/v1/readings", "/v1/threads/{id}/messages"}:
+                key = spec["paths"][path][method]["parameters"][-1]
                 assert (key["name"], key["required"]) == ("Idempotency-Key", True)
     for path, codes in expected.items():
         post = path.startswith(preview) or path == charts

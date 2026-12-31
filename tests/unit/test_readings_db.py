@@ -141,11 +141,11 @@ class ReadingCase(KnowledgeCase):
             self.assertLess(len(states), limit)
         return states
 
-    def switch(self, on: bool) -> Any:
+    def switch(self, on: bool, name: str = "enabled") -> Any:
         """The way the staff page does it. Returns the board."""
         now = self.boss.get(AI).json()["settings"]
         del now["changed_at"]
-        reply = self.boss.put(AI, headers=AUTH, json=now | {"enabled": on, "reason": "Bộ thử"})
+        reply = self.boss.put(AI, headers=AUTH, json=now | {name: on, "reason": "Bộ thử"})
         self.assertEqual(reply.status_code, 200, reply.text)
         return checked(reply, AI, "put")
 
@@ -163,6 +163,10 @@ class ReadingCase(KnowledgeCase):
             (minutes, ident),
         )
         self.admin.execute("ALTER TABLE tuvi.readings ENABLE TRIGGER frozen")
+        self.admin.execute(
+            "UPDATE tuvi.turns SET at=at-%s*interval '1 minute' WHERE reading_id=%s",
+            (minutes, ident),
+        )
 
     def set(self, **values: Any) -> None:
         names = ",".join(f"{name}=%s" for name in values)
@@ -1237,6 +1241,7 @@ class StaffTest(ReadingCase):
         "enabled": True, "model": "gia-lap-sua", "reader": "gia-lap-soat", "prompt": "cung-2",
         "max_tokens": 2000,
         "timeout_seconds": 30, "monthly_budget_cents": 500, "daily_turns": 5,
+        "chat_enabled": True, "daily_questions": 7,
         "revision": 1, "reason": "Bộ thử",
     }  # fmt: skip
 

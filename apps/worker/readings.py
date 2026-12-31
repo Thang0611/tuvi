@@ -48,7 +48,7 @@ from src.application.rereading import (
     questions,
     without,
 )
-from src.domain.knowledge.verify import SHAPE, Problem, verify
+from src.domain.knowledge.verify import Problem, form, verify
 
 ATTEMPTS = 3
 # Seconds a job stays leased after the longest call it can make.
@@ -80,6 +80,7 @@ class Hand:
 class Job:
     id: UUID
     trial: bool
+    question: bool
     model: str
     # None for a job queued by a build that had no second reader.
     reader: str | None
@@ -134,9 +135,11 @@ def _claim(hand: Hand) -> dict[str, Any] | None:
             WHERE id=(SELECT id FROM tuvi.readings
                 WHERE state='queued' OR (state='retry_wait' AND retry_at<=clock_timestamp())
                     OR (state IN ('running','validating') AND lease_until<clock_timestamp())
-                ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING id, profile_id IS NULL AS trial, model, reader, prompt, max_tokens,
-                timeout_seconds AS timeout, attempt, answers, lease_token
+                -- Somebody is waiting in front of a question. An article may be fetched later.
+                ORDER BY thread_id IS NULL, created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            RETURNING id, profile_id IS NULL AS trial, thread_id IS NOT NULL AS question, model,
+                reader, prompt, max_tokens, timeout_seconds AS timeout, attempt, answers,
+                lease_token
         """).fetchone()
 
 
@@ -152,9 +155,9 @@ def _open(hand: Hand, row: Mapping[str, Any]) -> Job:
     ).fetchone()
     if found is None:
         raise _Stop("lost")
-    names = ("id", "trial", "model", "reader", "prompt", "max_tokens", "timeout", "attempt")
+    names = ("id", "trial", "question", "model", "reader", "prompt", "max_tokens", "timeout")
     return Job(
-        **{name: row[name] for name in (*names, "answers")},
+        **{name: row[name] for name in (*names, "attempt", "answers")},
         lease=row["lease_token"],
         pack=json.loads(found[0]),
         draft=found[1],
@@ -171,11 +174,16 @@ def _work(hand: Hand, job: Job) -> str:
     while True:
         if job.draft is not None:
             verdict = verify(job.draft, job.pack)
+            if verdict.outside:
+                # Said in one word. What the reader sees instead of an answer is written by us.
+                return _finish(hand, lease, "canceled", verdict.outside)
             article, problems, last = verdict.article, verdict.problems, "failed_check"
             if article is not None:
                 job, problems = _reread(hand, job, article)
                 if problems:
+                    # One claim may be all there is to say to a question.
                     least = LEAST_LEFT if job.answers == 2 else ENOUGH
+                    least = 1 if job.question else least
                     article = without(job.draft or "", job.pack, problems, least)
             if problems:
                 _note(hand, lease, problems)
@@ -202,7 +210,7 @@ def _write(hand: Hand, job: Job, problems: Iterable[Problem]) -> Reply:
     if not pairs(model, hand.models.get(job.reader or "")) or job.prompt not in PROMPTS:
         raise _Stop(_finish(hand, (job.id, job.lease), "canceled", "off"))
     asked = Call(PROMPTS[job.prompt], message(job.pack, job.draft, problems), job.max_tokens,
-                 job.timeout, SHAPE)  # fmt: skip
+                 job.timeout, form(job.pack))  # fmt: skip
     return _ask(
         hand,
         job,
@@ -307,10 +315,12 @@ def _refusal(hand: Hand, job: Job) -> str | None:
     """Why this reading may not go on. Asked before every call and before publishing."""
     row = hand.db.execute(
         """
-        SELECT (SELECT reading_enabled FROM tuvi.ai_settings), tuvi.reading_allowed(%s,%s),
-            EXISTS (SELECT FROM tuvi.kb_withdrawn(%s))
+        SELECT (SELECT CASE WHEN %s THEN chat_enabled ELSE reading_enabled END
+                FROM tuvi.ai_settings),
+            tuvi.reading_allowed(%s,%s), EXISTS (SELECT FROM tuvi.kb_withdrawn(%s))
         """,
         (
+            job.question,
             job.id,
             NOTICES["ai_processing"],
             [item["unit"] for item in job.pack["statements"]],

@@ -196,8 +196,8 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         async with store(request) as profiles:
             if not await profiles.active(ident):
                 raise ProfileError(404, NOT_FOUND)
-            written = await Readings(profiles.session, key, models).count(ident)
-            return JSONResponse({"readings": written, "chat": 0, "pairs": 0, "pdfs": 0})
+            articles, questions = await Readings(profiles.session, key, models).counts(ident)
+            return JSONResponse({"readings": articles, "chat": questions, "pairs": 0, "pdfs": 0})
 
     @routes.post(PROFILES + "/{id}/export", operation_id="exportProfile")
     async def export_profile(request: Request, id: str) -> JSONResponse:
@@ -214,7 +214,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                 agreed = (await profiles.choices())["choices"]["ai_processing"]
                 written = {
                     "readings": await readings.exported(ident) if agreed else [],
-                    "readings_hidden": 0 if agreed else await readings.count(ident),
+                    "readings_hidden": 0 if agreed else sum(await readings.counts(ident)),
                 }
                 return JSONResponse(
                     profile.export() | written,

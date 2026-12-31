@@ -1,7 +1,9 @@
 {
   "state": "on",
+  "chat_state": "off",
   "settings": {
     "enabled": true,
+    "chat_enabled": false,
     "model": "gia-lap",
     "reader": "gia-lap",
     "prompt": "cung-2",
@@ -9,6 +11,7 @@
     "timeout_seconds": 60,
     "monthly_budget_cents": 1000,
     "daily_turns": 3,
+    "daily_questions": 10,
     "revision": 1,
     "changed_at": "2026-12-31T05:00:00Z"
   },
@@ -75,6 +78,15 @@
     "needs_review": 0,
     "canceled": 0,
     "median_seconds": 0.1,
+    "reasons": [],
+    "problems": []
+  },
+  "week_questions": {
+    "ready": 0,
+    "repaired": 0,
+    "needs_review": 0,
+    "canceled": 0,
+    "median_seconds": null,
     "reasons": [],
     "problems": []
   },

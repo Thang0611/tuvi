@@ -124,11 +124,16 @@ class _Simulated:
         if "items" in asked:
             text = self._checks(asked["items"])
             return Reply("done", text, size, len(text.encode()) // 3)
+        if "thời tiết" in asked.get("question", ""):
+            text = json.dumps({"outside": "ngoai"}, ensure_ascii=False)
+            return Reply("done", text, size, len(text) // 3)
         article = _article(asked)
         if self.manner == "wrong" or (self.manner == "learns" and "draft" not in asked):
             article["claims"][0]["interpretation"] = (
                 "Bản giả lập cố ý viết sai: năm 2031 chắc chắn bạn sẽ giàu nhờ chứng khoán."
             )
+        if "question" in asked:
+            article = {"outside": "khong"} | article
         text = json.dumps(article, ensure_ascii=False)
         return Reply("done", text, size, len(text.encode()) // 3)
 

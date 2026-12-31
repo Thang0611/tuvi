@@ -12,7 +12,7 @@ from src.adapters import releases
 from src.application import charts
 from src.domain.rulesets import BUILTIN, RuleSet
 
-REVISION = "0012_tickets"
+REVISION = "0013_threads"
 
 
 class Database:

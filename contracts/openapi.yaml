@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S08, tổng quan, kho tri thức, bài luận và phiếu phản ánh
-  version: 1.12.0
+  version: 1.13.0
 paths:
   /health/live:
     get:
@@ -1751,6 +1751,45 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/profiles/{id}/thread:
+    get:
+      operationId: readProfileThread
+      description: >-
+        Cuộc hỏi đáp của một hồ sơ, công tắc và số lượt hỏi còn lại, các chủ đề có đủ câu sách để
+        hỏi. Mỗi hồ sơ có tối đa một cuộc. Khi chưa cho phép xử lý bằng AI thì messages luôn trống.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadBoard'
+              examples:
+                thread: {externalValue: examples/thread.json}
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
   /v1/profiles/{id}/export:
     post:
       operationId: exportProfile
@@ -1926,6 +1965,149 @@ paths:
                 $ref: '#/components/schemas/Reading'
               examples:
                 reading: {externalValue: examples/reading.json}
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/threads:
+    post:
+      operationId: openThread
+      description: Mở cuộc hỏi đáp của một hồ sơ đã lưu. Gọi lại thì nhận đúng cuộc đã mở.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadRequest'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thread'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/threads/{id}/messages:
+    post:
+      operationId: askQuestion
+      description: >-
+        Hỏi một câu về lá số. Trả 202 khi đã xếp việc, 200 khi khóa này đã dùng cho đúng câu đó và
+        câu trả lời đã xong. Trạng thái và lời đáp đọc ở /v1/readings/{id}. Ngày tháng, số dài, địa
+        chỉ thư và đường dẫn trong câu hỏi bị che trước khi lưu. Lỗi 422 NEED_HELP là câu hỏi có ý
+        muốn tự hại mình: trang phải hiện nơi giúp đỡ, câu đó không lưu và không gửi đi.
+        NOT_TOLD là điều không luận, như bệnh và tuổi thọ. ABOUT_UNKNOWN là máy không đoán được câu
+        hỏi thuộc chủ đề nào, người hỏi phải tự chọn. Ba lỗi này không mất lượt.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionRequest'
+      responses:
+        '200':
+          description: Câu này đã được trả lời
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reading'
+              examples:
+                question: {externalValue: examples/question.json}
+        '202':
+          description: Đã nhận, đang chờ hoặc đang trả lời
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reading'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/threads/{id}:
+    delete:
+      operationId: deleteThread
+      description: >-
+        Xóa hẳn cuộc hỏi đáp cùng mọi câu hỏi và lời đáp. Lượt đã dùng trong ngày không được trả lại.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadDeletion'
         '401':
           $ref: '#/components/responses/AccountError401'
         '403':
@@ -3108,7 +3290,8 @@ components:
         code:
           description: >-
             Với bài luận: CONSENT_REQUIRED, IDEMPOTENCY_CONFLICT, NOT_ENOUGH_EVIDENCE,
-            NO_TURNS_LEFT, AI_OFF, AI_BUDGET_REACHED.
+            NO_TURNS_LEFT, AI_OFF, AI_BUDGET_REACHED. Với câu hỏi còn có INVALID_QUESTION, NEED_HELP,
+            NOT_TOLD, ABOUT_UNKNOWN, QUESTION_RUNNING.
           type: string
         request_id:
           type: string
@@ -4320,6 +4503,31 @@ components:
       type: string
       enum: [menh, phu_mau, phuc_duc, dien_trach, quan_loc, no_boc, thien_di, tat_ach, tai_bach,
         tu_tuc, phu_the, huynh_de]
+    ReadingTopic:
+      description: >-
+        Chuyên đề ghép câu của một cung chính với câu của các cung mà chính sách dặn phải xem cùng.
+      type: string
+      enum: [cong_viec, quan_he, quan_ly_tien]
+    ReadingSubject:
+      anyOf:
+      - $ref: '#/components/schemas/ReadingPalace'
+      - $ref: '#/components/schemas/ReadingTopic'
+    ReadingTurns:
+      description: Lượt của tài khoản trong 24 giờ gần nhất. Bài không giao được thì không tính.
+      type: object
+      required: [per_day, left, next_at]
+      additionalProperties: false
+      properties:
+        per_day:
+          type: integer
+          minimum: 0
+        left:
+          type: integer
+          minimum: 0
+        next_at:
+          description: Khi hết lượt, lúc có lượt kế tiếp.
+          type: [string, 'null']
+          format: date-time
     ReadingState:
       description: >-
         needs_review là bài không qua bước kiểm hoặc mô hình không trả lời được. Không có người
@@ -4329,9 +4537,10 @@ components:
     ReadingReason:
       description: >-
         Vì sao bài dừng. Null khi đang chờ, đang viết hoặc đã xong. overdue là chờ quá 30 phút mà
-        không worker nào nhận.
+        không worker nào nhận. Ba mã cuối chỉ có ở câu hỏi: sách không nói tới, điều không luận, và
+        câu không hỏi về lá số. Trang tự viết lời đáp cho ba mã đó, người hỏi không mất lượt.
       enum: [failed_check, refused, cut, unavailable, budget, 'off', consent, source_revoked,
-        overdue, null]
+        overdue, not_in_books, not_told, not_about_chart, null]
     ReadingRequest:
       type: object
       required: [profile_id, palace]
@@ -4341,7 +4550,7 @@ components:
           type: string
           format: uuid
         palace:
-          $ref: '#/components/schemas/ReadingPalace'
+          $ref: '#/components/schemas/ReadingSubject'
     ReadingSummary:
       type: object
       required: [id, palace, state, reason, created_at, finished_at]
@@ -4351,7 +4560,7 @@ components:
           type: string
           format: uuid
         palace:
-          $ref: '#/components/schemas/ReadingPalace'
+          $ref: '#/components/schemas/ReadingSubject'
         state:
           $ref: '#/components/schemas/ReadingState'
         reason:
@@ -4364,7 +4573,7 @@ components:
           format: date-time
     ReadingBoard:
       type: object
-      required: [state, simulated, consent, turns, palaces, items]
+      required: [state, simulated, consent, turns, palaces, topics, items]
       additionalProperties: false
       properties:
         state:
@@ -4377,21 +4586,7 @@ components:
         consent:
           type: boolean
         turns:
-          description: Lượt của tài khoản trong 24 giờ gần nhất. Bài không giao được thì không tính.
-          type: object
-          required: [per_day, left, next_at]
-          additionalProperties: false
-          properties:
-            per_day:
-              type: integer
-              minimum: 0
-            left:
-              type: integer
-              minimum: 0
-            next_at:
-              description: Khi hết lượt, lúc có lượt kế tiếp.
-              type: [string, 'null']
-              format: date-time
+          $ref: '#/components/schemas/ReadingTurns'
         palaces:
           type: array
           minItems: 12
@@ -4415,6 +4610,29 @@ components:
                 description: >-
                   Trong đó, số câu dựa vào nét riêng của lá số: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính. Bằng 0
                   thì bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.
+                type: integer
+                minimum: 0
+              enough:
+                type: boolean
+        topics:
+          description: Các chuyên đề mà sách đang dùng dặn cách ghép cung. Trống khi sách không dặn.
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [id, name, about, statements, own, enough]
+            additionalProperties: false
+            properties:
+              id:
+                $ref: '#/components/schemas/ReadingTopic'
+              name:
+                type: string
+              about:
+                type: string
+              statements:
+                type: integer
+                minimum: 0
+              own:
                 type: integer
                 minimum: 0
               enough:
@@ -4562,7 +4780,7 @@ components:
                   $ref: '#/components/schemas/OverviewStatement'
     Reading:
       type: object
-      required: [id, profile_id, palace, palace_name, state, reason, created_at, finished_at,
+      required: [id, profile_id, palace, palace_name, question, state, reason, created_at, finished_at,
         simulated, model, reader, prompt, knowledge_version, rules_version, chart_version_id, sources,
         evidence, article]
       additionalProperties: false
@@ -4574,9 +4792,12 @@ components:
           type: string
           format: uuid
         palace:
-          $ref: '#/components/schemas/ReadingPalace'
+          $ref: '#/components/schemas/ReadingSubject'
         palace_name:
           type: string
+        question:
+          description: Câu người đọc đã hỏi, sau khi che phần riêng tư. Null khi đây là một bài luận.
+          type: [string, 'null']
         state:
           $ref: '#/components/schemas/ReadingState'
         reason:
@@ -4615,13 +4836,161 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ReadingArticle'
           - type: 'null'
+    Thread:
+      type: object
+      required: [id, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    ThreadRequest:
+      type: object
+      required: [profile_id]
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+    ThreadDeletion:
+      type: object
+      required: [id, status]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          const: completed
+    QuestionRequest:
+      type: object
+      required: [text, about]
+      additionalProperties: false
+      properties:
+        text:
+          type: string
+          minLength: 3
+          maxLength: 500
+        about:
+          description: >-
+            Chủ đề người hỏi chọn. Null thì máy đoán theo chữ trong câu hỏi, không đoán được thì theo chủ
+            đề của câu trước.
+          oneOf:
+          - $ref: '#/components/schemas/ReadingSubject'
+          - type: 'null'
+    Question:
+      description: Một lượt hỏi đáp. Câu sách làm căn cứ đọc ở /v1/readings/{id}.
+      type: object
+      required: [id, profile_id, palace, palace_name, question, state, reason, created_at,
+        finished_at, simulated, model, reader, prompt, knowledge_version, rules_version,
+        chart_version_id, article]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        profile_id:
+          type: string
+          format: uuid
+        palace:
+          $ref: '#/components/schemas/ReadingSubject'
+        palace_name:
+          type: string
+        question:
+          description: Câu người đọc đã hỏi, sau khi che phần riêng tư.
+          type: string
+        state:
+          $ref: '#/components/schemas/ReadingState'
+        reason:
+          $ref: '#/components/schemas/ReadingReason'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, 'null']
+          format: date-time
+        simulated:
+          type: boolean
+        model:
+          type: string
+        reader:
+          description: Mô hình đọc lại bài trước khi ai thấy. Null ở bài cũ, khi chưa có bước này.
+          type: [string, 'null']
+        prompt:
+          description: Phiên bản mẫu lệnh.
+          type: string
+        knowledge_version:
+          type: string
+        rules_version:
+          type: string
+        chart_version_id:
+          type: string
+          format: uuid
+        article:
+          description: Null khi bài chưa xong hoặc không qua bước kiểm. Khi đó chỉ có căn cứ.
+          oneOf:
+          - $ref: '#/components/schemas/ReadingArticle'
+          - type: 'null'
+    ThreadBoard:
+      type: object
+      required: [state, simulated, consent, turns, subjects, thread, total, messages]
+      additionalProperties: false
+      properties:
+        state:
+          description: Như ở ReadingBoard, với công tắc riêng của hỏi đáp.
+          type: string
+          enum: ['on', 'off', budget]
+        simulated:
+          type: boolean
+        consent:
+          type: boolean
+        turns:
+          $ref: '#/components/schemas/ReadingTurns'
+        subjects:
+          description: Các chủ đề có đủ câu sách để trả lời, kèm vài câu hỏi mẫu.
+          type: array
+          maxItems: 14
+          items:
+            type: object
+            required: [id, name, questions]
+            additionalProperties: false
+            properties:
+              id:
+                $ref: '#/components/schemas/ReadingSubject'
+              name:
+                type: string
+              questions:
+                type: array
+                minItems: 1
+                items:
+                  type: string
+        thread:
+          oneOf:
+          - $ref: '#/components/schemas/Thread'
+          - type: 'null'
+        total:
+          description: Số câu đã hỏi. messages chỉ có 50 câu gần nhất, bản xuất hồ sơ có đủ.
+          type: integer
+          minimum: 0
+        messages:
+          description: Câu cũ trước, câu mới sau.
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Question'
     AiSettings:
       type: object
-      required: [enabled, model, reader, prompt, max_tokens, timeout_seconds, monthly_budget_cents,
-        daily_turns, revision, changed_at]
+      required: [enabled, chat_enabled, model, reader, prompt, max_tokens, timeout_seconds,
+        monthly_budget_cents, daily_turns, daily_questions, revision, changed_at]
       additionalProperties: false
       properties:
         enabled:
+          type: boolean
+        chat_enabled:
+          description: Công tắc của hỏi đáp, riêng với bài luận.
           type: boolean
         model:
           type: string
@@ -4648,6 +5017,11 @@ components:
           type: integer
           minimum: 0
           maximum: 100
+        daily_questions:
+          description: Số câu mỗi tài khoản được hỏi trong 24 giờ.
+          type: integer
+          minimum: 0
+          maximum: 100
         revision:
           type: integer
           minimum: 1
@@ -4656,11 +5030,14 @@ components:
           format: date-time
     AiChange:
       type: object
-      required: [enabled, model, reader, prompt, max_tokens, timeout_seconds, monthly_budget_cents,
-        daily_turns, revision, reason]
+      required: [enabled, chat_enabled, model, reader, prompt, max_tokens, timeout_seconds,
+        monthly_budget_cents, daily_turns, daily_questions, revision, reason]
       additionalProperties: false
       properties:
         enabled:
+          type: boolean
+        chat_enabled:
+          description: Công tắc của hỏi đáp, riêng với bài luận.
           type: boolean
         model:
           type: string
@@ -4685,6 +5062,11 @@ components:
           type: integer
           minimum: 0
           maximum: 100
+        daily_questions:
+          description: Số câu mỗi tài khoản được hỏi trong 24 giờ.
+          type: integer
+          minimum: 0
+          maximum: 100
         revision:
           type: integer
           minimum: 1
@@ -4703,7 +5085,7 @@ components:
           minimum: 1
           maximum: 240
         palace:
-          $ref: '#/components/schemas/ReadingPalace'
+          $ref: '#/components/schemas/ReadingSubject'
         model:
           type: string
         reader:
@@ -4725,7 +5107,7 @@ components:
           type: integer
           minimum: 1
         palace:
-          $ref: '#/components/schemas/ReadingPalace'
+          $ref: '#/components/schemas/ReadingSubject'
         palace_name:
           type: string
         model:
@@ -4790,13 +5172,18 @@ components:
           - type: 'null'
     AiBoard:
       type: object
-      required: [state, settings, models, prompts, month, queue, week, trials]
+      required: [state, chat_state, settings, models, prompts, month, queue, week, week_questions,
+        trials]
       additionalProperties: false
       properties:
         state:
           description: >-
             Điều khách gặp lúc này, cùng một phép tính với lúc nhận yêu cầu. off là đang tắt hoặc bản
             dựng này không có các mô hình hay mẫu lệnh đã chọn; budget là không đủ tiền cho thêm một bài.
+          type: string
+          enum: ['on', 'off', budget]
+        chat_state:
+          description: Như state, với công tắc của hỏi đáp.
           type: string
           enum: ['on', 'off', budget]
         settings:
@@ -4855,8 +5242,8 @@ components:
               description: Tuổi của việc cũ nhất chưa xong.
               type: [integer, 'null']
               minimum: 0
-        week:
-          description: Bài của khách trong bảy ngày, không gồm lần thử.
+        week: &week
+          description: Bài của khách trong bảy ngày, không gồm lần thử. Câu hỏi đếm riêng, cùng dạng.
           type: object
           required: [ready, repaired, needs_review, canceled, median_seconds, reasons, problems]
           additionalProperties: false
@@ -4891,6 +5278,7 @@ components:
                     type: integer
                     minimum: 1
             problems: *countedCodes
+        week_questions: *week
         trials:
           description: Năm lần thử gần nhất.
           type: array

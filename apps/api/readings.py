@@ -15,7 +15,16 @@ from src.adapters.profiles import Profiles
 from src.adapters.readings import Readings
 from src.adapters.writers import available
 from src.application.profiles import invalid
-from src.application.reading import LEAST, PLACES, ReadingError, compose, quotable, reading_key
+from src.application.reading import (
+    LEAST,
+    PLACES,
+    Count,
+    ReadingError,
+    compose,
+    quotable,
+    reading_key,
+)
+from src.application.topics import TOPICS
 from src.domain.rulesets import BUILTIN
 
 READINGS = "/v1/readings"
@@ -35,8 +44,16 @@ async def evidence(
     return pack
 
 
+async def counted(db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any]) -> dict[str, Count]:
+    """How many statements an article about each palace and each topic could rest on."""
+    ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
+    served = await shelf.serving(db)
+    return quotable(chart, served.library if served else None, ruleset)
+
+
 def place(value: object) -> str:
-    if type(value) is not str or value not in PLACES:
+    """A palace, or a topic made of several."""
+    if type(value) is not str or value not in PLACES | TOPICS:
         raise invalid()
     return value
 
@@ -57,15 +74,13 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             chart = chart_of(request, await profiles.read(ident))
             db = profiles.session
             readings, agreed = Readings(db, key, models), await consent(profiles)
-            config, served = await readings.settings(), await shelf.serving(db)
-            ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
-            counts = quotable(chart, served.library if served else None, ruleset)
+            config, counts = await readings.settings(), await counted(db, shelf, chart)
             return JSONResponse(
                 {
                     "state": await readings.state(config),
                     "simulated": config.model in models and models[config.model].simulated,
                     "consent": agreed,
-                    "turns": await readings.turns(profiles.owner, config.daily_turns),
+                    "turns": await readings.turns(profiles.owner, config),
                     "palaces": [
                         {
                             "id": palace,
@@ -75,6 +90,17 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                             "enough": counts[palace].statements >= LEAST,
                         }
                         for palace, name in PLACES.items()
+                    ],
+                    "topics": [
+                        {
+                            "id": ident,
+                            "name": topic.name,
+                            "about": topic.about,
+                            "statements": counts[ident].statements,
+                            "own": counts[ident].own,
+                            "enough": counts[ident].statements >= LEAST,
+                        }
+                        for ident, topic in TOPICS.items()
                     ],
                     "items": await readings.listed(ident) if agreed else [],
                 }

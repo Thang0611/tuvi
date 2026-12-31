@@ -60,11 +60,12 @@ def test_a_malformed_chart_id_never_reaches_the_api_as_typed() -> None:
         assert not re.search(rule, f"/v1/charts/{wrong}")
 
 
-def test_the_edge_hands_over_the_key_of_a_reading() -> None:
+def test_the_edge_hands_over_the_key_of_a_reading_and_of_a_question() -> None:
     """Without it a second click would be a second job."""
     _, places = edge()
-    (body,) = [body for pattern, body in places if re.search(pattern, "/v1/readings")]
-    assert "proxy_set_header Idempotency-Key $http_idempotency_key;" in body
+    for path in ("/v1/readings", f"/v1/threads/{IDENT}/messages"):
+        (body,) = [body for pattern, body in places if re.search(pattern, path)]
+        assert "proxy_set_header Idempotency-Key $http_idempotency_key;" in body
 
 
 def test_the_reading_worker_holds_nothing_it_does_not_need() -> None:

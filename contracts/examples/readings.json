@@ -93,6 +93,16 @@
       "enough": false
     }
   ],
+  "topics": [
+    {
+      "id": "cong_viec",
+      "name": "Công việc",
+      "about": "Cách bạn làm việc, chỗ mạnh, chỗ dễ vướng và hoàn cảnh hợp với bạn.",
+      "statements": 7,
+      "own": 3,
+      "enough": true
+    }
+  ],
   "items": [
     {
       "id": "00000000-0000-4000-8000-000000000001",

@@ -114,7 +114,9 @@ _ABOUT = {
         "tiền(?: bạc| của)?|tài chính|tiết kiệm|chi tiêu|tiêu xài|giàu|nghèo|thu nhập|lương|"
         "của cải|tài lộc"
     ),
-    "tu_tuc": _any("con cái|con trai|con gái|các con|con tôi|đứa con|sinh con|nuôi con|có con"),
+    "tu_tuc": _any(
+        "con cái|con trai|con gái|các con|con tôi|(?:người|đứa|mấy) con|sinh con|nuôi con|có con"
+    ),
     "phu_mau": _any("cha mẹ|bố mẹ|ba mẹ|ba má|bố tôi|mẹ tôi|cha tôi|ba tôi|má tôi|bố|mẹ"),
     "huynh_de": _any(
         "anh chị em|anh em|chị em|anh trai|chị gái|em trai|em gái|anh ruột|chị ruột|em ruột"
@@ -207,6 +209,22 @@ def tidy(value: object) -> str:
         if SHORTEST <= len(text) <= LONGEST:
             return text
     raise ReadingError(422, "INVALID_QUESTION")
+
+
+_UNANSWERED = {
+    "not_in_books": "Sách không nói tới điều này.",
+    "not_told": "Điều này không luận.",
+    "not_about_chart": "Câu này không hỏi về lá số.",
+}
+
+
+def gist(turn: Mapping[str, Any]) -> str:
+    """What a turn as it is shown came to, in a few words, for the next question to lean on."""
+    if article := turn["article"]:
+        summary = article["summary"]
+        parts = [summary["text"]] if summary else []
+        return " ".join([*parts, *(f"{claim['title']}." for claim in article["claims"])])
+    return _UNANSWERED.get(turn["reason"] or "", "")
 
 
 def asked(pack: Mapping[str, Any], text: str, turns: Sequence[tuple[str, str]]) -> dict[str, Any]:
