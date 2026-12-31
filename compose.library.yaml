@@ -1,0 +1,20 @@
+# Opt-in: the folder of books and exams joins the encrypted backups. Layer after
+# compose.backup.yaml. compose.offsite.yaml then sends it away too. Every file in the folder must be
+# readable for user 999, who makes the backups: chmod -R o+rX.
+services:
+  backup:
+    environment:
+      LIBRARY_DIR: /library
+    volumes:
+      - type: bind
+        source: ${TUVI_LIBRARY_DIR:?set the folder of books and exams}
+        target: /library
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      # The database as before, and a good look at the library within three days.
+      test:
+        - CMD-SHELL
+        - >-
+          cd /var/lib/postgresql/data && find .last-ok -mmin -60 | grep -q . &&
+          find .library-ok -mtime -3 | grep -q .

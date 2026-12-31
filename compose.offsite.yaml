@@ -1,5 +1,5 @@
 # Opt-in: a second copy of the encrypted archives away from this server. Layer after
-# compose.admin.yaml. Needs the secret file offsite_key and the bucket rules in ops/recovery.md.
+# compose.backup.yaml. Needs the secret file offsite_key and the bucket rules in ops/recovery.md.
 services:
   api:
     environment:

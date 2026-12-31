@@ -1,4 +1,4 @@
-# Cloudflare Tunnel connector for the public test. Layer after compose.public-test.yaml.
+# Cloudflare Tunnel connector for production. Layer after compose.production.yaml.
 # It dials out, so no host port is opened. TUVI_TUNNEL_CONFIG names the ingress file kept
 # outside Git with the tunnel credentials.
 services:

@@ -1,0 +1,215 @@
+# Production
+
+Dự án có đúng hai môi trường.
+
+| Môi trường | `APP_ENV` | Dùng cho |
+|---|---|---|
+| Development | `local`, hoặc `test` khi máy chạy bài thử | Máy phát triển và project thử. Xem [local.md](local.md) |
+| Production | `production` | Trang công khai sau tunnel. Lớp `compose.production.yaml` tự đặt giá trị này |
+
+Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng, và trang ghi rõ điều đó. Trang chưa nhận tài khoản và chưa thu tiền. Chỉ nhập dữ liệu giả hoặc dữ liệu của người đã đồng ý thử.
+
+## Khác gì bản Development
+
+| Phần | Development (mTLS, S00.08) | Production |
+|---|---|---|
+| Cổng vào | `ops/nginx.conf`, bắt buộc chứng thư client | `ops/nginx.production.conf`, TLS không cần chứng thư client |
+| Ai gọi được | Máy có `client.crt` | Tunnel trong mạng `frontend` và loopback của máy chủ |
+| HTTP thường | Bật được bằng `compose.dev-http.yaml` | API từ chối khởi động nếu có `DEV_HTTP_ENABLED=1` |
+| `/internal/status`, `/v1/internal/status` | Basic Auth sau mTLS | Cổng vào trả 404, API trả 403. Dùng `dc ps` và `/health/ready` |
+| Giới hạn tần suất | Không | 20 yêu cầu/giây mỗi địa chỉ, dồn tối đa 60 |
+| Khởi động lại | Thủ công | `restart: unless-stopped` |
+| Sao lưu | Khi ghép lớp `compose.backup.yaml` | Luôn ghép `compose.backup.yaml` |
+
+Lập lá số, đối chiếu, xem năm, xuất ảnh và tổng quan miễn phí chạy như nhau ở cả hai môi trường. Cổng vào vẫn nói TLS để API nhận `X-Forwarded-Proto: https` từ `$scheme`. Tệp `ops/nginx-routes.conf` dùng chung.
+
+## Phần đang tắt và lý do
+
+| Cờ | Lớp bật cờ | Vì sao tắt ở production |
+|---|---|---|
+| `ACCOUNTS_ENABLED` | `compose.accounts.yaml` | Chưa gửi được thư thật. Mã xác minh nằm dạng rõ trong bảng thử. API từ chối khởi động nếu bật |
+| `ADMIN_ENABLED` | `compose.admin.yaml` | Cần tài khoản. Cổng vào cũng chặn `/quan-tri` và `/v1/admin` |
+| Worker `worker-readings` | `compose.readings.yaml` | Bài luận AI chưa đạt tiêu chí nghiệm thu QA-03. Worker từ chối `production` |
+| `WRITER_ENABLED` | `compose.writer.yaml` | Mô hình thật tốn tiền và chưa đạt QA-03. Danh sách mô hình ở production luôn rỗng |
+| `WORKER_ENABLED` | Profile `workers` | Chưa có việc nào cho worker khi các phần trên còn tắt |
+| `DEV_HTTP_ENABLED` | `compose.dev-http.yaml` | Chỉ cho máy phát triển |
+
+Không ghép các lớp này vào production. Muốn mở một phần thì phải đạt tiêu chí của phần đó, rồi sửa cả mã lẫn bảng này.
+
+## Dựng lần đầu
+
+Giữ bí mật ngoài Git, trong một thư mục 0700 của người chạy.
+
+```sh
+export TUVI_SECRETS_DIR=/duong/dan/rieng/secrets
+python3 ops/scripts/init-secrets.py
+python3 ops/scripts/init-secrets.py --add-s06      # backup_key, khóa của bản sao lưu
+tls="$TUVI_SECRETS_DIR/tls"; mkdir -m 700 "$tls"; tmp=$(mktemp -d)
+key="-newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes"
+openssl req -x509 $key -days 825 -subj "/CN=TuVi edge CA" \
+  -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign" \
+  -keyout "$tmp/ca.key" -out "$tls/ca.crt"
+openssl req -new $key -subj "/CN=TuVi edge" -keyout "$tls/server.key" -out "$tmp/server.csr"
+printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:edge,DNS:localhost,IP:127.0.0.1\n' > "$tmp/server.ext"
+openssl x509 -req -in "$tmp/server.csr" -CA "$tls/ca.crt" -CAkey "$tmp/ca.key" -CAcreateserial \
+  -days 825 -extfile "$tmp/server.ext" -out "$tls/server.crt"
+rm -rf "$tmp" "$tls/ca.srl"; chmod 444 "$tls"/ca.crt "$tls"/server.crt "$tls"/server.key
+```
+
+Khóa CA bị xóa ngay sau khi cấp. Chứng thư có tên `edge` cho tunnel và `localhost` cho kiểm tra trên máy chủ. `init-tls.py` không dùng ở đây vì chứng thư của nó chỉ có hạn 7 ngày và kèm khóa client. Cất `backup_key` ở một nơi khác máy chủ ngay lúc này: mất khóa là mất mọi bản sao lưu.
+
+Chạy trang từ một thư mục mã riêng, luôn ở đúng commit đang phục vụ. Container đọc thẳng các tệp trong `ops/`. Nếu dùng chung thư mục đang phát triển, việc đổi nhánh có thể làm trang không khởi động lại được.
+
+```sh
+export BUILD_SHA="$(git rev-parse HEAD)"
+dc() {
+  APP_ENV=production docker compose --env-file /dev/null -p tuvitest -f compose.yaml \
+    -f compose.web.yaml -f compose.edge.yaml -f compose.production.yaml -f compose.backup.yaml "$@"
+}
+dc up -d --build --wait api web edge redis backup
+```
+
+Tên project `tuvitest` có từ trước. **Không đổi tên này.** Tên project là tên của volume chứa cơ sở dữ liệu; đổi tên thì trang mở ra với dữ liệu trống.
+
+Thêm lớp khi cần: `compose.tunnel.yaml` để nối ra ngoài, `compose.offsite.yaml` để gửi bản sao lưu đi nơi khác, `compose.library.yaml` để sao lưu kho sách. Hai lớp sau ghi ở [recovery.md](recovery.md). Trang quản trị đang tắt nên không có ai báo khi sao lưu lỗi. Xem `dc ps` mỗi ngày: `backup` và `offsite` phải là `healthy`.
+
+Phần tổng quan dưới lá số ghi "chưa có tài liệu" cho tới khi có sách. Bản này chặn `/quan-tri`, nên cả nhập lẫn phát hành đều làm bằng lệnh. Lệnh `import` in ra mã gói để dùng ở lệnh sau:
+
+```sh
+dc run --rm --no-deps -T migrate python -m db.knowledge import < GOI.json
+dc run --rm --no-deps migrate python -m db.knowledge publish TEN_BAN MA_GOI
+dc run --rm --no-deps migrate python -m db.knowledge off      # ngừng dùng sách
+```
+
+## Nối tunnel
+
+`compose.tunnel.yaml` thêm một connector Cloudflare Tunnel. Connector chỉ gọi ra ngoài, không mở cổng trên máy chủ, và chỉ thấy `edge` qua mạng `frontend`.
+
+1. Tạo tunnel và bản ghi DNS bằng tài khoản Cloudflare của tên miền: `cloudflared tunnel create <tên>` rồi `cloudflared tunnel route dns <tên> <tên miền con>`.
+2. Chép tệp chứng thực `<UUID>.json` thành `$TUVI_SECRETS_DIR/tunnel.json`, quyền 0444. Thư mục cha 0700 chặn người dùng khác.
+3. Viết tệp ingress ngoài Git và đặt `TUVI_TUNNEL_CONFIG` trỏ tới nó:
+
+```yaml
+tunnel: <UUID>
+credentials-file: /run/secrets/tunnel
+ingress:
+  - hostname: <tên miền con>
+    service: https://edge:8443
+    originRequest:
+      caPool: /run/secrets/tls_ca
+      originServerName: edge
+  - service: http_status:404
+```
+
+4. Thêm `-f compose.tunnel.yaml` vào hàm `dc` rồi chạy lại lệnh `up` ở trên, thêm tên `tunnel`.
+
+Tunnel xác minh chứng thư của `edge` bằng CA riêng của trang. Không tắt xác minh TLS.
+
+## Cập nhật
+
+Làm lần lượt. Dừng ngay khi một bước lỗi.
+
+1. **Sao lưu.** Làm khi mã cũ còn nguyên. Lệnh phải in `backup_ok`.
+
+   ```sh
+   dc exec backup bash /opt/tuvi/backup.sh backup
+   dc run --rm --no-deps offsite list        # nếu có kho ngoài: bản vừa tạo phải có mặt sau một phút
+   ```
+
+2. **Ghi lại bản đang chạy.** Giữ ảnh cũ bằng một nhãn riêng, vì lần dựng mới sẽ lấy mất nhãn `latest`.
+
+   ```sh
+   old=$(dc exec -T api printenv BUILD_SHA); echo "$old"
+   for name in api web migrate; do docker tag "tuvitest-$name:latest" "tuvitest-$name:$old"; done
+   schema() { dc exec -T postgres psql -XAtq -U postgres -d tuvi -c "SELECT version_num FROM tuvi.alembic_version"; }
+   before=$(schema); echo "$before"
+   ```
+
+3. **Lấy mã mới và dựng.** Trang vẫn chạy bản cũ trong lúc dựng. Cây mã phải sạch, vì `BUILD_SHA` chỉ nói về commit.
+
+   ```sh
+   git fetch && git switch --detach COMMIT_MOI
+   test -z "$(git status --porcelain)" && export BUILD_SHA="$(git rev-parse HEAD)"
+   dc config -q && dc build migrate api web        # thêm offsite offsite-fetch nếu có ghép
+   ```
+
+4. **Nâng schema.** Từ lúc này bản cũ có thể báo `SCHEMA_NOT_READY` cho tới khi xong bước 5.
+
+   ```sh
+   dc run --rm --no-deps migrate
+   ```
+
+5. **Đổi bản.** Ghi thêm `tunnel`, `offsite` vào lệnh đầu nếu trang dùng các lớp đó. Lệnh sau luôn tạo lại `edge` và `backup`: hai dịch vụ này đọc tệp từ thư mục mã, và Compose không nhận ra khi chỉ nội dung tệp đổi.
+
+   ```sh
+   dc up -d --no-build --wait api web redis
+   dc up -d --no-build --wait --no-deps --force-recreate edge backup
+   ```
+
+6. **Kiểm sức khỏe và đi thử.** Lệnh thử lập một lá số giả, đọc tổng quan và thử các đường phải đóng. Chạy một lần trên máy chủ và một lần qua tên miền.
+
+   ```sh
+   dc ps; schema
+   port=$(dc port edge 8443 | sed 's/.*://')
+   CURL_CA_BUNDLE="$TUVI_SECRETS_DIR/tls/ca.crt" bash ops/scripts/smoke-site.sh "https://localhost:$port"
+   bash ops/scripts/smoke-site.sh "https://TEN_MIEN"
+   ```
+
+Giữ ảnh của bản trước tới lần cập nhật sau. Sau đó xóa đúng tên: `docker rmi tuvitest-api:COMMIT_CU`, và tương tự cho `web`, `migrate`. Không dùng lệnh `prune` trên máy chủ dùng chung.
+
+Lá số đã lưu giữ nguyên bộ luật lúc lập. Khi bảng luật đổi, `RULES_VERSION` phải đổi theo; `tests/unit/test_tuvi_engine.py::test_rules_version_changes_with_the_output` sẽ trượt nếu quên.
+
+## Quay lại bản cũ
+
+So `before` với kết quả `schema` lúc này.
+
+**Schema không đổi: chỉ quay lại ảnh.** Không mất dữ liệu.
+
+```sh
+git switch --detach "$old" && export BUILD_SHA="$old"
+for name in api web migrate; do docker tag "tuvitest-$name:$old" "tuvitest-$name:latest"; done
+dc up -d --no-build --wait api web redis
+dc up -d --no-build --wait --no-deps --force-recreate edge backup
+```
+
+Rồi làm lại bước 6.
+
+**Schema đã đổi: quay lại ảnh là không đủ.** API cũ chỉ nhận đúng schema của nó, nên `/health/ready` trả 503 `SCHEMA_NOT_READY` và lệnh `migrate` cũ báo lỗi. Có hai cách:
+
+1. Sửa lỗi rồi cập nhật tiếp lên bản mới hơn. Ưu tiên cách này, vì không mất dữ liệu.
+2. Phục hồi cơ sở dữ liệu từ bản sao lưu ở bước 1. Mọi thứ ghi sau bản đó sẽ mất. Quay mã và ảnh về bản cũ như trên nhưng chưa chạy `up`, rồi làm theo mục Phục hồi của [recovery.md](recovery.md).
+
+Chỉ phục hồi cơ sở dữ liệu trong hai trường hợp: phải bỏ một lần nâng schema, hoặc dữ liệu đã mất hay hỏng. Không chạy lệnh hạ migration trên cơ sở dữ liệu đang dùng.
+
+### Bản đang chạy chưa có dịch vụ `backup`
+
+Bản sao lưu của `backup.sh` cần schema từ `0008_admin`. Với bản cũ hơn, thay bước 1 bằng việc chép nguyên volume, làm ngay trước bước 4. Trang ngừng từ đây tới hết bước 5.
+
+```sh
+dc stop edge api postgres
+chep() { docker run --rm --network none -v "$1:/cu:ro" -v "$2:/moi" --entrypoint cp postgres:17-bookworm -a /cu/. /moi/; }
+docker volume create tuvitest_pgdata_truoc && chep tuvitest_pgdata tuvitest_pgdata_truoc
+dc up -d --wait --no-deps postgres
+```
+
+Muốn quay lại sau khi đã nâng schema: đưa volume cũ về chỗ cũ, rồi quay mã và ảnh về bản cũ như trên. Mọi thứ ghi từ lúc chép sẽ mất. Chỉ chạy `volume rm` khi lệnh `du` cho thấy bản chép có dữ liệu.
+
+```sh
+docker run --rm --network none -v tuvitest_pgdata_truoc:/giu:ro --entrypoint du postgres:17-bookworm -sh /giu
+dc stop edge api backup && dc rm -sf postgres
+docker volume rm tuvitest_pgdata && docker volume create tuvitest_pgdata
+chep tuvitest_pgdata_truoc tuvitest_pgdata
+```
+
+Bản chép không mã hóa. Xóa nó khi bản mới đã chạy ổn và đã có bản sao lưu đầu tiên.
+
+## Dừng và gỡ
+
+- Tạm dừng nhận khách: `dc stop tunnel`.
+- Gỡ hẳn: `dc down -v --rmi local`. **Lệnh này xóa cơ sở dữ liệu và các bản sao lưu trên máy.** Sau đó xóa tunnel bằng `cloudflared tunnel delete <tên>` và xóa bản ghi DNS trong bảng điều khiển Cloudflare.
+
+## Giới hạn đã biết
+
+- Trang không có lớp đăng nhập. Ai có đường dẫn đều mở được và tạo được bản nháp. Web gửi `X-Robots-Tag: noindex, nofollow`.
+- Chưa có kênh gửi tin khi một dịch vụ hỏng. Người trực phải tự xem `dc ps`.
+- Trang ngừng vài giây mỗi lần đổi bản.

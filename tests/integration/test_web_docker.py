@@ -164,6 +164,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             *(["-f", "compose.edge.yaml"] if https else []),
             *(["-f", "compose.accounts.yaml"] if stage in ACCOUNTS else []),
             *(["-f", "compose.admin.yaml"] if stage in STAFF else []),
+            *(["-f", "compose.backup.yaml"] if stage in STAFF else []),
             *(["-f", "compose.readings.yaml"] if stage == "S07" else []),
             *(OFFSITE if stage == "S06" else []),
             "--profile",

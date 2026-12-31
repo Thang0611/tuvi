@@ -4,6 +4,7 @@ offsite.py loop          send new archives and the deletion list on a schedule
 offsite.py sync          one pass
 offsite.py list          archives that can be fetched, and the newest deletion list
 offsite.py fetch [name]  download one archive (default: the newest) and the deletion list
+offsite.py fetch library[-...]  download the newest or the named archive of books and exams
 
 This runs next to the backup service but holds neither the backup key nor a database password,
 so it only ever sees encrypted archives. It never deletes or replaces an object: how long each
@@ -26,6 +27,7 @@ from urllib.parse import quote, urlsplit
 from xml.etree import ElementTree
 
 ARCHIVE = re.compile(r"tuvi-(\d{8})T\d{6}Z\.dump\.gpg")
+LIBRARY = re.compile(r"library-\d{8}T\d{6}Z-[0-9a-f]{16}\.tar\.gpg")
 UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 DELETION = re.compile(rf"{UUID},{UUID},[0-9]{{4}}-[0-9: .+-]+\n")
 # Every list holds all earlier rows. Reading many protects against one bad or shortened list.
@@ -207,6 +209,11 @@ class Offsite:
                         self.send(prefix, path.name, path)
                     except FileNotFoundError:
                         continue
+        # Books and exams, if they are kept here. Failing to send them holds back the report
+        # below, which is what somebody will notice. The database archives are away by now.
+        for path in sorted(self.local.glob("library-*")):
+            if LIBRARY.fullmatch(path.name) and path.name not in self.known("library"):
+                self.send("library", path.name, path)
         newest = archives[-1]
         report = self.state / "last-ok"
         if report.is_file() and report.read_text().split()[1:2] == [newest.name]:
@@ -260,12 +267,28 @@ class Offsite:
             raise OffsiteError("A deletion list holds a damaged row; ask before going on")
         part.write_text("".join(sorted(rows)), encoding="ascii")
         part.replace(target)
+        self.download(found[name], name)
+        return f"Fetched {found[name]}/{name}, {len(rows)} known deletions"
+
+    def libraries(self) -> list[str]:
+        return [name for name in self.remote.names("library") if LIBRARY.fullmatch(name)]
+
+    def fetch_library(self, name: str) -> str:
+        found = self.libraries()
+        if name == "library":
+            name = max(found, default="")
+        if name not in found:
+            raise OffsiteError("No such library archive in the bucket")
+        self.download("library", name)
+        return f"Fetched library/{name}"
+
+    def download(self, prefix: str, name: str) -> None:
+        part = self.local / ".fetch"
         try:
-            self.remote.request("GET", f"{found[name]}/{name}", target=part)
+            self.remote.request("GET", f"{prefix}/{name}", target=part)
             part.replace(self.local / name)
         finally:
             part.unlink(missing_ok=True)
-        return f"Fetched {found[name]}/{name}, {len(rows)} known deletions"
 
 
 def log(event: str, detail: str = "") -> None:
@@ -285,7 +308,11 @@ def main(args: list[str]) -> int:
         elif args[0] == "list":
             for name, prefix in sorted(copies.available().items()):
                 print(name, prefix)
+            for name in copies.libraries():
+                print(name, "library")
             print("deletions", max(copies.remote.names("deletions"), default="none"))
+        elif args[0] == "fetch" and args[1:] and args[1].startswith("library"):
+            print(copies.fetch_library(args[1]))
         elif args[0] == "fetch":
             print(copies.fetch(args[1] if len(args) == 2 else None))
     except (OffsiteError, OSError) as error:

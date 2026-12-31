@@ -1,6 +1,6 @@
 # Sao lưu, cảnh báo và phục hồi
 
-Tài liệu cho người trực vận hành. Áp dụng khi ghép `compose.admin.yaml`. Trong các lệnh dưới, `dc` là lệnh `docker compose` với đủ tên project và các tệp `-f` của bản đang chạy.
+Tài liệu cho người trực vận hành. Áp dụng khi ghép `compose.backup.yaml`, ở [production](production.md) cũng như ở project thử. Trong các lệnh dưới, `dc` là lệnh `docker compose` với đủ tên project và các tệp `-f` của bản đang chạy.
 
 ## Dịch vụ sao lưu làm gì
 
@@ -22,7 +22,7 @@ Bản sao lưu bỏ qua bảng `account_test_mail` vì bảng này chứa mã x�
 - **Chưa có kho ngoài thật.** Khi chưa ghép `compose.offsite.yaml`, volume nằm cùng máy với cơ sở dữ liệu, hỏng cả máy thì mất cả hai. Làm theo mục Bản sao ngoài máy chủ.
 - Khóa `backup_key` và `profile_key` phải được giữ ở một nơi khác máy chủ và khác nơi chứa bản sao lưu. Mất `backup_key` thì mọi bản sao lưu vô dụng. Mất `profile_key` thì không đọc được hồ sơ.
 - Chính sách riêng tư phải ghi: hồ sơ khách đã xóa còn nằm trong bản sao lưu mã hóa tối đa khoảng 12 tháng, và bị xóa lại nếu phục hồi.
-- Cảnh báo chỉ hiện ở trang quản trị và trạng thái `unhealthy` của container. Chưa có kênh gửi tin.
+- Cảnh báo chỉ hiện ở trang quản trị và trạng thái `unhealthy` của container. Production không có trang quản trị, nên chỉ còn `dc ps`. Chưa có kênh gửi tin.
 
 ## Bản sao ngoài máy chủ
 
@@ -34,17 +34,18 @@ Dịch vụ `offsite` gửi bản sao lưu đã mã hóa và danh sách xóa lê
 | `daily/` | Bản đầu tiên mỗi ngày (giờ UTC) | 90 ngày | 90 ngày | 91 ngày |
 | `monthly/` | Bản đầu tiên mỗi tháng | 12 tháng | 365 ngày | 366 ngày |
 | `deletions/` | Danh sách xóa, mỗi lần đổi và ít nhất mỗi ngày | lâu hơn bản cuối | 400 ngày | 401 ngày |
+| `library/` | Kho sách và đề thi, mỗi lần nội dung đổi | không hạn | 365 ngày | **không đặt** |
 
-Thời hạn do luật của kho giữ, không nằm trong mã. Không đặt luật dọn cho `deletions/` ngắn hơn `monthly/`: thiếu danh sách xóa thì không phục hồi được.
+Thời hạn do luật của kho giữ, không nằm trong mã. Không đặt luật dọn cho `deletions/` ngắn hơn `monthly/`: thiếu danh sách xóa thì không phục hồi được. Không đặt luật dọn cho `library/`: kho sách chỉ được gửi khi có thay đổi, nên bản duy nhất có thể đã rất cũ.
 
 ### Cài lần đầu, chủ dự án tự làm trên trang Cloudflare
 
 1. Vào **R2 object storage**, tạo một kho riêng, không bật truy cập công khai.
-2. Mở kho, thẻ **Settings**, mục **Bucket lock rules**: thêm bốn luật theo bảng trên, mỗi luật một prefix, ví dụ `recent/`.
-3. Cũng trong **Settings**, mục **Object Lifecycle Rules**: thêm bốn luật xóa theo bảng trên.
+2. Mở kho, thẻ **Settings**, mục **Bucket lock rules**: thêm năm luật theo bảng trên, mỗi luật một prefix, ví dụ `recent/`.
+3. Cũng trong **Settings**, mục **Object Lifecycle Rules**: thêm bốn luật xóa theo bảng trên, trừ `library/`.
 4. Tạo khóa truy cập loại **Object Read & Write**, giới hạn đúng một kho này. Không dùng loại Admin, vì loại đó sửa được luật khóa.
 5. Trên máy chủ, ghi hai dòng vào tệp `offsite_key` trong thư mục bí mật: dòng đầu là Access Key ID, dòng sau là Secret Access Key. Quyền tệp như các bí mật khác. Không gửi hai giá trị này qua chat hay email.
-6. Đặt `OFFSITE_ENDPOINT` (`https://<mã tài khoản>.r2.cloudflarestorage.com`) và `OFFSITE_BUCKET` trong tệp môi trường ngoài Git, ghép `compose.offsite.yaml` sau `compose.admin.yaml` rồi bật.
+6. Đặt `OFFSITE_ENDPOINT` (`https://<mã tài khoản>.r2.cloudflarestorage.com`) và `OFFSITE_BUCKET` trong tệp môi trường ngoài Git, ghép `compose.offsite.yaml` sau `compose.backup.yaml` rồi bật.
 7. Kiểm tra: `dc run --rm --no-deps offsite list` phải hiện bản mới. Sau đó thử xóa một tệp trong kho bằng chính khóa ở bước 4; kho phải từ chối. Chưa thử được bước này thì chưa coi luật khóa là có hiệu lực.
 
 Giữ `backup_key` và `profile_key` ở hai nơi, đều ngoài máy chủ và ngoài tài khoản chứa kho. Ví dụ một bản trong trình quản lý mật khẩu và một bản in cất riêng.
@@ -72,11 +73,32 @@ dc --profile recovery run --rm --no-deps offsite-fetch fetch tuvi-YYYYMMDDTHHMMS
 
 Lệnh này tải bản sao lưu và gộp 200 danh sách xóa gần nhất. Làm tiếp từ bước 4 của mục Phục hồi.
 
+## Kho sách và đề thi
+
+Sách PDF, bản chữ, hồ sơ sách, gói tri thức và đáp án đề thi không nằm trong Git, cũng không nằm trong cơ sở dữ liệu. Ghép `compose.library.yaml` sau `compose.backup.yaml` để sao lưu cả thư mục này.
+
+1. Đặt `TUVI_LIBRARY_DIR` là đường dẫn thư mục. Mọi tệp phải đọc được với người dùng khác: `chmod -R o+rX "$TUVI_LIBRARY_DIR"`. Có tệp không đọc được, liên kết hay thư mục rỗng thì lệnh báo lỗi, không tạo bản thiếu.
+2. Bật lại `backup`. Dịch vụ kiểm nội dung mỗi ngày và ngay khi khởi động. Có thay đổi thì tạo `library-*.tar.gpg` bằng cùng khóa `backup_key`, đọc lại toàn bộ rồi mới nhận.
+3. Vừa thêm sách thì chạy tay, không cần chờ: `dc exec backup bash /opt/tuvi/backup.sh library`.
+
+Trên máy giữ hai bản mới nhất. Khi ghép `compose.offsite.yaml`, mỗi bản được gửi vào `library/`. Dịch vụ gửi không có khóa mở. Quá ba ngày chưa kiểm được kho sách thì `backup` chuyển `unhealthy`. Gửi kho sách bị lỗi thì sau một giờ `offsite` chuyển `unhealthy`, dù bản sao cơ sở dữ liệu đã đi.
+
+Lấy lại kho sách. Trên máy mới, dựng lại thư mục bí mật trước, như mục Khi mất cả máy chủ. Bỏ hai lệnh đầu nếu bản cần dùng còn trên máy.
+
+```sh
+dc --profile recovery run --rm --no-deps offsite-fetch list            # các bản có trong kho ngoài
+dc --profile recovery run --rm --no-deps offsite-fetch fetch library   # bản mới nhất, hoặc ghi tên tệp
+set -o pipefail
+mkdir kho_moi && dc run --rm --no-deps -T backup library-restore | tar -xk -C kho_moi && echo DU
+```
+
+Ghi tên tệp sau `library-restore` để lấy bản cũ hơn. Lệnh kiểm từng tệp trong bản lưu trước khi đưa ra byte đầu tiên. Bản hỏng hoặc sai khóa thì không đưa ra gì. Chỉ dùng thư mục khi thấy chữ `DU`. Muốn kiểm lại lần nữa, trỏ `TUVI_LIBRARY_DIR` vào thư mục mới, tạo lại `backup` rồi chạy `library`: không có tệp `library-*` mới nghĩa là nội dung khớp từng byte.
+
 ## Phục hồi
 
 Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy tắc thì dùng nút Quay lui ở `/quan-tri`.
 
-1. Ngừng ứng dụng để không ai ghi vào bản cũ. Không ghép `compose.readings.yaml` thì bỏ `worker-readings` ở bước này và bước 6.
+1. Ngừng ứng dụng để không ai ghi vào bản cũ. Không ghép `compose.readings.yaml` thì bỏ `worker-readings` ở bước này và bước 6. Production không có worker nào: chỉ ghi `api backup`, và làm thêm `dc stop tunnel` để khách không gặp trang lỗi.
 
    ```sh
    dc stop api worker worker-monitor worker-readings backup
@@ -115,13 +137,13 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
    dc up -d --wait api worker worker-monitor worker-readings backup
    ```
 
-7. Cấp lại quản trị viên đầu tiên từ máy chủ, rồi cấp lại vai trò cho từng người.
+7. Cấp lại quản trị viên đầu tiên từ máy chủ, rồi cấp lại vai trò cho từng người. Production chưa có tài khoản thì bỏ bước này.
 
    ```sh
    dc run --rm --no-deps migrate python -m db.staff email
    ```
 
-8. Mở lại kho tri thức và phần AI. Cả hai **tắt có chủ ý** sau khi phục hồi: sách đã thu hồi hoặc công tắc đã tắt sau bản sao lưu sẽ sống lại nếu máy tự bật. Trong lúc chờ, lá số vẫn hiện và phần tổng quan ghi là chưa có tài liệu.
+8. Mở lại kho tri thức và phần AI. Ở production chỉ có việc 2, bằng lệnh; muốn bỏ một nguồn thì phát hành bản khác không có nguồn đó. Cả hai **tắt có chủ ý** sau khi phục hồi: sách đã thu hồi hoặc công tắc đã tắt sau bản sao lưu sẽ sống lại nếu máy tự bật. Trong lúc chờ, lá số vẫn hiện và phần tổng quan ghi là chưa có tài liệu.
 
    1. Mở thẻ **Kho tri thức**, thu hồi lại các nguồn đã thu hồi sau bản sao lưu.
    2. Ở cùng thẻ đó, quay lui về bản đã phục vụ, hoặc chạy `dc run --rm --no-deps migrate python -m db.knowledge rollback TEN_BAN`.

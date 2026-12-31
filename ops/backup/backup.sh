@@ -6,6 +6,8 @@
 #   backup.sh offsite   note in the database what the offsite service has sent away
 #   backup.sh drill     restore the newest backup into a throwaway PostgreSQL in this container
 #   backup.sh restore   restore into a NEW, empty database server; see ops/recovery.md
+#   backup.sh library   archive the folder of books and exams, if a file in it changed
+#   backup.sh library-restore   check an archive of that folder, then write it out as a tar stream
 set -euo pipefail
 umask 077
 store=${BACKUP_DIR:-/backup}
@@ -179,6 +181,53 @@ restore() {
     echo "Restored $name: $detail"
 }
 
+# The folder of books and exams is neither in Git nor in the database. The name of an archive
+# carries a mark of every file name and byte in it: the same mark is the same library.
+newest_library() { find "$store" -maxdepth 1 -name 'library-*.tar.gpg' -printf '%f\n' | sort | tail -1; }
+mark() { LC_ALL=C sort -z | sha256sum | head -c 16; }
+library_mark() { # archive. Reads it to its last block and writes nothing to disk.
+    crypt --decrypt "$1" |
+        tar -x --to-command='printf "%s  %s\0" "$(sha256sum | head -c 64)" "$TAR_FILENAME"' | mark
+}
+
+library() {
+    local folder=${LIBRARY_DIR:-} partial="$store/.library" other want name
+    [[ -n $folder && -d $folder ]] || { echo "LIBRARY_DIR must name a folder" >&2; return 1; }
+    cd "$folder"
+    # An unmounted disk looks like an empty folder. It must not become the newest archive.
+    [[ -n $(find . -type f -print -quit) ]] || { echo "The library holds no file" >&2; return 1; }
+    # A link would be kept without what it points to, and only a restore would tell.
+    other=$(find . ! -type f ! -type d -print -quit)
+    [[ -z $other ]] || { echo "The library holds neither a file nor a folder: $other" >&2; return 1; }
+    want=$(find . -type f -exec sha256sum -z {} + | mark)
+    name=$(newest_library)
+    # An archive that cannot be opened any more, damaged or under an old key, is replaced too.
+    if [[ $name != *-"$want".tar.gpg || $(library_mark "$store/$name") != "$want" ]]; then
+        name="library-$(date -u +%Y%m%dT%H%M%SZ)-$want.tar.gpg"
+        tar -cf - . | crypt --yes --symmetric --cipher-algo AES256 -o "$partial"
+        [[ $(library_mark "$partial") == "$want" ]] ||
+            { echo "The library changed while it was packed, or cannot be read back" >&2; return 1; }
+        sync "$partial"
+        mv "$partial" "$store/$name"
+        # Two stay here. The bucket keeps every one.
+        find "$store" -maxdepth 1 -name 'library-*.tar.gpg' | sort | head -n -2 | xargs -r rm --
+        log library_ok
+    fi
+    touch "$store/.library-ok"
+}
+
+# The receiver unpacks the stream: it knows where, and the files become its own.
+library_restore() {
+    local name=${1:-$(newest_library)}
+    [[ $name =~ ^library-[0-9TZ]+-([0-9a-f]{16})\.tar\.gpg$ && -f $store/$name ]] ||
+        { echo "Library archive not found" >&2; return 1; }
+    # The whole of it before the first byte leaves.
+    [[ $(library_mark "$store/$name") == "${BASH_REMATCH[1]}" ]] ||
+        { echo "$name is damaged or was made with another key" >&2; return 1; }
+    crypt --decrypt "$store/$name"
+    echo "Restored $name" >&2
+}
+
 attempt() { # Run in a child so set -e still applies, and record a failure if possible.
     local started
     started=$(now)
@@ -190,7 +239,7 @@ attempt() { # Run in a child so set -e still applies, and record a failure if po
 }
 
 loop() {
-    local last_backup=0 last_drill=0 clock
+    local last_backup=0 last_drill=0 last_library=0 clock
     trap 'exit 0' TERM INT
     log started
     while true; do
@@ -202,6 +251,10 @@ loop() {
             "$BASH" "$0" journal || log journal_failed
         fi
         "$BASH" "$0" offsite || log offsite_report_failed
+        if [[ -n ${LIBRARY_DIR:-} ]] && ((clock - last_library >= 86400)); then
+            "$BASH" "$0" library || log library_failed
+            last_library=$clock
+        fi
         if ((last_backup > 0 && clock - last_drill >= drill_interval)); then
             attempt drill || true
             last_drill=$clock
@@ -220,7 +273,9 @@ alone() {
 
 case ${1:-} in
     loop) loop ;;
-    backup | drill | journal | offsite) alone; "$1" ;;
+    backup | drill | journal | offsite | library) alone; "$1" ;;
     restore) alone; restore "${2:-}" ;;
-    *) echo "Usage: backup.sh loop|backup|journal|offsite|drill|restore [file]" >&2; exit 2 ;;
+    library-restore) alone; library_restore "${2:-}" ;;
+    *) echo "Usage: backup.sh loop|backup|journal|offsite|drill|library" >&2
+        echo "       backup.sh restore|library-restore [file]" >&2; exit 2 ;;
 esac

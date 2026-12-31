@@ -75,7 +75,7 @@ def test_the_reading_worker_holds_nothing_it_does_not_need() -> None:
     assert "ports" not in service and service["networks"] == ["backend"]
     base = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))["services"]
     assert name not in base and service["image"] == base["worker-monitor"]["image"]
-    public = (ROOT / "compose.public-test.yaml").read_text(encoding="utf-8")
+    public = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
     assert "compose.readings.yaml" not in public
 
 
@@ -89,7 +89,7 @@ def test_only_the_reading_worker_reaches_a_real_model() -> None:
     assert worker["environment"]["WRITER_ENABLED"] == "1"
     # The repository is public. Where the calls go is told to the server, not written down.
     assert worker["environment"]["WRITER_URL"].startswith("${WRITER_URL:?")
-    public = (ROOT / "compose.public-test.yaml").read_text(encoding="utf-8")
+    public = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
     assert "compose.writer.yaml" not in public
 
 

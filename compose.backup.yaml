@@ -1,0 +1,68 @@
+# Encrypted backups, the deletion list and a weekly rehearsal of the restore, for production and
+# for the staff area alike. Layer after compose.yaml. Needs the secret file backup_key:
+# ops/scripts/init-secrets.py --add-s06. How to restore: ops/recovery.md.
+services:
+  backup: &backup
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    user: "999:999"
+    entrypoint: ["bash", "/opt/tuvi/backup.sh"]
+    command: ["loop"]
+    restart: unless-stopped
+    networks: [backend]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cpus: 1
+    mem_limit: 768m
+    # The rehearsal server lives here and disappears with the container.
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=512m,mode=0700,uid=999,gid=999", "/var/run/postgresql"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      BACKUP_DIR: /var/lib/postgresql/data
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-900}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      DRILL_INTERVAL_SECONDS: ${DRILL_INTERVAL_SECONDS:-604800}
+    secrets: [backup, backup_key]
+    volumes:
+      # The image owns this path as postgres, so a new volume is writable without root.
+      - backups:/var/lib/postgresql/data
+      - type: bind
+        source: ./ops/backup/backup.sh
+        target: /opt/tuvi/backup.sh
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./db/bootstrap.sql
+        target: /opt/tuvi/bootstrap.sql
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./db/crypto.sql
+        target: /opt/tuvi/crypto.sql
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      # Unhealthy once no backup has succeeded for an hour.
+      test: ["CMD-SHELL", "find /var/lib/postgresql/data/.last-ok -mmin -60 | grep -q ."]
+      interval: 30s
+      timeout: 3s
+      retries: 2
+      start_period: 60s
+  # One-off, never started by `up`. Needs the administrator password of the NEW server.
+  restore:
+    <<: *backup
+    profiles: [recovery]
+    command: ["restore"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets: [backup, backup_key, postgres]
+    healthcheck: {disable: true}
+volumes:
+  backups:
+secrets:
+  backup_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/backup_key

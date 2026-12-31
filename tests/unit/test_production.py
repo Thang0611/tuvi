@@ -1,4 +1,4 @@
-"""Public test overlay: a TLS edge without client certificates behind a tunnel connector."""
+"""The production layer: a TLS edge without client certificates behind a tunnel connector."""
 
 import json
 import os
@@ -6,8 +6,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
-BASE = ("compose.yaml", "compose.web.yaml", "compose.edge.yaml", "compose.public-test.yaml")
+BASE = ("compose.yaml", "compose.web.yaml", "compose.edge.yaml", "compose.production.yaml")
 
 
 def render(*files: str, **env: str) -> subprocess.CompletedProcess[str]:
@@ -31,21 +33,72 @@ def services(*files: str, **env: str) -> dict[str, Any]:
     return found
 
 
+STAFF = (*BASE[:3], "compose.accounts.yaml", "compose.admin.yaml", "compose.backup.yaml")
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        BASE,
+        (*BASE, "compose.tunnel.yaml", "compose.backup.yaml"),
+        (*BASE, "compose.backup.yaml", "compose.library.yaml", "compose.offsite.yaml"),
+        (*BASE[:3], "compose.dev-http.yaml"),
+        STAFF,
+        (*STAFF, "compose.library.yaml", "compose.offsite.yaml"),
+        (*STAFF, "compose.readings.yaml", "compose.writer.yaml"),
+    ],
+    ids=lambda files: files[-1],
+)
+def test_every_supported_combination_renders(tmp_path: Path, files: tuple[str, ...]) -> None:
+    env = {
+        "TUVI_SECRETS_DIR": str(tmp_path),
+        "TUVI_TUNNEL_CONFIG": str(tmp_path),
+        "TUVI_LIBRARY_DIR": str(tmp_path),
+        "OFFSITE_ENDPOINT": "https://store.example",
+        "OFFSITE_BUCKET": "tuvi-qa",
+        "WRITER_URL": "https://writer.example/v1",
+        "COMPOSE_PROFILES": "workers,recovery",
+    }
+    found = json.loads(render(*files, **env).stdout)
+    # The database of the running site is found by this name and by nothing else.
+    for name, volume in found["volumes"].items():
+        assert volume["name"] == f"publicqa_{name}" and not volume.get("external")
+    production = "compose.production.yaml" in files
+    for name in ("api", "worker", "worker-monitor"):
+        environment = found["services"][name]["environment"]["APP_ENV"]
+        assert environment == ("production" if production else "local"), name
+    backed_up = "compose.backup.yaml" in files
+    assert {"backup", "restore"} <= set(found["services"]) or not backed_up
+    assert ("backups" in found["volumes"]) is backed_up
+
+
+def test_production_can_back_up_without_the_staff_area(tmp_path: Path) -> None:
+    found = services(*BASE, "compose.backup.yaml", TUVI_SECRETS_DIR=str(tmp_path))
+    backup = found["backup"]
+    assert set(backup["networks"]) == {"backend"} and not backup.get("ports")
+    assert {secret["source"] for secret in backup["secrets"]} == {"backup", "backup_key"}
+    assert backup["restart"] == "unless-stopped" and backup["read_only"]
+    # Its own opinion of its last success is all that tells an operator without a staff area.
+    assert ".last-ok" in " ".join(backup["healthcheck"]["test"])
+    assert "restore" not in found
+    assert not {"ADMIN_ENABLED", "ACCOUNTS_ENABLED"} & set(found["api"]["environment"])
+
+
 def test_only_the_edge_has_a_loopback_port(tmp_path: Path) -> None:
-    found = services(*BASE, TUVI_SECRETS_DIR=str(tmp_path), APP_ENV="staging")
+    found = services(*BASE, TUVI_SECRETS_DIR=str(tmp_path), APP_ENV="test")
     edge = found.pop("edge")
     (port,) = edge["ports"]
     assert port["host_ip"] == "127.0.0.1" and port["target"] == 8443
     assert all(not service.get("ports") for service in found.values())
     mounts = {mount["target"]: Path(mount["source"]).name for mount in edge["volumes"]}
     assert mounts == {
-        "/etc/nginx/nginx.conf": "nginx.public-test.conf",
+        "/etc/nginx/nginx.conf": "nginx.production.conf",
         "/etc/nginx/tuvi-http.conf": "nginx-http.conf",
         "/etc/nginx/tuvi-routes.conf": "nginx-routes.conf",
     }
     assert all(mount["read_only"] for mount in edge["volumes"])
-    # The guest routes answer only in local or test, whatever the caller's shell exports.
-    assert found["api"]["environment"]["APP_ENV"] == "test"
+    # Whatever the caller's shell exports.
+    assert found["api"]["environment"]["APP_ENV"] == "production"
     assert "DEV_HTTP_ENABLED" not in found["api"]["environment"]
     for name in ("postgres", "redis", "api", "web"):
         assert found[name]["restart"] == "unless-stopped"
@@ -53,7 +106,7 @@ def test_only_the_edge_has_a_loopback_port(tmp_path: Path) -> None:
 
 
 def test_public_edge_asks_for_no_client_certificate_and_hides_status() -> None:
-    conf = (ROOT / "ops/nginx.public-test.conf").read_text()
+    conf = (ROOT / "ops/nginx.production.conf").read_text()
     assert "listen 8443 ssl;" in conf and "listen 8080" not in conf
     assert "ssl_verify_client" not in conf and "ssl_client_certificate" not in conf
     block = 'if ($uri ~ "^/(v1/)?internal/status$") { return 404 \'{"code":"NOT_FOUND"}\'; }'

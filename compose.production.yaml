@@ -1,0 +1,31 @@
+# Production: the public site behind a tunnel. Layer after compose.yaml, compose.web.yaml and
+# compose.edge.yaml, and add compose.backup.yaml. The edge keeps TLS but asks for no client
+# certificate. Accounts, the staff area and AI models are layers of their own and stay out:
+# ops/production.md says why. Keep the Compose project name, it names the volume of the database.
+services:
+  postgres:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+  # Only with the workers profile. The API reads their signs of life under a key in Redis that
+  # holds the name of the environment, so the three must agree.
+  worker:
+    environment:
+      APP_ENV: production
+  worker-monitor:
+    environment:
+      APP_ENV: production
+  web:
+    restart: unless-stopped
+  edge:
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./ops/nginx.production.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}

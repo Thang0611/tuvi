@@ -57,27 +57,32 @@ def test_edge_forwards_only_the_filters_of_a_pack() -> None:
         assert not forwarded(query), query
 
 
-def test_public_test_site_hides_the_staff_area() -> None:
-    public = (ROOT / "ops/nginx.public-test.conf").read_text(encoding="utf-8")
+def test_production_hides_the_staff_area() -> None:
+    public = (ROOT / "ops/nginx.production.conf").read_text(encoding="utf-8")
     pattern = re.search(r'if \(\$uri ~ "(\S*quan-tri\S*)"\)', public)
     assert pattern
     for path in ("/quan-tri", "/v1/admin", "/v1/admin/me", "/v1/admin/releases/tables"):
         assert re.search(pattern[1], path)
     assert not re.search(pattern[1], "/v1/me")
-    assert "compose.admin.yaml" not in (ROOT / "compose.public-test.yaml").read_text(
-        encoding="utf-8"
-    )
+    layer = (ROOT / "compose.production.yaml").read_text(encoding="utf-8")
+    assert "compose.admin.yaml" not in layer
 
 
 def test_only_backup_services_hold_the_backup_key() -> None:
-    services = overlay("compose.admin.yaml")["services"]
-    holders = {name for name, item in services.items() if "backup_key" in item.get("secrets", [])}
-    assert holders == {"backup", "restore"}
+    services = overlay("compose.backup.yaml")["services"]
+    holders = set()
+    for path in ROOT.glob("compose*.yaml"):
+        layer = yaml.safe_load(re.sub(r"!(reset|override)", "", path.read_text(encoding="utf-8")))
+        for name, item in layer["services"].items():
+            if "backup_key" in item.get("secrets", []):
+                holders.add(name)
+    assert holders == set(services) == {"backup", "restore"}
     # The administrator password goes to the one-off restore only.
     assert "postgres" not in services["backup"]["secrets"]
     assert "postgres" in services["restore"]["secrets"]
     assert services["restore"]["profiles"] == ["recovery"]
-    assert services["web"]["build"]["args"] == {"NEXT_PUBLIC_ADMIN_ENABLED": "1"}
+    web = overlay("compose.admin.yaml")["services"]["web"]
+    assert web["build"]["args"] == {"NEXT_PUBLIC_ADMIN_ENABLED": "1"}
     for name in holders:
         assert "ports" not in services[name] and services[name]["read_only"] is True
 
