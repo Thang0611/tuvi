@@ -108,6 +108,8 @@ const messages:Record<string,string>={
   TRIAL_RUNNING:"Một lần thử của bạn đang chạy. Hãy chờ xong rồi thử tiếp.",
   NOT_ENOUGH_EVIDENCE:"Lá số mẫu này chưa đủ câu sách cho cung đã chọn. Hãy chọn mẫu hoặc cung khác.",
   AI_BUDGET_REACHED:"Không còn đủ ngân sách tháng này cho một bài. Hãy nâng mức chi hoặc chờ tháng sau.",
+  TICKET_CHANGED:"Người khác vừa sửa phiếu này. Trang đã cập nhật, hãy xem lại rồi gửi lại.",
+  ANSWER_REQUIRED:"Hãy viết câu trả lời trước khi chuyển phiếu sang Đã trả lời.",
   FORBIDDEN:"Tài khoản không có quyền làm việc này.",
   NOT_FOUND:"Không tìm thấy.",
 };
@@ -258,6 +260,8 @@ export const actionNames:Record<string,string>={
   "knowledge.review":"Ghi kết quả xác minh",
   "ai.settings":"Đổi cài đặt AI",
   "ai.trial":"Thử mô hình AI",
+  "ticket.read":"Mở phiếu phản ánh",
+  "ticket.change":"Trả lời hoặc đổi phiếu",
   "audit.read":"Xem nhật ký",
   "deletion.read":"Tra yêu cầu xóa",
 };

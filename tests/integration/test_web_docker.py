@@ -24,12 +24,14 @@ from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
 from tests.integration.preview import exercise_preview
 from tests.integration.readings import exercise_readings
+from tests.integration.tickets import exercise_tickets
 from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
-# Stages with accounts, then those of them with a staff area.
-ACCOUNTS = {"S05", "S06", "S07"}
-STAFF = {"S06", "S07"}
+# Stages with accounts, then those of them with a staff area, then those with articles.
+ACCOUNTS = {"S05", "S06", "S07", "S08"}
+STAFF = {"S06", "S07", "S08"}
+ARTICLES = {"S07", "S08"}
 OFFSITE = [
     *("-f", "compose.offsite.yaml"),
     *("-f", "tests/integration/compose.offsite.yaml"),
@@ -87,6 +89,11 @@ def test_reading_lifecycle() -> None:
     lifecycle(https=True, stage="S07")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S08_TEST") != "1", reason="Tickets Docker opt-in")
+def test_ticket_lifecycle() -> None:
+    lifecycle(https=True, stage="S08")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
@@ -132,8 +139,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s05")
     if stage in STAFF:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s06")
-    if stage == "S07":
+    if stage in ARTICLES:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s07")
+    if stage == "S08":
+        run(sys.executable, "ops/scripts/init-secrets.py", "--add-s08")
     if stage == "S06":
         # The bucket is a container of this project. Nothing leaves the machine.
         env.update(
@@ -165,7 +174,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             *(["-f", "compose.accounts.yaml"] if stage in ACCOUNTS else []),
             *(["-f", "compose.admin.yaml"] if stage in STAFF else []),
             *(["-f", "compose.backup.yaml"] if stage in STAFF else []),
-            *(["-f", "compose.readings.yaml"] if stage == "S07" else []),
+            *(["-f", "compose.readings.yaml"] if stage in ARTICLES else []),
+            *(["-f", "compose.tickets.yaml"] if stage == "S08" else []),
             *(OFFSITE if stage == "S06" else []),
             "--profile",
             "workers",
@@ -208,7 +218,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             *(["edge"] if https else []),
             *(["backup"] if stage in STAFF else []),
             *(["store", "offsite"] if stage == "S06" else []),
-            *(["worker-readings"] if stage == "S07" else []),
+            *(["worker-readings"] if stage in ARTICLES else []),
             timeout=180,
         )
         address = compose("port", public, str(target))
@@ -247,7 +257,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             if stage == "S06":
                 services.append("offsite")
                 secrets.append("qa-offsite-secret-value")
-            if stage == "S07":
+            if stage in ARTICLES:
                 services.append("worker-readings")
             if stage in {"S02", "S03", "S04"} | ACCOUNTS:
                 secrets.extend(chart_private)
@@ -303,7 +313,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage == "S07":
+                if stage == "S08":
+                    assert edge
+                    exercise_tickets(run, compose, edge, phase, healthy, chart_private, directory)
+                elif stage == "S07":
                     assert edge
                     exercise_readings(run, compose, edge, phase, healthy, chart_private, directory)
                 elif stage == "S06":

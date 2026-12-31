@@ -81,9 +81,11 @@ function profilePath(id:string,tail="" ) {
   return `/v1/profiles/${id}${tail}`;
 }
 
-/** Same-origin JSON calls with the session cookie. refuse turns a failed reply into an error. */
+/** Same-origin JSON calls with the session cookie. refuse turns a failed reply into an error. header is what another
+ *  site cannot send. */
 export function accountRequests(send:typeof fetch,
-  refuse:(response:Response)=>Promise<AccountRequestError>=async response=>new AccountRequestError(response.status)) {
+  refuse:(response:Response)=>Promise<AccountRequestError>=async response=>new AccountRequestError(response.status),
+  header="X-Tuvi-Account") {
   async function request(path:string,{method="GET",body,signal,key}:Options):Promise<Response> {
     const timeout=AbortSignal.timeout(10000);
     let response:Response;
@@ -91,7 +93,7 @@ export function accountRequests(send:typeof fetch,
       response=await send(path,{
         method,credentials:"same-origin",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",
         signal:signal?AbortSignal.any([signal,timeout]):timeout,
-        ...(body && {body:JSON.stringify(body),headers:{"Content-Type":"application/json","X-Tuvi-Account":"1",
+        ...(body && {body:JSON.stringify(body),headers:{"Content-Type":"application/json",[header]:"1",
           ...(key && {"Idempotency-Key":key})}}),
       });
     } catch {

@@ -9,10 +9,10 @@ import {LoadState,useLoaded,type Guarded} from "./loaded";
 type Shared={sessionLost:()=>void;guarded:Guarded};
 const roleNames=Object.keys(roles) as Role[];
 const roleWork:Record<Role,string>={
-  editor:"soạn thay đổi quy tắc, đọc kho tri thức, xem tình trạng AI",
-  support:"tra trạng thái yêu cầu xóa",
+  editor:"soạn thay đổi quy tắc, đọc kho tri thức và phiếu phản ánh, xem tình trạng AI",
+  support:"đọc và trả lời phiếu phản ánh, tra trạng thái yêu cầu xóa",
   finance:"xem số liệu vận hành và chi phí AI",
-  admin:"soạn, phát hành, quay lui, thu hồi nguồn sách, đặt ngân sách và tắt AI, cấp quyền, xem nhật ký",
+  admin:"soạn, phát hành, quay lui, thu hồi nguồn sách, đặt ngân sách và tắt AI, trả lời phiếu phản ánh, cấp quyền, xem nhật ký",
 };
 
 export function StaffRoles({sessionLost,guarded}:Shared) {
