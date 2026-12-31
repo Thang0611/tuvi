@@ -35,7 +35,11 @@ CARE = {
     "cai_chet": (
         "chết|yểu(?! điệu)|giảm thọ|chiết giảm(?! một phần)|tự tử|tự ải|thắt cổ|đâm đầu|mạng vong|"
         # Some copies print "thế" for "thể".
-        "không(?: th[ểế])? sống lâu|tang tóc|tang thương|khóc chồng|khóc vợ|mãn chiều"
+        "không(?: th[ểế])? sống lâu|tang tóc|tang thương|khóc chồng|khóc vợ|mãn chiều|"
+        r"tự sát|tử biệt|lúc (?:\w+ ){0,3}nhắm mắt|mất trước|mất sớm|một (?:còn|mất) một (?:mất|còn)|"
+        # Children lost: the count of those who live says it as plainly as the word.
+        r"khó nuôi(?! súc)|nuôi ít|không nuôi được|sau nuôi được \w+(?= con|[ .]*$)|"
+        r"sau (?:cũng )?(?:chỉ )?còn \w+ con|s[ẩả]y thai|tiểu sản|hữu sinh vô dưỡng|tàn lụi"
     ),
     "phap_luat": (
         "tù|hình ngục|xiềng xích|gông cùm|giam cầm|bắt bớ|kiện (?:tụng|cáo)|hình sự|trộm|cướp|ám sát|"
@@ -43,26 +47,47 @@ CARE = {
     ),
     "tinh_duc": (
         "dâm|ong bướm|trai gái|hiếu sắc|hạ tiện|trinh|danh tiết|tửu sắc|gái đẹp|kỹ nữ|đĩ|"
-        "lăng loàn|hoang đãng|nhân tình|nhan sắc|ngọc có vết"
+        "lăng loàn|hoang đãng|nhân tình|nhan sắc|ngọc có vết|"
+        "sắc dục|lẳng lơ|loạn luân|chửa hoang|trăng (?:gió|hoa)|(?:bướm|nguyệt) hoa|hoa nguyệt|"
+        "phong tình|liễu ngõ|theo trai|có gái theo|mộng t[iì]nh|di tinh|phạm phòng|"
+        "đi lại với nhau (?:trước khi|rồi mới) cưới|có con trước khi"
     ),
     "suc_khoe": (
         "bệnh|(?:tàn|có|bị|mang|ám) tật|mù|gù lưng|què|điên|đau yếu|nghẹt|đau phổi|thận hư|câm|điếc|"
-        "nghiện"
+        "nghiện|cố tật|hình thương|đau (?:mắt|răng|bụng|dạ dày|lưng|xương|tim|gan)|nhức đầu|"
+        # Papers may give a headache too, so an illness has to open the clause.
+        "(?<=[:,] )đau đầu|"
+        # Some copies print "mất" for "mắt".
+        r"m[ắấ]t (?:rất )?kém|sức khỏe (?:\w+ ){0,3}kém|(?:thận|phổi|tim) (?:suy|kém|yếu)|yếu gân|"
+        "ho (?:lao|vặt|ra máu)|cảm sốt|sốt (?:nóng|rét|thương hàn)|lên đậu|phát ban|"
+        "(?<!sáng )(?<!chói )lòa|thông manh|tỳ vết|mặt có vết|mụn nhọt|chốc lở|xấu máu|máu xấu|"
+        "căng mạch máu|mổ xẻ|tiêu hóa không|nói ngọng|nói lắp|thừa ngón|(?<!ấu )trĩ|ung thư|"
+        "sinh đẻ khó khăn|thiếu tháng|hình dáng kỳ dị"
     ),
     "gia_dinh": (
         "khắc chồng|khắc vợ|khắc hại|sát vợ|sát phu|hại con|góa|bỏ chồng|bỏ vợ|lấy lẽ|lấy kế|"
-        "vợ lẽ|nàng hầu|hiếm con|mồ côi|khắc một trong hai thân|ly tổ|xa cách cha mẹ"
+        "vợ lẽ|nàng hầu|hiếm con|mồ côi|khắc một trong hai thân|ly tổ|"
+        # Some copies print "bình" for "hình" and "khác" for "khắc".
+        "hình khắc|mọi bình khắc|(?:bị|tránh được) hình khác|sớm khắc(?! phục)|lìa bỏ một trong hai thân|"
+        "bỏ nhau|chia ly|độ buồn thương|sinh ly|ly (?:tán|biệt|hôn|dị)|lần (?:lập gia đình|chắp nối)|"
+        "lập gia đình tới lần|lấy nhiều chồng|dị bào|cùng cha khác mẹ|cùng mẹ khác cha|"
+        "ngoại tình|lẽ mọn|con riêng|hại (?:vợ|chồng|nhau)|"
+        "không(?: có)? con(?= [.,;:]|$| cái| trai| gái| nối)|hiếm muộn|tuyệt (?:tự|dòng)"
     ),
     "tai_nan": (
         "tai nạn|hỏa tai|khủng khiếp|thê thảm|thảm khốc|dao súng|gươm đao|đao thương|"
-        "thương tàn|thương tích|binh thương|đao nghiệp|súng đạn|nguy khốn|đánh đập"
+        "thương tàn|thương tích|binh thương|đao nghiệp|súng đạn|nguy khốn|đánh đập|"
+        # A tree of the garden may be struck too, that is a sign of the house.
+        "bị thương|đâm chém|(?<!vườn )bị sét đánh|súng bắn|điện giật|(?:chó dại|thú dữ|ác thú) cắn|"
+        "nạn sông nước|thủy nạn|phỏng (?:nước|lửa)|đè (?:phải|trúng)|đâm vào mắt"
     ),
     "nhan_pham": (
         "bất lương|bất nhân|gian (?:ác|dối|giảo|hùng|quyệt|tà|tham|trá|xảo)|xảo quyệt|xảo trá|"
         "độc ác|hiểm độc|nham hiểm|hung bạo|hung tợn|bạo ngược|tàn bạo|tham lận|bi[ểế]n lận|"
         "phản trắc|ty tiện|đê tiện|(?:đê|nghèo) hèn|hèn (?:hạ|kém)|giang hồ|khinh bỉ|"
         "ngu (?:si|độn|đần)|đần độn|kém thông minh|thô (?:xấu|lỗ)|(?:da|mặt) thô|mặt choắt|răng xấu|"
-        "xấu xí|tham quan|ô lại|ám muội|phi nghĩa|bất nghĩa|hoang đàng|phóng đãng|tàn nhẫn|khát máu"
+        "xấu xí|tham quan|ô lại|ám muội|phi nghĩa|bất nghĩa|hoang đàng|phóng đãng|tàn nhẫn|khát máu|"
+        "bất chính|không đứng đắn|du đãng|hoang tàng|chơi bời hư hỏng|bất hiếu|phá gia chi tử"
     ),
     "khon_cung": (
         "cùng khổ|cùng khốn|cùng cực|khốn (?:cùng|khổ)|bần cùng|ăn xin|ăn mày|"

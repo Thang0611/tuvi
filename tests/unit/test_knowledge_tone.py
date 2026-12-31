@@ -94,3 +94,148 @@ def test_polarity(text: str, expected: str) -> None:
 )
 def test_care(text: str, expected: list[str]) -> None:
     assert care(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("label", "texts"),
+    [
+        # Death, and children lost.
+        (
+            "cai_chet",
+            [
+                "Mẹ mất trước cha.",
+                "hai thân một còn một mất.",
+                "anh em một mất một còn.",
+                "nếu không tử biệt cũng khó gần nhau.",
+                "Tự sát.",
+                "Khó nuôi con đầu lòng.",
+                "sinh nhiều nuôi ít.",
+                "Sinh ba lần, sau nuôi được một.",
+                "sau cũng chỉ còn hai con.",
+                "sinh nhiều cũng không nuôi được.",
+                "đàn bà hay sẩy thai.",
+                "vài lần hữu sinh vô dưỡng.",
+                "lúc nhắm mắt không ở quê nhà.",
+            ],
+        ),
+        # No children, and a family broken up.
+        (
+            "gia_dinh",
+            [
+                "Tuyệt tự.",
+                "tất bị tuyệt dòng dõi.",
+                "Không có con.",
+                "lo về đường hiếm muộn.",
+                "Hình khắc, nên lập gia đình muộn.",
+                # Slips of the press: "bình" for "hình", "khác" for "khắc".
+                "mới tránh được mọi bình khắc.",
+                "tất bị hình khác.",
+                "sớm khắc một trong hai thân.",
+                "sớm lìa bỏ một trong hai thân.",
+                "Cha mẹ bỏ nhau.",
+                "dễ đi đến chỗ chia ly.",
+                "họ hàng ly tán.",
+                "hai ba lần lập gia đình.",
+                "nên lập gia đình muộn để tránh mấy độ buồn thương.",
+                "có anh chị em dị bào.",
+                "anh em cùng cha khác mẹ.",
+                "anh em cùng mẹ khác cha.",
+                "thường có ngoại tình.",
+                "đa mang lẽ mọn.",
+                "có con riêng.",
+                "trai hại vợ.",
+            ],
+        ),
+        (
+            "suc_khoe",
+            [
+                "phải mang cố tật.",
+                "có người bị hình thương.",
+                "Đau mắt, nhức đầu.",
+                "Kình, Kỵ: đau đầu.",
+                "mắt rất kém.",
+                "Ho lao.",
+                "hay ho vặt, phổi yếu.",
+                "hay cảm sốt.",
+                "thận suy, xấu máu.",
+                "môi có tỳ vết.",
+                "nhiều mụn nhọt.",
+                "sức khỏe của mẹ suy kém.",
+                "bộ tiêu hóa không được lành mạnh.",
+                "hay bị lòa.",
+                "đàn bà sinh đẻ khó khăn.",
+            ],
+        ),
+        (
+            "tinh_duc",
+            [
+                "đắm mê sắc dục.",
+                "chị em có người lẳng lơ.",
+                "trong nhà có chuyện loạn luân.",
+                "có người chửa hoang.",
+                "ưa việc trăng gió.",
+                "hay theo trai.",
+                "đi lại với nhau trước khi cưới.",
+                "Di tinh.",
+            ],
+        ),
+        (
+            "tai_nan",
+            [
+                "bị thương.",
+                "bị kẻ khác đâm chém.",
+                "hay bị sét đánh.",
+                "Chó dại cắn.",
+                "phỏng nước hay phỏng lửa.",
+            ],
+        ),
+        (
+            "nhan_pham",
+            [
+                "là người bất chính.",
+                "có người du đãng.",
+                "con bất hiếu.",
+                "là phá gia chi tử.",
+            ],
+        ),
+    ],
+)
+def test_heavy_words_of_the_family_chapters(label: str, texts: list[str]) -> None:
+    assert [text for text in texts if label not in care(text)] == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Setbacks a reader can be told about.
+        "Vợ chồng bất hòa.",
+        "Anh chị em xa cách nhau.",
+        "sớm xa cách cha mẹ.",
+        "có con nuôi hiếu thảo.",
+        "Muộn sinh con, ba con.",
+        "phá tán tổ nghiệp, về sau sa sút.",
+        "hay mắc thị phi, suốt đời phiêu bạt.",
+        "con cái xung khắc với cha mẹ.",
+        "họ hàng hiếm người.",
+        # The same syllables in other phrases.
+        "Hai hành tương khắc, thật khó khắc phục.",
+        "sẽ mất hẳn ảnh hưởng cứu giải.",
+        "được trước mất sau.",
+        "không có con đường nào khác.",
+        "lao tâm khổ tứ, sự nghiệp lớn lao.",
+        "sốt sắng giúp người, tiếng tăm sáng lòa.",
+        "hình dáng khác thường.",
+        "chuyên về doanh thương.",
+        "Cây trong vườn bị sét đánh.",
+        "họ hàng hay đi lại với nhau.",
+        "buổi đầu khó khăn, về sau nuôi được chí lớn.",
+        "Hai con gái, ba con trai.",
+        "rất khó nuôi súc vật.",
+        "sớm khắc phục được trở ngại.",
+        "con gái theo nghề của cha.",
+        "không chịu nhắm mắt trước chỗ yếu.",
+        "Sổ sách hay làm đau đầu, nên nhờ người khác.",
+    ],
+)
+def test_ordinary_setbacks_and_look_alikes_carry_no_label(text: str) -> None:
+    assert care(text) == []
