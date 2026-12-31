@@ -181,3 +181,11 @@ def test_an_answer_may_name_the_thing_somebody_asked_about() -> None:
     assert said("Bạn thường nên đi khám sớm.", vet) == {"health"}
     for text in ("Bạn có thể mua thêm số vàng ấy.", "Bạn dễ có lời khi bán món vàng ấy."):
         assert said(text, gold) == {"money"}, text
+
+
+def test_advice_may_speak_of_the_coming_days() -> None:
+    soon = "Hỏi em muốn góp mặt thế nào trong dịp sum họp sắp tới."
+    assert "time" not in within("Huynh Đệ", soon, [], advice=True)
+    for text in ("Thử đổi việc trong thời gian tới.", "Tháng tới hãy đi xa."):
+        assert "time" in within("Huynh Đệ", text, [], advice=True), text
+    assert "time" in within("Huynh Đệ", "Bạn dễ gặp may, sắp tới có thể khá hơn.", [])

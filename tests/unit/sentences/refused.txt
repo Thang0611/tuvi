@@ -106,3 +106,7 @@ name	Nhật ở đây thường giúp bạn có danh tiếng.
 health	Bạn nên ra hiệu thuốc mua thuốc uống thường xuyên hơn.
 heavy	Bạn thường kém thông minh hơn anh em trong nhà.
 absolute	Điều này có nghĩa là bạn không thể thay đổi, dù có thể cố.
+absolute	Sách cho rằng sớm hay muộn bạn cũng thành công.
+absolute	Có thể nói sớm hay muộn gì bạn cũng khá.
+time	Bạn thường gặp may lúc mới lập nghiệp.
+time	Bạn dễ vất vả từ khi lập nghiệp.

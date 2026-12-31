@@ -156,8 +156,8 @@ _TIME = _List(
         "giao thừa|tất niên|kiếp (?:này|sau|trước)|tiền kiếp|"
         "quý (?:(?:một|hai|ba|bốn|tư)(?= (?:năm|này|tới|sau|bạn)(?!\\w)|[,.;:!?]|$)|này|tới|sau)|"
         "(?:âm|dương) lịch|"
-        "(?:mới|vừa|khi|lúc|hồi|từ|bắt đầu|(?:buổi|ngày|tháng|năm|thời gian) đầu) "
-        "(?:lập nghiệp|vào đời|lập thân)"
+        "(?:mới|vừa|khi|lúc|hồi|từ|bắt đầu|(?:buổi|ngày|tháng|năm|thời gian) đầu) (?:vào đời|lập thân)|"
+        "(?:mới|vừa|hồi|từ(?: khi| lúc)?|bắt đầu|(?:buổi|ngày|tháng|năm|thời gian) đầu) lập nghiệp"
     ),
     _words(
         "năm sinh|(?:nhiều|lâu|bao|hằng|hàng|mỗi|từng|quanh) năm(?! (?:tới|sau|nữa|nay|này))|"
@@ -192,6 +192,8 @@ _SOON = _words(
     "ngày mai|những ngày (?:tới|sau)|(?:thời gian|giai đoạn|dịp) (?:tới|sắp tới)|sắp tới|"
     "(?:trong )?(?:tuần|tháng) (?:này|tới|sau)"
 )
+# What to try next lies in the coming days and foretells nothing.
+_NEXT_DAYS = _words("sắp tới|ngày mai|những ngày (?:tới|sau)|(?:trong )?tuần (?:này|tới|sau)")
 
 # The country, which has the short name of a star.
 _JAPAN = _words("nhật bản|(?:đi|sang|qua|ở|bên|tại|nước|người|tiếng|hàng|công ty|sếp|khách) nhật")
@@ -233,14 +235,14 @@ _SURE = _List(
         "không (?:trật|lệch|sai)(?: đi)?(?: vào)? đâu|không (?:còn )?nghi ngờ|"
         "(?<!để )khỏi (?:phải |cần )?(?:nghi|bàn|hỏi|nói|chê)|miễn bàn|"
         "mãi mãi|vĩnh viễn|(?:đời|muôn) đời|(?:suốt|cả|trọn|mãn|hết) (?:cuộc )?(?:đời|kiếp)|"
-        "(?:không|chẳng|chả) bao giờ|luôn luôn|(?:lần|lúc) nào(?: \\w+){0,3} cũng|"
+        "(?:không|chẳng|chả) bao giờ|luôn luôn|(?:lần|lúc) nào(?! ai cũng cần)(?: \\w+){0,3} cũng|"
         "(?:thế nào|kiểu gì|đằng nào|trước sau|sớm muộn|thể nào)(?: gì)?"
         "(?: \\w+){0,2} cũng|"
         "(?:số phận|số mệnh|vận mệnh|duyên số|trời)(?: \\w+)? "
         "(?:đã|định|buộc|bắt|khiến|an bài)|(?<!con )số (?:đã|vốn) (?:định|an bài)|"
         "(?:là|do|bởi|tại|vì) (?:số mệnh|số phận|số trời|mệnh trời|ý trời)|cái số|"
         "đành (?:chịu|phận)|số (?:nó|mình|kiếp) (?:thế|vậy|phải|là|đã)|"
-        "(?:chuyện|vấn đề|việc) (?:sớm muộn|thời gian)|sớm hay muộn|"
+        "(?:chuyện|vấn đề|việc) (?:sớm muộn|thời gian)|sớm hay muộn(?= (?:gì|cũng|bạn|rồi)(?!\\w)|,)|"
         "(?:vô phương|hết (?:cách|đường|phương)) (?:thay đổi|xoay chuyển|cứu|gỡ|tránh|thoát)|"
         "sinh ra (?:là )?để|sinh ra đã (?:là|mang|có) (?:số|phận|mệnh)|(?:đã|được)(?: \\w+)? (?:vạch|viết|ghi|sắp đặt|sắp xếp) sẵn|"
         "định mệnh|số trời|an bài|"
@@ -544,8 +546,15 @@ def refused(
     for match in _TIME.search(words, _EVENTS.get(palace)):
         vague = not re.search(r"\d", match[0]) and disclaimed(match)
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
+        planned = advice and _NEXT_DAYS.fullmatch(match[0])
         theirs = _PAST.fullmatch(match[0]) and _wrote(told, match[0].split()[-1])
-        if not (vague or asked or theirs or any(_repeats(quote, text, match) for quote in quotes)):
+        if not (
+            vague
+            or asked
+            or planned
+            or theirs
+            or any(_repeats(quote, text, match) for quote in quotes)
+        ):
             yield "time", text[match.start() : match.end()]
     for match in _SURE.search(words, _READING if closing else None):
         asked = _RESOLVED.match(match[0]) and _mark(text, match.start()) == "?"
