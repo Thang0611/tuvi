@@ -39,6 +39,8 @@ CARE = {
         r"tự sát|tử biệt|lúc (?:\w+ ){0,3}nhắm mắt|mất trước|mất sớm|một (?:còn|mất) một (?:mất|còn)|"
         # Children lost: the count of those who live says it as plainly as the word.
         r"khó nuôi(?! súc)|nuôi ít|không nuôi được|sau nuôi được \w+(?= con|[ .]*$)|"
+        r"mới dễ nuôi|may (?:mắn )?lắm (?:thì |mới )(?:có |được )*\w+ con|"
+        r"xa cách một trong hai thân|"
         r"sau (?:cũng )?(?:chỉ )?còn \w+ con|s[ẩả]y thai|tiểu sản|hữu sinh vô dưỡng|tàn lụi"
     ),
     "phap_luat": (
@@ -79,7 +81,8 @@ CARE = {
         "thương tàn|thương tích|binh thương|đao nghiệp|súng đạn|nguy khốn|đánh đập|"
         # A tree of the garden may be struck too, that is a sign of the house.
         "bị thương|đâm chém|(?<!vườn )bị sét đánh|súng bắn|điện giật|(?:chó dại|thú dữ|ác thú) cắn|"
-        "nạn sông nước|thủy nạn|phỏng (?:nước|lửa)|đè (?:phải|trúng)|đâm vào mắt"
+        "nạn sông nước|thủy nạn|phỏng (?:nước|lửa)|đè (?:phải|trúng)|đâm vào mắt|"
+        "cháy nhà|nhà (?:hay )?(?:bị )?cháy|có ma(?= |[.,;:]|$)"
     ),
     "nhan_pham": (
         "bất lương|bất nhân|gian (?:ác|dối|giảo|hùng|quyệt|tà|tham|trá|xảo)|xảo quyệt|xảo trá|"

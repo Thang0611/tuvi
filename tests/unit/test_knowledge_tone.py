@@ -239,3 +239,22 @@ def test_heavy_words_of_the_family_chapters(label: str, texts: list[str]) -> Non
 )
 def test_ordinary_setbacks_and_look_alikes_carry_no_label(text: str) -> None:
     assert care(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("muộn sinh con mới dễ nuôi.", ["cai_chet"]),
+        ("may mắn lắm mới có hai con.", ["cai_chet"]),
+        ("sớm xa cách một trong hai thân.", ["cai_chet"]),
+        ("Nhà hay bị cháy.", ["tai_nan"]),
+        ("Trong nhà có ma quái ẩn náu.", ["tai_nan"]),
+        # Plain words that share a few letters with them.
+        ("sinh được nhiều con, con lại dễ nuôi.", []),
+        ("về già may mắn lắm mới có một chốn nương thân.", []),
+        ("xa cách anh em.", []),
+        ("nhà có mai vàng trước sân.", []),
+    ],
+)
+def test_the_loss_of_kin_and_frights_of_the_house(text: str, expected: list[str]) -> None:
+    assert care(text) == expected
