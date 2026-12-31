@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from src.domain.knowledge.conditions import check
+from src.domain.knowledge.facts import BRANCHES
 from src.domain.knowledge.phrases import (
     Topic,
     read_heading,
@@ -576,3 +577,126 @@ def test_an_unknown_heading_never_matches() -> None:
     node, stars = read_heading("Bàn về phúc phận")
     assert node["is"] == "unread"
     assert stars == ()
+
+
+# --- Lines that list several cases
+
+
+def cases(text: str, star_of_heading: str = "Thiên Đồng") -> Any:
+    return read_whole(text, Topic((star_of_heading,), ("tu_tuc",), outline=True))
+
+
+ALONE = {"is": "alone"}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Lương đồng cung, Cự đồng cung", some(star("Thiên Lương"), star("Cự Môn"))),
+        # Each case keeps its own place.
+        (
+            "Nguyệt đồng cung tại Tý, Lương đồng cung",
+            some(every(star("Thái Âm"), branch("Tý")), star("Thiên Lương")),
+        ),
+        (
+            "Đơn thủ tại Dậu hoặc Nguyệt đồng cung tại Ngọ",
+            some(every(ALONE, branch("Dậu")), every(star("Thái Âm"), branch("Ngọ"))),
+        ),
+        (
+            "Đơn thủ tại Mão, Lương đồng cung, Cự đồng cung",
+            some(every(ALONE, branch("Mão")), star("Thiên Lương"), star("Cự Môn")),
+        ),
+        (
+            "Đơn thủ tại Mão, đơn thủ tại Dậu",
+            some(every(ALONE, branch("Mão")), every(ALONE, branch("Dậu"))),
+        ),
+        # What stands before the first case is about the person and holds for every case.
+        (
+            "Đàn bà, Lương đồng cung, Cự đồng cung",
+            some(every(FEMALE, star("Thiên Lương")), every(FEMALE, star("Cự Môn"))),
+        ),
+        # Stars that do meet on some chart are all asked for, as printed.
+        ("Lương đồng cung, Kình đồng cung", every(star("Thiên Lương"), star("Kình Dương"))),
+    ],
+)
+def test_cases_no_chart_can_hold_together_are_a_choice(text: str, expected: Any) -> None:
+    assert cases(text) == expected
+
+
+def test_a_place_no_chart_can_have_does_not_turn_the_rest_into_a_choice() -> None:
+    """Đồng stands alone at Mão, never at Tý. The slip must not make the last clause enough."""
+    both = every(ALONE, branch("Tý"), star("Kình Dương"))
+    assert cases("Đơn thủ tại Tý, Kình đồng cung") == both
+    # Alone or beside another star are two cases wherever the palace is.
+    slip = some(every(ALONE, branch("Tý")), star("Thiên Lương"))
+    assert cases("Đơn thủ tại Tý, Lương đồng cung") == slip
+
+
+def test_what_follows_the_last_case_may_belong_to_all_of_them() -> None:
+    tree = cases("Lương đồng cung, Cự đồng cung, gặp Kình đồng cung")
+    late = star("Kình Dương")
+    assert tree["why"] == "ambiguous"
+    assert tree["agree"] == [
+        some(star("Thiên Lương"), every(star("Cự Môn"), late)),
+        some(every(star("Thiên Lương"), late), every(star("Cự Môn"), late)),
+    ]
+
+
+# --- What a palace or a birth is, where the book says how to tell
+
+
+def test_a_palace_of_yang_or_yin_is_told_by_its_branch() -> None:
+    yang, yin = BRANCHES[::2], BRANCHES[1::2]
+    assert cases("Cung Tử Tức là Dương cung") == branch(*yang)
+    assert cases("Cung Tử Tức là Âm cung") == branch(*yin)
+    reading = read_sentence("Cung Tử Tức là Âm cung thì đông vui.", Topic((), ("tu_tuc",)))
+    assert (reading.node, reading.rest) == (branch(*yin), "thì đông vui.")
+
+
+SOUTH = ("Thiên Phủ|Thiên Tướng|Thiên Lương|Thất Sát|Thiên Đồng|Thái Dương|Thiên Cơ").split("|")
+NORTH = ("Thái Âm|Tham Lang|Cự Môn|Liêm Trinh|Vũ Khúc|Phá Quân").split("|")
+
+
+def test_the_two_dippers_are_groups_of_major_stars() -> None:
+    south, north = some(*map(star, SOUTH)), some(*map(star, NORTH))
+    # Another line of the book weighs a palace that holds one of each, or Tử Vi, who is of both.
+    text = "Cung Tử Tức có Chính diệu {} Đẩu tinh tọa thủ như Thiên Phủ, Thiên Tướng thì đông vui."
+    topic = Topic((), ("tu_tuc",))
+    only_south = read_sentence(text.format("Nam"), topic)
+    assert only_south.node == every(south, {"not": some(*map(star, [*NORTH, "Tử Vi"]))})
+    assert only_south.rest == "thì đông vui."
+    only_north = read_sentence(text.format("Bắc"), topic)
+    assert only_north.node == every(north, {"not": some(*map(star, [*SOUTH, "Tử Vi"]))})
+    assert cases("Chính diệu Nam Đẩu tinh đồng cung", "Tử Vi") == south
+    for comma, joint in (("", ""), (",", " và")):
+        pair = f"hai Chính diệu{comma} một là Nam Đẩu tinh{joint} một là Bắc Đẩu tinh"
+        assert cases(f"Cung Tử Tức có {pair} tọa thủ đồng cung") == every(south, north)
+
+
+@pytest.mark.parametrize("opening", ["Sinh ban ngày", "Sinh ban đêm", "Người sinh ban đêm"])
+def test_day_or_night_stays_open_because_the_book_sets_no_hour(opening: str) -> None:
+    """ "Sinh" alone is a star, so half of the phrase would rule out every other chart."""
+    known = star("Thiên Hình")
+    node = cases(f"{opening}, có Thiên Hình tọa thủ")
+    assert node == every({"is": "unread", "text": opening, "why": "unread"}, known)
+
+
+def test_a_line_that_only_announces_its_cases_reads_as_their_condition() -> None:
+    text = "Cung Tử Tức có Tử tọa thủ (Tử là Nam Bắc Đẩu tinh){} phải phân định như sau"
+    for joint in ("", ", vậy"):
+        assert cases(text.format(joint), "Tử Vi") == star("Tử Vi")
+
+
+def test_a_minor_star_that_sits_alone_has_no_major_star_beside_it() -> None:
+    empty = {"is": "marker", "marker": "Vô chính diệu"}
+    topic = Topic(("Thiên Khôi",), outline=True)
+    assert read_whole("Đơn thủ tại Mão, Dậu", topic) == every(empty, branch("Mão", "Dậu"))
+    topic = Topic(("Tử Vi",), outline=True)
+    assert read_whole("Đơn thủ tại Ngọ", topic) == every({"is": "alone"}, branch("Ngọ"))
+
+
+def test_the_rest_of_a_name_may_stand_in_brackets() -> None:
+    topic = Topic(("Lưu Hà",), outline=True)
+    assert read_whole("Kiếp (Sát) đồng cung", topic) == star("Kiếp Sát")
+    # A bracket that makes no name with the word before it is a gloss.
+    assert read_whole("Kiếp (Hình) đồng cung", topic) == star("Địa Kiếp")

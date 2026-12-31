@@ -15,16 +15,20 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from src.domain.knowledge.conditions import leaves
+from src.domain.knowledge.facts import BRANCHES, MAJORS
 from src.domain.knowledge.names import SHORT
 from src.domain.knowledge.phrases import (
     Node,
     Reader,
     Topic,
     all_of,
+    exclusive,
+    for_both_sexes,
     names_chart,
     names_of,
     opens_with_chart,
     read_heading,
+    read_places,
     read_sentence,
     read_whole,
     speaks_of_chart,
@@ -33,10 +37,18 @@ from src.domain.knowledge.phrases import (
 )
 
 PAGE = re.compile(r"<!-- trang-pdf: (\d+)")
-_HEADING = re.compile(r"\d+(?:\.\d+)+\. ")
+# "5.2.1. Tử Vi", also set too tight or too loose: "5.2.1.Tử Vi", "5.2.1 . Tử Vi", "5.2.1 Tử Vi".
+_HEADING = re.compile(r"((?:\d+\.)+\d+)(?: ?\. ?| )(?=[^\W\d_])")
 _SEX = {"nam mệnh": "male", "nữ mệnh": "female"}
 _PLAIN_HEADS = {"đại cương", "phú giải"}
+# "Ảnh hưởng của Nhật, Nguyệt tại các vị trí trên bản đồ 12 cung": the sections below place the
+# two stars on the chart, not in the palace of the chapter, and say themselves when each is bright.
+_CHART_WIDE = re.compile(r"\btrên bản đồ\b")
+# "Coi Thiên Đồng (Nguyệt đồng cung tại Tý; ...) – ...": a reference. The lines it names stand
+# under the other star and hold for the same charts.
+_ELSEWHERE = re.compile(rf"Coi (?:{'|'.join(MAJORS)}) \(")
 HEADING = "đề mục"
+OPENS = "đề mục chỉ mở các mục con"
 
 
 @dataclass(frozen=True)
@@ -47,7 +59,7 @@ class Line:
 
 @dataclass
 class Block:
-    kind: str  # title, heading, sub, dash, plus, text, verse
+    kind: str  # title, heading, sub, dash, plus, point, text, verse
     text: str
     start: int
     end: int
@@ -71,6 +83,8 @@ class Passage:
     nested: bool = False
     # Palaces the statement is about. Empty means those of the chapter.
     scope: tuple[str, ...] = ()
+    # The statement adds nothing to the condition of the headings above it.
+    bare: bool = False
 
 
 def load(text: str, headers: Iterable[str] = ()) -> list[Line]:
@@ -141,7 +155,7 @@ def cut(
             blocks.append(Block(kind, text, i, i + 1))
         elif verse:
             blocks.append(Block("verse", text, i, i + 1))
-        elif blocks[-1].kind == "heading" and _runs_on(blocks[-1].text, text):
+        elif blocks[-1].kind in ("title", "heading") and _runs_on(blocks[-1].text, text):
             blocks[-1].text += " " + text
             blocks[-1].end = i + 1
         elif blocks[-1].kind in ("title", "heading", "sub"):
@@ -153,17 +167,48 @@ def cut(
 
 
 def _kind(text: str) -> str:
-    if _HEADING.match(text):
+    if (number := _HEADING.match(text)) and text[number.end()].isupper():
         return "heading"
     if text.startswith("☯"):
         return "sub"
-    return {"- ": "dash", "• ": "dash", "+ ": "plus"}.get(text[:2], "")
+    return {"- ": "dash", "• ": "dash", "+ ": "plus", "* ": "point"}.get(text[:2], "")
+
+
+# A line belongs to the nearest line above it that stands further out.
+_DEPTH = {"dash": 1, "plus": 2, "point": 3}
+
+
+_UNFINISHED = re.compile(r"(?:,|\b(?:và|có|hay|hoặc|gặp|tại))$")
 
 
 def _runs_on(heading: str, line: str) -> bool:
     """A long heading takes a second line: "8.27. Cơ, Nguyệt gặp Xương, Khúc," + "Tả, Hữu"."""
-    unfinished = heading.endswith(",") or heading.count("(") > heading.count(")")
-    return unfinished or line[0].islower()
+    unfinished = _UNFINISHED.search(heading) or heading.count("(") > heading.count(")")
+    return bool(unfinished) or line[0].islower()
+
+
+def _number(heading: str) -> str:
+    found = _HEADING.match(heading)
+    return found[1] if found else ""
+
+
+def _opens(heading: Block, below: Block) -> bool:
+    """ "4.1. ..." right above "4.1.1. ..." only opens the next level."""
+    outer = _number(heading.text)
+    return bool(outer) and _number(below.text).startswith(outer + ".")
+
+
+_ABOUT = re.compile(r"(?:Ảnh hưởng|Nhận định)\b")
+
+
+def _everyday(heading: str) -> bool:
+    """ "Tiên quyết", "Ảnh hưởng của những sao ...": a title in plain words puts no condition.
+
+    In the name of a star, even a misspelled one, every word has a capital.
+    """
+    words = tokenize(heading)[:2]
+    plain = [word.kind for word in words] == ["word", "word"] and words[1].text[0].islower()
+    return bool(_ABOUT.match(heading)) or (plain and not names_chart(heading))
 
 
 def _pair_verses(blocks: list[Block]) -> list[Block]:
@@ -233,10 +278,16 @@ def _split_plus(blocks: list[Block]) -> list[Block]:
     return out
 
 
+_BRANCH_ENDS = re.compile(rf"\b(?:{'|'.join(BRANCHES)})\.$")
+_BRANCH_OPENS = re.compile(rf"(?:{'|'.join(BRANCHES)})\b")
+
+
 def sentences(text: str) -> list[str]:
     parts: list[str] = []
     for part in re.split(r"(?<=[.;]) ", text):
-        if parts and not part[:1].isupper():
+        # "Đơn thủ tại Tỵ. Ngọ. Mùi: ..." is one sentence with full stops for commas.
+        listed = parts and _BRANCH_ENDS.search(parts[-1]) and _BRANCH_OPENS.match(part)
+        if parts and (listed or not part[:1].isupper()):
             parts[-1] += " " + part
         else:
             parts.append(part)
@@ -297,29 +348,35 @@ class Book:
         first, last = span(self.lines, section["from"], section["to"])
         blocks, rest = cut(self.lines, first, last, self.skip)
         passages: list[Passage] = []
-        title = head = sub = parent = ""
+        title = head = sub = wide = ""
         base: Node | None = None
         person: Node | None = None
-        above: Node | None = None
         before: Node | None = None
+        over: tuple[Above, ...] = ()
         stars: tuple[str, ...] = ()
         here = tuple(section["here"])
         for at, block in enumerate(blocks):
-            path = tuple(item for item in (title, head, sub, parent) if item)
             if block.kind in ("title", "heading", "sub"):
-                self.leave_out(block, rest)
+                # A checker that goes line by line cannot see this for a heading of several lines.
+                several = block.end - block.start > 1 and at + 1 < len(blocks)
+                opens = several and _opens(block, blocks[at + 1])
+                self.leave_out(block, rest, OPENS if opens else HEADING)
             if block.kind == "title":
                 title = block.text
             elif block.kind == "heading":
-                head, sub, parent = block.text, "", ""
-                person = above = base = None
+                head, sub, over = block.text, "", ()
+                person = base = None
                 stars = ()
                 if not section.get("plain_headings"):
-                    base, stars = self.heading(re.sub(_HEADING, "", block.text), (title, head))
+                    name = _HEADING.sub("", block.text, 1)
+                    if _CHART_WIDE.search(name):
+                        wide = _number(head)
+                    elif not (wide and _number(head).startswith(wide + ".")):
+                        wide = ""
+                    base, stars = (wide and read_places(name)) or self.heading(name, (title, head))
             elif block.kind == "sub":
-                sub, parent, above = block.text, "", None
+                sub, over, person = block.text, (), None
                 name = block.text.lstrip("☯ ")
-                person = None
                 if name.casefold() in _SEX:
                     person = {"is": "sex", "sex": _SEX[name.casefold()]}
                 elif name.casefold() not in _PLAIN_HEADS:
@@ -327,31 +384,35 @@ class Book:
                 elif about := self.about(blocks, at):
                     base, stars = None, about
             else:
-                if block.kind == "dash":
-                    path, parent, above = path[: 3 if sub else 2], "", None
+                depth = _DEPTH.get(block.kind, 0)
+                over = tuple(item for item in over if item.depth < depth)
                 topic = Topic(stars, here, either=frozenset(stars) in self.pairs)
-                context = Context(path, base, person, above, topic, section["style"], before)
+                path = tuple(item for item in (title, head, sub) if item)
+                style = "wide" if wide else section["style"]
+                context = Context(path, base, person, over, topic, style, before)
                 below = blocks[at + 1].kind if at + 1 < len(blocks) else ""
-                children = block.kind != "plus" and below == "plus"
-                found, own = self.block(block, context, children)
-                before = own
+                children = _DEPTH.get(below, 0) > max(depth, 1)
+                found, before = self.block(block, context, children)
                 passages += found
                 if not found:
                     self.leave_out(block, rest)
-                if block.kind == "dash" and children:
-                    parent, above = block.text, own
+                if depth and children:
+                    over = (*over, Above(depth, block.text, before))
         return passages, rest
 
     @staticmethod
-    def leave_out(block: Block, rest: dict[int, str]) -> None:
-        rest |= {i: HEADING for i in range(block.start, block.end) if i not in rest}
+    def leave_out(block: Block, rest: dict[int, str], why: str = HEADING) -> None:
+        rest |= {i: why for i in range(block.start, block.end) if i not in rest}
 
     def heading(self, text: str, path: tuple[str, ...]) -> tuple[Node | None, tuple[str, ...]]:
-        text = self.corrected(text, [])
+        """The condition a heading puts on its lines, and the stars it is about."""
+        text = self.corrected(text, []).rstrip(".")
         if item := self.fix(path, text):
             if "when" in item:
                 return json.loads(item["when"]), tuple(item.get("stars", ()))
             text = item["read"]
+        if _everyday(text):
+            return None, ()
         return read_heading(text, self.pairs)
 
     @staticmethod
@@ -372,13 +433,22 @@ class Book:
     def block(
         self, block: Block, ctx: "Context", parent: bool
     ) -> tuple[list[Passage], Node | None]:
-        """Statements of a block, and the condition its sub-items inherit."""
+        """Statements of a block and the condition its sub-items inherit."""
+        # The check of a pack knows the marks "-", "•" and "+", so a quote keeps its "*".
         quote = re.sub(r"^[-•+] ", "", block.text)
         body = self.corrected(quote, [])
+        if _ELSEWHERE.match(body):
+            elsewhere = Passage(ctx.path, quote, body, None, block.start, block.end, block.verse)
+            return [elsewhere], None
         quotes, bodies = sentences(quote), sentences(body)
         if len(quotes) != len(bodies):
             quotes, bodies = [quote], [body]
         first = self.first(quotes[0], block, ctx)
+        fixed = self.fix(ctx.path, first.quote[0])
+        free = bool(fixed and fixed.get("free"))
+        if not free and (placed := ctx.beside(first.when)) is not ctx:
+            ctx = placed
+            first.notes.append("không lá số nào thỏa cả gạch này lẫn gạch in phía trên nó")
         if parent and len(quotes) == 1 and not first.meaning[0]:
             return [], first.when
         said = [first]
@@ -389,15 +459,14 @@ class Book:
             else:
                 said[-1].quote.append(printed)
                 said[-1].meaning.append(self.corrected(printed, said[-1].notes))
-        fixed = self.fix(ctx.path, first.quote[0])
         printed_in = ctx
-        if fixed and fixed.get("free"):
+        if free:
             # The line is printed under a parent it does not seem to belong to.
-            ctx = replace(ctx, path=ctx.path[:-1], above=None)
+            ctx = replace(ctx, over=())
         passages = []
         for item in said:
             when = ctx.whole(item.when)
-            if when and fixed and ctx is not printed_in:
+            if when and fixed and free:
                 places = [when, printed_in.whole(item.when)]
                 when = {"agree": places, "why": "typo", "text": fixed["why"]}
             if when and any(x["is"] == "body" and x["in"] != ["menh"] for x in leaves(when)):
@@ -416,6 +485,7 @@ class Book:
                     list(dict.fromkeys(item.notes)),
                     any(names_chart(text) for text in told),
                     item.scope,
+                    item.when is None,
                 )
             )
         return passages, first.when
@@ -423,7 +493,7 @@ class Book:
     def first(self, printed: str, block: Block, ctx: "Context") -> Said:
         """The first sentence of a block carries the condition the others lean on."""
         notes: list[str] = []
-        body = self.corrected(printed, notes)
+        body = self.corrected(printed, notes).removeprefix("* ")
         if fixed := self.fix(ctx.path, printed):
             notes.append(fixed["why"])
             if "when" in fixed:
@@ -432,6 +502,9 @@ class Book:
                 body = fixed["read"] + body[len(fixed["starts"]) :]
         if block.kind == "text" and ctx.base is None:
             return Said([printed], [body], None, notes)
+        if ctx.style == "wide":
+            case, _, meaning = body.partition(":")
+            return Said([printed], [meaning.strip()], unread(case), notes)
         if ctx.style == "outline":
             node, meaning = _outline(body, ctx)
             return Said([printed], [meaning], node, notes)
@@ -456,7 +529,7 @@ class Book:
             body = fixed.get("read", fixed["starts"]) + body[len(fixed["starts"]) :]
         goes_on = _GOES_ON.search(body)
         body = _SAME_CASE.sub("", _LINK.sub("", body))
-        if not _conditional(body):
+        if not _conditional(body) or (ctx.style == "outline" and _of_all(body, ctx.topic)):
             return None
         reading = read_sentence(body, ctx.topic)
         parts = _parts(reading.node)
@@ -480,17 +553,45 @@ class Book:
 
 
 @dataclass(frozen=True)
-class Context:
-    """What the headings above a block already say."""
+class Above:
+    """A line with lines of its own below it."""
 
-    path: tuple[str, ...]
+    depth: int
+    text: str
+    when: Node | None
+
+
+@dataclass(frozen=True)
+class Context:
+    """What the headings and lines above a block already say."""
+
+    heads: tuple[str, ...]
     base: Node | None
     person: Node | None
-    above: Node | None
+    over: tuple[Above, ...]
     topic: Topic
+    # prose, outline, or wide: lines under stars placed on the chart, see _CHART_WIDE.
     style: str
     # Condition of the passage before, for "Cũng như trên".
     before: Node | None = None
+
+    @property
+    def path(self) -> tuple[str, ...]:
+        return (*self.heads, *(item.text for item in self.over))
+
+    def beside(self, own: Node | None) -> "Context":
+        """Without the lines above that no chart can hold together with this one."""
+        if self.style != "outline":
+            return self
+        base = [self.base] if self.base else []
+        near = [*base, *([own] if own else [])]
+        kept: tuple[Above, ...] = ()
+        for item in reversed(self.over):
+            if item.when and exclusive([*base, item.when], near, self.topic.judged_at):
+                continue
+            kept = (item, *kept)
+            near += [item.when] if item.when else []
+        return self if len(kept) == len(self.over) else replace(self, over=kept)
 
     def seated(self, node: Node | None) -> Node | None:
         """A sentence that never names the star of its section still speaks about that star."""
@@ -499,8 +600,8 @@ class Context:
         return all_of([self.base, node]) if node else self.base
 
     def whole(self, own: Node | None) -> Node | None:
-        parts = [self.person, self.above, own]
-        if self.style == "outline":
+        parts = [self.person, *(item.when for item in self.over), own]
+        if self.style != "prose":
             parts.insert(0, self.base)
         nodes = [node for node in parts if node]
         return all_of(nodes) if nodes else None
@@ -526,9 +627,9 @@ def _outline(body: str, ctx: Context) -> tuple[Node | None, str]:
     if len(parts) > 1:
         node = read_whole(", ".join(part.strip() for part in parts[:size]), topic)
         meaning = ":".join(parts[size:]).strip()
-        person = _leading_person(meaning)
+        person = None if _of_all(meaning, topic) else _leading_person(meaning)
         return (all_of([node, person]) if person else node), meaning
-    if not opens_with_chart(body):
+    if not opens_with_chart(body) or _of_all(body, topic):
         return None, body
     reading = read_sentence(body, topic)
     return reading.node, reading.rest if reading.node else body
@@ -536,6 +637,15 @@ def _outline(body: str, ctx: Context) -> tuple[Node | None, str]:
 
 def _is_unread(leaf: Mapping[str, Any]) -> bool:
     return bool(leaf["is"] == "unread" and leaf["why"] == "unread")
+
+
+def _of_all(text: str, topic: Topic) -> bool:
+    """Words about men or women that ask nothing of the person whose chart it is.
+
+    "Đàn bà con gái" are the women of the family, except where the person is the subject.
+    """
+    kin = "menh" not in topic.here and re.match(r"[Đđ]àn bà con gái\b", text)
+    return bool(kin) or for_both_sexes(text)
 
 
 def _leading_person(meaning: str) -> Node | None:

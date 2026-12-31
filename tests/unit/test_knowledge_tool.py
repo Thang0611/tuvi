@@ -7,6 +7,9 @@ from typing import Any
 
 import pytest
 
+from src.domain.knowledge.build import build
+from src.domain.knowledge.evidence import implies
+from src.domain.knowledge.pack import verify
 from tools.knowledge import Labels, agreement, disputed, judge, locate, main, read_labels, score
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "knowledge"
@@ -173,3 +176,94 @@ def test_a_sheet_may_pair_each_passage_with_its_own_charts(tmp_path: Path) -> No
     doc["la_so"]["B"] = {"dung": [1]}
     with pytest.raises(ValueError):
         read_labels(doc, sheet)
+
+
+# --- Building from forms the made-up book does not have
+
+PROFILE = tomllib.loads((FIXTURES / "sach-gia.toml").read_text(encoding="utf-8"))
+
+
+def chapter(body: str) -> dict[str, Any]:
+    """A pack of one small chapter that goes line by line."""
+    section = {"from": "1. CHƯƠNG", "to": "2. HẾT", "scope": ["quan_loc"], "here": ["quan_loc"]}
+    source = {key: value for key, value in PROFILE["source"].items() if key != "relations"}
+    text = f"<!-- trang-pdf: 9 -->\n1. CHƯƠNG\n{body}\n2. HẾT"
+    return build(text, {"source": source, "section": [section | {"style": "outline"}]})
+
+
+def test_a_long_heading_above_other_headings_needs_no_help_from_the_profile() -> None:
+    built = chapter("1.1. Các sao tọa thủ để luận\nđoán công việc.\n1.1.1. Tử Vi\n- Đơn thủ: vững.")
+    assert verify(built) == []
+    assert [line["use"] for line in built["lines"]][:4] == [
+        "đề mục",
+        "đề mục chỉ mở các mục con",
+        "đề mục chỉ mở các mục con",
+        "đề mục",
+    ]
+    # A heading that lost its lines is still reported.
+    lost = chapter("1.1. Các sao tọa thủ để luận\nđoán công việc.\n1.2. Tử Vi\n- Đơn thủ: vững.")
+    assert verify(lost) == ["lines.1.heading", "lines.2.heading"]
+
+
+def test_a_line_for_every_case_stands_before_the_lines_for_one_case() -> None:
+    """It holds wherever they hold, so the two do not claim the same place by mistake."""
+    lines = "- Đơn thủ tại Thìn, Tuất: chậm.\n- Phủ đồng cung: vững."
+    for first in ("Bất cứ tại vị trí nào cũng hay lo", "Hay lo."):
+        built = chapter(f"1.1. Vũ Khúc\n- {first}\n{lines}")
+        assert [unit["problems"] for unit in built["units"]] == [[], [], []]
+        whole = built["units"][0]["when"]
+        assert whole == {"is": "star", "star": "Vũ Khúc", "at": "here"}
+        # The narrower line comes first in front of a reader.
+        assert all(implies(unit["when"], whole) for unit in built["units"][1:])
+
+
+def test_a_line_without_its_case_among_the_others_may_have_lost_it() -> None:
+    built = chapter("1.1. Vũ Khúc\n- Phủ đồng cung: vững.\n- Hay lo.\n- Sát đồng cung: chậm.")
+    assert [unit["problems"] for unit in built["units"]] == [["overlap"]] * 3
+
+
+def test_a_line_that_claims_the_place_of_two_others_is_still_set_aside() -> None:
+    built = chapter(
+        "1.1. Cự Môn\n- Hay lo.\n- Đơn thủ tại Ngọ, Tuất: chậm.\n- Tọa thủ tại Dần, Mão, Ngọ:"
+        " nhanh.\n- Đồng đồng cung: vừa."
+    )
+    problems = [unit["problems"] for unit in built["units"]]
+    assert problems == [[], ["overlap"], ["overlap"], []]
+
+
+def test_a_list_with_minor_stars_may_also_meet_from_afar() -> None:
+    """Two major stars that never sit together may still meet, so one star alone is not enough."""
+    built = chapter("1.1. Thất Sát\n- Đà, Phá, Hình: chậm.\n1.2. Tả Phù\n- Tham, Phá: nhanh.")
+    mixed, major = (unit["when"] for unit in built["units"])
+    seated = [
+        {"is": "star", "star": name, "at": "here"} for name in ("Đà La", "Phá Quân", "Thiên Hình")
+    ]
+    met = [{**leaf, "at": "near"} for leaf in seated]
+    assert mixed["all"][1]["agree"] == [{"any": seated}, {"all": met}]
+    # Major stars only: any of them.
+    assert [part["star"] for part in major["all"][1]["any"]] == ["Tham Lang", "Phá Quân"]
+
+
+def test_a_branch_the_star_never_takes_may_be_its_look_alike() -> None:
+    built = chapter("1.1. Thất Sát\n- Đơn thủ tại Tỵ, Ngọ: chậm.\n- Đơn thủ tại Dần, Thân: nhanh.")
+    first, second = built["units"]
+    assert [part["in"] for part in first["when"]["all"][2]["agree"]] == [
+        ["Tỵ", "Ngọ"],
+        ["Tý", "Ngọ"],
+    ]
+    assert "Tý" in first["notes"][0]
+    assert second["notes"] == []
+    # Another line already holds the look-alike.
+    built = chapter("1.1. Thất Sát\n- Đơn thủ tại Tỵ, Ngọ: chậm.\n- Đơn thủ tại Tý: nhanh.")
+    assert built["units"][0]["notes"] == []
+
+
+def test_lines_name_facing_palaces_in_pairs() -> None:
+    """ "Tỵ, Ngọ" beside "Ty, Hợi": the accents may have changed places."""
+    built = chapter("1.1. Thiên Lương\n- Đơn thủ tại Tỵ, Ngọ: vui.\n- Đơn thủ tại Ty, Hợi: êm.")
+    for unit in built["units"]:
+        assert unit["when"]["all"][2]["why"] == "typo"
+        assert len(unit["when"]["all"][2]["agree"]) == 2
+    # Nothing speaks against the pairs here.
+    built = chapter("1.1. Thiên Lương\n- Đơn thủ tại Tỵ, Hợi: vui.\n- Đơn thủ tại Ty, Ngọ: êm.")
+    assert built["units"][1]["when"]["all"][2]["in"] == ["Tý", "Ngọ"]

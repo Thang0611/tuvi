@@ -413,3 +413,177 @@ def test_a_line_can_hold_two_plus_items() -> None:
 def test_statements_that_name_more_conditions_are_marked() -> None:
     plain, more = read("- Tử đắc địa, rất vững.\n- Tử hãm địa, yếu, nhưng gặp Khoa lại khá.")
     assert (plain.nested, more.nested) == (False, True)
+
+
+# --- Forms that came with the other nine palaces
+
+
+def place(*names: str) -> Any:
+    return {"is": "branch", "in": list(names)}
+
+
+ALONE = {"is": "alone"}
+
+
+@pytest.mark.parametrize("printed", ["1.2.Thiên Tướng", "1.2 . Thiên Tướng", "1.2 Thiên Tướng"])
+def test_a_heading_set_too_tight_or_too_loose_is_still_a_heading(printed: str) -> None:
+    """Read as text it would hand its lines to the star above, and match the wrong charts."""
+    first, second = read(
+        f"- Đơn thủ tại Ngọ: nhanh.\n{printed}\n- Đơn thủ tại Mão: chậm.", style="outline"
+    )
+    assert first.when == every(TU, ALONE, place("Ngọ"))
+    assert second.when == every(star("Thiên Tướng"), ALONE, place("Mão"))
+    assert second.path[-1] == printed
+
+
+def test_a_number_that_opens_a_line_of_text_is_no_heading() -> None:
+    (only,) = read("- Đơn thủ tại Ngọ: nhanh gấp\n2.5 lần người khác.", style="outline")
+    assert only.quote == "Đơn thủ tại Ngọ: nhanh gấp 2.5 lần người khác."
+
+
+@pytest.mark.parametrize(
+    "heading", ["1.1. Tiên quyết", "1.1. Kết hợp nhận định", "1.1. Ảnh hưởng của Nhật"]
+)
+def test_a_heading_in_everyday_words_puts_no_condition(heading: str) -> None:
+    text, line = read(
+        "Phải xem trước khi đọc.\n- Phá đồng cung: vững.", style="outline", heading=heading
+    )
+    assert (text.quote, text.when) == ("Phải xem trước khi đọc.", None)
+    assert line.when == star("Phá Quân")
+
+
+@pytest.mark.parametrize("heading", ["1.1. Xự Môn", "1.1. Xự", "1.1. Những trường hợp có Triệt"])
+def test_a_heading_that_may_put_a_condition_is_not_taken_for_a_title(heading: str) -> None:
+    (only,) = read("- Đơn thủ tại Ngọ: nhanh.", style="outline", heading=heading)
+    assert only.when["all"][0]["is"] == "unread"
+
+
+def test_a_heading_that_stops_in_the_middle_takes_the_next_line() -> None:
+    (only,) = read(
+        "Nhật Nguyệt giáp\nCó đôi.", style="outline", heading="1.1. Thai đồng cung và có"
+    )
+    assert (only.quote, only.path[-1]) == ("Có đôi.", "1.1. Thai đồng cung và có Nhật Nguyệt giáp")
+
+
+def test_a_star_line_goes_below_the_plus_line_above_it() -> None:
+    found = read(
+        "- Đơn thủ tại Ngọ:\n+ Có Kình đồng cung: chậm.\n+ Có Hình đồng cung phải phân định như"
+        " sau:\n* Đàn bà: vững.\n* Đàn ông: vừa.\n+ Có Riêu đồng cung: vui.",
+        style="outline",
+    )
+    seat = (TU, ALONE, place("Ngọ"))
+    assert [p.when for p in found] == [
+        every(*seat, star("Kình Dương")),
+        every(*seat, star("Thiên Hình"), SEX),
+        every(*seat, star("Thiên Hình"), {"is": "sex", "sex": "male"}),
+        every(*seat, star("Thiên Riêu")),
+    ]
+    assert [len(p.path) for p in found] == [3, 4, 4, 3]
+
+
+def test_a_line_no_chart_can_place_under_the_one_above_stands_beside_it() -> None:
+    first, second, third = read(
+        "- Đơn thủ tại Ngọ:\n+ Đàn bà: vững.\n+ Phủ đồng cung:\n* Đàn bà: vui.\n+ Kình đồng cung: êm.",
+        style="outline",
+    )
+    assert first.when == every(TU, ALONE, place("Ngọ"), SEX)
+    assert second.when == every(TU, star("Thiên Phủ"), SEX)
+    assert [len(p.path) for p in (first, second, third)] == [3, 3, 3]
+    assert "không lá số nào" in second.notes[0]
+    # The next line says nothing against the place it is printed in.
+    assert third.when == every(TU, ALONE, place("Ngọ"), star("Kình Dương"))
+
+
+def test_a_line_that_sends_the_reader_elsewhere_says_nothing_itself() -> None:
+    pointer = (
+        "Coi Thiên Đồng (Tử đồng cung tại Tý; Tử đồng cung tại Ngọ) – Thái Dương (Cự đồng cung)."
+    )
+    first, second = read(f"- Đơn thủ: vững.\n- {pointer}", style="outline")
+    assert (second.quote, second.when) == (pointer, None)
+    # "Take A for B" is a rule and no reference.
+    (rule,) = read("- Coi Chính diệu xung chiếu như Chính diệu tọa thủ.", style="outline")
+    assert rule.when is not None
+
+
+def test_a_section_about_the_whole_chart_seats_no_star_in_the_palace() -> None:
+    found = read(
+        "1.1.1. Nhật tọa thủ Dần, Mão. Nguyệt tọa thủ Tuất,\nHợi\n"
+        "Trong trường hợp này, sao nào không gặp Tuần hay Triệt án ngữ, được coi là sáng sủa.\n"
+        "- Nhật sáng sủa, Nguyệt mờ ám: vui.\n- Nhật, Nguyệt cùng sáng sủa\n+ Sinh ban ngày: êm.\n"
+        "1.1.2. Nhật, Nguyệt tọa thủ đồng cung tại Sửu, Mùi\n- Gặp Tuần hay Triệt án ngữ: chậm.\n"
+        "1.2. Thái Dương\n- Sáng sủa tốt đẹp: vững.",
+        style="outline",
+        heading="1.1. Ảnh hưởng của Nhật, Nguyệt tại các vị trí trên bản đồ 12 cung",
+    )
+
+    def sits(name: str, *names: str) -> Any:
+        return {"is": "sits", "star": name, "in": list(names)}
+
+    apart = [sits("Thái Dương", "Dần", "Mão"), sits("Thái Âm", "Tuất", "Hợi")]
+    joint = {
+        "any": [every(sits("Thái Dương", name), sits("Thái Âm", name)) for name in ("Sửu", "Mùi")]
+    }
+    # The section says itself what bright means there, so the table of the engine must not.
+    assert [[part for part in p.when["all"] if part.get("is") != "unread"] for p in found[:-1]] == [
+        apart,
+        apart,
+        apart,
+        [joint],
+    ]
+    assert all(any(x.get("is") == "unread" for x in p.when["all"]) for p in found[:-1])
+    assert found[-1].when["all"][0] == star("Thái Dương")
+
+
+def test_a_word_that_opens_a_sentence_with_a_capital_is_not_a_star() -> None:
+    lines = (
+        "Sinh hai con, sau vui.",
+        "Sinh nhiều, sau vui.",
+        "Không được thong thả buổi đầu.",
+        "Bệnh ở hạ bộ, sau khỏi.",
+        "Bệnh ngoài da.",
+        "Bệnh tật hay kéo dài.",
+        "Tuyệt tự.",
+        "Giải trừ phiền muộn.",
+        "Cơ Nghiệp bền vững. Rất vui.",
+        "Thần thánh phù trợ.",
+    )
+    for line in lines:
+        (told,) = read(f"- {line}", style="outline")
+        assert (told.when, told.nested) == (TU, False), line
+    # The stars of the same names still read as stars.
+    (told,) = read("- Sinh, Bệnh đồng cung: vui.", style="outline")
+    assert told.when != TU
+
+
+def test_women_of_the_family_are_not_the_person_of_the_chart() -> None:
+    lines = "- Phủ đồng cung: vui. Đàn bà con gái trong họ vất vả.\n- Đàn bà con gái bận rộn."
+    kin = read(lines, style="outline", scope=["phuc_duc"])
+    assert [p.when for p in kin] == [every(TU, star("Thiên Phủ")), TU]
+    # The chapter of Mệnh speaks about the person.
+    person = read("Tử tọa thủ thì vui. Đàn bà con gái có cách này thì êm.")
+    assert person[1].when == every(SEX, TU) or person[1].when == every(TU, SEX)
+
+
+def test_a_statement_for_both_sexes_asks_for_neither() -> None:
+    lines = (
+        "Phủ đồng cung: đàn ông vui, đàn bà êm.",
+        "Phủ đồng cung: vững. Đàn ông nhờ vợ mà vui còn đàn bà nhờ chồng mà êm.",
+    )
+    for line in lines:
+        (told,) = read(f"- {line}", style="outline")
+        assert told.when == every(TU, star("Thiên Phủ")), line
+    (told,) = read("- Đàn ông vui, đàn bà êm.", style="outline")
+    assert told.when == TU
+    (told,) = read("- Phủ đồng cung: đàn bà êm.", style="outline")
+    assert told.when == every(TU, star("Thiên Phủ"), SEX)
+
+
+def test_branches_with_full_stops_between_them_are_one_list() -> None:
+    (told,) = read("- Đơn thủ tại Tý. Ngọ. Dần: vui. Rất êm.", style="outline")
+    assert told.when == every(TU, ALONE, place("Tý", "Ngọ", "Dần"))
+    assert told.quote == "Đơn thủ tại Tý. Ngọ. Dần: vui. Rất êm."
+
+
+def test_a_full_stop_after_a_heading_says_nothing() -> None:
+    (told,) = read("- Vui.", style="outline", heading="1.1. Tử, Phủ đồng cung Dần, Thân.")
+    assert told.when == every(TU, star("Thiên Phủ"), place("Dần", "Thân"))

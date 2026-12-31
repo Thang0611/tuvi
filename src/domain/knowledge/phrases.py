@@ -6,15 +6,18 @@ Where the book has more than one reading the tree keeps all of them under "agree
 docs/tuvi/knowledge-register.md, group R, lists the readings chosen here.
 """
 
+import json
 import re
 import unicodedata
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any
 
-from src.domain.knowledge.conditions import leaves
+from src.domain.knowledge.conditions import Truth, leaves
 from src.domain.knowledge.facts import BRANCHES, MAJORS, STEMS
-from src.domain.knowledge.names import SAT_TINH, SHORT, resolve
+from src.domain.knowledge.names import SAT_TINH, SHORT, STARS, resolve
+from src.domain.knowledge.pack import judged
 
 Node = dict[str, Any]
 BRIGHT = ["Miếu", "Vượng", "Đắc"]
@@ -40,6 +43,10 @@ class Topic:
     # The section is about each of its stars, not about the set they make.
     either: bool = False
 
+    @property
+    def judged_at(self) -> str:
+        return "menh" if "menh" in self.here else self.here[0]
+
 
 @dataclass(frozen=True)
 class Reading:
@@ -61,6 +68,13 @@ _PAIRS = {
     "Song Lộc": ("Hóa Lộc", "Lộc Tồn"),
     "Thiên , Địa Không": ("Thiên Không", "Địa Không"),
 }
+# Major stars of the southern and the northern dipper, by the headings of section 3, pages 33 to 38.
+# Tử Vi is of both.
+_DIPPERS = {
+    "nam": ("Thiên Phủ", "Thiên Tướng", "Thiên Lương", "Thất Sát", "Thiên Đồng", "Thái Dương",
+            "Thiên Cơ"),
+    "bắc": ("Thái Âm", "Tham Lang", "Cự Môn", "Liêm Trinh", "Vũ Khúc", "Phá Quân"),
+}  # fmt: skip
 _BRIGHT = ("sáng sủa tốt đẹp", "sáng sủa", "rực rỡ tốt đẹp")
 _DARK = ("mờ ám xấu xa", "mờ ám")
 _WORDS: dict[str, tuple[str, Any]] = {
@@ -122,6 +136,13 @@ _WORDS: dict[str, tuple[str, Any]] = {
         ("Đại Hao", "Tiểu Hao", "Tang Môn", "Bạch Hổ", "Thiên Khốc", "Thiên Hư"),
     ),
     "tứ sát": ("group", SAT_TINH[:4]),
+    **{
+        f"{word}{side} đẩu tinh": ("group", names)
+        for side, names in _DIPPERS.items()
+        for word in ("", "chính diệu ")
+    },
+    "hai chính diệu": ("two", None),
+    "một là": ("each", None),
     "nhiều": ("many", None),
     **{word: ("vague", None) for word in ("nhiều sao", "nhiều văn tinh", "nhiều trung tinh")},
     **{word: ("such", None) for word in ("nhất là", "hợp nhất là")},
@@ -145,7 +166,15 @@ _WORDS: dict[str, tuple[str, Any]] = {
     # A lifetime, not a birth year.
     "tuổi thọ": ("word", "tuổi thọ"),
     **{word: ("has", None) for word in ("có", "có thêm")},
+    # The book tells the hours by their branch and never says which of them are day or night.
+    **{
+        f"{who}sinh ban {part}": ("daytime", None)
+        for who in ("", "người ")
+        for part in ("ngày", "đêm")
+    },
     "giáp": ("flank", None),
+    # Yang or yin of a palace goes by its branch: section 3.2, page 6.
+    **{f"là {kind} cung": ("ground", BRANCHES[at::2]) for at, kind in enumerate(("dương", "âm"))},
     "tứ mộ": ("branches", ("Thìn", "Tuất", "Sửu", "Mùi")),
     "tứ sinh": ("branches", ("Dần", "Thân", "Tỵ", "Hợi")),
     "thân cư": ("body", None),
@@ -192,6 +221,15 @@ _NAMES: dict[str, tuple[str, Any]] = {
     # One missing stroke. Two branches fit and the caller narrows them down by geometry.
     **{name: ("typo", ("Tý", "Tỵ")) for name in ("Ty", "Tỷ")},
     "Thần": ("typo", ("Thân", "Thìn")),
+    # Everyday words that open a sentence with the capital of a star or a branch.
+    **{
+        phrase: ("word", phrase.split()[0].casefold())
+        for phrase in (
+            *("Bệnh ngoài", "Bệnh tật", "Bệnh ở", "Cơ nghiệp", "Cơ Nghiệp", "Giải trừ"),
+            *("Không được", "Không lợi", "Không những", "Phúc thọ", "Quý nhân", "Sinh ba"),
+            *("Sinh con", "Sinh hai", "Sinh nhiều", "Thần thánh", "Tuyệt tự"),
+        )
+    },
     "Tuần": ("mark", "Tuần"),
     "Triệt": ("mark", "Triệt"),
 }
@@ -199,7 +237,7 @@ _LONGEST = max(len(phrase.split()) for phrase in (*_WORDS, *_NAMES))
 # Kinds that speak about the chart. Left over before the meaning, they block a match.
 _SIGNALS = frozenset(
     "star pair branches typo stem mark solo seat rel with no void empty group many vague level "
-    "light flank age body palace sex polar side same menh_cuc".split()
+    "light flank age body palace sex polar side same menh_cuc two each daytime ground".split()
 )
 # What a person is, apart from the chart.
 _PERSON = frozenset(("sex", "age", "polar"))
@@ -222,7 +260,17 @@ def clean(text: str) -> str:
     # Glosses that add nothing: "Mão, Tỵ (Âm cung)", "Tý (Khảm)", "đơn thủ (không gặp ...)".
     text = re.sub(r"\((?:\w+ cung|không gặp Chính diệu khác đồng cung|tuy [^()]*)\)", " ", text)
     text = re.sub(rf"\b({'|'.join(BRANCHES)})\s*\(\w+\)", r"\1", text)
+    text = re.sub(rf"\b({'|'.join(BRANCHES)})\. (?=(?:{'|'.join(BRANCHES)})\b)", r"\1, ", text)
+    # "Kiếp (Sát)" prints the rest of the name of another star than "Kiếp".
+    text = re.sub(
+        r"\b(\w+) \((\w+)\)",
+        lambda found: name if (name := f"{found[1]} {found[2]}") in STARS else found[0],
+        text,
+    )
     text = re.sub(r"\(cùng (sáng sủa|mờ ám)\)", r"\1", text)
+    text = re.sub(r"\((?:\w+ ){1,3}là [^()]*\)", " ", text)
+    # A line that announces the cases below it.
+    text = re.sub(r",? ?(?:vậy )?phải phân định (?:như sau|hai trường hợp)\b", "", text)
     # "Xương hay (Khúc)" is "Xương (hay Khúc)", and "(hay có Phá tọa thủ)" is a plain choice.
     text = re.sub(r"\bhay \((\w+)\)", r"(hay \1)", text)
     text = re.sub(r"\(hay có ([^()]*)\)", r"hay có \1", text)
@@ -290,17 +338,20 @@ def with_unread(node: Node | None, left: Collection[Token]) -> Node:
 _APART = (("Kình Dương", "Đà La"), ("Đại Hao", "Tiểu Hao"))
 
 
-def _cases(before: Node, node: Node) -> bool:
-    """A star "alone" and the same star beside another major star cannot both hold."""
+@cache
+def _possible(condition: str, here: str) -> bool:
+    """Whether some placement of the major stars leaves room for a condition, given as JSON."""
+    found = judged(json.loads(condition), (here,), False)
+    return any(truth is not Truth.NOT_MATCH for _, truth in found)
 
-    def alone(item: Node) -> bool:
-        return any(part.get("is") == "alone" for part in item.get("all", [item]))
 
-    def beside(item: Node) -> bool:
-        parts: list[Node] = item.get("all") or item.get("any") or [item]
-        return any(part.get("star") in MAJORS and part.get("at") == "here" for part in parts)
+def exclusive(first: list[Node], second: list[Node], here: str) -> bool:
+    """Whether each part fits some chart and no chart fits both, so they are separate cases."""
 
-    return (alone(before) and (alone(node) or beside(node))) or (beside(before) and alone(node))
+    def possible(nodes: list[Node]) -> bool:
+        return _possible(json.dumps({"all": nodes}, sort_keys=True), here)
+
+    return possible(first) and possible(second) and not possible([*first, *second])
 
 
 def names_of(node: Node) -> set[str]:
@@ -686,8 +737,40 @@ class Reader:
             self.i = back
         return unread(spell(self.tokens[start : self.i]).rstrip(","), "threshold")
 
+    def one_of_each(self) -> Node | None:
+        """hai Chính diệu, một là Nam Đẩu tinh và một là Bắc Đẩu tinh tọa thủ đồng cung"""
+        groups: list[Node] = []
+        self.take("two")
+        while self.kind() in ("and", "each"):
+            self.skip("and")
+            group = self.take("group") if self.take("each") else None
+            if group is None:
+                return None
+            groups.append(any_of([_leaf(name, "here", self.of) for name in group.value]))
+        self.take("seat")
+        return all_of(groups) if len(groups) == 2 and self.relations() == ["here"] else None
+
+    def dipper(self, stars: tuple[str, ...]) -> Node | None:
+        """Chính diệu Nam Đẩu tinh tọa thủ [như Thiên Phủ, Thiên Tướng]
+
+        The book weighs one star of each kind together, and Tử Vi beside a star, in other lines.
+        """
+        if not self.take("seat"):
+            return None
+        if self.kind() == "word" and self.tokens[self.i].text == "như":
+            while self.kind() != "end" and self.tokens[self.i].text not in ("thì", ":", "."):
+                self.i += 1
+        (others,) = (names for names in _DIPPERS.values() if names != stars)
+        mine, theirs = (
+            any_of([_leaf(name, "here", self.of) for name in names])
+            for names in (stars, (*others, "Tử Vi"))
+        )
+        return all_of([mine, {"not": theirs}])
+
     def thing(self, opening: str = "") -> Node | None:
         """What a palace or star meets: a star list, a group, a marker or "many stars"."""
+        if self.kind() == "two":
+            return self.one_of_each()
         if self.kind() == "mark":
             return self.marks()
         if self.kind() == "vague":
@@ -696,6 +779,8 @@ class Reader:
         if group := self.take("group"):
             subject = self.seated | set(self.topic.stars)
             members = [name for name in group.value if name not in subject] or list(group.value)
+            if group.value in _DIPPERS.values() and (node := self.dipper(group.value)):
+                return node
             levels = self.levels()
             self.last = rels = self.far_relations() or self.last
             if levels and not many:
@@ -759,7 +844,7 @@ class Reader:
 
     def crowd(self) -> Node | None:
         """Tuần, Triệt án ngữ | nhiều sao sáng sủa | nhiều Sát tinh hội hợp"""
-        return self.thing() if self.kind() in ("mark", "vague", "many", "group") else None
+        return self.thing() if self.kind() in ("mark", "vague", "many", "group", "two") else None
 
     def met(self) -> Node | None:
         """gặp Xương, Khúc hội hợp | không gặp Tuần, Triệt án ngữ"""
@@ -933,6 +1018,9 @@ class Reader:
         if token and (light := self.take("light")):
             # A bright palace, not a bright star: the book gives no way to measure it.
             parts.append(unread(f"{token.text} {light.text}", "threshold"))
+        if token and (ground := self.take("ground")):
+            of = {"of": self.of} if self.of else {}
+            parts.append({"is": "branch", "in": list(ground.value)} | of)
         if place := self.seated_at():
             parts.append(place)
         back = self.i
@@ -989,7 +1077,10 @@ class Reader:
         if token is None:
             return None
         place = self.seated_at()
-        parts: list[Node] = [{"is": "alone"}] if token.kind == "solo" else []
+        parts: list[Node] = []
+        if token.kind == "solo":
+            minor = self.topic.stars and set(MAJORS).isdisjoint(self.topic.stars)
+            parts.append({"is": "marker", "marker": "Vô chính diệu"} if minor else {"is": "alone"})
         parts += [place] if place else []
         return all_of(parts) if parts else None
 
@@ -1037,8 +1128,14 @@ class Reader:
                 return None
         return node
 
+    def daytime(self) -> Node | None:
+        """Sinh ban ngày | Người sinh ban đêm"""
+        token = self.take("daytime")
+        return unread(token.text) if token else None
+
     def clause(self) -> Node | None:
         for read in (
+            self.daytime,
             self.person,
             self.despite,
             self.relation_of_cuc,
@@ -1081,8 +1178,10 @@ class Reader:
             if either and either.text == "hoặc" and not series and self.again():
                 # "hoặc A, hoặc B" is a choice of its own, not a choice with what came before.
                 series, either = True, None
-            if self.topic.outline and run and _cases(run[-1][1], node):
-                either = either or self.tokens[back]
+            if self.topic.outline and opening in ("star", "solo", "seat") and self.apart(run, node):
+                person = next((i for i, (kind, _) in enumerate(run) if kind not in _PERSON), 0)
+                runs.append([*run[:person], (opening, node)])
+                continue
             if opening == "star" and any(t.kind == "seat" for t in self.tokens[back : self.i]):
                 opening = "has"
             opened = [kind for kind, _ in run]
@@ -1106,6 +1205,20 @@ class Reader:
             else:
                 run.append((opening, node))
         return self.join(self.placed([run for run in runs if run]))
+
+    def apart(self, run: list[tuple[str, Node]], node: Node) -> bool:
+        """ "A đồng cung, B đồng cung": two cases when no chart seats both beside the star of the
+        section. The placement rules decide, first without the places, which may be misprinted."""
+        if not run:
+            return False
+        here = self.topic.judged_at
+        topic = [_leaf(name, "here", None) for name in self.topic.stars if name in MAJORS]
+        before, after = (
+            [part for item in nodes for part in item.get("all", [item])]
+            for nodes in ([*topic, *(item for _, item in run)], [*topic, node])
+        )
+        bare = [[part for part in side if part.get("is") != "branch"] for side in (before, after)]
+        return exclusive(bare[0], bare[1], here) or exclusive(before, after, here)
 
     @staticmethod
     def another(run: list[tuple[str, Node]], node: Node) -> bool:
@@ -1271,6 +1384,13 @@ def names_chart(text: str) -> bool:
     return any(_charted(tokens, i) for i in range(len(tokens)))
 
 
+def for_both_sexes(text: str) -> bool:
+    """ "Đàn ông ..., đàn bà ...": what happens to each, not a condition on the person."""
+    said = [token for token in tokenize(text) if token.kind in _SIGNALS]
+    sexes = {token.value for token in said if token.kind == "sex"}
+    return len(sexes) == 2 and all(token.kind == "sex" for token in said)
+
+
 def read_sentence(text: str, topic: Topic) -> Reading:
     """Prose: the condition comes first and the meaning follows without a fixed mark."""
     reader = Reader(tokenize(text), topic)
@@ -1300,6 +1420,31 @@ def read_whole(text: str, topic: Topic) -> Node:
     if reader.kind() == "end" and node:
         return node
     return with_unread(node, reader.tokens[reader.i :] or reader.tokens)
+
+
+def read_places(text: str) -> tuple[Node, tuple[str, ...]] | None:
+    """Nhật tọa thủ Dần, Mão. Nguyệt tọa thủ Tuất, Hợi | Nhật, Nguyệt tọa thủ đồng cung tại Sửu
+
+    Where the stars of a heading stand on the chart, whichever palaces those are.
+    """
+    reader = Reader(tokenize(text), Topic(here=()))
+    parts: list[Node] = []
+    stars: list[str] = []
+    while names := reader.names():
+        reader.take("seat")
+        joint = reader.relations()
+        reader.skip("at")
+        found = reader.branches()
+        if not found or len(found) > 1 or any(name not in MAJORS for name in names.meanings):
+            return None
+        seats = [
+            all_of([{"is": "sits", "star": name, "in": place} for name in names.meanings])
+            for place in ([[name] for name in found[0]] if joint else found)
+        ]
+        parts.append(any_of(seats))
+        stars += names.meanings
+        reader.take_text(".")
+    return (all_of(parts), tuple(stars)) if parts and reader.kind() == "end" else None
 
 
 def read_heading(text: str, pairs: Collection[frozenset[str]] = ()) -> tuple[Node, tuple[str, ...]]:
