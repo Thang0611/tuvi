@@ -67,7 +67,7 @@ test("FR-31 says how many statements are written from, and why the list below ma
   assert.equal(palaceText(choice(1,1,false)),"Mệnh (chưa đủ câu sách)");
   // More books would not open this one: no article may speak of illness.
   assert.equal(palaceText({...choice(0,0,false),id:"tat_ach",name:"Tật Ách"}),"Tật Ách (không viết về bệnh)");
-  for (const kept of [/tuổi/,/giới tính/,/Mệnh và Cục/,/đầu tư, vay mượn, cờ bạc/,/không gửi cho AI/]) assert.match(keptText,kept);
+  for (const kept of [/tuổi/,/giới tính/,/Mệnh và Cục/,/đầu tư, vay mượn, cờ bạc/,/máy chưa đối chiếu/,/không gửi cho AI/]) assert.match(keptText,kept);
 });
 
 test("FR-28 asks for a topic like for a palace, and never calls it one",async()=>{

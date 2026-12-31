@@ -141,6 +141,8 @@ function StatementView({statement,opposite,titles}:{statement:Statement;opposite
   const {expert}=statement;
   const notes=[
     statement.borrowed && "Cung không có chính tinh nên câu này xét theo sao ở cung xung chiếu.",
+    statement.partial && "Câu này còn nhắc tới sao, tuổi hoặc vị trí khác mà máy chưa đối chiếu, nên có thể chỉ một phần "+
+      "của câu đúng với bạn.",
     opposite,
   ].filter(Boolean);
   return <li data-statement={statement.id}>

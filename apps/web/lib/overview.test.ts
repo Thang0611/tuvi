@@ -39,6 +39,7 @@ test("FR-25 refuses an overview of another chart, of other rules or with a missi
     {...overview,sections:[...overview.sections].reverse()},
     withStatement({facts:[]}),withStatement({pages:[4]}),withStatement({source:"unknown"}),withStatement({quote:" "}),
     withStatement({expert:undefined}),withStatement({expert:{verdict:"verified"}}),withStatement({general:"no"}),
+    withStatement({partial:undefined}),
     {...overview,sections:[{...menh!,coverage:[{group:"chinh_tinh",facts:1,cited:1,label:"99%"}]},...rest]},
     {...overview,sections:[{...menh!,facts:[{text:"Cung Mệnh ở Sửu",facts:[]}]},...rest]}]) {
     const result=await answer(wrong);

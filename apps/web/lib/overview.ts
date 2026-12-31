@@ -14,8 +14,9 @@ const labels={
 export type Line={text:string;facts:string[]};
 type Quotation={id:string;quote:string;source:string;pages:number[];path:string[]};
 export type Fact={id:string;text:string};
-export type Statement=Quotation & {about:string|null;facts:Fact[];general:boolean;borrowed:boolean;opposed:string[];
-  expert:Review|null};
+export type Statement=Quotation & {about:string|null;facts:Fact[];general:boolean;borrowed:boolean;
+  /** It also names a star, a year or a place that nobody looked for in this chart. */
+  partial:boolean;opposed:string[];expert:Review|null};
 export type Reason={text:string;detail:string};
 export type Open=Quotation & {reasons:Reason[]};
 export type Coverage={group:keyof typeof groups;facts:number;cited:number;label:keyof typeof labels};
@@ -34,7 +35,7 @@ export const isBooks=list(shape<Book>({id:words,title:words,author:text,authorsh
   edition:one(...names(editions)),school:text}));
 const quotation={id:words,quote:words,source:words,pages:isPages,path:list(text)};
 export const isStatements=list(shape<Statement>({...quotation,about:maybe(words),facts:isFacts,
-  general:flag,borrowed:flag,opposed:list(words),expert:maybe(isReview)}));
+  general:flag,borrowed:flag,partial:flag,opposed:list(words),expert:maybe(isReview)}));
 const isOverview=shape<Overview>({
   chart_version_id:text,rules_version:text,knowledge_version:maybe(words),origin:one("template"),
   sources:isBooks,

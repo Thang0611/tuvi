@@ -162,8 +162,8 @@ export const ownText=({statements,own}:Pick<PalaceChoice,"statements"|"own">)=>o
   ?`Trong ${statements} câu có ${own} câu dựa vào nét riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
   :"Không câu nào dựa vào nét riêng của bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
 /** Why the list of statements may be longer than what an article was written from. */
-export const keptText="Câu chỉ nói về tuổi, giới tính hay Mệnh và Cục, câu chỉ xét thuận nghịch, câu về sức khỏe và câu về "+
-  "đầu tư, vay mượn, cờ bạc thì chỉ hiện ở đây cho bạn đọc, máy không gửi cho AI.";
+export const keptText="Câu chỉ nói về tuổi, giới tính hay Mệnh và Cục, câu chỉ xét thuận nghịch, câu còn nhắc tới điều máy "+
+  "chưa đối chiếu, câu về sức khỏe và câu về đầu tư, vay mượn, cờ bạc thì chỉ hiện ở đây cho bạn đọc, máy không gửi cho AI.";
 export const isPending=(state:ReadingState)=>state==="queued" || state==="running";
 export const progressText=(state:ReadingState)=>state==="queued"?"Bài đang chờ tới lượt…":
   "Mô hình đang viết. Máy kiểm câu dẫn và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
