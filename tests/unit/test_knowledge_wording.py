@@ -89,3 +89,33 @@ def test_a_sentence_on_how_to_read_a_chart_is_not_told() -> None:
     assert not tellable("Nhận định nghịch đảo ảnh hưởng của những sao tọa thủ, tốt hóa xấu.")
     # With a word about the person next to it there is something to tell.
     assert tellable(lesson + " Đường công danh chậm mà bền.")
+
+
+def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
+    def told(text: str, **how: bool) -> set[str]:
+        return {code for code, _ in refused(plain(text), "Quan Lộc", [], **how)}
+
+    for text in (
+        "Chưa thể nói bạn có đậu đợt tới không, nhưng bạn thường hợp với nề nếp.",
+        "Sách không nêu mốc tuổi cụ thể để nói khi nào bạn chín chắn hơn.",
+        "Sách không chỉ ra nên chọn trước hay sau Tết. Trong nhà, bạn thường đảm đang.",
+        "Điều này chưa đủ để nói bạn có thể trông cậy vào các con tới đâu khi về già.",
+    ):
+        assert told(text, answers=True) == set(), text
+        # In a claim, and in the summary of an article, there is nobody who asked for a time.
+        assert "time" in told(text), text
+    for text in (
+        "Sách không nói bạn thiếu may mắn, năm tới bạn có thể gặp người hợp ý.",
+        "Sách không nói rõ nhưng sang năm bạn dễ có tin vui.",
+        "Năm tới bạn có thể gặp người hợp ý, sách không nói thêm.",
+        "Bạn không cần lo, đợt tới bạn dễ đậu.",
+    ):
+        assert "time" in told(text, answers=True), text
+    for text in (
+        "Những điều này không cho biết bạn có tên trong danh sách sắp tới hay không.",
+        "Sách ở đây không cho biết khi nào bạn có thể mua nhà hay có nên mua lúc này không.",
+        "Sách ở đây không so sánh công việc ở Nhật và Huế.",
+        "Sách không cho biết vì sao đóng góp của bạn không được ghi nhận.",
+    ):
+        assert told(text, closing=True, hedged=False) == set(), text
+    assert told("Sang năm bạn dễ được thăng chức.", closing=True, hedged=False) == {"time"}

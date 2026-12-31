@@ -84,6 +84,7 @@ def test_polarity(text: str, expected: str) -> None:
         ("là hạng tham quan, làm giàu phi nghĩa.", ["nhan_pham"]),
         ("là người hoang đàng, tàn nhẫn.", ["nhan_pham"]),
         ("tính biến lận.", ["nhan_pham"]),
+        ("Sinh nhiều nuối ít, con không ở gần cha mẹ lâu được.", ["cai_chet"]),
         ("là người vô dụng, bỏ đi.", ["nhan_pham"]),
         ("nên suốt đời cô đơn sầu khổ.", ["khon_cung"]),
         ("là người yếm thế, làm việc gì cũng thất bại.", ["khon_cung"]),

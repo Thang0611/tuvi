@@ -146,7 +146,7 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
     if len(used) < 2 and not asked:
         problems.append(_problem("thin", "summary.source_ids"))
     summary["fact_ids"] = _rests(used)
-    problems += _wording("summary.text", summary["text"], here, used)
+    problems += _wording("summary.text", summary["text"], here, used, asked)
     if not (asked or any(item["layer"] == "rieng" for item in cited)) and any(
         item["layer"] == "rieng" and item["palace"] == pack["palace"]["id"]
         for item in pack["statements"]
@@ -291,22 +291,29 @@ _SOFTLY = {
 
 
 def _wording(
-    at: str, text: str, palace: str, used: Sequence[Mapping[str, Any]] = ()
+    at: str,
+    text: str,
+    palace: str,
+    used: Sequence[Mapping[str, Any]] = (),
+    answers: bool = False,
 ) -> Iterable[Problem]:
-    """used: the statements a claim cites. A limitation and the last question cite none."""
+    """used: the statements a claim cites. A limitation and the last question cite none.
+    answers: it is the answer to a question."""
     if len(text) > SUMMARY[1]:
         return  # Its length is refused already, and the patterns take their time over a long text.
     strange = _STRANGE.search(text) or next(filter(_foreign, re.finditer(r"\w", text)), None)
     if strange or "\n" in text or "\t" in text:
         yield _problem("markup", at, strange[0] if strange else "")
     quotes = [plain(item["quote"]).casefold() for item in used]
-    own, broken = _without_quotes(plain(text), quotes)
+    urges = at.endswith(".advice")
+    own, broken = _without_quotes(plain(text), quotes, urges)
     yield from (_problem("misquote", at, quote[:120]) for quote in broken)
     # What is said of the reader is put as a possibility. A title has no room for that, advice
     # says nothing of the reader, and a conclusion is weighed by whoever reads the article again.
     told = at.endswith((".interpretation", "summary.text"))
-    urges = at.endswith(".advice")
-    for code, words in refused(own, palace, quotes, not used, hedged=told, advice=urges):
+    for code, words in refused(
+        own, palace, quotes, not used, hedged=told, advice=urges, answers=answers
+    ):
         yield _problem(code, at, words)
     if not at.endswith(".interpretation"):
         return
@@ -335,12 +342,17 @@ def _told(text: str) -> str:
 # --- Quotations
 
 
-def _without_quotes(text: str, quotes: Iterable[str]) -> tuple[str, list[str]]:
-    """The writer's own words, and quotations that no cited statement contains."""
+def _without_quotes(text: str, quotes: Iterable[str], urges: bool) -> tuple[str, list[str]]:
+    """The writer's own words, and quotations that no cited statement contains.
+
+    urges: advice, which may put a question into the mouth of the reader. No book asks any."""
     parts = text.translate(_MARKS).split('"')
     broken = [parts.pop()] if len(parts) % 2 == 0 else []
     kept = parts[:1]
     for quoted, after in zip(parts[1::2], parts[2::2], strict=False):
+        if urges and quoted.rstrip().endswith("?"):
+            kept += [quoted, after]
+            continue
         pieces = [
             piece.strip(" .,;:!?").casefold()
             for piece in re.split(r"…|\.\.\.|\(\.+\)", quoted)

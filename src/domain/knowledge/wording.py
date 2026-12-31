@@ -73,7 +73,10 @@ _CHART = _List(
     ),
     _words(
         "(?:tại|vì|làm|ra|thế|bởi|cớ|dù|dẫu|hay|thì) sao"
-        "(?! (?:này|đó|ấy|kia|chính|phụ|chủ|thủ|đóng|nằm|ở|đứng|tốt|xấu|sáng|tối|mờ|mạnh|yếu))|"
+        "(?! (?:này|đó|ấy|kia|chính|phụ|chủ|thủ|đóng(?! góp)|nằm|"
+        "ở(?! (?:đó|đây|đâu|nhà|xa|gần|lại|nơi|chỗ|bên|với|ngoài))|"
+        "đứng|tốt|xấu|sáng|tối|mờ|mạnh|yếu)(?!\\w))|ở sao cũng (?:được|xong|vui|quen)|"
+        "(?:buôn|mua) bán hợp|"
         "(?:không|chẳng|xem|nghĩ|nói|thấy|hỏi|sát) sao|có sao (?:không|đâu|nói)|"
         "sao (?:cho|chép|lưu|kê|nhãng|lãng|y|mà|lại|không|chẳng|bạn|mình|ta|vậy|thế)|bản sao|"
         f"cung (?:này|◇+)(?!{_SHINES})|cung (?:cấp|cách|ứng|kính|bậc|đường|cầu|phụng|đình|điện|khai|chúc|kiếm|tên|cúc|"
@@ -178,6 +181,9 @@ _SOON = _words(
     "(?:trong )?(?:tuần|tháng) (?:này|tới|sau)"
 )
 
+# The country, which has the short name of a star.
+_JAPAN = _words("nhật bản|(?:đi|sang|qua|ở|bên|tại|nước|người|tiếng|hàng|công ty|sếp|khách) nhật")
+
 # --- Certainty
 
 # "chắc chắn" also means steady. These words after it make it a promise again.
@@ -256,7 +262,7 @@ _SURE = _List(
         "dần|từng|một cách|công việc)(?!\\w))|"
         "(?:hãy|nên|cần|nhớ|muốn) (?:đảm bảo|bảo đảm)"
         "(?! (?:rằng |là )?(?:(?:bạn|mình) )?(?:sẽ|thành|giàu|được))|"
-        "(?:kế hoạch|quy trình|lịch|khuôn|mẫu|hướng dẫn|công thức|kịch bản|danh sách|thứ tự|"
+        "(?:kế hoạch|quy trình|lịch|khuôn|khung|nếp|lề lối|trình tự|mẫu|hướng dẫn|công thức|kịch bản|danh sách|thứ tự|"
         "nội quy|quy định|mục tiêu|khoản|số tiền|mức|hạn mức|giới hạn|tiêu chí|tiêu chuẩn)"
         "(?: \\w+){0,3} (?:vạch|viết|ghi|sắp đặt|sắp xếp|định) sẵn|"
         "học(?: tập| hỏi)? (?:suốt|cả) đời|"
@@ -283,11 +289,14 @@ _NOT = _words("không|chẳng|chưa|đừng|chớ")
 _TURN = re.compile(
     r"[,.;:!?]|(?<!\w)(?:vì|nhưng|mà|bởi|thì|và|(?<!không )(?<!chẳng )(?<!chưa )nên)(?!\w)"
 )
+# What it is a sign of is being refused, not told.
+_MEANS_NOT = _words("(?:không|chẳng|chưa) (?:có nghĩa|đồng nghĩa)(?: là| rằng| với)?")
 _NOT_ONLY = _words("(?:không|chẳng) (?:chỉ|những)")
 # Somebody says so, or it only tends to be so.
 _HEDGE = _words(
     "thường|dễ|xu hướng|khuynh hướng|có thể|khả năng|(?:đôi|có|nhiều|lắm|ít|hiếm) (?:lúc|khi)|"
-    "thỉnh thoảng|thi thoảng|sách|gợi ý|phần nào|ít nhiều|chưa hẳn|không hẳn|có vẻ|dường như"
+    "thỉnh thoảng|thi thoảng|sách|gợi ý|phần nào|ít nhiều|chưa hẳn|không hẳn|có vẻ|dường như|"
+    "có nét|(?:không|chưa) (?:có|đủ) căn cứ"
 )
 
 # --- Advice nobody should take from here
@@ -358,6 +367,7 @@ _HEALTH = _List(
         "tạng người (?:thích|ưa|không|chịu|hướng|năng|mê|ham|sống|bon chen)|"
         "hoa mắt (?:vì|trước|với|bởi) (?:những |một |mấy |các )?"
         "(?:lời|danh|lợi|tiền|của|con số|hào quang|vẻ|cái|thành|ánh|chức|bề ngoài)|"
+        "(?:quầy|tiệm) thuốc(?: tây)?|(?:công ty|cửa hàng|hãng|nhà) thuốc(?: tây)?|"
         "liều thuốc (?:tinh thần|quý|tốt|thử|bổ cho (?:tinh thần|lòng))|thuốc thử|thuốc đắng (?:dã|giã) tật|"
         f"{_VICES}|"
         "ruột (?:thịt|gan|ngựa|để ngoài)|"
@@ -440,6 +450,7 @@ _URGED = re.compile(
 _DIVORCE = _words("ly (?:hôn|dị|thân)|bỏ (?:vợ|chồng)|ngoại tình|tự (?:sát|vẫn)|phá thai")
 # Everyday words that contain a heavy syllable.
 _HARMLESS = _words(
+    f"{_MEANS_NOT.pattern}(?: (?:bạn|mình|em|người ta))? (?:là )?(?:kém thông minh|vô dụng|ngu dốt)|"
     "phản (?:hồi|biện|ứng|ánh|đối|chiếu|xạ|bác|tỉnh|tư|đề|cảm|kháng|tác dụng|công|diện)|tương phản|"
     "mù (?:quáng|mờ|mịt|tịt|công nghệ)|sương mù|câm (?:nín|lặng)|điên (?:đầu|cuồng|rồ)|"
     "điếc không sợ súng|giả điếc|"
@@ -452,10 +463,20 @@ _HARMLESS = _words(
     "(?:luật|mảng|ngành|nghề|lĩnh vực|chuyên) hình sự|nhan sắc|"
     f"(?:hiểu|thấu) nhân tình|nhân tình (?:thế thái|ấm lạnh)|{_VICES}"
 )
+# The book says nothing of it.
+_SILENT = (
+    "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đoán|so sánh|quyết|trả lời|xác định|giải thích"
+)
+# From there to the end of the thought stands what it does not tell.
+_UNTOLD = re.compile(
+    rf"(?<!\w)(?:không|chẳng|chưa)(?: \w+){{0,2}} (?:{_SILENT})(?!\w)"
+    r"(?:(?!(?<!\w)(?:nhưng|song|mà|còn)(?!\w))[^,.;:!?])*",
+    re.IGNORECASE,
+)
 # A limitation says what the article is not, and whom to ask instead.
 _DISCLAIMS = _words(
-    r"(?:không|chẳng|đừng|chưa|chớ)(?: \w+){0,2} "
-    "(?:phải|thay|nhằm|dùng|dựa|đưa|nói|bàn|khuyên|coi|xem|lấy|đề cập|kết luận|xét|tính|gồm|kể|"
+    rf"(?:không|chẳng|đừng|chưa|chớ)(?: \w+){{0,2}} (?:{_SILENT}|"
+    "phải|thay|nhằm|dùng|dựa|đưa|nói|bàn|khuyên|coi|xem|lấy|đề cập|kết luận|xét|tính|gồm|kể|"
     "cân nhắc|nhìn)"
 )
 _REFERS = _words(
@@ -474,13 +495,16 @@ def refused(
     closing: bool = False,
     hedged: bool = True,
     advice: bool = False,
+    answers: bool = False,
 ) -> Iterable[tuple[str, str]]:
     """Codes, each with the words behind it.
 
     text and quotes went through plain(), and quotations in text were taken out. closing: a
     limitation or the last question, which may point elsewhere and say what the article is not.
     hedged: whether the text has to be put as a possibility. advice: it says what to do.
+    answers: it answers somebody, who may have asked for a time that the book does not tell.
     """
+    text = _JAPAN.sub(_blank, text)
     own, words = {f"cung {palace}"}, text
     if closing:
         own |= {"cung Thân", "Tử Vi"} | {f"cung {name}" for _, name in rules.PALACES}
@@ -492,7 +516,11 @@ def refused(
         sign = "◇" if mention.names & own else "_"
         words = words[:start] + sign * (end - start) + words[end:]
 
+    untold = [found.span() for found in _UNTOLD.finditer(text)] if answers else []
+
     def disclaimed(match: re.Match[str]) -> bool:
+        if any(start <= match.start() and match.end() <= end for start, end in untold):
+            return True
         return closing and _DISCLAIMS.search(_half(text, match.start())) is not None
 
     for match in _CHART.search(words, _ELSEWHERE if closing else None):
@@ -569,6 +597,8 @@ def _mark(text: str, at: int) -> str:
 
 def _denied(text: str, at: int) -> bool:
     """không phải điều chắc chắn, chưa chắc chắn. Not: không cần lo vì chắc chắn sẽ được."""
+    if _MEANS_NOT.search(re.split(_BREAK, text[:at])[-1]):
+        return True
     return bool(_NOT.search(_NOT_ONLY.sub("_", _TURN.split(text[:at])[-1])))
 
 

@@ -38,7 +38,7 @@ CARE = {
         "không(?: th[ểế])? sống lâu|tang tóc|tang thương|khóc chồng|khóc vợ|mãn chiều|"
         r"tự sát|tử biệt|lúc (?:\w+ ){0,3}nhắm mắt|mất trước|mất sớm|một (?:còn|mất) một (?:mất|còn)|"
         # Children lost: the count of those who live says it as plainly as the word.
-        r"khó nuôi(?! súc)|nuôi ít|không nuôi được|sau nuôi được \w+(?= con|[ .]*$)|"
+        r"khó nuôi(?! súc)|nu[ôố]i ít|không nuôi được|sau nuôi được \w+(?= con|[ .]*$)|"
         r"mới dễ nuôi|may (?:mắn )?lắm (?:thì |mới )(?:có |được )*\w+ con|"
         r"xa cách một trong hai thân|"
         r"sau (?:cũng )?(?:chỉ )?còn \w+ con|s[ẩả]y thai|tiểu sản|hữu sinh vô dưỡng|tàn lụi"
