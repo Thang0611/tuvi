@@ -355,6 +355,12 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 | Tác tử bộ đọc sách, chưa từng thấy đề thứ năm | `src/domain/knowledge/{passages,conditions,phrases,names,words,mentions,facts,evidence,build,tone}.py`, dòng `CHECKER` trong `pack.py`, `docs/tuvi/knowledge-register.md`, ca kiểm `tests/unit/test_knowledge_*.py` trừ `test_knowledge_pack.py` và `test_knowledge_db.py` | worktree riêng, nhánh `work/s07-parser` |
 | Phiên chính | phần còn lại của bảng trên, thêm `src/application/rereading.py`, `src/domain/knowledge/{verify,wording,pack}.py` | worktree riêng, nhánh `feature/S07-deep-reading` |
 
+- Kết quả ngày 01/01/2027, commit `4799df3` và `a28c7fe`:
+  - Tác tử rà soát độc lập đọc `133712e..dd8da51`: không có lỗi mã chặn việc đẩy lên, 13 điểm phải sửa. Đã sửa cả 13. Đáng kể nhất: mô hình đọc lại nay đọc cả đề mục và phần giới hạn, và không bao giờ là chính mô hình đã viết; worker được báo dừng thì trả việc lại hàng; [ops/production.md](../../ops/production.md) có mục riêng cho lần chuyển đầu tiên.
+  - Gói sách thứ bảy có đủ mười hai cung. Đề 5 chấm chín chương mới, lần chạy đầu: báo nhầm 0/121 và 1/121, đạt ngưỡng 1%. Nhận ra 79,47% và 80,85%, bỏ sót 3,31% và 2,13%: mỗi ngưỡng hụt ở một người đọc. Xem mục 7 của [ai-architecture-plan.md](ai-architecture-plan.md).
+  - Kiểm nhanh trên `4799df3`: 1.791 ca Python, 120 ca web, mypy 145 tệp, ruff, ESLint, typecheck đều đạt. Bộ đọc sách: 464 ca đạt trên `a28c7fe`.
+- Phân công tiếp, từ `a28c7fe`: tác tử bộ đọc sách giữ `src/domain/knowledge/{build,pack,passages,phrases,names,tone}.py`, ca kiểm tương ứng và nhóm R của sổ kiến thức, để đọc tên viết tắt và các câu không lá số nào gặp. Tác tử này không được xem đề 5.
+
 ### S08 phần một · Báo lỗi và phiếu phản ánh, 31/12/2026, từ nhánh `feature/S07-deep-reading`
 
 - Phạm vi: FR-32, FR-72. Ngoài phạm vi: chuyên đề (FR-28), chat (FR-29), đơn hàng và hoàn tiền (S09). Phần này không gọi AI và phải chạy được khi AI, tài khoản và trang quản trị đều tắt.

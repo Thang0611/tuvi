@@ -113,6 +113,8 @@ Ba loại nằm chung một bảng và đi chung một đường xét.
 
 Đo trên Tân Biên, ba chương Mệnh, Quan Lộc, Tài Bạch và mục 1.4: 3.307 dòng thành 1.162 đoạn, gồm 908 luật, 249 bán cấu trúc, 5 đoạn văn. 337 đoạn mang nhãn nặng nề nên tổng quan không hiện. 11 đoạn bị cách ly: 4 đoạn có điều kiện không lá số nào thỏa, 7 đoạn chỉ gọi tên một cách xếp sao mà không có lời luận. Một câu thơ ba dòng ở trang 72 bị tách sang hai đoạn; chữ vẫn đủ nhưng câu trích đứt giữa.
 
+Từ 01/01/2027 gói thứ bảy có **đủ mười hai cung**: 5.794 dòng thành 2.336 đoạn, gồm 1.884 luật, 430 bán cấu trúc, 22 đoạn văn. 918 đoạn mang nhãn nặng nề. 33 đoạn bị cách ly: 18 đoạn chồng nhau, 8 đoạn không lá số nào thỏa, 7 đoạn chỉ gọi tên cách xếp sao. Cung Tật Ách gần như chỉ nói bệnh và thương tích, nên tổng quan của cung này chỉ còn hai câu có thể hiện, và không có bài luận.
+
 ## 5. Chất lượng nguồn, mâu thuẫn, trường phái, độ phủ
 
 ### Không có điểm tổng
@@ -183,10 +185,19 @@ Mỗi ô ghi theo hai người đọc. Ngưỡng ở mục 12.
 | Đề 1, lần chạy đầu | 0,76% · 0% | 0,84% · 2,12% | **53,97% · 62,43%** |
 | Đề 2, lần chạy đầu của bản đọc 2 | **1,30%** · 0,87% | 1,32% · 0,88% | **73,03% · 65,00%** |
 | Đề 2, bản đọc 3, đã nhìn đề | 0% · 0,89% | 0,33% · 0% | 73,03% · 65,00% |
+| Đề 5, chín chương mới, lần chạy đầu | 0% · 0,83% | **3,31%** · 2,13% | **79,47%** · 80,85% |
 
 Đề 2 dùng lá số và câu mới, làm sau khi sửa theo đề 1. Hai người đọc đồng thuận 93–95%.
 
-**Ngưỡng 80% chưa đạt.** Gần hết phần thiếu nằm ở một chỗ: câu có "nhiều sao sáng sủa", "nhiều Sát tinh". Sách không cho con số nên máy trả UNKNOWN, còn người đọc tự ước lượng. Bỏ các câu đó ra thì máy khớp 95% ở người đọc thứ nhất và 90% ở người thứ hai. Tôi giữ UNKNOWN vì đặt đại một con số là bịa luật. Muốn đạt cần người am hiểu sách chọn ngưỡng cho chữ "nhiều" (mục R08 và R20 của sổ kiến thức).
+**Đề 5** gồm 126 đoạn của chín chương Phụ Mẫu, Phúc Đức, Điền Trạch, Nô Bộc, Thiên Di, Tật Ách, Tử Tức, Phu Thê, Huynh Đệ, 189 lá số, 756 ô. Người ra đề và hai người đọc không thấy mã. Mã băm của bộ đọc và gói được ghi trước khi chạy.
+
+- Có 9 đoạn không có trong gói nên bị loại khỏi phép tính: 5 đoạn của bảng 9.1 và 4 đoạn của mục 6.2 về mồ mả. Đó là hai phần cố ý không nhập. Số này vượt mức 7 đoạn phải nêu rõ. 702 ô còn lại được chấm.
+- Máy báo đúng 121 ô. Người đọc thứ nhất không phản đối ô nào, người thứ hai phản đối một ô ("Hỷ Thần, Dưỡng", trang 206).
+- Chỉ xét các ô hai người đọc cùng nhãn: 0 ô báo nhầm, 2/137 ô bỏ sót (1,46%), 114/137 ô nhận ra (83,21%).
+- Bảy đoạn có chữ "nhiều sao" không kèm con số: máy trả UNKNOWN ở mọi ô, không báo nhầm ô nào.
+- Tật Ách yếu nhất: 6/12 và 6/11 ô nhận ra. Lý do là tên viết tắt chưa đọc được ("Điếu", "Hỉ") và vài gạch liệt kê sao mà sách không nói cần một hay cần đủ.
+
+**Ngưỡng 80% ở đề 2 chưa đạt.** Gần hết phần thiếu nằm ở một chỗ: câu có "nhiều sao sáng sủa", "nhiều Sát tinh". Sách không cho con số nên máy trả UNKNOWN, còn người đọc tự ước lượng. Bỏ các câu đó ra thì máy khớp 95% ở người đọc thứ nhất và 90% ở người thứ hai. Tôi giữ UNKNOWN vì đặt đại một con số là bịa luật. Muốn đạt cần người am hiểu sách chọn ngưỡng cho chữ "nhiều" (mục R08 và R20 của sổ kiến thức).
 
 Một phần quy ước của máy đã lộ cho vài người đọc đề 1 qua lời giao việc, và một người đọc thứ ba bị loại vì chỉ đồng thuận 70%. Vì vậy đề 2 đáng tin hơn đề 1.
 
@@ -358,9 +369,9 @@ Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% 
 - [x] Đủ bảng chân trị của bốn phép; 2.000 điều kiện ngẫu nhiên giữ tính chất "không lật kết quả đã rõ".
 - [x] Nhị hợp, giáp, tam hợp, xung chiếu đúng ở cả 12 chi.
 - [x] Sổ bảo toàn khớp 100% dòng của phạm vi nhập: 3.307 dòng, 1.162 đoạn, 11 đoạn cách ly kèm lý do.
-- [ ] Bộ chấm độc lập, lần chạy đầu: trong các cặp máy báo MATCH, không quá **1%** có đáp án "sai". *Đề 1 đạt (0,76% và 0%). Đề 2: một người đọc 0,87%, người kia 1,30% nên chưa đạt trọn. Sau khi sửa còn 0% và 0,89%, nhưng đó là điểm đã nhìn đề.*
-- [x] Trong các cặp có đáp án "đúng", máy báo NOT_MATCH không quá **3%**: cao nhất 2,12%.
-- [ ] Trong các cặp có đáp án "đúng", máy báo MATCH ít nhất **80%**. *Chưa đạt: 73% và 65%, do chữ "nhiều sao". Xem mục 7.*
+- [x] Bộ chấm độc lập, lần chạy đầu: trong các cặp máy báo MATCH, không quá **1%** có đáp án "sai". *Đạt ngày 01/01/2027 ở đề 5 với cả hai người đọc: 0/121 và 1/121. Trước đó đề 1 đạt, đề 2 chưa đạt trọn (1,30% ở một người đọc).*
+- [ ] Trong các cặp có đáp án "đúng", máy báo NOT_MATCH không quá **3%**. *Đề 1 và đề 2 đạt, cao nhất 2,12%. Đề 5: 2,13% ở một người đọc, 3,31% (5/151) ở người kia, nên chưa đạt trọn.*
+- [ ] Trong các cặp có đáp án "đúng", máy báo MATCH ít nhất **80%**. *Đề 5: 80,85% và 79,47%, thiếu một ô ở một người đọc. Ba chương cũ ở đề 2: 73% và 65%, do chữ "nhiều sao". Xem mục 7.*
 - [x] Bảng Tứ Hóa mặc định khóa bằng ca hồi quy; ba phương án thử chỉ đổi đúng ô dự kiến.
 
 ### Giai đoạn 2 · Kho và phát hành
