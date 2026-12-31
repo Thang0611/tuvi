@@ -1,5 +1,6 @@
 """Cutting a book into statements, on a made-up book. No sentence here is Tử Vi knowledge."""
 
+import json
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -411,6 +412,18 @@ def test_a_manual_condition_carries_its_reason() -> None:
         profile={"fix": [fix | {"starts": "Nếu Tử hỏng chữ", "read": "Nếu Tử hãm địa"}]},
     )[1]
     assert (later.when["in"], later.notes) == (["Hãm"], ["in thiếu"])
+
+
+def test_a_row_of_a_table_only_names_the_case_of_the_lines_under_it() -> None:
+    row = {"under": "1.1.", "starts": "Đàn bà", "why": "cột phải", "when": json.dumps(SEX)}
+    text = "- Đàn bà\n+ Tại Tý: vững.\n+ Tại Ngọ: nhanh."
+    first, *lines = read(text, style="outline", profile={"fix": [row]})
+    assert first.quote == "Đàn bà"
+    # Such a row says nothing about anybody, so it is no statement.
+    assert read(text, style="outline", profile={"fix": [row | {"case": True}]}) == lines
+    assert [line.when["all"][1:] for line in lines] == [
+        [SEX, {"is": "branch", "in": [name]}] for name in ("Tý", "Ngọ")
+    ]
 
 
 def test_page_headers_are_cut_from_the_end_of_a_quote() -> None:

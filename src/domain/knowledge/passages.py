@@ -497,7 +497,9 @@ class Book:
         if fixed := self.fix(ctx.path, printed):
             notes.append(fixed["why"])
             if "when" in fixed:
-                return Said([printed], [body], json.loads(fixed["when"]), notes)
+                # A row of a table may only name the case of the lines under it, and say nothing.
+                told = "" if fixed.get("case") else body
+                return Said([printed], [told], json.loads(fixed["when"]), notes)
             if "read" in fixed:
                 body = fixed["read"] + body[len(fixed["starts"]) :]
         if block.kind == "text" and ctx.base is None:
