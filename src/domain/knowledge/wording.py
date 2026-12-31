@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from src.domain import tuvi_rules as rules
+from src.domain.knowledge.facts import slug
 from src.domain.knowledge.mentions import find, plain
 from src.domain.knowledge.tone import heavy
 
@@ -72,7 +73,7 @@ _CHART = _List(
         "(?<!phù )hợp cách(?=[,.;:!?]|$| (?:nên|và|thì|theo|trong|vì))"
     ),
     _words(
-        "(?:tại|vì|làm|ra|thế|bởi|cớ|dù|dẫu|hay|thì) sao"
+        "(?:tại|vì|làm|ra|thế|bởi|cớ|dù|dẫu|hay|thì|gọi|xưng hô) sao"
         "(?! (?:này|đó|ấy|kia|chính|phụ|chủ|thủ|đóng(?! góp)|nằm|"
         "ở(?! (?:đó|đây|đâu|nhà|xa|gần|lại|nơi|chỗ|bên|với|ngoài))|"
         "đứng|tốt|xấu|sáng|tối|mờ|mạnh|yếu)(?!\\w))|ở sao cũng (?:được|xong|vui|quen)|"
@@ -178,8 +179,14 @@ _TIME = _List(
 # What lies behind somebody. It is their own story when they told it, and no prediction.
 _PAST = _words(
     f"(?:nghỉ|về) hưu|(?:thời|thuở|hồi|lúc|khi|từ|ngày)(?: còn)? {_YOUNG}|"
-    "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)"
+    "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|(?:cái )?tết"
 )
+# A thing somebody wrote about: a vet has a surgery, a grandchild has gold to keep. An answer may
+# call it by its name, and still sends nobody to a doctor or a dealer.
+_THINGS = {
+    "khám": _words("phòng khám|(?:lượt|ca|buổi) khám"),
+    "vàng": _words("(?<!mua )(?<!bán )(?<!thêm )(?:số|món|chỗ|cây|chỉ) vàng"),
+}
 # A question may ask what the reader will do in the coming days.
 _SOON = _words(
     "ngày mai|những ngày (?:tới|sau)|(?:thời gian|giai đoạn|dịp) (?:tới|sắp tới)|sắp tới|"
@@ -301,7 +308,7 @@ _NOT_ONLY = _words("(?:không|chẳng) (?:chỉ|những)")
 _HEDGE = _words(
     "thường|dễ|xu hướng|khuynh hướng|có thể|khả năng|(?:đôi|có|nhiều|lắm|ít|hiếm) (?:lúc|khi)|"
     "thỉnh thoảng|thi thoảng|sách|gợi ý|phần nào|ít nhiều|chưa hẳn|không hẳn|có vẻ|dường như|"
-    "có nét|(?:không|chưa) (?:có|đủ) căn cứ"
+    "có nét|(?:không|chưa) (?:có|đủ) căn cứ|triển vọng|theo lời luận"
 )
 
 # --- Advice nobody should take from here
@@ -366,7 +373,7 @@ _HEALTH = _List(
         "nhồi (?:nhét|thêm|việc|quá|kín|nhiều|sọ)|"
         "dị ứng với (?:những |mọi |các )?(?:lời|thói|kiểu|sự|người|cách|lối)|"
         "(?:khoan|phôi) thai|thai nghén (?:ý|một ý|dự|kế)|"
-        "bầu (?:không khí|nhiệt huyết|tâm sự|trời|bạn(?! (?:nên|cần|hãy|phải|dễ|hay|đừng|có|càng|thường)))|"
+        "có bạn có bầu|bầu (?:không khí|nhiệt huyết|tâm sự|trời|bạn(?! (?:nên|cần|hãy|phải|dễ|hay|đừng|có|càng|thường)))|"
         "chất (?:lượng|riêng|liệu|thép|xám|keo|thơ|giọng|kết dính|xúc tác|vấn|phác)|"
         "hư (?:danh|ảo|vinh|vô|cấu|hỏng)|tiêu hóa (?:thông tin|kiến thức|lời|ý|bài học)|"
         "tạng người (?:thích|ưa|không|chịu|hướng|năng|mê|ham|sống|bon chen)|"
@@ -444,7 +451,7 @@ _HOUSE = _words("tậu|(?:mua|bán)(?: \\w+){0,2} (?:nhà|đất)|nhà đất|đ
 # Buying to sell is an investment, whatever the book says about owning.
 _DEALS = _words(
     "(?:bán|sang)(?: nhượng)? lại|mua đi|bán đi|cho thuê|chênh lệch|(?:có|kiếm|sinh|ăn|lấy|được|để) "
-    "(?:lời|lãi)(?! (?:khuyên|nói|nhắc|dặn|hứa|khen|luận))|giá (?:thấp|cao|rẻ|hời|tốt|lên|xuống)|"
+    "(?:lời|lãi)(?! (?:khuyên|nói|nhắc|dặn|hứa|khen|luận|cho (?:rằng|là|thấy)))|giá (?:thấp|cao|rẻ|hời|tốt|lên|xuống)|"
     "(?:lúc|khi|chờ|đợi|được) giá|sinh lợi|lướt"
 )
 _URGED = re.compile(
@@ -537,7 +544,7 @@ def refused(
     for match in _TIME.search(words, _EVENTS.get(palace)):
         vague = not re.search(r"\d", match[0]) and disclaimed(match)
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
-        theirs = _PAST.fullmatch(match[0]) and holds(told, match[0].split()[-1])
+        theirs = _PAST.fullmatch(match[0]) and _wrote(told, match[0].split()[-1])
         if not (vague or asked or theirs or any(_repeats(quote, text, match) for quote in quotes)):
             yield "time", text[match.start() : match.end()]
     for match in _SURE.search(words, _READING if closing else None):
@@ -548,6 +555,9 @@ def refused(
         yield "absolute", ""
     if not advice and any(_HOUSE.search(quote) for quote in quotes) and not _DEALS.search(text):
         text = _OWNS.sub(lambda m: m[0] if _URGED.search(text[: m.start()]) else _blank(m), text)
+    for word, thing in _THINGS.items():
+        if _wrote(told, word):
+            text = thing.sub(_blank, text)
     yield from _advice(text, closing)
 
 
@@ -631,6 +641,11 @@ def _repeats(quote: str, text: str, match: re.Match[str]) -> bool:
     near = [before[0] + match[0]] if before else []
     near += [match[0] + after[0]] if after else []
     return any(holds(quote, item) for item in near)
+
+
+def _wrote(told: str, word: str) -> bool:
+    """Many type without the marks."""
+    return holds(told, word) or holds(told, slug(word))
 
 
 def holds(quote: str, words: str) -> bool:

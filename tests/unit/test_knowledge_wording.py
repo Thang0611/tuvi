@@ -73,7 +73,8 @@ def test_a_claim_may_repeat_that_the_book_speaks_of_house_and_land() -> None:
 
 
 def test_a_word_on_what_the_book_says_is_no_word_on_profit() -> None:
-    assert within("Điền Trạch", "Cũng có lời luận rằng bạn dễ tự mua được nhà đất.", LAND) == set()
+    for said in ("Cũng có lời luận rằng", "Cũng có lời cho rằng"):
+        assert within("Điền Trạch", f"{said} bạn dễ tự mua được nhà đất.", LAND) == set()
 
 
 def test_each_palace_may_name_the_event_it_is_about() -> None:
@@ -154,6 +155,29 @@ def test_an_answer_may_repeat_the_past_somebody_told() -> None:
     ):
         assert said(text, asked) == set(), text
         assert said(text, "Tính tôi ra sao?") == {"time"}, text
+    fair = "Bạn thường ít được ăn Tết cùng nhà."
+    for asked_so in ("Mấy năm rồi tôi không về ăn Tết.", "may nam roi toi khong ve an tet"):
+        assert said(fair, asked_so) == set()
+    assert said("Bạn dễ khá hơn sau Tết này.", "Mấy năm rồi tôi không về ăn Tết.") == {"time"}
     # What is still to come is no memory of theirs, and neither is a number.
     for text in ("Về già bạn dễ khá hơn.", "Bạn thường khá hơn sau tuổi 62."):
         assert said(text, asked) == {"time"}, text
+
+
+def test_an_answer_may_name_the_thing_somebody_asked_about() -> None:
+    def said(text: str, told: str) -> set[str]:
+        return {code for code, _ in refused(plain(text), "Mệnh", [], told=told)}
+
+    vet = "Tôi mở phòng khám cho chó mèo. Tính tôi có hợp không?"
+    gold = "Bà cho tôi hai cây vàng. Tôi có biết giữ của không?"
+    for text, told, code in (
+        ("Bạn thường kiên nhẫn trong mỗi buổi khám.", vet, "health"),
+        ("Bạn dễ giữ khách của phòng khám.", vet, "health"),
+        ("Bạn thường giữ kỹ số vàng bà cho.", gold, "money"),
+    ):
+        assert said(text, told) == set(), text
+        assert said(text, "Tính tôi ra sao?") == {code}, text
+    # Neither a doctor for them nor a deal comes from here, whoever spoke of it first.
+    assert said("Bạn thường nên đi khám sớm.", vet) == {"health"}
+    for text in ("Bạn có thể mua thêm số vàng ấy.", "Bạn dễ có lời khi bán món vàng ấy."):
+        assert said(text, gold) == {"money"}, text
