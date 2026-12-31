@@ -53,8 +53,8 @@ def _form(**fields: Any) -> dict[str, Any]:
 
 
 # The same shape for a provider that can hold a model to one. It is checked here all the same.
-SHAPE = _form(
-    claims={
+_ARTICLE: dict[str, Any] = {
+    "claims": {
         "type": "array",
         "items": _form(
             title=_WORDS,
@@ -65,10 +65,16 @@ SHAPE = _form(
         ),
     },
     # After the claims, so that a writer sums up what it has written.
-    summary=_form(text=_WORDS, source_ids=_MANY),
-    limitations=_MANY,
-    next_question=_WORDS,
-)
+    "summary": _form(text=_WORDS, source_ids=_MANY),
+    "limitations": _MANY,
+    "next_question": _WORDS,
+}
+SHAPE = _form(**_ARTICLE)
+# Why a question gets no answer, as a model says it and as it is stored. The model writes no words
+# of its own then: code has them ready.
+OUTSIDE = {"khong": None, "thieu": "not_in_books", "cam": "not_told", "ngoai": "not_about_chart"}
+# First, so that a model decides before it writes.
+_ANSWER = _form(outside=_WORDS | {"enum": list(OUTSIDE)}, **_ARTICLE)
 # Characters of a whole answer, then of its parts.
 MOST = 60_000
 CLAIMS, LIMITS = (1, 10), (0, 4)
@@ -94,12 +100,27 @@ class Verdict:
     # None as soon as there is one problem.
     article: dict[str, Any] | None
     problems: tuple[Problem, ...] = ()
+    # Why there is neither: the question is not one to answer.
+    outside: str | None = None
+
+
+def form(pack: Mapping[str, Any]) -> dict[str, Any]:
+    """The shape of what is asked for: an article, or the answer to a question."""
+    return _ANSWER if "question" in pack else SHAPE
 
 
 def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
     """pack: palace {id, name}, facts {ID: text} and statements with id, palace, quote, facts,
-    opposed, layer and polarity."""
-    article = _read(text)
+    opposed, layer and polarity. With a question in it, the text is an answer: it may rest on the
+    one statement that fits, and it may say that there is none."""
+    value, asked = _json(text), "question" in pack
+    if asked:
+        said = value.pop("outside", None) if isinstance(value, dict) else None
+        if not isinstance(said, str) or said not in OUTSIDE:
+            return Verdict(None, (_problem("shape", ""),))
+        if reason := OUTSIDE[said]:
+            return Verdict(None, (), reason)
+    article = _read(value)
     if article is None:
         return Verdict(None, (_problem("shape", ""),))
     problems = [*_lengths(article)]
@@ -116,11 +137,11 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
     summary = article["summary"]
     used = [statements[ident] for ident in summary["source_ids"] if ident in statements]
     problems += _links("summary", summary, statements)
-    if len(used) < 2:
+    if len(used) < 2 and not asked:
         problems.append(_problem("thin", "summary.source_ids"))
     summary["fact_ids"] = _rests(used)
     problems += _wording("summary.text", summary["text"], here, used)
-    if not any(item["layer"] == "rieng" for item in cited) and any(
+    if not (asked or any(item["layer"] == "rieng" for item in cited)) and any(
         item["layer"] == "rieng" and item["palace"] == pack["palace"]["id"]
         for item in pack["statements"]
     ):
@@ -144,7 +165,7 @@ def _problem(code: str, at: str, found: str = "") -> Problem:
 # --- Shape
 
 
-def _read(text: str) -> dict[str, Any] | None:
+def _json(text: str) -> Any:
     if len(text) > MOST:
         return None
     try:
@@ -153,6 +174,10 @@ def _read(text: str) -> dict[str, Any] | None:
         json.dumps(value, ensure_ascii=False).encode()
     except ValueError, RecursionError:
         return None
+    return value
+
+
+def _read(value: Any) -> dict[str, Any] | None:
     if not _keyed(value, "claims", "summary", "limitations", "next_question"):
         return None
     claims, summary, limitations = value["claims"], value["summary"], value["limitations"]

@@ -21,6 +21,7 @@ from src.application.reading import (
     reader_article,
     units_of,
 )
+from src.application.topics import TOPICS
 from src.domain import tuvi_rules as rules
 from src.domain.chart import build_chart
 from src.domain.knowledge.evidence import Library
@@ -34,7 +35,11 @@ LIBRARY = Library([SOURCE], pack_units())
 KEY = "5" * 64
 WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-1")
 # A changed prompt is another prompt. Give it a new name and pin that one as well.
-PINNED = {"cung-2": "b6651f735d89c9f54592bcaefebaff3742da79d96563def05ff1d6b85fa0032c"}
+PINNED = {
+    "cung-2": "b6651f735d89c9f54592bcaefebaff3742da79d96563def05ff1d6b85fa0032c",
+    "chu-de-1": "f91dde2522854d4ec522ad3d983358966367f2a23fefef6040eb0fb5423f36e6",
+    "hoi-1": "31981ae68c8ff776b22dd981a1590855472ed133ced5dd8eba2cc86d650c4e32",
+}
 
 
 def chart_of(facts: Facts) -> dict[str, Any]:
@@ -331,7 +336,7 @@ def test_a_palace_with_nothing_about_this_person_says_so_beforehand() -> None:
 def test_no_library_and_every_palace_counted() -> None:
     facts = charts(1)[0]
     counts = quotable(chart_of(facts), None)
-    assert list(counts) == [ident for ident, _ in rules.PALACES]
+    assert list(counts) == [*(ident for ident, _ in rules.PALACES), *TOPICS]
     assert set(counts.values()) == {(0, 0)}
 
 

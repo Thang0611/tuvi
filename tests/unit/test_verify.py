@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from src.domain.knowledge.verify import PARTS, Verdict, verify
+from src.domain.knowledge.verify import PARTS, Verdict, form, verify
 
 # Quan Lộc without a major star. Thiên Tướng and Tử Vi sit opposite, in Phu Thê.
 FACTS = {
@@ -1130,8 +1130,8 @@ def test_spelling_variants_do_not_hide_a_name() -> None:
         "Sao Thiên  Lương giúp bạn dễ được cấp trên để ý.",
         "Thiên-Lương giúp bạn dễ được cấp trên để ý.",
     ):
-        for form in ("NFC", "NFD"):
-            assert "name" in says(unicodedata.normalize(form, text + TAIL)), (text, form)
+        for kind in ("NFC", "NFD"):
+            assert "name" in says(unicodedata.normalize(kind, text + TAIL)), (text, kind)
 
 
 def test_an_accepted_article_is_stored_in_one_unicode_form() -> None:
@@ -1170,3 +1170,55 @@ def test_every_problem_says_where_and_what() -> None:
     assert all(problem.detail for problem in problems)
     article = change("claims.1.interpretation", "Bạn dễ được để ý vì cung này rất sáng." + TAIL)
     assert "“cung này rất sáng”" in check(article).problems[0].detail
+
+
+# --- FR-29. An answer to a question has the shape of an article, and may say that it is none
+
+ASKED = PACK | {"question": {"text": "Tôi có hợp làm việc nhóm không?", "earlier": []}}
+
+
+def answer(**change: Any) -> dict[str, Any]:
+    first = GOOD["claims"][0]
+    summary = GOOD["summary"] | {"source_ids": ["s-trong"]}
+    return GOOD | {"claims": [first], "summary": summary, "outside": "khong"} | change
+
+
+def test_an_answer_may_rest_on_the_one_statement_that_fits_the_question() -> None:
+    verdict = check(answer(), ASKED)
+    assert verdict.article is not None and verdict.outside is None
+    assert "outside" not in verdict.article
+    # An article about a whole palace may not.
+    short = {key: value for key, value in answer().items() if key != "outside"}
+    assert codes(short) == {"thin", "impersonal"}
+
+
+@pytest.mark.parametrize(
+    ("said", "reason"),
+    [("thieu", "not_in_books"), ("cam", "not_told"), ("ngoai", "not_about_chart")],
+)
+def test_a_question_nobody_may_answer_brings_a_reason_and_no_words(said: str, reason: str) -> None:
+    empty = {"claims": [], "summary": {"text": "", "source_ids": []}, "limitations": []}
+    for more in (empty | {"next_question": ""}, {"next_question": "Bạn sẽ bị bệnh năm 2031?"}):
+        verdict = check(answer(outside=said, **more), ASKED)
+        # Whatever else a model wrote next to the reason is not looked at and not kept.
+        assert verdict == Verdict(None, (), reason)
+
+
+def test_only_a_question_has_that_way_out() -> None:
+    assert codes(answer(outside="thieu")) == {"shape"}
+    assert codes(GOOD, ASKED) == {"shape"}
+    for value in ("", "not_told", None, 1, ["cam"], {}):
+        assert codes(answer(outside=value), ASKED) == {"shape"}
+
+
+def test_an_answer_is_held_to_the_same_words_as_an_article() -> None:
+    claim = GOOD["claims"][0] | {"advice": "Năm 2031 nên mua cổ phiếu."}
+    assert codes(answer(claims=[claim]), ASKED) == {"time", "money"}
+    assert codes(answer(claims=[]), ASKED) == {"shape"}
+
+
+def test_the_form_a_provider_is_held_to_has_the_way_out_only_for_a_question() -> None:
+    assert "outside" not in form(PACK)["properties"]
+    asked = form(ASKED)
+    assert set(asked["required"]) == set(answer())
+    assert asked["properties"]["outside"]["enum"] == ["khong", "thieu", "cam", "ngoai"]
