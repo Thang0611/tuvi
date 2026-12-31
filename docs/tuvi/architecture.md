@@ -295,7 +295,7 @@ Dùng một bộ điều phối cố định cho P0. Việc lưu, truy xuất v�
 
 | Bước | Hành động | Tình huống phải chặn |
 |---|---|---|
-| 1 · Nhập liệu | Ghi tác giả, ấn bản, quyền khai thác, vị trí, phạm vi, trường phái và bản duyệt. Người thứ hai duyệt trước lập chỉ mục. | Tệp chưa rõ quyền, bản OCR lỗi ký hiệu, thiếu nguồn hoặc văn bản chưa duyệt. |
+| 1 · Nhập liệu | Ghi tác giả, ấn bản, quyền khai thác, vị trí, phạm vi, trường phái và kết quả kiểm kỹ thuật. Máy kiểm trước khi phát hành, theo quyết định 31/12/2026 không có người duyệt. Nhãn xác minh chuyên môn tách riêng. | Tệp chưa rõ quyền, bản OCR lỗi ký hiệu, thiếu nguồn hoặc văn bản chưa duyệt. |
 | 2 · Chọn ngữ cảnh | Kiểm tra quyền, chủ, kỳ, mục và phiên bản. Chỉ gửi mã và dữ kiện cần thiết. Lọc cả câu hỏi tự do để giảm thông tin định danh. | Chọn sai A/B, sai năm hoặc dùng lại hội thoại của hồ sơ khác. |
 | 3 · Truy xuất | Lọc bắt buộc theo hệ và bản nguồn, tìm bằng mã quy tắc, từ khóa. So sánh tập đánh giá trước khi thêm pgvector. | Nguồn mâu thuẫn phải ghi nhận, giới hạn kết luận hoặc dừng. Không tự thu gom từ web. |
 | 4 · Tạo bài | Yêu cầu JSON gồm claims, fact_ids, source_ids, interpretation, limitations và next_question. Dùng dữ liệu ngoài như văn bản cần đọc [K6]. | Không cho mô hình tự cấp quyền, gọi lệnh thanh toán hay thay đổi vị trí sao. |
@@ -375,6 +375,8 @@ PostgreSQL giữ sự thật nghiệp vụ. Redis chuyển việc. Khi API ghi t
 | needs_review / canceled | Quá ngân sách thử, kết quả nhà cung cấp chưa rõ, sai dữ liệu hoặc quyền bị rút. | Gắn phiếu có chủ xử lý. Nhả đúng một khoản giữ hoặc xử lý đơn VND theo chính sách. Không mất dấu giao dịch. |
 
 ### Khi Redis mất việc hoặc mô hình đã xử lý nhưng phản hồi bị mất
+
+S07 dùng thẳng bảng `readings` trong PostgreSQL làm hàng việc, nên không có bước chuyển qua Redis và không cần outbox.
 
 Đặt tác vụ định kỳ rà soát queued quá hạn và running mất lease. Đưa lại vào hàng đợi với cùng khóa. Khi mô hình hỗ trợ mã yêu cầu, đối chiếu trước khi sinh lại. Nếu nhà cung cấp không hỗ trợ, ghi nhận nguy cơ tốn thêm token và chặn theo ngân sách. Cam kết nội bộ là không tính tiền khách hai lần.
 

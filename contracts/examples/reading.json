@@ -1,0 +1,181 @@
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "palace": "menh",
+  "state": "ready",
+  "reason": null,
+  "created_at": "2026-12-31T05:00:00Z",
+  "finished_at": "2026-12-31T05:00:01Z",
+  "profile_id": "00000000-0000-4000-8000-000000000002",
+  "palace_name": "Mệnh",
+  "simulated": true,
+  "model": "gia-lap",
+  "prompt": "cung-1",
+  "knowledge_version": "thu-1",
+  "rules_version": "tamhop-vn-0.1-dev",
+  "chart_version_id": "00000000-0000-4000-8000-000000000003",
+  "sources": [
+    {
+      "id": "sach-gia",
+      "title": "Sách giả để thử",
+      "author": "Người viết phần mềm",
+      "authorship": "co_ten",
+      "edition": "go_lai",
+      "school": "Tam Hợp Việt Nam"
+    }
+  ],
+  "evidence": {
+    "facts": [
+      {
+        "text": "Cung Mệnh ở Sửu",
+        "facts": [
+          "menh.chi"
+        ]
+      },
+      {
+        "text": "Cung Mệnh không có chính tinh",
+        "facts": [
+          "menh.chinh_tinh"
+        ]
+      },
+      {
+        "text": "Cung Mệnh có Triệt án ngữ",
+        "facts": [
+          "menh.triet"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "text": "Cung Thiên Di xung chiếu cung Mệnh. Chính tinh ở cung Thiên Di: Vũ Khúc, Tham Lang",
+        "facts": [
+          "menh.xung_chieu.thien_di",
+          "thien_di.chinh_tinh"
+        ]
+      },
+      {
+        "text": "Cung Quan Lộc tam hợp với cung Mệnh. Chính tinh ở cung Quan Lộc: Thiên Phủ",
+        "facts": [
+          "menh.tam_hop.quan_loc",
+          "quan_loc.chinh_tinh"
+        ]
+      },
+      {
+        "text": "Cung Tài Bạch tam hợp với cung Mệnh. Chính tinh ở cung Tài Bạch: Thiên Tướng",
+        "facts": [
+          "menh.tam_hop.tai_bach",
+          "tai_bach.chinh_tinh"
+        ]
+      }
+    ],
+    "statements": [
+      {
+        "id": "1de176dd46a262b1ff9a",
+        "quote": "Cung Mệnh vô Chính diệu, nên xem kỹ cung đối diện rồi mới nói.",
+        "source": "sach-gia",
+        "pages": [
+          4,
+          4
+        ],
+        "path": [
+          "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+          "2.2.2. Các sao khác",
+          "☯ Vô Chính diệu"
+        ],
+        "about": "Vô chính diệu",
+        "facts": [
+          {
+            "id": "menh.chinh_tinh",
+            "text": "Cung Mệnh không có chính tinh"
+          }
+        ],
+        "general": false,
+        "borrowed": false,
+        "opposed": [],
+        "expert": null
+      },
+      {
+        "id": "85aab3d7c4c76e5b7277",
+        "quote": "Kình, Đà tọa thủ, hay vội, dễ va chạm.",
+        "source": "sach-gia",
+        "pages": [
+          4,
+          4
+        ],
+        "path": [
+          "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+          "2.2.2. Các sao khác",
+          "☯ Kình, Đà"
+        ],
+        "about": "Kình Dương",
+        "facts": [
+          {
+            "id": "menh.sao.kinh_duong",
+            "text": "Kình Dương tọa thủ cung Mệnh, đắc địa"
+          }
+        ],
+        "general": false,
+        "borrowed": false,
+        "opposed": [],
+        "expert": null
+      },
+      {
+        "id": "4544bffa5ac387a781a5",
+        "quote": "Mệnh Cục bình hòa: việc gì cũng vừa phải.",
+        "source": "sach-gia",
+        "pages": [
+          3,
+          3
+        ],
+        "path": [
+          "2. CUNG MỆNH",
+          "2.1. Mệnh và Cục"
+        ],
+        "about": null,
+        "facts": [
+          {
+            "id": "menh_cuc",
+            "text": "Mệnh Cục bình hòa"
+          }
+        ],
+        "general": false,
+        "borrowed": false,
+        "opposed": [],
+        "expert": null
+      }
+    ],
+    "hidden": 0
+  },
+  "article": {
+    "claims": [
+      {
+        "interpretation": "Sách viết “Kình, Đà tọa thủ, hay vội, dễ va chạm”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+        "facts": [
+          {
+            "id": "menh.sao.kinh_duong",
+            "text": "Kình Dương tọa thủ cung Mệnh, đắc địa"
+          }
+        ],
+        "statements": [
+          "85aab3d7c4c76e5b7277"
+        ]
+      },
+      {
+        "interpretation": "Sách viết “Cung Mệnh vô Chính diệu, nên xem kỹ cung đối diện rồi mới nói”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+        "facts": [
+          {
+            "id": "menh.chinh_tinh",
+            "text": "Cung Mệnh không có chính tinh"
+          }
+        ],
+        "statements": [
+          "1de176dd46a262b1ff9a"
+        ]
+      }
+    ],
+    "limitations": [
+      "Bài này do máy giả lập ghép lại, chưa có AI nào viết."
+    ],
+    "next_question": "Bạn thấy câu nào gần với mình hơn?",
+    "withdrawn": 0
+  }
+}

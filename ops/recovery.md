@@ -51,7 +51,17 @@ Giữ `backup_key` và `profile_key` ở hai nơi, đều ngoài máy chủ và 
 
 ### Khi mất cả máy chủ
 
-Trên máy mới: lấy mã nguồn đúng commit, đặt lại các tệp bí mật, gồm `backup_key`, `profile_key` và `offsite_key`, rồi:
+Trên máy mới, lấy mã nguồn đúng commit rồi dựng lại thư mục bí mật **đúng thứ tự này**. Lệnh thứ nhất chỉ chạy khi thư mục chưa có, và lệnh cuối cần các tệp do lệnh thứ nhất tạo. Mật khẩu cơ sở dữ liệu mới không ảnh hưởng gì, vì máy chủ mới cũng nhận mật khẩu mới.
+
+```sh
+export TUVI_SECRETS_DIR=/duong/dan/rieng/secrets
+python3 ops/scripts/init-secrets.py                        # thư mục mới, mật khẩu mới
+cp /noi/da/cat/{backup_key,profile_key,offsite_key} "$TUVI_SECRETS_DIR"/
+chmod 444 "$TUVI_SECRETS_DIR"/{backup_key,profile_key,offsite_key}
+python3 ops/scripts/init-secrets.py --add-s07              # tính lại reading_key từ profile_key
+```
+
+`reading_key` không cần cất riêng. Nếu lệnh cuối báo "Thiếu tệp gốc hợp lệ cho postgres" thì lệnh đầu chưa chạy. Tạo chứng thư TLS như lần cài đầu. Rồi:
 
 ```sh
 dc up -d --wait --no-deps postgres
@@ -66,10 +76,10 @@ Lệnh này tải bản sao lưu và gộp 200 danh sách xóa gần nhất. Là
 
 Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy tắc thì dùng nút Quay lui ở `/quan-tri`.
 
-1. Ngừng ứng dụng để không ai ghi vào bản cũ.
+1. Ngừng ứng dụng để không ai ghi vào bản cũ. Không ghép `compose.readings.yaml` thì bỏ `worker-readings` ở bước này và bước 6.
 
    ```sh
-   dc stop api worker worker-monitor backup
+   dc stop api worker worker-monitor worker-readings backup
    ```
 
 2. Chọn bản sao lưu. Lệnh này cũng chạy được khi dịch vụ sao lưu đã dừng.
@@ -98,11 +108,11 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 
    Trong lúc chạy, API, worker và tài khoản sao lưu không kết nối được. Quyền kết nối chỉ mở lại sau khi đã áp dụng danh sách xóa. Nếu lệnh lỗi giữa chừng, máy chủ mới vẫn đóng; bỏ nó và làm lại từ bước 3.
 
-5. Đọc dòng kết quả, ví dụ `reapplied=1 staff_revoked=3 accounts=4 profiles=2 revision=0008_admin`. `reapplied` là số hồ sơ bị xóa lại.
+5. Đọc dòng kết quả, ví dụ `reapplied=1 staff_revoked=3 accounts=4 profiles=2 revision=0010_readings`. `reapplied` là số hồ sơ bị xóa lại.
 6. Bật lại và kiểm tra.
 
    ```sh
-   dc up -d --wait api worker worker-monitor backup
+   dc up -d --wait api worker worker-monitor worker-readings backup
    ```
 
 7. Cấp lại quản trị viên đầu tiên từ máy chủ, rồi cấp lại vai trò cho từng người.
@@ -111,12 +121,20 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
    dc run --rm --no-deps migrate python -m db.staff email
    ```
 
+8. Mở lại kho tri thức và phần AI. Cả hai **tắt có chủ ý** sau khi phục hồi: sách đã thu hồi hoặc công tắc đã tắt sau bản sao lưu sẽ sống lại nếu máy tự bật. Trong lúc chờ, lá số vẫn hiện và phần tổng quan ghi là chưa có tài liệu.
+
+   1. Mở thẻ **Kho tri thức**, thu hồi lại các nguồn đã thu hồi sau bản sao lưu.
+   2. Ở cùng thẻ đó, quay lui về bản đã phục vụ, hoặc chạy `dc run --rm --no-deps migrate python -m db.knowledge rollback TEN_BAN`.
+   3. So sổ chi phí ở thẻ **AI** với hóa đơn của nhà cung cấp. Sổ thiếu phần sau bản sao lưu, nhiều nhất khoảng 15 phút; hạ trần nếu cần. Sau đó mới bật công tắc.
+
 ### Điều thay đổi sau khi phục hồi
 
 - Mọi phiên đăng nhập, mã xác minh, thiết bị tạo mã và vai trò nhân sự bị xóa có chủ ý. Người bị rút quyền sau thời điểm sao lưu không lấy lại được quyền.
 - Mật khẩu trở về thời điểm sao lưu. Ai vừa đổi mật khẩu phải dùng mật khẩu cũ hoặc khôi phục lại. Chưa có công cụ buộc mọi người đổi mật khẩu; nếu sự cố là lộ mật khẩu thì chưa được mở lại bằng quy trình này.
 - Quyền xử lý bằng AI và quyền nhận tiếp thị của mọi khách về trạng thái chưa đồng ý, vì không biết ai đã rút quyền sau bản sao lưu. Khách tự bật lại. Quyền lưu hồ sơ giữ nguyên.
 - Bản quy tắc đang phục vụ cũng về thời điểm sao lưu. Xem lại mục "Bản đang phục vụ" ngay sau khi bật.
+- Kho tri thức không phục vụ sách nào và công tắc AI tắt, cho tới khi làm xong bước 8. Bản phát hành cuối có thể phải phát hành lại nếu nó ra sau bản sao lưu.
+- Bài luận đang chờ viết lúc sao lưu bị dừng và khách được trả lượt.
 - Khách mất phần lưu trong khoảng giữa bản sao lưu cuối và sự cố. Cần báo cho họ.
 
 ## Cảnh báo ở trang Vận hành

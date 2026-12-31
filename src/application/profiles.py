@@ -7,8 +7,13 @@ from typing import Any
 from unicodedata import normalize
 from uuid import UUID
 
-NOTICE_VERSION = "fixture-s05-v1"
-PURPOSES = ("profile_storage", "ai_processing", "marketing")
+# The notice a customer agrees to, by purpose. New words get a new name, and then only that purpose
+# is asked for again. The words are in apps/web/lib/accounts.ts.
+NOTICES = {
+    "profile_storage": "fixture-s05-v1",
+    "ai_processing": "fixture-s07-v1",
+    "marketing": "fixture-s05-v1",
+}
 PAGE_SIZE = 20
 
 
@@ -39,7 +44,7 @@ def consent_change(data: dict[str, Any]) -> tuple[str, bool]:
     if data.keys() != {"purpose", "granted"}:
         raise invalid()
     purpose, granted = data["purpose"], data["granted"]
-    if not isinstance(purpose, str) or purpose not in PURPOSES or type(granted) is not bool:
+    if not isinstance(purpose, str) or purpose not in NOTICES or type(granted) is not bool:
         raise invalid()
     return purpose, granted
 

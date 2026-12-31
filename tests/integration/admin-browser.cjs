@@ -64,7 +64,7 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
   if (phase === 'admin-draft') {
     await signIn('editor');
     await enrol(true);
-    assert.deepEqual(await tabs(),['Quy tắc']);
+    assert.deepEqual(await tabs(),['Quy tắc','Kho tri thức','AI']);
     await page.locator('[data-admin-unverified]').waitFor();
     assert.equal(await page.locator('[data-admin-rollback]').count(),0);
     await button('Soạn thay đổi mới').press('Enter');
@@ -120,7 +120,7 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
     await page.locator('[data-admin-code] input').fill(code(secret));
     await page.keyboard.press('Enter');
     await page.locator('.admin-tabs').waitFor();
-    assert.deepEqual(await tabs(),['Quy tắc','Vận hành','Yêu cầu xóa','Nhân sự','Nhật ký']);
+    assert.deepEqual(await tabs(),['Quy tắc','Kho tri thức','AI','Vận hành','Yêu cầu xóa','Nhân sự','Nhật ký']);
     await open();
     const form = page.locator('[data-admin-publish]');
     assert.match(await page.locator('[data-admin-release=checked]').innerText(),/Đạt kiểm tra tự động/);
@@ -180,3 +180,4 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
   } else throw new Error('Unexpected phase');
   assert(await page.evaluate(() => !localStorage.length && !sessionStorage.length && !document.cookie));
 };
+module.exports.totp = code;

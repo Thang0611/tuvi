@@ -20,8 +20,7 @@ from db.staff import grant
 from src.adapters import releases
 from src.application.staff import totp
 from src.domain.rulesets import BUILTIN
-from tests.unit import test_profiles_db as base
-from tests.unit.test_profiles_db import AUTH, GUEST, PASSWORD, SOLAR
+from tests.unit.test_profiles_db import AUTH, GUEST, PASSWORD, SOLAR, AccountCase
 
 ADMIN = "/v1/admin"
 RELEASES = ADMIN + "/releases"
@@ -39,7 +38,9 @@ def _checked_request(self: TestClient, method: str, url: Any, **options: Any) ->
     reply = _request(self, method, url, **options)
     path = str(url).split("?")[0]
     if path.startswith(ADMIN):
-        found = path if path in SPEC["paths"] else re.sub("/[a-f0-9-]{36}(?=/|$)", "/{id}", path)
+        found = path
+        if path not in SPEC["paths"]:
+            found = re.sub("/[a-f0-9-]{36}(?=/|$)|(?<=/sources)/[^/]+$", "/{id}", path)
         answers = SPEC["paths"][found][method.lower()]["responses"]
         answer = answers[str(reply.status_code)]
         if "$ref" in answer:
@@ -51,9 +52,8 @@ def _checked_request(self: TestClient, method: str, url: Any, **options: Any) ->
     return reply
 
 
-class AdminTest(base.ProfileTest):
-    # Only the helpers of ProfileTest are wanted here, not its cases again.
-    test_claim_serialization_and_expiry_do_not_destroy_independent_profile = None  # type: ignore[assignment]
+class StaffCase(AccountCase):
+    """Signed-in staff for the suites of the staff area."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -82,6 +82,8 @@ class AdminTest(base.ProfileTest):
     def post(self, client: TestClient, path: str, body: dict[str, Any]) -> Response:
         return client.post(ADMIN + path, headers=AUTH, json=body)
 
+
+class AdminTest(StaffCase):
     def draft_release(self, editor: TestClient, document: Any = None) -> dict[str, Any]:
         reply = self.post(
             editor,

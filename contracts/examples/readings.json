@@ -1,0 +1,106 @@
+{
+  "state": "on",
+  "simulated": true,
+  "consent": true,
+  "turns": {
+    "per_day": 3,
+    "left": 2,
+    "next_at": null
+  },
+  "palaces": [
+    {
+      "id": "menh",
+      "name": "Mệnh",
+      "statements": 2,
+      "own": 1,
+      "enough": true
+    },
+    {
+      "id": "phu_mau",
+      "name": "Phụ Mẫu",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "phuc_duc",
+      "name": "Phúc Đức",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "dien_trach",
+      "name": "Điền Trạch",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "quan_loc",
+      "name": "Quan Lộc",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "no_boc",
+      "name": "Nô Bộc",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "thien_di",
+      "name": "Thiên Di",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "tat_ach",
+      "name": "Tật Ách",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "tai_bach",
+      "name": "Tài Bạch",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "tu_tuc",
+      "name": "Tử Tức",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "phu_the",
+      "name": "Phu Thê",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    },
+    {
+      "id": "huynh_de",
+      "name": "Huynh Đệ",
+      "statements": 0,
+      "own": 0,
+      "enough": false
+    }
+  ],
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "palace": "menh",
+      "state": "ready",
+      "reason": null,
+      "created_at": "2026-12-31T05:00:00Z",
+      "finished_at": "2026-12-31T05:00:01Z"
+    }
+  ]
+}

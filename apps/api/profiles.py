@@ -11,11 +11,14 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
 from sqlalchemy.exc import SQLAlchemyError
 
-from apps.api import accounts, preview
+from apps.api import accounts, overview, preview
 from apps.api.observability import failure
 from apps.api.settings import Settings
 from src.adapters.database import Database
+from src.adapters.knowledge import Shelf
 from src.adapters.profiles import Profiles
+from src.adapters.readings import Readings
+from src.adapters.writers import available
 from src.application.accounts import AccountError
 from src.application.profiles import (
     History,
@@ -25,6 +28,7 @@ from src.application.profiles import (
     invalid,
     profile_name,
 )
+from src.application.reading import ReadingError, reading_key
 
 NOT_FOUND = "NOT_FOUND"
 SESSION = "/v1/me"
@@ -40,7 +44,7 @@ class ProfileRoute(APIRoute):
                 return await handle(request)
             except AccountError as exc:
                 return accounts.reply_error(request, exc)
-            except ProfileError as exc:
+            except (ProfileError, ReadingError) as exc:
                 return failure(request, exc.status, exc.code)
             except SQLAlchemyError, TimeoutError, OSError:
                 response = failure(request, 503, "DEPENDENCY_UNAVAILABLE")
@@ -80,23 +84,46 @@ async def password_body(request: Request) -> str:
     return password
 
 
-def router(settings: Settings, profile_key: str) -> APIRouter:
-    async def boundary(request: Request) -> None:
-        if not accounts.allowed(request, settings):
-            raise ProfileError(403, "FORBIDDEN")
-        if request.query_params and not (
-            request.method == "GET" and request.url.path == SESSION + "/history"
-        ):
-            raise invalid()
+class Owner:
+    """What every route about saved profiles shares: the boundary and the owner's transaction."""
 
-    routes = APIRouter(route_class=ProfileRoute, dependencies=[Depends(boundary)])
+    def __init__(self, settings: Settings, profile_key: str) -> None:
+        self.settings = settings
+        self.profile_key = profile_key
+
+    def routes(self) -> APIRouter:
+        async def boundary(request: Request) -> None:
+            if not accounts.allowed(request, self.settings):
+                raise ProfileError(403, "FORBIDDEN")
+            if request.query_params and not (
+                request.method == "GET" and request.url.path == SESSION + "/history"
+            ):
+                raise invalid()
+
+        return APIRouter(route_class=ProfileRoute, dependencies=[Depends(boundary)])
 
     @asynccontextmanager
-    async def store(request: Request) -> AsyncIterator[Profiles]:
+    async def store(self, request: Request) -> AsyncIterator[Profiles]:
         db: Database = request.app.state.health.db
-        async with asyncio.timeout(settings.timeout), db.sessions.begin() as session:
+        async with asyncio.timeout(self.settings.timeout), db.sessions.begin() as session:
             owner = await accounts.require_account(session, request)
-            yield Profiles(session, owner, profile_key)
+            yield Profiles(session, owner, self.profile_key)
+
+
+def chart_of(request: Request, profile: Profile) -> dict[str, Any]:
+    """The chart of a profile. One saved without a chart, or with the sample chart that stood in
+    before the engine, has nothing to read."""
+    _version(request, profile)
+    chart: dict[str, Any] | None = profile.values["chart"]
+    if chart is None or "options" not in chart:
+        raise ProfileError(404, NOT_FOUND)
+    return chart
+
+
+def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
+    shared = Owner(settings, profile_key)
+    routes, store = shared.routes(), shared.store
+    key, models = reading_key(profile_key), available(settings.environment, settings.writer_enabled)
 
     @routes.get(SESSION + "/consents", operation_id="readConsents")
     async def read_consents(request: Request) -> JSONResponse:
@@ -148,6 +175,14 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
             _version(request, profile)
             return JSONResponse(profile.detail())
 
+    @routes.get(PROFILES + "/{id}/overview", operation_id="readProfileOverview")
+    async def read_overview(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            chart = chart_of(request, await profiles.read(ident))
+        async with asyncio.timeout(settings.timeout):
+            return JSONResponse(await overview.compose(request.app.state.health.db, shelf, chart))
+
     @routes.patch(PROFILES + "/{id}", operation_id="renameProfile")
     async def rename_profile(request: Request, id: str) -> JSONResponse:
         ident = object_id(id)
@@ -161,7 +196,8 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
         async with store(request) as profiles:
             if not await profiles.active(ident):
                 raise ProfileError(404, NOT_FOUND)
-            return JSONResponse({"chat": 0, "pairs": 0, "pdfs": 0})
+            written = await Readings(profiles.session, key, models).count(ident)
+            return JSONResponse({"readings": written, "chat": 0, "pairs": 0, "pdfs": 0})
 
     @routes.post(PROFILES + "/{id}/export", operation_id="exportProfile")
     async def export_profile(request: Request, id: str) -> JSONResponse:
@@ -170,8 +206,18 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
             if not await profiles.active(ident):
                 raise ProfileError(404, NOT_FOUND)
             if await accounts.verify_account_password(profiles.session, profiles.owner, password):
+                profile, readings = (
+                    await profiles.read(ident),
+                    Readings(profiles.session, key, models),
+                )
+                # Withdrawing the consent hides what the AI wrote, here as everywhere else.
+                agreed = (await profiles.choices())["choices"]["ai_processing"]
+                written = {
+                    "readings": await readings.exported(ident) if agreed else [],
+                    "readings_hidden": 0 if agreed else await readings.count(ident),
+                }
                 return JSONResponse(
-                    (await profiles.read(ident)).export(),
+                    profile.export() | written,
                     headers={"Content-Disposition": 'attachment; filename="tu-vi-ho-so.json"'},
                 )
         raise ProfileError(403, "REAUTH_FAILED")

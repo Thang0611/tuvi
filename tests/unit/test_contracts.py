@@ -23,6 +23,7 @@ def test_openapi() -> None:
         charts: {"201", "403", "404", "409", "410", "422", "503"},
         charts + "/{id}": {"200", "403", "404", "410", "422", "503"},
         charts + "/{id}/periods": {"200", "403", "404", "410", "422", "503"},
+        charts + "/{id}/overview": {"200", "403", "404", "410", "422", "503"},
         preview: {"200", "403", "422", "503"},
         preview + "/delete": {"200", "403", "404", "410", "422", "503"},
         "/v1/examples/default": {"200", "404", "503"},
@@ -44,6 +45,10 @@ def test_openapi() -> None:
         "/v1/profiles/claim": {"post"},
         "/v1/profiles/{id}": {"get", "patch", "delete"},
         "/v1/profiles/{id}/impact": {"get"},
+        "/v1/profiles/{id}/overview": {"get"},
+        "/v1/profiles/{id}/readings": {"get"},
+        "/v1/readings": {"post"},
+        "/v1/readings/{id}": {"get"},
         "/v1/profiles/{id}/export": {"post"},
         "/v1/profiles/{id}/deletion": {"get"},
         "/v1/admin/me": {"get"},
@@ -56,6 +61,13 @@ def test_openapi() -> None:
         "/v1/admin/releases/{id}": {"get"},
         "/v1/admin/releases/{id}/check": {"post"},
         "/v1/admin/releases/{id}/publish": {"post"},
+        "/v1/admin/knowledge": {"get"},
+        "/v1/admin/knowledge/packs/{id}": {"get"},
+        "/v1/admin/knowledge/releases": {"post"},
+        "/v1/admin/knowledge/rollback": {"post"},
+        "/v1/admin/knowledge/sources/{id}": {"put"},
+        "/v1/admin/ai": {"get", "put"},
+        "/v1/admin/ai/trial": {"post"},
         "/v1/admin/metrics": {"get"},
         "/v1/admin/audit": {"get"},
         "/v1/admin/deletions/{id}": {"get"},
@@ -68,6 +80,9 @@ def test_openapi() -> None:
             assert ("accountHeader" in security) == (method != "get")
             if path == "/v1/profiles/claim":
                 assert security.keys() == {"accountHeader", "accountSession", "guestSession"}
+            if path == "/v1/readings":
+                key = spec["paths"][path][method]["parameters"][0]
+                assert (key["name"], key["required"]) == ("Idempotency-Key", True)
     for path, codes in expected.items():
         post = path.startswith(preview) or path == charts
         op = spec["paths"][path]["post" if post else "get"]
@@ -76,7 +91,7 @@ def test_openapi() -> None:
             assert op["security"] == [{"previewHeader": [], "guestSession": []}]
             assert op["parameters"][0]["name"] == "Idempotency-Key"
             assert op["parameters"][0]["required"]
-        if path in {charts + "/{id}", charts + "/{id}/periods"}:
+        if path.startswith(charts + "/{id}"):
             assert op["security"] == [{"guestSession": []}]
         if path == charts + "/{id}/periods":
             assert op["parameters"][1] == {
@@ -99,7 +114,9 @@ def test_openapi() -> None:
             if code == "503":
                 assert headers["Retry-After"]["schema"]["const"] == 5
             body = response["content"]["application/json"]
-            validator = Draft202012Validator(body["schema"], format_checker=FormatChecker())
+            validator = Draft202012Validator(
+                body["schema"] | {"components": spec["components"]}, format_checker=FormatChecker()
+            )
             examples = body["examples"]
             for item in examples.values():
                 data = json.loads((ROOT / item["externalValue"]).read_text())
@@ -108,6 +125,26 @@ def test_openapi() -> None:
                 assert not validator.is_valid({})
             if code == "503" and path == "/health/ready":
                 assert set(examples) == {"database", "schema"}
+
+
+def test_every_example_fits_the_place_that_names_it() -> None:
+    """The web tests read these files, so an example that drifts would hide a broken page."""
+    spec = yaml.safe_load((ROOT / "openapi.yaml").read_text())
+    shared = {"components": spec["components"], "paths": spec["paths"]}
+    used = {"internal.json"}
+    for item in spec["paths"].values():
+        for op in item.values():
+            bodies = [op["requestBody"]] if "requestBody" in op else []
+            for body in [*bodies, *op["responses"].values()]:
+                media = body.get("content", {}).get("application/json", {})
+                for example in media.get("examples", {}).values():
+                    name = example["externalValue"].removeprefix("examples/")
+                    used.add(name)
+                    data = json.loads((ROOT / "examples" / name).read_text())
+                    Draft202012Validator(
+                        media["schema"] | shared, format_checker=FormatChecker()
+                    ).validate(data)
+    assert {file.name for file in (ROOT / "examples").iterdir()} == used
 
 
 def test_probe() -> None:

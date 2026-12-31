@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0008_admin"
+REVISION = "0010_readings"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -175,6 +175,18 @@ class FoundationTest(TemporaryPostgres):
                     ("rule_channel",),
                     ("usage_counters",),
                     ("backup_runs",),
+                    # S07 knowledge library. The API adds releases and moves the pointer only.
+                    ("kb_sources",),
+                    ("kb_packs",),
+                    ("kb_units",),
+                    ("kb_expert_reviews",),
+                    ("kb_releases",),
+                    ("kb_release_packs",),
+                    ("kb_channel",),
+                    # S07 readings. The API queues them, only the worker writes an article.
+                    ("ai_settings",),
+                    ("readings",),
+                    ("llm_calls",),
                 ],
             )
 

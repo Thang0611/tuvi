@@ -217,5 +217,5 @@ async def metrics(
         "operations": operations,
         "alerts": alerts(operations, services, rate, offsite),
         # Named so nobody reads a missing number as zero.
-        "not_available": ["orders", "deliveries", "ai_cost", "feedback"],
+        "not_available": ["orders", "deliveries", "feedback"],
     }

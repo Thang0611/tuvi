@@ -23,11 +23,15 @@ from tests.integration.fake_store import ACCESS, BUCKET
 from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
 from tests.integration.preview import exercise_preview
+from tests.integration.readings import exercise_readings
 from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
+# Stages with accounts, then those of them with a staff area.
+ACCOUNTS = {"S05", "S06", "S07"}
+STAFF = {"S06", "S07"}
 OFFSITE = [
-    *("-f", "compose.admin.yaml", "-f", "compose.offsite.yaml"),
+    *("-f", "compose.offsite.yaml"),
     *("-f", "tests/integration/compose.offsite.yaml"),
 ]
 
@@ -78,14 +82,26 @@ def test_admin_lifecycle() -> None:
     lifecycle(https=True, stage="S06")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S07_TEST") != "1", reason="Readings Docker opt-in")
+def test_reading_lifecycle() -> None:
+    lifecycle(https=True, stage="S07")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
-    def run(*args: str, timeout: int = 60) -> str:
+    def run(*args: str, timeout: int = 60, given: str | None = None) -> str:
         return subprocess.run(
-            args, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, check=True, timeout=timeout
+            args,
+            cwd=ROOT,
+            env=env,
+            text=True,
+            input=given,
+            stdout=subprocess.PIPE,
+            check=True,
+            timeout=timeout,
         ).stdout.strip()
 
     endpoint = env.get("DOCKER_HOST") or run(
@@ -109,13 +125,16 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_PERIODS_ENABLED="1",
         NEXT_PUBLIC_CHART_EXPORT_ENABLED="1",
-        CHART_ENABLED="1" if stage in {"S03", "S04", "S05", "S06"} else "0",
+        CHART_ENABLED="1" if stage in {"S03", "S04"} | ACCOUNTS else "0",
     )
     run(sys.executable, "ops/scripts/init-secrets.py")
-    if stage in {"S05", "S06"}:
+    if stage in ACCOUNTS:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s05")
-    if stage == "S06":
+    if stage in STAFF:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s06")
+    if stage == "S07":
+        run(sys.executable, "ops/scripts/init-secrets.py", "--add-s07")
+    if stage == "S06":
         # The bucket is a container of this project. Nothing leaves the machine.
         env.update(
             OFFSITE_ENDPOINT="http://store:9000",
@@ -130,7 +149,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         env["NODE_EXTRA_CA_CERTS"] = str(directory / "tls/ca.crt")
     public, target = ("edge", 8443) if https else ("web", 3000)
 
-    def compose(*args: str, timeout: int = 60) -> str:
+    def compose(*args: str, timeout: int = 60, given: str | None = None) -> str:
         return run(
             "docker",
             "compose",
@@ -143,12 +162,15 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "-f",
             "compose.web.yaml",
             *(["-f", "compose.edge.yaml"] if https else []),
-            *(["-f", "compose.accounts.yaml"] if stage in {"S05", "S06"} else []),
+            *(["-f", "compose.accounts.yaml"] if stage in ACCOUNTS else []),
+            *(["-f", "compose.admin.yaml"] if stage in STAFF else []),
+            *(["-f", "compose.readings.yaml"] if stage == "S07" else []),
             *(OFFSITE if stage == "S06" else []),
             "--profile",
             "workers",
             *args,
             timeout=timeout,
+            given=given,
         )
 
     config = json.loads(compose("config", "--format", "json"))
@@ -183,7 +205,9 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             "worker",
             "worker-monitor",
             *(["edge"] if https else []),
-            *(["backup", "store", "offsite"] if stage == "S06" else []),
+            *(["backup"] if stage in STAFF else []),
+            *(["store", "offsite"] if stage == "S06" else []),
+            *(["worker-readings"] if stage == "S07" else []),
             timeout=180,
         )
         address = compose("port", public, str(target))
@@ -217,10 +241,14 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         def check_logs() -> None:
             secrets = [token, *(f.read_text().strip() for f in directory.iterdir() if f.is_file())]
             services = ["web", "api"]
+            if stage in STAFF:
+                services.extend(["worker", "backup"])
             if stage == "S06":
-                services.extend(["worker", "backup", "offsite"])
+                services.append("offsite")
                 secrets.append("qa-offsite-secret-value")
-            if stage in {"S02", "S03", "S04", "S05", "S06"}:
+            if stage == "S07":
+                services.append("worker-readings")
+            if stage in {"S02", "S03", "S04"} | ACCOUNTS:
                 secrets.extend(chart_private)
                 services.append("postgres")
                 secrets.extend(["2023-03-22", "2023-04-31", "2023-03-24"])
@@ -274,7 +302,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage == "S06":
+                if stage == "S07":
+                    assert edge
+                    exercise_readings(run, compose, edge, phase, healthy, chart_private, directory)
+                elif stage == "S06":
                     assert edge
                     exercise_admin(run, compose, edge, phase, healthy, chart_private, directory)
                 elif stage == "S05":

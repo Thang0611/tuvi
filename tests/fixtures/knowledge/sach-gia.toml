@@ -1,0 +1,52 @@
+# Hồ sơ của cuốn sách giả dùng để kiểm thử. Không phải kiến thức Tử Vi.
+
+[source]
+id = "sach-gia"
+title = "Sách giả để thử"
+author = "Người viết phần mềm"
+text = "sach-gia.md"
+edition = "go_lai"
+authorship = "co_ten"
+lineage = "sach-gia"
+school = "Tam Hợp Việt Nam"
+rights = "Do người viết phần mềm tự đặt"
+
+[source.options]
+tu_hoa = ["vn"]
+hoa_linh = ["vn"]
+
+[[source.differences]]
+stems = ["Canh"]
+stars = ["Hóa Kỵ"]
+why = "Trang 1: sách giả đặt khác máy ở ô này"
+
+[[section]]
+from = "2. CUNG MỆNH"
+to = "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân"
+scope = ["menh"]
+here = ["menh"]
+style = "outline"
+plain_headings = true
+
+[[section]]
+from = "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân"
+to = "3. QUAN LỘC"
+scope = ["menh", "than"]
+here = ["menh", "than"]
+style = "prose"
+
+[[section]]
+from = "3. QUAN LỘC"
+to = "4. HẾT"
+scope = ["quan_loc"]
+here = ["quan_loc"]
+style = "outline"
+borrow = "Mục 3.4, trang 5: coi Chính diệu xung chiếu như Chính diệu tọa thủ"
+
+[[skip]]
+text = "SÁCH GIẢ ĐỂ THỬ"
+why = "đầu trang in lặp"
+
+[[typo]]
+find = ["Tả , Hữu"]
+put = "Tả, Hữu"

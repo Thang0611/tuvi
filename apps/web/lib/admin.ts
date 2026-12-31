@@ -1,4 +1,6 @@
 import {accountRequests,AccountRequestError,hasId,object,ok} from "./accounts.ts";
+import {count,flag,id,list,maybe,names,one,real,record,shape,text} from "./guards.ts";
+export {number,today,when} from "./format.ts";
 
 export const adminEnabled=process.env.NEXT_PUBLIC_ADMIN_ENABLED==="1";
 
@@ -53,21 +55,6 @@ export type Metrics={
 export type AuditEntry={id:number;at:string;actor:string|null;action:string;object:string;reason:string;request_id:string};
 export type DeletionStatus={id:string;status:"pending"|"completed";requested_at:string;completed_at:string|null};
 
-type Guard<T>=(value:unknown)=>value is T;
-const text:Guard<string>=(value):value is string=>typeof value==="string";
-const flag:Guard<boolean>=(value):value is boolean=>typeof value==="boolean";
-const count:Guard<number>=(value):value is number=>Number.isSafeInteger(value) && Number(value)>=0;
-const real:Guard<number>=(value):value is number=>typeof value==="number" && Number.isFinite(value);
-const id:Guard<string>=hasId;
-const maybe=<T>(guard:Guard<T>):Guard<T|null>=>(value):value is T|null=>value===null || guard(value);
-const list=<T>(guard:Guard<T>):Guard<T[]>=>(value):value is T[]=>Array.isArray(value) && value.every(guard);
-const record=<T>(guard:Guard<T>):Guard<Record<string,T>>=>(value):value is Record<string,T>=>
-  object(value) && Object.values(value).every(guard);
-const one=<T extends string>(...allowed:T[]):Guard<T>=>(value):value is T=>allowed.includes(value as T);
-const shape=<T>(fields:{[K in keyof T]-?:Guard<T[K]>}):Guard<T>=>(value):value is T=>
-  object(value) && Object.entries<Guard<unknown>>(fields).every(([key,guard])=>guard(value[key]));
-const names=<T extends object>(labels:T)=>Object.keys(labels) as Extract<keyof T,string>[];
-
 const role=one(...names(roles));
 const isStaff=shape<Staff>({email:text,roles:list(role),mfa:one("enrol","required","ok"),permissions:list(text)});
 const isMembers=shape<{items:StaffMember[]}>({items:list(shape<StaffMember>({email:text,roles:list(role),mfa:flag}))});
@@ -111,11 +98,16 @@ const messages:Record<string,string>={
   ALREADY_ENROLLED:"Tài khoản đã có thiết bị tạo mã. Hãy tải lại trang.",
   OWN_ROLES:"Bạn không đổi được quyền của chính mình. Hãy nhờ một quản trị viên khác.",
   RELEASE_NOT_READY:"Bản này chưa đủ điều kiện. Cần đạt lượt kiểm tự động với bản dựng và bản đang phục vụ hiện tại.",
-  CHANNEL_CHANGED:"Người khác vừa đổi bản đang phục vụ. Hãy tải lại.",
+  CHANNEL_CHANGED:"Người khác vừa đổi bản đang phục vụ. Trang đã cập nhật, hãy xem lại rồi gửi lại.",
   ALREADY_STABLE:"Bản này đang phục vụ rồi.",
   CHECK_RUNNING:"Mẫu đang chạy.",
   VERSION_EXISTS:"Tên phiên bản đã có. Hãy đặt tên khác.",
   NO_CHANGES:"Nội dung giống hệt bảng trong mã nguồn.",
+  PACK_NOT_READY:"Gói này chưa dùng được: nguồn đã thu hồi, hoặc gói dựng bằng bản đọc cũ. Hãy dựng và nhập lại.",
+  SETTINGS_CHANGED:"Người khác vừa đổi cài đặt AI. Trang đã cập nhật, hãy lấy giá trị mới rồi sửa tiếp.",
+  TRIAL_RUNNING:"Một lần thử của bạn đang chạy. Hãy chờ xong rồi thử tiếp.",
+  NOT_ENOUGH_EVIDENCE:"Lá số mẫu này chưa đủ câu sách cho cung đã chọn. Hãy chọn mẫu hoặc cung khác.",
+  AI_BUDGET_REACHED:"Không còn đủ ngân sách tháng này cho một bài. Hãy nâng mức chi hoặc chờ tháng sau.",
   FORBIDDEN:"Tài khoản không có quyền làm việc này.",
   NOT_FOUND:"Không tìm thấy.",
 };
@@ -129,7 +121,7 @@ export class AdminRequestError extends AccountRequestError {
 }
 
 /** Known codes choose the text. Anything else a reply carries is ignored. */
-async function refuse(response:Response) {
+export async function refuse(response:Response) {
   const data:unknown=await response.json().catch(()=>null);
   const code=object(data) && text(data.code)?data.code:"";
   const field=object(data) && text(data.field) && /^[\p{L}\p{M}0-9_. ]{1,80}$/u.test(data.field)?data.field:"";
@@ -247,7 +239,7 @@ export const alertNames:Record<string,string>={
   ERROR_RATE_HIGH:"Tỷ lệ lỗi máy chủ trên 1%",
 };
 export const missingNames:Record<string,string>={
-  orders:"đơn hàng",deliveries:"giao luận giải",ai_cost:"chi phí AI",feedback:"phản hồi của khách",
+  orders:"đơn hàng",deliveries:"giao luận giải",feedback:"phản hồi của khách",
 };
 export const actionNames:Record<string,string>={
   "mfa.enrol":"Đăng ký thiết bị tạo mã",
@@ -258,11 +250,14 @@ export const actionNames:Record<string,string>={
   "release.check":"Chạy lại mẫu",
   "release.publish":"Phát hành",
   "release.rollback":"Quay lui",
+  "knowledge.import":"Nhập sách từ máy chủ",
+  "knowledge.publish":"Phát hành tri thức",
+  "knowledge.rollback":"Quay lui tri thức",
+  "knowledge.revoke":"Thu hồi nguồn sách",
+  "knowledge.restore":"Dùng lại nguồn sách",
+  "knowledge.review":"Ghi kết quả xác minh",
+  "ai.settings":"Đổi cài đặt AI",
+  "ai.trial":"Thử mô hình AI",
   "audit.read":"Xem nhật ký",
   "deletion.read":"Tra yêu cầu xóa",
 };
-
-const clock=new Intl.DateTimeFormat("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"});
-export const when=(value:string)=>Number.isNaN(Date.parse(value))?value:clock.format(new Date(value));
-export const today=(now=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh"}).format(now);
-export const number=(value:number)=>value.toLocaleString("vi-VN");

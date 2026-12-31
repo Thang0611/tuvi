@@ -7,6 +7,7 @@ import {notice} from "../lib/chart-facts";
 import type {ExportIdentity} from "../lib/chart-export";
 import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
 import {ChartExport} from "./chart-export";
+import {ChartOverview,goTo} from "./chart-overview";
 import {Icon} from "./symbols";
 import "./chart.css";
 
@@ -18,9 +19,14 @@ const chartLayers=[
   ["flights","Phi hóa"],["rings","Vòng Thái Tuế · Bác Sĩ"],
 ] as const;
 
-export function ChartReader({chart:base,children,identity,saved=false}:{
-  chart:Chart;children:React.ReactNode;identity?:ExportIdentity;saved?:boolean;
+/**
+ * children are more buttons beside the title. reading follows the overview.
+ * profile is the ID of a saved profile, or null for the chart of this visit.
+ */
+export function ChartReader({chart:base,children,reading,identity,profile=null}:{
+  chart:Chart;children?:React.ReactNode;reading?:React.ReactNode;identity?:ExportIdentity;profile?:string|null;
 }) {
+  const saved=profile!==null;
   const periodsEnabled=periodsFeature && !saved;
   const [grid,setGrid]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
   const [zoom,setZoom]=useState(false);
@@ -96,7 +102,10 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
         {saved?<h2 tabIndex={-1} ref={heading}>Lá số đã lưu</h2>:<h1 tabIndex={-1} ref={heading}>Lá số</h1>}
         <p>Lá số 12 cung an theo ngày giờ sinh đã đối chiếu. Chỉ để tham khảo.</p>
       </div>
-      <div className="chart-actions">{children}</div>
+      <div className="chart-actions">
+        <button type="button" className="plain" data-to-overview="" onClick={()=>goTo("overview-title")}>Đọc tổng quan</button>
+        {children}
+      </div>
     </div>
     {base.status==="unverified" && <p className="chart-notice" role="note" data-chart-status={base.status}>
       <Icon name="alert"/>{notice}
@@ -194,6 +203,8 @@ export function ChartReader({chart:base,children,identity,saved=false}:{
         </section>
       </div>
     </div>
+    <ChartOverview chart={base} profile={profile}/>
+    {reading}
     <ChartExport chart={chart} locked={exportLocked} identity={identity} layers={exportLayers}/>
     <p className="chart-version">Quy tắc {chart.rules_version} · Lịch {chart.calendar_version}
       {period && <> · Lớp vận {period.version}</>}

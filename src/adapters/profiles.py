@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters import releases
 from src.application import charts
-from src.application.profiles import NOTICE_VERSION, PURPOSES, Profile, ProfileError
+from src.application.profiles import NOTICES, Profile, ProfileError
 from src.domain.calendar import CALENDAR_VERSION
 
 PROFILE_COLUMNS = "id, created_at, tuvi.profile_decrypt(encrypted_data,:key) AS data"
@@ -36,14 +36,15 @@ class Profiles:
         changes = await self.session.execute(
             text("""
                 SELECT DISTINCT ON (purpose) purpose, granted FROM tuvi.profile_consents
-                WHERE owner_id=:owner AND notice_version=:version
-                ORDER BY purpose, id DESC
+                JOIN unnest(cast(:purposes AS text[]), cast(:versions AS text[]))
+                    AS notice(purpose,notice_version) USING (purpose,notice_version)
+                WHERE owner_id=:owner ORDER BY purpose, id DESC
             """),
-            {"owner": self.params["owner"], "version": NOTICE_VERSION},
+            {"owner": self.owner, "purposes": [*NOTICES], "versions": [*NOTICES.values()]},
         )
-        current = dict.fromkeys(PURPOSES, False)
+        current = dict.fromkeys(NOTICES, False)
         current.update({row.purpose: row.granted for row in changes})
-        return {"notice_version": NOTICE_VERSION, "choices": current}
+        return {"notice_versions": dict(NOTICES), "choices": current}
 
     async def set_choice(self, purpose: str, granted: bool) -> dict[str, Any]:
         await self._lock_choices()
@@ -55,7 +56,7 @@ class Profiles:
             {
                 "owner": self.params["owner"],
                 "purpose": purpose,
-                "version": NOTICE_VERSION,
+                "version": NOTICES[purpose],
                 "granted": granted,
             },
         )

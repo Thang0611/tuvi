@@ -5,8 +5,10 @@ import {AccountRequestError} from "../lib/accounts";
 import {adminApi,AdminRequestError,roles,type Enrolment,type Staff} from "../lib/admin";
 import {AccountError,useAccountOperation} from "./account-access";
 import {AccountPanel} from "./account-panel";
+import {AiArea} from "./admin-ai";
 import {AuditTrail,DeletionLookup,StaffRoles} from "./admin-people";
-import {LoadState,useAdminData,type Guarded} from "./admin-data";
+import {LoadState,useLoaded,type Guarded} from "./loaded";
+import {KnowledgeArea} from "./admin-knowledge";
 import {AdminMetrics} from "./admin-metrics";
 import {ReleaseBoard} from "./admin-releases";
 import "./admin.css";
@@ -24,7 +26,7 @@ function StaffArea({sessionLost}:{sessionLost:()=>void}) {
       throw failure;
     }
   },[]);
-  const {data:staff,error,reload}=useAdminData<Staff|"none">(load,sessionLost);
+  const {data:staff,error,reload}=useLoaded<Staff|"none">(load,sessionLost);
   // Asking for a new code must not throw away a half-written draft, so the area stays mounted.
   const [entered,setEntered]=useState<Staff|null>(null);
   if (staff && staff!=="none" && staff.mfa==="ok" && staff!==entered) setEntered(staff);
@@ -101,6 +103,8 @@ function CodeForm({sessionLost,onDone}:{sessionLost:()=>void;onDone:()=>void}) {
 
 const tabs=[
   ["releases:read","Quy tắc"],
+  ["knowledge:read","Kho tri thức"],
+  ["ai:read","AI"],
   ["metrics:read","Vận hành"],
   ["deletions:read","Yêu cầu xóa"],
   ["staff:manage","Nhân sự"],
@@ -117,6 +121,8 @@ function StaffTabs({staff,sessionLost,guarded}:{staff:Staff;sessionLost:()=>void
         aria-pressed={tab===permission} onClick={()=>setTab(permission)}>{label}</button>)}
     </nav>
     {tab==="releases:read" && <ReleaseBoard staff={staff} {...shared}/>}
+    {tab==="knowledge:read" && <KnowledgeArea staff={staff} {...shared}/>}
+    {tab==="ai:read" && <AiArea staff={staff} {...shared}/>}
     {tab==="metrics:read" && <AdminMetrics {...shared}/>}
     {tab==="deletions:read" && <DeletionLookup {...shared}/>}
     {tab==="staff:manage" && <StaffRoles {...shared}/>}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {accountClient, AccountRequestError} from "./accounts.ts";
+import {accountClient, AccountRequestError, aiNotice} from "./accounts.ts";
 
 test("S05 sends a birth date search only in bounded JSON, without cache or redirects", async () => {
   const client=accountClient(async(input,options)=>{
@@ -40,4 +40,42 @@ test("S05 distinguishes expired session and never reflects untrusted error text"
     assert.doesNotMatch(error.message,/hidden password|Dữ liệu thử/);
     return true;
   });
+});
+
+test("S07 reads which notice each purpose was asked with, and refuses the single notice of old", async () => {
+  const choices={profile_storage:true,ai_processing:false,marketing:false};
+  const now={notice_versions:{profile_storage:"a",ai_processing:"b",marketing:"a"},choices};
+  const read=(body:unknown)=>accountClient(async()=>Response.json(body)).consents();
+  assert.deepEqual(await read(now),now);
+  for (const wrong of [{notice_version:"a",choices},{...now,notice_versions:{profile_storage:"a"}},{...now,choices:{}}])
+    await assert.rejects(read(wrong),AccountRequestError);
+});
+
+test("S07 names every personal fact a model receives before anyone agrees", () => {
+  // docs/tuvi/ai-architecture-plan.md lists the facts of a birth that a statement can rest on.
+  for (const sent of [/tên cung/,/câu sách/,/can hoặc chi của năm sinh/,/bản mệnh/,/Cục/,/giới tính/,/an Thân/])
+    assert.match(aiNotice,sent);
+  // Measured on 31/12/2026: one palace leaves a few dozen possible births in sixty years.
+  assert.match(aiNotice,/có thể dò ngược ra gần đúng ngày giờ sinh của bạn/);
+  assert.doesNotMatch(aiNotice,/một phần/);
+  assert.match(aiNotice,/Tên, email, ngày giờ sinh và mã hồ sơ không được gửi/);
+  // On 31/12/2026 the owner chose a service that is not the maker of the model.
+  assert.match(aiNotice,/dịch vụ trung gian/);
+  assert.match(aiNotice,/chỉ nhập ngày sinh giả/);
+  assert.match(aiNotice,/Tắt/);
+});
+
+test("S07 tells a lost connection and a server in trouble apart", async () => {
+  const failure=(send:typeof fetch)=>accountClient(send).consents().then(()=>assert.fail("must fail"),(error:unknown)=>{
+    assert.ok(error instanceof AccountRequestError);
+    return error;
+  });
+  const offline=await failure(async()=>{throw new TypeError("offline");});
+  assert.equal(offline.status,0);
+  assert.match(offline.message,/Chưa kết nối được/);
+  for (const status of [500,502,503,504]) {
+    const down=await failure(async()=>Response.json({},{status}));
+    assert.equal(down.status,status);
+    assert.match(down.message,/Máy chủ chưa trả lời được/);
+  }
 });

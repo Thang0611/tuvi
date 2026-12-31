@@ -22,6 +22,7 @@
 !db/alembic.ini
 !db/migrate.py
 !db/staff.py
+!db/knowledge.py
 !db/migrations/env.py
 !db/migrations/versions/*.py
 !apps/api/*.py
@@ -29,3 +30,4 @@
 !src/adapters/*.py
 !contracts/openapi.yaml
 !src/domain/*.py
+!src/domain/knowledge/*.py

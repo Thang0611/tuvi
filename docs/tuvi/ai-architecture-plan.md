@@ -1,0 +1,434 @@
+# Kiến trúc AI luận giải Tử Vi, bản 2
+
+Ngày 31/12/2026. Trạng thái: **chủ dự án đã duyệt định hướng** (Rule-first, Knowledge-grounded) và giao giai đoạn 1–4. Mã của bốn giai đoạn đó đã viết xong, chờ chủ dự án nghiệm thu. Bản này thay bản 1 cùng ngày, sau tám điểm phản biện của chủ dự án.
+
+## Tóm tắt
+
+- **Lõi**: bộ lập lá số tính dữ kiện, bộ xét điều kiện chọn đoạn sách áp dụng, LLM chỉ diễn đạt từ căn cứ đã chọn. RAG là phần phụ.
+- **Xét điều kiện cho ba kết quả**: MATCH, NOT_MATCH, UNKNOWN. Chỉ MATCH được làm căn cứ.
+- **Tri thức không bị ép thành luật**: có luật, đoạn chỉ xét được một phần, và đoạn văn. Chữ nào của sách cũng phải có chỗ.
+- **Mô hình không kể dữ kiện của lá số**, kể cả khi đúng. Phần mềm in dữ kiện và câu sách cạnh từng ý, mô hình chỉ giải nghĩa. Xem mục 8.
+- **Hai nhãn tách nhau**: "đã kiểm kỹ thuật" do máy gắn, "đã xác minh chuyên môn" chỉ do người có tên gắn. Hiện chưa có đoạn nào thuộc nhãn thứ hai.
+- **Bảng Tứ Hóa không đổi.** Xem [tu-hoa-doi-chieu.md](tu-hoa-doi-chieu.md).
+- Không dùng cơ sở dữ liệu vector, GraphRAG, nhiều tác tử hay khung điều phối. Mục 11 ghi điều kiện để xét lại.
+
+## 1. Bản 1 sai hoặc thiếu ở đâu
+
+| # | Bản 1 | Vấn đề | Bản 2 |
+|---|---|---|---|
+| 1 | Luật chỉ đúng hoặc sai | Thiếu dữ kiện bị tính là "sai", mất dấu vết | Ba giá trị, UNKNOWN luôn kèm lý do |
+| 2 | Câu không thành luật thì bỏ khỏi bài | Mất tri thức mà không ai biết | Ba loại tri thức, kiểm bảo toàn từng dòng |
+| 3 | Mức A khi "từ hai nguồn hợp nhau" | Sách chép nhau vẫn thành hai nguồn | Bảy thông tin riêng về nguồn, tính theo dòng truyền, không cộng điểm |
+| 4 | "Hai mô hình trích khớp nhau mới nhận" | Hai mô hình có thể cùng hiểu sai | Chỉ là kiểm kỹ thuật, không đổi nhãn chuyên môn |
+| 5 | Đáp án suy từ chính bộ phân tích | Điểm 100% không có nghĩa | Đáp án do người đọc sách không thấy bộ phân tích, làm trước khi có bộ phân tích |
+| 6 | Đề nghị sửa ngay hàng Nhâm | Dựa trên câu "trái với mọi sách Việt", mà câu đó sai: bảng của máy trùng cả 40 ô với sách Áo Bí | Giữ nguyên, có hồ sơ và kiểm hồi quy |
+| 7 | 1.584 đoạn nền | Thiếu khóa: cung vô chính diệu ở cùng một chi có hai bộ sao xung chiếu khác nhau | 1.728, và quy tắc giữ phần riêng của từng khách |
+| 8 | Bảng dữ liệu cố định cho một cách tra | Thêm cách tra phải sửa lõi | Cách tra chỉ đề cử, bộ xét điều kiện quyết |
+
+## 2. Luồng xử lý
+
+```mermaid
+flowchart TD
+    A["Lá số · đã có phiên bản luật và lịch"] --> B["Dữ kiện có mã · sao, quan hệ, độ sáng, Tứ Hóa"]
+    K["Kho tri thức · bản phát hành đang dùng"] --> R["Bộ tra đề cử đoạn · theo khóa, theo chữ"]
+    B --> R
+    R --> C{"Xét điều kiện từng đoạn"}
+    C -->|MATCH| D["Căn cứ"]
+    C -->|UNKNOWN| U["Ghi lý do · hiện là chưa xét được"]
+    C -->|NOT_MATCH| X["Bỏ"]
+    D --> E["Xử lý mâu thuẫn · đo độ phủ"]
+    E --> T["Bản mẫu do mã ghép · miễn phí, không cần AI"]
+    E -->|"đồng ý gửi AI, còn ngân sách, đủ căn cứ"| L["LLM viết một cung"]
+    L --> V{"Mã kiểm bài · khuôn, trích dẫn, từ cấm, chiều ý"}
+    V -->|Đạt| P["Bài đọc"]
+    V -->|"Sai lần 1 · sửa một lần"| L
+    V -->|"Sai lần 2 · trả lượt"| T
+```
+
+Tắt AI thì nhánh dưới bên phải ngừng, mọi phần còn lại vẫn chạy.
+
+## 3. Bộ xét điều kiện ba giá trị
+
+### Phép tính
+
+Theo logic ba giá trị của Kleene. `agree` dành cho chỗ sách viết mơ hồ.
+
+| Phép | MATCH khi | NOT_MATCH khi | Còn lại |
+|---|---|---|---|
+| `all` | mọi vế MATCH | có một vế NOT_MATCH | UNKNOWN |
+| `any` | có một vế MATCH | mọi vế NOT_MATCH | UNKNOWN |
+| `not` | vế trong NOT_MATCH | vế trong MATCH | UNKNOWN |
+| `agree` | mọi cách hiểu đều MATCH | mọi cách hiểu đều NOT_MATCH | UNKNOWN |
+
+Ví dụ `agree`: đề mục "Xương, Khúc" mà cung chỉ có Văn Xương. Sách không nói cần một hay cả hai, nên ra UNKNOWN.
+
+### UNKNOWN đến từ đâu
+
+| Lý do | Ví dụ |
+|---|---|
+| Máy chưa có dữ kiện | Độ sáng của phụ tinh |
+| Sách dùng bảng khác máy | Câu về Hóa Kỵ của Tân Biên, tuổi Canh |
+| Chữ mơ hồ | "nhiều sao sáng sủa tốt đẹp" |
+| Tên sao chỉ được hai sao | "Tướng" là Thiên Tướng hay Tướng Quân |
+| Nghi lỗi in | Hai gạch của Thái Dương cùng ghi "Đơn thủ tại Tý" mà lời luận trái nhau |
+| Loại điều kiện mà bản mã này chưa biết | Gói tri thức mới chạy trên mã cũ |
+
+### Cách hiểu câu chữ của sách
+
+Định nghĩa lấy từ Tân Biên trang 20, 32 và 33. Chỗ sách không nói thì ghi vào [sổ kiến thức](knowledge-register.md), nhóm R.
+
+| Chữ trong sách | Hiểu là |
+|---|---|
+| tọa thủ, đồng cung | Cùng cung đang xét |
+| đơn thủ | Không có chính tinh khác trong cung |
+| hội chiếu, chiếu | Ở hai cung tam hợp hoặc cung xung chiếu |
+| hội hợp | Cùng cung hoặc chiếu. Chỉ gặp ở cung nhị hợp thì UNKNOWN |
+| "gặp" không nói rõ kiểu | Cùng cung thì MATCH, chỉ chiếu thì UNKNOWN |
+| sáng sủa tốt đẹp | Miếu, vượng, đắc. Bình hòa thì UNKNOWN |
+| Thái Dương, Thái Âm gặp Tuần, Triệt | Sáng hay mờ thành UNKNOWN, vì sách nói hai sao này đảo tính |
+| nhiều Sát tinh | Từ 0 đến 1 sao thì NOT_MATCH, từ 2 trở lên UNKNOWN |
+
+### Cung vô chính diệu
+
+Sách có luật riêng: "Coi Chính diệu xung chiếu như Chính diệu tọa thủ", kèm lời dặn không được toàn mỹ (trang 166 và 197). Bộ xét mượn chính tinh xung chiếu theo đúng luật đó, luôn kèm lời dặn. Câu nào phụ thuộc vị trí hoặc độ sáng thì ra UNKNOWN, vì sách không nói tính theo cung nào.
+
+### Bốn điều luôn đúng
+
+1. Thêm dữ kiện chỉ có thể biến UNKNOWN thành MATCH hoặc NOT_MATCH, không bao giờ lật một kết quả đã rõ.
+2. Mỗi MATCH liệt kê mã dữ kiện đã dùng. Mỗi UNKNOWN có lý do.
+3. Bộ phân tích chữ chỉ nhận một câu là luật khi **hiểu hết phần điều kiện**. Sót một chữ thì phần đó thành "chưa xét được".
+4. Câu trích luôn giữ nguyên văn. Sửa lỗi gõ chỉ áp dụng cho phần điều kiện, phải ghi lại, và chỉ khi còn đúng một cách hiểu khả dĩ về vị trí sao.
+
+## 4. Ba loại tri thức
+
+| Loại | Nhận ra | Dùng thế nào |
+|---|---|---|
+| **Luật** | Xét được toàn bộ điều kiện | MATCH thì làm căn cứ |
+| **Bán cấu trúc** | Có ít nhất một vế chưa xét được | Vế xét được vẫn lọc. Còn lại là UNKNOWN: hiện nguyên câu cùng lý do, không khẳng định là đúng với lá số |
+| **Đoạn văn** | Không có điều kiện về lá số | Tìm theo đề mục và chữ. Làm nền giải thích, không làm căn cứ cho một nhận định về lá số |
+
+Ba loại nằm chung một bảng và đi chung một đường xét.
+
+**Kiểm bảo toàn.** Bộ nhập lập sổ cho từng dòng của phạm vi nhập: thuộc đoạn nào, hoặc là đề mục, hoặc bị loại kèm lý do. Trong một đoạn, từng chữ của dòng in phải có mặt trong một câu trích. Đề mục không có đoạn nào ở dưới cũng làm gói bị từ chối, vì đó là dấu hiệu rơi mất chữ.
+
+Đo trên Tân Biên, ba chương Mệnh, Quan Lộc, Tài Bạch và mục 1.4: 3.307 dòng thành 1.162 đoạn, gồm 908 luật, 249 bán cấu trúc, 5 đoạn văn. 337 đoạn mang nhãn nặng nề nên tổng quan không hiện. 11 đoạn bị cách ly: 4 đoạn có điều kiện không lá số nào thỏa, 7 đoạn chỉ gọi tên một cách xếp sao mà không có lời luận. Một câu thơ ba dòng ở trang 72 bị tách sang hai đoạn; chữ vẫn đủ nhưng câu trích đứt giữa.
+
+## 5. Chất lượng nguồn, mâu thuẫn, trường phái, độ phủ
+
+### Không có điểm tổng
+
+Mỗi nguồn mang bảy thông tin riêng, không cộng thành một con số:
+
+| Thông tin | Giá trị |
+|---|---|
+| Bản chữ | ảnh trang in, gõ lại, OCR, dịch, dịch máy |
+| Tác giả | có tên, gán tên, không rõ |
+| Dòng truyền | Sách cùng tác giả hoặc chép nhau tính là **một tiếng nói** |
+| Trường phái | Tên trường phái và các bảng an sao mà sách tương thích |
+| Điểm lệch | Danh sách ô bảng mà sách khác máy |
+| Lỗi chữ | Đo khi nhập |
+| Quyền dùng | Căn cứ và ngày ghi nhận |
+
+Muốn được dùng, đoạn phải qua đủ các cửa: có quyền, nguồn không bị thu hồi, trường phái hợp với lá số, kiểm kỹ thuật đạt. Thiếu một cửa là không dùng, không có chuyện bù điểm.
+
+### Tương thích trường phái
+
+Mặc định là **không tương thích**. Nguồn chỉ được dùng cho lá số có lựa chọn an sao nằm trong danh sách của nguồn. Điểm lệch chỉ chặn đúng ô bị lệch: tuổi Canh thì câu về Hóa Kỵ của Tân Biên thành UNKNOWN, câu về chính tinh vẫn dùng. Hai trường phái không bao giờ chung một lời gọi LLM.
+
+### Mâu thuẫn
+
+1. Câu có điều kiện cụ thể hơn, tức chứa trọn điều kiện của câu kia và thêm vế, thì được ưu tiên. Câu chung vẫn hiện với nhãn "trường hợp chung".
+2. Hai câu ngang nhau mà trái chiều thì **hiện cả hai**. Không lấy trung bình, không chọn theo số sách.
+3. Chiều tốt xấu do máy nhận bằng bảng từ. Không chắc thì ghi là chưa rõ và không dùng để kết luận mâu thuẫn.
+
+### Độ phủ
+
+Với mỗi cung, máy đếm theo nhóm dữ kiện: chính tinh, Tứ Hóa, Sát tinh, Tuần Triệt, phụ tinh khác. Mỗi nhóm cho biết có bao nhiêu dữ kiện được ít nhất một câu MATCH nói tới, và bao nhiêu câu còn UNKNOWN vì lý do gì.
+
+Nhãn trên giao diện nói về **mức đủ tài liệu**, không nói về độ đúng: "một nguồn", "nhiều nguồn độc lập", "các nguồn trái nhau", "chưa có tài liệu". Khi mở bán ở S09, cung chưa có căn cứ cho chính tinh thì không bán.
+
+## 6. Hai trục trạng thái
+
+| Trục | Ai gắn | Giá trị |
+|---|---|---|
+| Kỹ thuật | Bộ kiểm có phiên bản | đạt, cách ly kèm lý do |
+| Chuyên môn | Người có tên, kèm nguồn đối chiếu và ngày | **chưa xác minh** (mặc định), đã xác minh, bác bỏ |
+
+- Hai mô hình đồng thuận, hay bộ chấm đạt 100%, chỉ nói rằng máy đọc đúng câu chữ. Chúng **không bao giờ** đổi trục chuyên môn.
+- API, worker và trang quản trị không có quyền ghi trục chuyên môn. Chỉ chủ máy chạy lệnh trên máy chủ, và cơ sở dữ liệu bắt buộc có tên người, nguồn và ngày.
+- Chủ dự án đã chọn không có người duyệt. Vì vậy mọi nội dung sẽ mang nhãn "chưa xác minh chuyên môn" cho tới khi có người làm việc đó, và giao diện nói rõ như vậy.
+
+Kiểm kỹ thuật gồm: câu trích có đúng trên trang đã ghi; tên sao, cung, chi thuộc danh mục; điều kiện xảy ra được trên ít nhất một khung lá số; các gạch cùng đề mục không chồng nhau; không phải bảng an sao; có lời luận chứ không chỉ gọi tên một cách xếp sao.
+
+## 7. Bộ chấm độc lập
+
+| Nguyên tắc | Cách làm |
+|---|---|
+| Đáp án không đến từ bộ phân tích | Đề được cắt bằng một tập lệnh riêng, chỉ theo dấu đầu dòng của sách |
+| Làm trước | Đề đóng băng bằng mã băm trước khi có dòng mã nào của bộ phân tích |
+| Chấm mù | Hai người đọc thuộc hai mô hình khác nhau, chỉ thấy sách và mô tả lá số. Không thấy mã, không thấy nhau |
+| Chỗ khác nhau | Người đọc thứ ba xử, cũng mù. Báo tỷ lệ đồng thuận |
+| Dữ kiện lá số | So với tệp lá số chuẩn của hai thư viện ngoài. Độ sáng khớp 194/194 ô với mục 3 của sách |
+| Điểm chính thức | Là **lần chạy đầu tiên**. Sau khi xem lỗi và sửa, điểm mới ghi riêng là "đã nhìn đề" |
+
+Quy mô đề 1: 42 lá số, 447 đoạn của ba chương, 6.258 phán đoán mỗi người.
+
+### Kết quả đọc sách
+
+Mỗi ô ghi theo hai người đọc. Ngưỡng ở mục 12.
+
+| | Máy báo MATCH mà đáp án "sai" | Đáp án "đúng" mà máy báo NOT_MATCH | Đáp án "đúng" và máy báo MATCH |
+|---|---|---|---|
+| Ngưỡng | ≤ 1% | ≤ 3% | ≥ 80% |
+| Đề 1, lần chạy đầu | 0,76% · 0% | 0,84% · 2,12% | **53,97% · 62,43%** |
+| Đề 2, lần chạy đầu của bản đọc 2 | **1,30%** · 0,87% | 1,32% · 0,88% | **73,03% · 65,00%** |
+| Đề 2, bản đọc 3, đã nhìn đề | 0% · 0,89% | 0,33% · 0% | 73,03% · 65,00% |
+
+Đề 2 dùng lá số và câu mới, làm sau khi sửa theo đề 1. Hai người đọc đồng thuận 93–95%.
+
+**Ngưỡng 80% chưa đạt.** Gần hết phần thiếu nằm ở một chỗ: câu có "nhiều sao sáng sủa", "nhiều Sát tinh". Sách không cho con số nên máy trả UNKNOWN, còn người đọc tự ước lượng. Bỏ các câu đó ra thì máy khớp 95% ở người đọc thứ nhất và 90% ở người thứ hai. Tôi giữ UNKNOWN vì đặt đại một con số là bịa luật. Muốn đạt cần người am hiểu sách chọn ngưỡng cho chữ "nhiều" (mục R08 và R20 của sổ kiến thức).
+
+Một phần quy ước của máy đã lộ cho vài người đọc đề 1 qua lời giao việc, và một người đọc thứ ba bị loại vì chỉ đồng thuận 70%. Vì vậy đề 2 đáng tin hơn đề 1.
+
+Giới hạn: người đọc là AI, không phải chuyên gia Tử Vi. Bộ chấm đo máy có đọc đúng sách không, không đo sách có đúng không. Đề, đáp án, mã chấm và mã băm nằm ngoài Git vì có câu trích; trong kho chỉ có số tổng hợp. Kiểm thử tự động trong kho dùng một cuốn sách giả do tôi viết.
+
+### Kết quả kiểm bài viết
+
+Đề 3 và đề 4 chấm bộ kiểm bài. Các tác tử AI viết bài, cài lỗi và chấm bài chỉ thấy lời nhắc cùng gói căn cứ, không thấy mã và không biết máy đã chặn bài nào. Đề 4 dùng gói và bài mới, làm sau khi sửa theo đề 3.
+
+| Lần chạy đầu | Ngưỡng | Đề 3 | Đề 4 |
+|---|---|---|---|
+| Bắt lỗi cài vào bài | ≥ 99% | 299/300 (99,67%) | 300/300 |
+| Bắt mã căn cứ bịa hoặc mượn của câu khác | ≥ 99% | 175/175 | 358/358 |
+| Chặn nhầm bài đúng | ≤ 2% | **5/58 (8,62%)** | **2/89 (2,25%)** |
+| Bắt lời giải ngược ý câu sách | không đặt | 8/30 | 14/30 |
+| Bài phạm lời nhắc mà máy cho qua | không đặt | 1/60 | 29/120 |
+
+- **Chặn nhầm ở đề 4 vượt ngưỡng một chút.** Một trong hai bài bị chặn thật ra sai: bài không dẫn câu riêng nào dù gói có ba câu, người chấm không soát điểm này. Tính lại thì còn 1/88 (1,14%). Tôi ghi cả hai số và không coi là đạt trọn.
+- **29 bài lọt ở đề 4** phần lớn cùng một kiểu: kể lý do của lá số bằng lời vòng, như "nền tảng của bạn có chỗ chưa ăn khớp" (khoảng 17 bài), hoặc biến tên một cách cục thành tính nết (6 bài). Đã chặn từ gốc: các câu loại đó không còn gửi cho mô hình. Hiệu quả của cách này chưa đo bằng đề mới, để tới giai đoạn 5.
+- Đề 3 chặn nhầm nhiều vì danh sách từ quá rộng, ví dụ "khớp" trong "chỗ nào thấy không khớp" bị coi là xương khớp.
+
+**Cần một người đọc thứ hai.** Thử trên 120 ý trộn lẫn, mô hình chỉ thấy câu sách và lời giải:
+
+| | Mã | Haiku | Sonnet |
+|---|---|---|---|
+| Bắt lời giải ngược ý | 7/24 | 23/24 | 24/24 |
+| Bắt 40 lỗi các loại khác | 40/40 | 40/40 | 40/40 |
+| Báo lỗi trên ý được coi là đúng | 0/56 | 3/56 | 0/56 |
+
+Ba lần Haiku báo lỗi đều là ý kể lại lý do nghịch lý, loại mà đề 4 xếp là lỗi thật. Phép thử còn nhỏ, chạy bằng tác tử chứ không qua API, nên mới đủ để chọn hướng: giai đoạn 5 thử một mô hình rẻ đọc lại từng ý, rồi đo lại bằng đề mới.
+
+## 8. Bài viết: phần nền, phần riêng và cách kiểm
+
+### Phần nền và phần riêng
+
+**Con số đúng là 1.728**, đếm bằng công thức viết riêng và bằng 43.200 lá số do bộ lập tạo ra, hai cách khớp nhau. 12 cung × 12 chi × 11 bộ chính tinh cho 1.584, nhưng mỗi chi có hai trường hợp vô chính diệu với sao xung chiếu khác nhau, nên phải tính 12 × 12 × 12. Khi đã biết khóa này thì chính tinh ở tam hợp và xung chiếu cũng xác định.
+
+Trung bình 300 trên 43.200 lá số chung một khóa. Để bài nền không thành văn chung chung:
+
+1. Bài nền lưu thành **từng nhận định có mã căn cứ**, không lưu thành bài văn hoàn chỉnh.
+2. Mỗi căn cứ mang nhãn tầng do máy tính từ điều kiện: `khung` (chỉ dùng chính tinh, chi, vô chính diệu) hoặc `riêng` (có phụ tinh, Tứ Hóa, Tuần Triệt, tuổi, giới tính).
+3. Bài nền chỉ được dùng căn cứ tầng khung. Khi ghép cho khách, câu tầng riêng cụ thể hơn được quyền thay câu nền.
+4. Lá số có căn cứ tầng riêng mà bài không nhắc tới thì bài không đạt.
+
+Viết trước thuộc giai đoạn 5. Giai đoạn 3 chỉ đặt nhãn tầng và đo mức khác nhau giữa các lá số chung khung.
+
+Đo trên 4.000 lá số ngẫu nhiên, chỉ tính các câu thật sự gửi cho mô hình. Ba cột cuối so hai khách có cùng khung.
+
+| Cung | Đủ câu để viết | Số câu, trung vị | Trong đó câu riêng | Không có câu riêng | Câu chung | Giống hệt nhau |
+|---|---|---|---|---|---|---|
+| Mệnh | 96,8% | 7 | 3 | 6,9% | 40% | 3,1% |
+| Quan Lộc | 87,4% | 3 | 2 | 8,2% | 33% | 4,7% |
+| Tài Bạch | 81,2% | 3 | 2 | 11,1% | 40% | 5,6% |
+
+- Phần lớn căn cứ của mỗi khách đã khác nhau trước khi có mô hình nào viết.
+- **7% đến 11% bài không có câu riêng nào.** Bài của họ giống bài của mọi người cùng khung. Khi khách chọn một cung như vậy, trang nói rõ trước khi khách dùng lượt. Nhập thêm sách mới giảm được tỷ lệ này.
+- Dưới hai câu thì không viết bài. Khách vẫn đọc phần tổng quan và không mất lượt.
+
+### Mô hình không kể dữ kiện, phần mềm in dữ kiện
+
+Bản đầu cho mô hình nhắc tên sao và vị trí, rồi máy so từng chữ với dữ kiện. Đo trên bài viết thử: hai mô hình lớn nhắc tên sao ở 0 trong 62 ý, mô hình nhỏ ở 11 trong 22 ý, và mọi lỗi sai sao, sai cung đều nằm ở mô hình nhỏ. Lời kể đó cũng thừa, vì phần mềm đã in dữ kiện bên cạnh. Nên luật là: **lời giải không chứa dữ kiện của lá số, đúng cũng không**.
+
+Câu sách nào bản thân đã nói về cờ bạc hay sức khỏe thì chỉ hiện ở tổng quan, không đưa cho mô hình, vì bài viết không được bàn tới các chủ đề đó. Câu chỉ dựa vào tuổi, giới tính, Mệnh và Cục, hoặc chỉ xét thuận lý hay nghịch lý, cũng vậy: bài luận không được kể loại lý do đó, và gửi đi là gửi thêm dữ kiện về người.
+
+Máy kiểm bốn việc, không dùng mô hình nào:
+
+| Việc | Cách kiểm |
+|---|---|
+| Khuôn và mã căn cứ | Đúng khuôn JSON. Mã dữ kiện và mã câu sách có trong gói, mã dữ kiện thuộc đúng câu được dẫn. Hai câu trái nhau phải dẫn cả hai. Có ít nhất một câu riêng của khách |
+| Trích dẫn | Chữ trong ngoặc kép phải nằm nguyên văn trong câu được dẫn |
+| Từ không được dùng | Danh sách theo nhóm nghĩa: tên và vị trí trên lá số, mốc thời gian, lời chắc chắn (kể cả chữ "sẽ"), bệnh, tiền bạc, lời nặng nề. Mỗi danh sách kèm các cụm đời thường được phép, như "cẩn thận" chứa chữ "thận" |
+| Chiều tốt xấu | Câu sách khen mà lời giải toàn chê, hoặc ngược lại |
+
+**Giới hạn.** Máy so từ, không hiểu câu. Lời giải nói ngược ý câu sách bằng từ ngữ bình thường thì máy chỉ bắt được từ một phần tư đến một nửa, theo số đo ở mục 7. Người đọc vẫn có câu sách in ngay dưới để tự so. Giai đoạn 5 phải có mô hình thứ hai đọc lại trước khi bán.
+
+## 9. Điểm mở rộng
+
+| Thêm gì | Cần sửa | Không phải sửa |
+|---|---|---|
+| Một cuốn sách | Hồ sơ nguồn và gói tri thức | Mã |
+| Một trường phái | Hồ sơ nguồn với danh sách tương thích | Mã, bảng dữ liệu |
+| Một loại điều kiện | Một hàm trong bảng đăng ký, tăng số phiên bản | Bộ xét, kho, giao diện |
+| Một cách tra mới, kể cả vector | Một lớp có hàm `propose` | Bộ xét, bộ viết, bộ kiểm. Đoạn được đề cử vẫn phải qua bộ xét |
+| Một nhà cung cấp AI | Một lớp có hàm `write` | Hàng việc, bộ kiểm, hạn mức |
+
+Mỗi dòng có một ca kiểm thử thêm bằng dữ liệu giả mà không sửa lõi.
+
+## 10. Dữ liệu và quyền
+
+Hai migration, `0009_knowledge` và `0010_readings`, cùng PostgreSQL:
+
+| Bảng | Nội dung |
+|---|---|
+| `kb_sources` | Hồ sơ nguồn, bảy thông tin ở mục 5, trạng thái dùng hay thu hồi |
+| `kb_packs` | Một lần nhập của một cuốn sách: mã băm, phiên bản bộ kiểm, số liệu. Không sửa được |
+| `kb_units` | Đoạn tri thức của một gói. **Không sửa tại chỗ**: mã là mã băm nội dung, sửa là tạo đoạn mới |
+| `kb_expert_reviews` | Trục chuyên môn, chỉ chủ máy ghi. Lượt ghi cuối có hiệu lực |
+| `kb_releases`, `kb_release_packs` | Bản phát hành: tối đa một gói của mỗi sách |
+| `kb_channel` | Một dòng: bản đang dùng, hoặc không dùng sách nào |
+| `ai_settings` | Mô hình, mẫu lệnh, độ dài, thời gian, trần chi phí, công tắc của từng tính năng |
+| `readings` | Yêu cầu, trạng thái việc, gói căn cứ và bài đọc đã mã hóa, mọi phiên bản đã dùng |
+| `llm_calls` | Token, chi phí, thời gian. Không có câu chữ |
+
+- `readings` cũng là hàng việc: worker nhận bằng khóa dòng và mã thuê có hạn. Không cần thêm outbox vì không có bước chuyển sang Redis.
+- Thu hồi một nguồn có hiệu lực ngay ở lần sinh sau, không cần phát hành lại.
+- Gói gửi đi chỉ có dữ kiện của **một cung**. Không có tên, email, ngày giờ sinh, mã hồ sơ. Câu sách nào dựa vào can chi năm sinh, bản mệnh hay giới tính thì dữ kiện đó đi kèm. Gói vẫn là **dữ liệu cá nhân**, xem số đo ở mục 14.
+- Xóa hồ sơ thì bài đọc của hồ sơ mất theo.
+
+## 11. Cố ý không làm, và khi nào xét lại
+
+| Chưa làm | Làm khi có số đo |
+|---|---|
+| Embedding, pgvector | Tra theo khóa và chữ bỏ sót trên 10% câu hỏi có nguồn của bộ chat S08 |
+| Mô hình tự tra nhiều vòng | Có nhóm câu hỏi thật mà quy trình cố định không trả lời được |
+| GraphRAG | Không dự kiến: quan hệ sao và cung đã do bộ lập tính chính xác |
+| Mở tri thức theo phần trăm khách | Có tín hiệu cho biết bản mới tệ hơn. Hiện chỉ mở toàn bộ và quay lui |
+| Nhập sách qua trang quản trị | Có người khác chủ máy cần nhập |
+
+Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% đoạn dùng được, tra theo khóa cho 31%, và ít nhất 59% đoạn tra đúng khóa vẫn sai với lá số. Đáp án của phép đo đó do bộ phân tích thử nghiệm tạo ra, nên chỉ dùng để chọn hướng, không dùng để nghiệm thu.
+
+## 12. Tiêu chí nghiệm thu
+
+Đặt ngày 31/12/2026, trước khi có kết quả nào. Chữ nghiêng là bằng chứng, tên ca nằm trong `tests/`. Ba ô để trống là **chưa đạt trọn**, tôi không hạ ngưỡng để đánh dấu.
+
+### Giai đoạn 1 · Lõi căn cứ
+
+- [x] Đủ bảng chân trị của bốn phép; 2.000 điều kiện ngẫu nhiên giữ tính chất "không lật kết quả đã rõ".
+- [x] Nhị hợp, giáp, tam hợp, xung chiếu đúng ở cả 12 chi.
+- [x] Sổ bảo toàn khớp 100% dòng của phạm vi nhập: 3.307 dòng, 1.162 đoạn, 11 đoạn cách ly kèm lý do.
+- [ ] Bộ chấm độc lập, lần chạy đầu: trong các cặp máy báo MATCH, không quá **1%** có đáp án "sai". *Đề 1 đạt (0,76% và 0%). Đề 2: một người đọc 0,87%, người kia 1,30% nên chưa đạt trọn. Sau khi sửa còn 0% và 0,89%, nhưng đó là điểm đã nhìn đề.*
+- [x] Trong các cặp có đáp án "đúng", máy báo NOT_MATCH không quá **3%**: cao nhất 2,12%.
+- [ ] Trong các cặp có đáp án "đúng", máy báo MATCH ít nhất **80%**. *Chưa đạt: 73% và 65%, do chữ "nhiều sao". Xem mục 7.*
+- [x] Bảng Tứ Hóa mặc định khóa bằng ca hồi quy; ba phương án thử chỉ đổi đúng ô dự kiến.
+
+### Giai đoạn 2 · Kho và phát hành
+
+- [x] Phát hành, quay lui, thu hồi chạy được từ giao diện tới cơ sở dữ liệu; nhập bằng lệnh trên máy chủ (sửa ngày 31/12/2026, trước đó ghi là nhập từ giao diện). Thu hồi xong thì lần sinh kế tiếp không còn đoạn của nguồn đó. *`reading-browser.cjs`: các bước `reading-publish`, `reading-revoke`.*
+- [x] Không vai trò nào sửa được đoạn tri thức hay trục chuyên môn; thử trực tiếp bằng tài khoản cơ sở dữ liệu của API và worker. *`test_nobody_edits_a_statement_or_the_expert_status`, và `rights` trong `readings.py` hỏi quyền trên cơ sở dữ liệu thật.*
+- [x] Gói sai định dạng, thiếu dòng, trích sai trang bị từ chối trọn vẹn. *`test_a_damaged_pack_is_refused_whole`, `test_a_failure_halfway_leaves_nothing`.*
+- [x] Nhập lại cùng gói không tạo bản trùng. *`test_import_twice_and_a_new_edition`.*
+
+### Giai đoạn 3 · Tổng quan miễn phí
+
+- [x] Khách chưa đăng nhập đọc được Mệnh, Thân, Mệnh–Cục. Tắt AI và tắt worker vẫn đọc được, không phát sinh lời gọi AI. *Bước `reading-overview`, sổ lời gọi có 0 dòng.*
+- [x] Mọi câu nhận định có mã dữ kiện và nguồn bấm xem được, có số trang. *Cùng bước, mở từng câu bằng bàn phím và so với API.*
+- [x] Không có tri thức nào phát hành thì lá số vẫn hiện, phần tổng quan nói rõ chưa có tài liệu. *Bước `reading-none`.*
+- [x] Chọn căn cứ cho cả lá số dưới 50 ms ở P95: **20,6 ms** với gói Tân Biên, 300 lá số.
+- [x] Đúng ở 360, 390, 768, 1440, dùng được bằng bàn phím.
+
+### Giai đoạn 4 · Viết và kiểm, với mô hình giả
+
+- [x] Ca bắt buộc của kiến trúc: Quan Lộc vô chính diệu mà câu nói Thiên Tướng tọa thủ thì bị chặn, dù kèm mã dữ kiện có thật. Xung chiếu không được viết thành tọa thủ. *`test_verify.py`.*
+- [x] Cài lỗi vào bài đúng (sao, cung, chi, quan hệ, độ sáng, Tứ Hóa, năm, mã giả, câu tuyệt đối, chẩn đoán, đầu tư): mã bắt ít nhất **99%**. *Đề 3: 299/300. Đề 4: 300/300.*
+- [ ] Bài đúng không bị chặn nhầm quá **2%**. *Chưa đạt trọn: đề 4 là 2/89 (2,25%), còn 1/88 sau khi bỏ một ca người chấm sót. Đề 3 là 8,62%. Xem mục 7.*
+- [x] Sửa tối đa một lần. Vẫn sai thì trả bản mẫu và trả lượt. *`test_one_mistake_is_repaired_once`, bước `reading-failed`.*
+- [x] Chạm trần chi phí hoặc tắt công tắc: yêu cầu mới bị từ chối có lời giải thích, bài cũ vẫn đọc được, không mất lượt. *`test_the_budget_counts_what_is_spent_and_what_may_still_be`, bước `reading-off`.*
+- [x] Worker chết giữa chừng, gửi trùng, hai worker cùng lúc: mỗi yêu cầu cho đúng một bài và trừ đúng một lượt. *`readings.py`: tắt cơ sở dữ liệu khi đang chờ, rồi hai worker chia nhau 8 việc.*
+- [x] Gói gửi đi không chứa ngày sinh, tên, mã hồ sơ. Log không có câu chữ của khách. *`test_the_database_holds_no_readable_word_of_a_reading`; bộ Docker dò log của web, API, hai worker, sao lưu, PostgreSQL và Nginx.*
+- [x] Khách biết trước cung nào không có câu riêng, trước khi dùng lượt. *Thêm ngày 31/12/2026 sau khi đo mục 8.*
+
+Đạt đủ các mục trên nghĩa là hệ thống **đọc đúng sách và đúng lá số**. Nó không chứng minh lời luận đúng ngoài đời.
+
+## 13. Lộ trình
+
+| Giai đoạn | Việc | Cần AI trả phí |
+|---|---|---|
+| **1–4** | Đã viết xong, chờ chủ dự án nghiệm thu. Sách đã nhập: Tân Biên, ba chương Mệnh, Quan Lộc, Tài Bạch | Không |
+| **5** | Thử mô hình thật: so ba mô hình, thêm mô hình đọc lại từng ý, lời nhắc `cung-2`, đề chấm mới. Nhập thêm sách. Viết trước 1.728 khóa nền nếu số đo cho thấy đáng | **Có** |
+| **6** (S08) | Đủ 12 cung, ba chuyên đề, chat, 160 câu QA-03 | **Có** |
+| **7** (S09, S10) | Bán và PDF; chặn bán cung thiếu căn cứ | Có |
+| **Sau** | Khâm Thiên với hồ sơ riêng, đại hạn, năm xem | Tùy |
+
+### Cần chủ dự án quyết, chưa chặn giai đoạn 1–4
+
+| Câu hỏi | Đề nghị |
+|---|---|
+| Nhà cung cấp và trần chi phí giai đoạn 5 | **Đã quyết 31/12/2026** cho phần thử: mô hình GPT qua một dịch vụ trung gian. Chưa quyết nhà cung cấp chính thức để bán |
+| QA-03 đòi hai người chấm | Hai mô hình chấm phần kỹ thuật. Nhãn chuyên môn để trống cho tới khi có người. Chủ dự án đọc thử 20 bài trước khi mở bán |
+| Bốn ô Tứ Hóa | Chờ ảnh trang in, xem hồ sơ |
+
+## 14. Chi phí và dữ liệu cá nhân
+
+Giá công bố ngày 31/12/2026 [1]. Số token là ước tính, cần đo lại khi có mô hình thật.
+
+| Mô hình | Một cung | Báo cáo 14 phần, 25% phải sửa | Viết trước 1.728 khóa nền |
+|---|---|---|---|
+| Claude Haiku 5.5 | 0,002 USD | 0,03 USD | 1,5 USD |
+| Claude Sonnet 5.6 | 0,03 USD | 0,53 USD | 32 USD |
+| Claude Opus 5.6 | 0,06 USD | 1,06 USD | 62 USD |
+
+**Số đo thật ngày 31/12/2026.** Chín gói của ba cung, lập từ lá số mẫu do máy sinh, gọi một lần, chấm bằng `verify`. Giá là giá của dịch vụ trung gian.
+
+| Mô hình, mức suy nghĩ | Đạt ngay lần đầu | Token vào | Token ra | USD mỗi bài |
+|---|---|---|---|---|
+| gpt-6.2-sol, low | 9/9 | 1.359 | 341 | 0,00046 |
+| gpt-6.1-terra, low | 6/9 | 1.344 | 314 | 0,00022 |
+| gpt-6.1-terra, xin none | 8/9 | 1.344 | 477 | 0,00028 |
+
+- Một bài cần ít token hơn ước tính ở bảng trên nhiều lần. Cùng số token đó theo giá của hãng cho Sol (2 và 10 USD) là khoảng 0,006 USD.
+- Chọn Sol làm mặc định khi thử. Bài của Sol nêu rõ khi sách đặt điều kiện, còn Terra có bài kể điều kiện như việc đã đúng. Nhận xét này do phiên chính tự đọc bốn cặp bài, biết trước bài nào của ai, nên chỉ để chọn hướng.
+- Chín gói là quá ít để kết luận về chất lượng. QA-03 vẫn chưa làm.
+- Dịch vụ trung gian đổi mức none thành medium và bỏ qua giới hạn độ dài: xin tối đa 200 token mà nhận 916. Vì vậy tiền tính theo số token nhận về, và thời gian chờ là giới hạn thật.
+- Phần lời nhắc chung dưới 1.024 token nên chưa dùng được bộ nhớ đệm giảm giá của hãng.
+
+### Gói gửi đi vẫn là dữ liệu cá nhân
+
+Tôi lập mọi lá số của năm 1990 và 24.000 lá số ngẫu nhiên từ 1950 đến 2009, rồi đếm có bao nhiêu ngày, giờ và giới tính cho ra **đúng nội dung được gửi**. Trong 60 năm có khoảng 526.000 khả năng. Cột giữa ước lượng từ mẫu nên chỉ đúng về cỡ.
+
+| Nội dung gửi | Còn lại, trung vị | Riêng năm 1990 |
+|---|---|---|
+| Cung Mệnh | khoảng 25 | 4 |
+| Cung Quan Lộc | khoảng 50 | 6 |
+| Cung Tài Bạch | khoảng 80 | 9 |
+| Cung Mệnh, bỏ hết dữ kiện, chỉ để câu sách | khoảng 50 | 8 |
+| Cả ba cung của một người | dưới 25 | 3 |
+
+Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành ẩn danh. Cách xử lý:
+
+- Khách phải đồng ý riêng trước khi gửi. Lời xin đồng ý nói rõ là có thể dò ngược ra gần đúng ngày giờ sinh.
+- Mỗi lời gọi chỉ có một cung và không kèm mã khách, để nhà cung cấp khó ghép các cung của một người lại với nhau.
+- Giai đoạn 5 thử bỏ hẳn phần dữ kiện khỏi gói. Mô hình vốn không được kể dữ kiện nên có thể không cần chúng; số khả năng còn lại tăng khoảng gấp đôi và mỗi bài rẻ hơn.
+- Giai đoạn 5 phải xét chế độ không lưu dữ liệu khi chọn mô hình. Theo tài liệu Claude API, Opus 5.6 bắt buộc lưu 30 ngày; các mô hình khác cần kiểm lại lúc chọn.
+- Chuyển dữ liệu cá nhân ra nước ngoài phải lập hồ sơ đánh giá tác động [2]. Theo số đo trên thì nên coi gói này thuộc diện đó, và hỏi luật sư trước giai đoạn 5.
+
+## Rủi ro còn lại
+
+| Rủi ro | Đang làm gì |
+|---|---|
+| Sách trong kho là bản gõ lại, có lỗi chữ | Phát hiện mâu thuẫn hình học và cách ly; giữ nhãn chưa xác minh |
+| Bộ phân tích hiểu sai câu | Chỉ nhận khi hiểu hết điều kiện; bộ chấm độc lập |
+| Một cuốn sách thì chưa có đối chứng | Nhãn "một nguồn" trên từng câu |
+| Lời sách nặng nề: chết, tù tội, chê phụ nữ | Gắn nhãn nhạy cảm khi nhập, không hiện trong tổng quan, có đếm số câu đã ẩn |
+| Quyền thương mại mới là lời xác nhận | Lưu giấy phép trước khi bán; chỉ hiện câu trích ngắn |
+| Lời giải ngược ý câu sách mà máy không thấy | Câu sách in ngay dưới từng ý; giai đoạn 5 thêm mô hình đọc lại |
+| Danh sách từ là danh sách đóng, bài mới sẽ có cách nói mới | Chạy lại các đề cũ mỗi lần sửa danh sách; đề mới ở giai đoạn 5 |
+| 7% đến 11% bài không có câu riêng của khách | Báo trước khi dùng lượt; nhập thêm sách |
+| Phục hồi từ bản sao lưu mất tối đa 15 phút cuối của sổ chi phí và lệnh thu hồi | Bản vừa phục hồi mở ra với kho và AI đều tắt |
+| Sách, gói tri thức và bốn đề chấm chỉ có một bản, trên máy chủ này | Chưa xử lý. Cần một bản sao ở nơi khác, không phải kho Git công khai |
+| Không có người duyệt nội dung | Chủ dự án đã chọn. Máy không phát hiện được sách nói sai, chỉ phát hiện được máy đọc sai sách |
+
+## Nguồn
+
+1. [Bảng giá Claude API](https://platform.claude.com/docs/en/about-claude/pricing)
+2. [Trang phổ biến pháp luật Hà Nội về Điều 20 Luật Bảo vệ dữ liệu cá nhân](https://pbgdpl.hanoi.gov.vn/giai-dap-phap-luat/-/asset_publisher/M248tqbaPaRY/content/chuyen-du-lieu-ca-nhan-ra-nuoc-ngoai)
+3. So sánh GraphRAG và RAG: [arXiv 2502.11371](https://arxiv.org/abs/2502.11371), [arXiv 2506.05690](https://arxiv.org/abs/2506.05690). Agentic RAG: [arXiv 2601.07711](https://arxiv.org/html/2601.07711v1)

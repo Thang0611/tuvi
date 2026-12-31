@@ -3,15 +3,25 @@ export const purposes=["profile_storage","ai_processing","marketing"] as const;
 export type Purpose=typeof purposes[number];
 export type Sort="newest"|"oldest"|"name";
 
+/** What a person agrees to when an article is written. Other words need another version in
+ *  src/application/profiles.py, and everybody is asked again. */
+export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung, các câu sách khớp với cung đó và những "+
+  "dữ kiện làm câu sách khớp. Trong đó có thể có can hoặc chi của năm sinh, bản mệnh, Cục, giới tính và cung an Thân. "+
+  "Tên, email, ngày giờ sinh và mã hồ sơ không được gửi. Nhưng các dữ kiện này tính từ ngày giờ sinh, nên người có phần "+
+  "mềm lập lá số có thể dò ngược ra gần đúng ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch "+
+  "vụ trung gian, không phải hãng làm ra mô hình, nên hãy chỉ nhập ngày sinh giả. Tắt quyền này lúc nào cũng được, khi đó bài đã viết "+
+  "cũng ẩn đi.";
+
 export type Account={id:string;email:string};
-export type Consents={notice_version:string;choices:Record<Purpose,boolean>};
+export type Consents={notice_versions:Record<Purpose,string>;choices:Record<Purpose,boolean>};
 export type Profile={id:string;name:string;birth_date:string;created_at:string};
 export type ProfileDetail=Profile & {chart:unknown};
 export type History={items:Profile[];page:number;has_more:boolean};
-export type Impact={chat:number;pairs:number;pdfs:number};
+export type Impact={readings:number;chat:number;pairs:number;pdfs:number};
 export type Receipt={id:string;status:"pending"|"completed"};
 
 const messages:Record<number,string>={
+  0:"Chưa kết nối được với máy chủ. Hãy kiểm tra mạng rồi thử lại.",
   401:"Phiên đã hết hạn hoặc thông tin đăng nhập chưa đúng.",
   403:"Yêu cầu chưa được phép. Hãy kiểm tra quyền đồng ý hoặc mật khẩu.",
   404:"Hồ sơ hoặc bản nháp không còn khả dụng.",
@@ -21,9 +31,10 @@ const messages:Record<number,string>={
   429:"Bạn đã thử nhiều lần. Vui lòng chờ rồi thử lại.",
 };
 
+/** status is 0 when no answer came at all. */
 export class AccountRequestError extends Error {
   constructor(readonly status:number) {
-    super(messages[status]??"Chưa kết nối được với máy chủ. Hãy thử lại.");
+    super(messages[status]??"Máy chủ chưa trả lời được. Hãy thử lại sau ít phút.");
   }
 }
 
@@ -44,15 +55,16 @@ function isHistory(value:unknown):value is History {
     Number.isInteger(value.page) && typeof value.has_more==="boolean";
 }
 function isConsents(value:unknown):value is Consents {
-  if (!object(value) || typeof value.notice_version!=="string" || !object(value.choices)) return false;
-  const {choices}=value;
-  return purposes.every(p=>typeof choices[p]==="boolean");
+  if (!object(value)) return false;
+  const {notice_versions:notices,choices}=value;
+  return object(notices) && object(choices) &&
+    purposes.every(p=>typeof notices[p]==="string" && typeof choices[p]==="boolean");
 }
 function isDetail(value:unknown):value is ProfileDetail {
   return isProfile(value) && "chart" in value;
 }
 function isImpact(value:unknown):value is Impact {
-  return object(value) && [value.chat,value.pairs,value.pdfs].every(n=>
+  return object(value) && [value.readings,value.chat,value.pairs,value.pdfs].every(n=>
     typeof n==="number" && Number.isSafeInteger(n) && n>=0);
 }
 function isReceipt(value:unknown):value is Receipt {
@@ -62,7 +74,8 @@ const accepted=(value:unknown):value is {accepted:true}=>object(value) && value.
 export const ok=(value:unknown):value is {ok:true}=>object(value) && value.ok===true;
 
 type Method="POST"|"GET"|"DELETE"|"PUT"|"PATCH";
-export type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal};
+/** key names a request that may be sent twice but must count once. */
+export type Options={method?:Method;body?:Record<string,unknown>;signal?:AbortSignal;key?:string};
 function profilePath(id:string,tail="" ) {
   if (!hasId(id)) throw new AccountRequestError(422);
   return `/v1/profiles/${id}${tail}`;
@@ -71,17 +84,18 @@ function profilePath(id:string,tail="" ) {
 /** Same-origin JSON calls with the session cookie. refuse turns a failed reply into an error. */
 export function accountRequests(send:typeof fetch,
   refuse:(response:Response)=>Promise<AccountRequestError>=async response=>new AccountRequestError(response.status)) {
-  async function request(path:string,{method="GET",body,signal}:Options):Promise<Response> {
+  async function request(path:string,{method="GET",body,signal,key}:Options):Promise<Response> {
     const timeout=AbortSignal.timeout(10000);
     let response:Response;
     try {
       response=await send(path,{
         method,credentials:"same-origin",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",
         signal:signal?AbortSignal.any([signal,timeout]):timeout,
-        ...(body && {body:JSON.stringify(body),headers:{"Content-Type":"application/json","X-Tuvi-Account":"1"}}),
+        ...(body && {body:JSON.stringify(body),headers:{"Content-Type":"application/json","X-Tuvi-Account":"1",
+          ...(key && {"Idempotency-Key":key})}}),
       });
     } catch {
-      throw new AccountRequestError(503);
+      throw new AccountRequestError(0);
     }
     if (!response.ok) throw await refuse(response);
     return response;

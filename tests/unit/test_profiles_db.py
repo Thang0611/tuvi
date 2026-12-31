@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from apps.api.main import create_app
+from src.application.profiles import NOTICES
 from src.domain.chart import RULES_VERSION
 from tests.unit.test_db_foundation import ROOT, TemporaryPostgres
 
@@ -26,7 +27,9 @@ CONSENTS = "/v1/me/consents"
 HISTORY = "/v1/me/history"
 
 
-class ProfileTest(TemporaryPostgres):
+class AccountCase(TemporaryPostgres):
+    """Signed-in customers for every suite that needs an account."""
+
     def setUp(self) -> None:
         for role in ("status_admin", "status_viewer", "redis", "profile_key"):
             (Path(self.socket) / role).write_text(secrets.token_hex(32))
@@ -88,6 +91,8 @@ class ProfileTest(TemporaryPostgres):
             PROFILES + "/claim", headers=AUTH, json={"preview_id": ident, "name": name}
         )
 
+
+class ProfileTest(AccountCase):
     def test_claim_serialization_and_expiry_do_not_destroy_independent_profile(self) -> None:
         owner, other = self.account(), self.account()
         draft = self.draft(owner, context={"work": "other"}, nickname="Ignored")
@@ -145,6 +150,9 @@ class ProfileTest(TemporaryPostgres):
             [(False, "fixture-s05-v1")],
         )
         self.consent(owner, True)
+        state = owner.get(CONSENTS).json()
+        self.assertEqual(state["notice_versions"], NOTICES)
+        self.assertEqual(state["notice_versions"]["profile_storage"], "fixture-s05-v1")
         item = self.claim(owner, self.draft(owner), "Nguyễn Ánh").json()
         self.assertEqual(owner.get(HISTORY + "?search=private").status_code, 422)
         self.assertEqual(owner.get(HISTORY + "?page=1&page=2").status_code, 422)
@@ -166,12 +174,31 @@ class ProfileTest(TemporaryPostgres):
         )
         self.assertEqual(owner.get(HISTORY).json()["items"][0]["name"], "Mẫu sau đổi")
 
+    def test_a_new_notice_asks_again_for_its_own_purpose_only(self) -> None:
+        """What the customer agreed to is the text of that day, not whatever it says later."""
+        owner = self.account()
+        for purpose in NOTICES:
+            body = {"purpose": purpose, "granted": True}
+            self.assertEqual(owner.put(CONSENTS, headers=AUTH, json=body).status_code, 200)
+        self.assertEqual(set(owner.get(CONSENTS).json()["choices"].values()), {True})
+        with patch.dict(NOTICES, ai_processing="mot-ban-khac"):
+            state = owner.get(CONSENTS).json()
+            self.assertEqual(
+                state["choices"],
+                {"profile_storage": True, "ai_processing": False, "marketing": True},
+            )
+            self.assertEqual(state["notice_versions"]["ai_processing"], "mot-ban-khac")
+        # Before S07 the box said nothing about what is sent to a model.
+        self.assertNotEqual(NOTICES["ai_processing"], "fixture-s05-v1")
+
     def test_export_owner_reauth_revoke_and_worker_atomicity(self) -> None:
         owner, other = self.account(), self.account()
         self.consent(owner, True)
         draft = self.draft(owner)
         path = PROFILES + "/" + self.claim(owner, draft).json()["id"]
-        self.assertEqual(owner.get(path + "/impact").json(), {"chat": 0, "pairs": 0, "pdfs": 0})
+        self.assertEqual(
+            owner.get(path + "/impact").json(), {"readings": 0, "chat": 0, "pairs": 0, "pdfs": 0}
+        )
         password = {"password": PASSWORD}
         self.assertEqual(
             owner.post(path + "/export", headers=AUTH, json={"password": "wrong"}).status_code, 403
@@ -183,7 +210,9 @@ class ProfileTest(TemporaryPostgres):
             result.headers["content-disposition"], 'attachment; filename="tu-vi-ho-so.json"'
         )
         self.assertEqual(
-            set(result.json()), {"id", "name", "birth_date", "created_at", "chart", "birth"}
+            set(result.json()),
+            {"id", "name", "birth_date", "created_at", "chart", "birth"}
+            | {"readings", "readings_hidden"},
         )
         self.assertEqual(result.json()["birth"], SOLAR)
         self.assertEqual(

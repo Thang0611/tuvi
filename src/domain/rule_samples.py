@@ -42,7 +42,8 @@ def _generated() -> tuple[dict[str, Any], ...]:
     return tuple(items)
 
 
-SAMPLES = (*_generated(), *APPROVED)
+GENERATED = _generated()
+SAMPLES = (*GENERATED, *APPROVED)
 
 
 def _places(facts: dict[str, Any]) -> dict[str, str]:

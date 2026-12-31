@@ -31,15 +31,30 @@ def test_edge_covers_every_staff_operation_and_nothing_more() -> None:
         return any(re.search(r[1:], line) if r[0] == "~" else r == line for r in rules)
 
     paths = {path: item for path, item in SPEC["paths"].items() if path.startswith("/v1/admin/")}
-    assert len(paths) == 13
+    assert len(paths) == 20
     for path, operations in paths.items():
-        concrete = path.replace("{id}", IDENT)
+        concrete = path.replace("{id}", "tan-bien" if "/sources/" in path else IDENT)
         assert re.search(location[1], concrete), path
         for method in ("get", "post", "put", "patch", "delete"):
             expected = method in operations or method == "get"
             assert allowed(method.upper(), concrete) == expected, (method, path)
     for path in ("/v1/admin", "/v1/admin/x", "/v1/admin/releases/../staff", "/v1/admin/me/x"):
         assert not re.search(location[1], path)
+
+
+def test_edge_forwards_only_the_filters_of_a_pack() -> None:
+    maps = (ROOT / "ops/nginx-http.conf").read_text(encoding="utf-8")
+    block = maps.split("$admin_query {")[1].split("}\n")[0]
+    rules = re.findall(r'"~(\S+)" "\?\$args";', block)
+    path = f"/v1/admin/knowledge/packs/{IDENT}?"
+
+    def forwarded(query: str) -> bool:
+        return any(re.search(rule, path + query) for rule in rules)
+
+    for query in ("after=49", "scope=quan_loc", "scope=menh&kind=cach_ly&after=149"):
+        assert forwarded(query), query
+    for query in ("", "x=1", "after=1;x", "scope=menh&x=1", "kind=%2e", "after=1234567"):
+        assert not forwarded(query), query
 
 
 def test_public_test_site_hides_the_staff_area() -> None:

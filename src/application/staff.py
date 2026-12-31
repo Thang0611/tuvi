@@ -18,6 +18,11 @@ PERMISSIONS: dict[str, frozenset[str]] = {
     # gate. One admin can therefore draft and publish alone.
     "releases:draft": frozenset({"editor", "admin"}),
     "releases:publish": frozenset({"admin"}),
+    "knowledge:read": frozenset({"editor", "admin"}),
+    "knowledge:publish": frozenset({"admin"}),
+    # Finance follows the money. Changing a limit or making a paid trial is for admins.
+    "ai:read": frozenset({"editor", "finance", "admin"}),
+    "ai:manage": frozenset({"admin"}),
     "deletions:read": frozenset({"support", "admin"}),
     "metrics:read": frozenset({"finance", "admin"}),
     "audit:read": frozenset({"admin"}),

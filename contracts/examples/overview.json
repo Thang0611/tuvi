@@ -1,0 +1,350 @@
+{
+  "chart_version_id": "00000000-0000-4000-8000-000000000003",
+  "rules_version": "tamhop-vn-0.1-dev",
+  "knowledge_version": "vi-du",
+  "origin": "template",
+  "sources": [
+    {
+      "id": "sach-gia",
+      "title": "Sách giả để thử",
+      "author": "Người viết phần mềm",
+      "authorship": "co_ten",
+      "edition": "go_lai",
+      "school": "Tam Hợp Việt Nam"
+    }
+  ],
+  "sections": [
+    {
+      "id": "menh",
+      "palace": "menh",
+      "facts": [
+        {
+          "text": "Cung Mệnh ở Sửu",
+          "facts": [
+            "menh.chi"
+          ]
+        },
+        {
+          "text": "Cung Mệnh không có chính tinh",
+          "facts": [
+            "menh.chinh_tinh"
+          ]
+        },
+        {
+          "text": "Cung Mệnh có Triệt án ngữ",
+          "facts": [
+            "menh.triet"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "text": "Cung Thiên Di xung chiếu cung Mệnh. Chính tinh ở cung Thiên Di: Vũ Khúc, Tham Lang",
+          "facts": [
+            "menh.xung_chieu.thien_di",
+            "thien_di.chinh_tinh"
+          ]
+        },
+        {
+          "text": "Cung Quan Lộc tam hợp với cung Mệnh. Chính tinh ở cung Quan Lộc: Thiên Phủ",
+          "facts": [
+            "menh.tam_hop.quan_loc",
+            "quan_loc.chinh_tinh"
+          ]
+        },
+        {
+          "text": "Cung Tài Bạch tam hợp với cung Mệnh. Chính tinh ở cung Tài Bạch: Thiên Tướng",
+          "facts": [
+            "menh.tam_hop.tai_bach",
+            "tai_bach.chinh_tinh"
+          ]
+        }
+      ],
+      "statements": [
+        {
+          "id": "1de176dd46a262b1ff9a",
+          "quote": "Cung Mệnh vô Chính diệu, nên xem kỹ cung đối diện rồi mới nói.",
+          "source": "sach-gia",
+          "pages": [
+            4,
+            4
+          ],
+          "path": [
+            "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+            "2.2.2. Các sao khác",
+            "☯ Vô Chính diệu"
+          ],
+          "about": "Vô chính diệu",
+          "facts": [
+            {
+              "id": "menh.chinh_tinh",
+              "text": "Cung Mệnh không có chính tinh"
+            }
+          ],
+          "general": false,
+          "borrowed": false,
+          "opposed": [],
+          "expert": null
+        },
+        {
+          "id": "85aab3d7c4c76e5b7277",
+          "quote": "Kình, Đà tọa thủ, hay vội, dễ va chạm.",
+          "source": "sach-gia",
+          "pages": [
+            4,
+            4
+          ],
+          "path": [
+            "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+            "2.2.2. Các sao khác",
+            "☯ Kình, Đà"
+          ],
+          "about": "Kình Dương",
+          "facts": [
+            {
+              "id": "menh.sao.kinh_duong",
+              "text": "Kình Dương tọa thủ cung Mệnh, đắc địa"
+            }
+          ],
+          "general": false,
+          "borrowed": false,
+          "opposed": [],
+          "expert": null
+        }
+      ],
+      "hidden": 0,
+      "open": [
+        {
+          "id": "893c321c3e82280e1ae4",
+          "quote": "Kình gặp nhiều Sát tinh hội hợp, công việc thất thường.",
+          "source": "sach-gia",
+          "pages": [
+            4,
+            4
+          ],
+          "path": [
+            "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+            "2.2.2. Các sao khác",
+            "☯ Kình, Đà"
+          ],
+          "reasons": [
+            {
+              "text": "sao chỉ chiếu hoặc nhị hợp, sách không nói rõ có tính không",
+              "detail": "Địa Kiếp"
+            },
+            {
+              "text": "máy chưa hiểu hết câu",
+              "detail": "công việc thất"
+            }
+          ]
+        }
+      ],
+      "open_hidden": 0,
+      "coverage": [
+        {
+          "group": "chinh_tinh",
+          "facts": 1,
+          "cited": 1,
+          "label": "mot_nguon"
+        },
+        {
+          "group": "sat_tinh",
+          "facts": 1,
+          "cited": 1,
+          "label": "mot_nguon"
+        },
+        {
+          "group": "tuan_triet",
+          "facts": 1,
+          "cited": 0,
+          "label": "chua_co"
+        },
+        {
+          "group": "phu_tinh",
+          "facts": 5,
+          "cited": 0,
+          "label": "chua_co"
+        }
+      ]
+    },
+    {
+      "id": "than",
+      "palace": "phuc_duc",
+      "facts": [
+        {
+          "text": "Cung Thân đóng ở Phúc Đức",
+          "facts": [
+            "than_cu"
+          ]
+        },
+        {
+          "text": "Cung Phúc Đức ở Mão",
+          "facts": [
+            "phuc_duc.chi"
+          ]
+        },
+        {
+          "text": "Liêm Trinh tọa thủ cung Phúc Đức, hãm địa",
+          "facts": [
+            "phuc_duc.sao.liem_trinh"
+          ]
+        },
+        {
+          "text": "Phá Quân tọa thủ cung Phúc Đức, hãm địa",
+          "facts": [
+            "phuc_duc.sao.pha_quan"
+          ]
+        },
+        {
+          "text": "Hóa Lộc ở cung Phúc Đức, theo Phá Quân",
+          "facts": [
+            "phuc_duc.hoa.loc"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "text": "Cung Tài Bạch xung chiếu cung Phúc Đức. Chính tinh ở cung Tài Bạch: Thiên Tướng",
+          "facts": [
+            "phuc_duc.xung_chieu.tai_bach",
+            "tai_bach.chinh_tinh"
+          ]
+        },
+        {
+          "text": "Cung Thiên Di tam hợp với cung Phúc Đức. Chính tinh ở cung Thiên Di: Vũ Khúc, Tham Lang",
+          "facts": [
+            "phuc_duc.tam_hop.thien_di",
+            "thien_di.chinh_tinh"
+          ]
+        },
+        {
+          "text": "Cung Phu Thê tam hợp với cung Phúc Đức. Chính tinh ở cung Phu Thê: Tử Vi, Thất Sát",
+          "facts": [
+            "phuc_duc.tam_hop.phu_the",
+            "phu_the.chinh_tinh"
+          ]
+        }
+      ],
+      "statements": [],
+      "hidden": 0,
+      "open": [
+        {
+          "id": "ae2efdaf77e74af2965f",
+          "quote": "Cung Mệnh có Liêm tọa thủ, thẳng tính, ít chịu lùi.",
+          "source": "sach-gia",
+          "pages": [
+            4,
+            4
+          ],
+          "path": [
+            "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+            "2.2.2. Các sao khác",
+            "☯ Liêm Trinh"
+          ],
+          "reasons": [
+            {
+              "text": "máy chưa hiểu hết câu",
+              "detail": "thẳng"
+            }
+          ]
+        },
+        {
+          "id": "1139111d8c7b653eec91",
+          "quote": "Cung Mệnh có Phá tọa thủ, thích làm lại từ đầu.",
+          "source": "sach-gia",
+          "pages": [
+            4,
+            4
+          ],
+          "path": [
+            "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+            "2.2.2. Các sao khác",
+            "☯ Phá Quân"
+          ],
+          "reasons": [
+            {
+              "text": "máy chưa hiểu hết câu",
+              "detail": "thích làm lại từ đầu"
+            }
+          ]
+        }
+      ],
+      "open_hidden": 0,
+      "coverage": [
+        {
+          "group": "chinh_tinh",
+          "facts": 2,
+          "cited": 0,
+          "label": "chua_co"
+        },
+        {
+          "group": "tu_hoa",
+          "facts": 1,
+          "cited": 0,
+          "label": "chua_co"
+        },
+        {
+          "group": "phu_tinh",
+          "facts": 6,
+          "cited": 0,
+          "label": "chua_co"
+        }
+      ]
+    },
+    {
+      "id": "menh_cuc",
+      "palace": null,
+      "facts": [
+        {
+          "text": "Bản mệnh thuộc Kim",
+          "facts": [
+            "ban_menh"
+          ]
+        },
+        {
+          "text": "Kim tứ cục",
+          "facts": [
+            "cuc"
+          ]
+        },
+        {
+          "text": "Mệnh Cục bình hòa",
+          "facts": [
+            "menh_cuc"
+          ]
+        }
+      ],
+      "links": [],
+      "statements": [
+        {
+          "id": "4544bffa5ac387a781a5",
+          "quote": "Mệnh Cục bình hòa: việc gì cũng vừa phải.",
+          "source": "sach-gia",
+          "pages": [
+            3,
+            3
+          ],
+          "path": [
+            "2. CUNG MỆNH",
+            "2.1. Mệnh và Cục"
+          ],
+          "about": null,
+          "facts": [
+            {
+              "id": "menh_cuc",
+              "text": "Mệnh Cục bình hòa"
+            }
+          ],
+          "general": false,
+          "borrowed": false,
+          "opposed": [],
+          "expert": null
+        }
+      ],
+      "hidden": 0,
+      "open": [],
+      "open_hidden": 0,
+      "coverage": []
+    }
+  ]
+}

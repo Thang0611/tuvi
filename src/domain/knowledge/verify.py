@@ -1,0 +1,309 @@
+"""Checks an article against the facts and the quotations it was given. No model takes part.
+
+The writer only says what a passage of a book can mean for the reader. Code prints the facts and
+the passage next to each claim. This file checks the shape of an answer, what its claims rest on
+and what they quote. What the words themselves may not say is in wording.py.
+"""
+
+import json
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from src.domain.knowledge.mentions import plain
+from src.domain.knowledge.tone import polarity
+from src.domain.knowledge.wording import refused
+
+# Code, and what the writer is told to do about it. Only the code is ever stored.
+CODES = {
+    "shape": "Trả về đúng một đối tượng JSON theo khuôn đã cho.",
+    "length": "Giữ độ dài trong khoảng cho phép. Câu hỏi cuối phải kết thúc bằng dấu hỏi.",
+    "markup": "Chỉ viết chữ tiếng Việt trên một dòng, không định dạng, liên kết hay ký hiệu lạ.",
+    "unknown_fact": "Mã dữ kiện này không có trong gói.",
+    "unknown_source": "Mã câu sách này không có trong gói.",
+    "unrelated": "Mã dữ kiện phải thuộc các câu sách mà nhận định dẫn.",
+    "one_sided": "Hai câu sách này trái nhau, phải dẫn cả hai và nói rõ là chúng khác nhau.",
+    "impersonal": "Phải dùng ít nhất một câu sách có tầng “rieng”.",
+    "name": "Không nêu tên sao, cung khác, can chi hay ngũ hành. Phần mềm đã in phần đó.",
+    "position": "Không kể dữ kiện của lá số: sao, vị trí, quan hệ, độ sáng, bản mệnh, giờ ngày "
+    "tháng năm sinh. Phần mềm đã in phần đó.",
+    "time": "Không nêu con số, tuổi, năm, tháng, giai đoạn hay mốc của đời người.",
+    "misquote": "Trong ngoặc kép phải là nguyên văn câu sách được dẫn.",
+    "absolute": "Không nói chắc chắn. Viết như một khả năng: thường, dễ, có thể, sách cho rằng.",
+    "health": "Không nói về bệnh hay chữa bệnh, kể cả để khuyên phòng tránh.",
+    "money": "Không nói về đầu tư, vay mượn hay cờ bạc, kể cả để khuyên tránh.",
+    "heavy": "Bỏ lời nặng nề, như chết chóc, tù tội, ly hôn hay chê bai.",
+    "opposite": "Nhận định đang nói ngược ý câu sách.",
+}
+_WORDS: dict[str, Any] = {"type": "string"}
+_MANY: dict[str, Any] = {"type": "array", "items": _WORDS}
+
+
+def _form(**fields: Any) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": fields,
+        "required": list(fields),
+        "additionalProperties": False,
+    }
+
+
+# The same shape for a provider that can hold a model to one. It is checked here all the same.
+SHAPE = _form(
+    claims={
+        "type": "array",
+        "items": _form(interpretation=_WORDS, fact_ids=_MANY, source_ids=_MANY),
+    },
+    limitations=_MANY,
+    next_question=_WORDS,
+)
+# Characters of a whole answer, then of its parts.
+MOST = 60_000
+CLAIMS, LIMITS = (1, 10), (0, 4)
+TEXT, LIMIT, QUESTION = (30, 700), (5, 300), (10, 200)
+# "nhiều sao sáng sủa hội hợp" can rest on a score of facts, and a writer may copy them all.
+_FACTS, _SOURCES = 100, 12
+
+
+@dataclass(frozen=True)
+class Problem:
+    code: str
+    at: str
+    detail: str
+
+
+@dataclass(frozen=True)
+class Verdict:
+    # None as soon as there is one problem.
+    article: dict[str, Any] | None
+    problems: tuple[Problem, ...] = ()
+
+
+def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
+    """pack: palace {name}, facts {ID: text} and statements with id, quote, facts, opposed, layer
+    and polarity."""
+    article = _read(text)
+    if article is None:
+        return Verdict(None, (_problem("shape", ""),))
+    problems = [*_lengths(article)]
+    facts, statements = pack["facts"], {item["id"]: item for item in pack["statements"]}
+    here = pack["palace"]["name"]
+    cited: list[dict[str, Any]] = []
+    for at, claim in enumerate(article["claims"]):
+        where = f"claims.{at}"
+        problems += _links(where, claim, facts, statements)
+        used = [statements[ident] for ident in claim["source_ids"] if ident in statements]
+        cited += used
+        rests = [ident for item in used for ident in item["facts"]]
+        # What the quotations rest on is printed as well, whether the model named it or not.
+        claim["fact_ids"] = list(
+            dict.fromkeys([*(ident for ident in claim["fact_ids"] if ident in facts), *rests])
+        )
+        problems += _wording(f"{where}.interpretation", claim["interpretation"], here, used)
+    if not any(item["layer"] == "rieng" for item in cited) and any(
+        item["layer"] == "rieng" for item in pack["statements"]
+    ):
+        problems.append(_problem("impersonal", "claims"))
+    for at, line in enumerate(article["limitations"]):
+        problems += _wording(f"limitations.{at}", line, here)
+    problems += _wording("next_question", article["next_question"], here)
+    problems = list(dict.fromkeys(problems))
+    return Verdict(None if problems else article, tuple(problems))
+
+
+def _problem(code: str, at: str, found: str = "") -> Problem:
+    return Problem(code, at, f"“{found}”: {CODES[code]}" if found else CODES[code])
+
+
+# --- Shape
+
+
+def _read(text: str) -> dict[str, Any] | None:
+    if len(text) > MOST:
+        return None
+    try:
+        value = json.loads(text)
+    except ValueError, RecursionError:
+        return None
+    if not isinstance(value, dict) or set(value) != {"claims", "limitations", "next_question"}:
+        return None
+    claims, limitations = value["claims"], value["limitations"]
+    if (
+        not isinstance(claims, list)
+        or not CLAIMS[0] <= len(claims) <= CLAIMS[1]
+        or not _texts(limitations, *LIMITS)
+        or not isinstance(value["next_question"], str)
+    ):
+        return None
+    for claim in claims:
+        if (
+            not isinstance(claim, dict)
+            or set(claim) != {"interpretation", "fact_ids", "source_ids"}
+            or not isinstance(claim["interpretation"], str)
+            or not _texts(claim["fact_ids"], 1, _FACTS)
+            or not _texts(claim["source_ids"], 1, _SOURCES)
+        ):
+            return None
+    return {
+        "claims": [
+            {
+                "interpretation": _tidy(claim["interpretation"]),
+                "fact_ids": claim["fact_ids"],
+                "source_ids": list(dict.fromkeys(claim["source_ids"])),
+            }
+            for claim in claims
+        ],
+        "limitations": [_tidy(line) for line in limitations],
+        "next_question": _tidy(value["next_question"]),
+    }
+
+
+def _texts(value: object, least: int, most: int) -> bool:
+    return (
+        isinstance(value, list)
+        and least <= len(value) <= most
+        and all(isinstance(item, str) for item in value)
+    )
+
+
+def _tidy(text: str) -> str:
+    return unicodedata.normalize("NFC", text).strip()
+
+
+def _lengths(article: Mapping[str, Any]) -> Iterable[Problem]:
+    parts = [
+        *((f"claims.{at}.interpretation", claim["interpretation"], TEXT)
+          for at, claim in enumerate(article["claims"])),
+        *((f"limitations.{at}", line, LIMIT) for at, line in enumerate(article["limitations"])),
+        ("next_question", article["next_question"], QUESTION),
+    ]  # fmt: skip
+    for at, text, (least, most) in parts:
+        if not least <= len(text) <= most or (at == "next_question" and not text.endswith("?")):
+            yield _problem("length", at)
+
+
+# --- Which facts and statements a claim rests on
+
+
+def _links(
+    at: str,
+    claim: Mapping[str, Any],
+    facts: Mapping[str, str],
+    statements: Mapping[str, Mapping[str, Any]],
+) -> Iterable[Problem]:
+    strange = [ident for ident in claim["fact_ids"] if ident not in facts]
+    missing = [ident for ident in claim["source_ids"] if ident not in statements]
+    yield from (_problem("unknown_fact", f"{at}.fact_ids", ident[:80]) for ident in strange)
+    yield from (_problem("unknown_source", f"{at}.source_ids", ident[:80]) for ident in missing)
+    if strange or missing:
+        return
+    named = set(claim["fact_ids"])
+    rests = [set(statements[ident]["facts"]) for ident in claim["source_ids"]]
+    if named - set().union(*rests) or any(named.isdisjoint(each) for each in rests):
+        yield _problem("unrelated", f"{at}.fact_ids")
+    for ident in claim["source_ids"]:
+        for other in statements[ident]["opposed"]:
+            if other in statements and other not in claim["source_ids"]:
+                yield _problem("one_sided", f"{at}.source_ids", other)
+
+
+# --- Words
+
+_STRANGE = re.compile(r"https?:|www\.|[^\w\s.,;:!?…\"“”„«»'‘’()/%&+\-–—‐‑]|_", re.IGNORECASE)
+_MARKS = str.maketrans(dict.fromkeys("“”„«»‘’'", '"'))
+# Fewer words than this between quotation marks are the writer's own.
+_QUOTED = 4
+# Advice, and what is only supposed, says nothing about what the statement promises. "Bạn có thể
+# đặt thước đo thành công cho mình" is advice, "bạn có thể thành công" and "chọn được" are not.
+_ADVICE = re.compile(
+    r"\b(?:nên|hãy|đừng|chớ|thử|chỉ cần|để ý|"
+    r"(?:bạn|mình) (?:cũng |vẫn )?có thể (?:tự )?(?:đặt|chọn|viết|ghi|dành|tập|rèn|hỏi|cân nhắc|"
+    r"bắt đầu|sắp xếp|trao đổi|học (?:cách|thêm|hỏi|theo)|(?:nhìn|xem|nghĩ) lại)"
+    r"(?! (?:được|đúng|trúng)\b))\b",
+    re.IGNORECASE,
+)
+_SUPPOSED = re.compile(r"\b(?:khi|lúc|nếu|phòng|tránh)\b(?: [^\s,.;:!?]+)*", re.IGNORECASE)
+# polarity() knows the words of the book. A writer of today warns and praises more softly, and one
+# such word shows that the claim has not left the side of a warning, or of a promise.
+_SOFTLY = {
+    "xau": re.compile(
+        r"\b(?:giới hạn|hạn chế|có hạn|chậm|muộn|lận đận|gập ghềnh|đường vòng|quanh co|thử thách|"
+        r"áp lực|khó|không dễ|chưa (?:dễ|hẳn|chắc|đủ|trọn)|ít khi|hiếm|hao|hụt|bấp bênh|lên xuống|"
+        r"mỏng|vướng|nhọc|nặng nề|căng thẳng|đánh đổi|trả giá|cạn)\b",
+        re.IGNORECASE,
+    ),
+    "tot": re.compile(
+        r"\b(?:đủ đầy|đầy đủ|no đủ|dư dả|ít lo|thuận|suôn sẻ|vượt (?:qua|được)|gỡ|hóa giải|"
+        r"đứng vững|ổn định|yên tâm|thoải mái|khá lên|tin cậy|nể|trọng|điểm mạnh|chỗ dựa)\b",
+        re.IGNORECASE,
+    ),
+}
+
+
+def _wording(
+    at: str, text: str, palace: str, used: Sequence[Mapping[str, Any]] = ()
+) -> Iterable[Problem]:
+    """used: the statements a claim cites. A limitation and the last question cite none."""
+    if len(text) > TEXT[1]:
+        return  # Its length is refused already, and the patterns take their time over a long text.
+    strange = _STRANGE.search(text) or next(filter(_foreign, re.finditer(r"\w", text)), None)
+    if strange or "\n" in text or "\t" in text:
+        yield _problem("markup", at, strange[0] if strange else "")
+    quotes = [plain(item["quote"]).casefold() for item in used]
+    own, broken = _without_quotes(plain(text), quotes)
+    yield from (_problem("misquote", at, quote[:120]) for quote in broken)
+    closing = not at.startswith("claims.")
+    for code, words in refused(own, palace, quotes, closing):
+        yield _problem(code, at, words)
+    tones = {item["polarity"] for item in used}
+    # With the words of the book next to them, readers see for themselves what was made of them.
+    if len(tones) == 1 and "_" not in own and _turned(_told(own), *tones):
+        yield _problem("opposite", at)
+
+
+def _turned(told: str, tone: str) -> bool:
+    """Whether a claim only praises where the book warns, or only warns where the book praises."""
+    return {polarity(told), tone} == {"tot", "xau"} and not _SOFTLY[tone].search(told)
+
+
+def _foreign(match: re.Match[str]) -> bool:
+    char = match[0]
+    return char.isalpha() and not unicodedata.name(char, "").startswith("LATIN")
+
+
+def _told(text: str) -> str:
+    """What the writer says the book means, without advice and without what is only supposed."""
+    sentences = re.split(r"(?<=[.!?;])", text)
+    return _SUPPOSED.sub("_", "".join(item for item in sentences if not _ADVICE.search(item)))
+
+
+# --- Quotations
+
+
+def _without_quotes(text: str, quotes: Iterable[str]) -> tuple[str, list[str]]:
+    """The writer's own words, and quotations that no cited statement contains."""
+    parts = text.translate(_MARKS).split('"')
+    broken = [parts.pop()] if len(parts) % 2 == 0 else []
+    kept = parts[:1]
+    for quoted, after in zip(parts[1::2], parts[2::2], strict=False):
+        pieces = [
+            piece.strip(" .,;:!?").casefold()
+            for piece in re.split(r"…|\.\.\.|\(\.+\)", quoted)
+            if piece.strip(" .,;:!?")
+        ]
+        if not pieces or not any(_in_order(pieces, quote) for quote in quotes):
+            broken.append(quoted)
+        kept += ["_" if len(quoted.split()) >= _QUOTED else quoted, after]
+    return " ".join(kept) if len(kept) > 1 else text.translate(_MARKS), broken
+
+
+def _in_order(pieces: Iterable[str], quote: str) -> bool:
+    at = 0
+    for piece in pieces:
+        match = re.compile(rf"(?<!\w){re.escape(piece)}(?!\w)").search(quote, at)
+        if match is None:
+            return False
+        at = match.end()
+    return True

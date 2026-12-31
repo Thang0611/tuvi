@@ -1,22 +1,24 @@
 "use client";
 
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import {adminApi,branches,changeText,hoaStars,hoaTypes,number,optionNames,releaseStates,ruleDocument,tableNames,
   when,type Release,type ReleaseDetail,type Releases,type RuleOptions,type RuleRow,type RuleTables,
   type Staff} from "../lib/admin";
 import {AccountError,useAccountOperation} from "./account-access";
-import {LoadState,useAdminData,type Guarded} from "./admin-data";
+import {LoadState,refreshing,useLoaded,type Guarded} from "./loaded";
 
 type Shared={sessionLost:()=>void;guarded:Guarded};
 const shares=[5,10,25,50,100];
+/** The worker runs one batch every few seconds. */
+const follow=({review}:ReleaseDetail)=>review==="checking"?2000:0;
 
 export function ReleaseBoard({staff,sessionLost,guarded}:Shared & {staff:Staff}) {
   const can=(name:string)=>staff.permissions.includes(name);
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.releases(signal)),[guarded]);
-  const {data,setData,error,reload}=useAdminData(load,sessionLost);
+  const {data,setData,error,reload,refresh}=useLoaded(load,sessionLost);
   const [open,setOpen]=useState<string|null>(null);
   const [drafting,setDrafting]=useState(false);
-  const shared={sessionLost,guarded};
+  const shared={sessionLost,guarded:useMemo(()=>refreshing(guarded,refresh),[guarded,refresh])};
   return <>
     <section className="account-card" aria-label="Bản đang phục vụ">
       <h2>Bản đang phục vụ</h2>
@@ -47,10 +49,10 @@ export function ReleaseBoard({staff,sessionLost,guarded}:Shared & {staff:Staff})
     {drafting && <DraftEditor {...shared} onCancel={()=>setDrafting(false)} onSaved={release=>{
       setDrafting(false);
       setOpen(release.id);
-      reload();
+      refresh();
     }}/>}
     {data && open && <ReleaseView key={open} id={open} staff={staff} revision={data.channel.revision}
-      onChange={reload} {...shared}/>}
+      onChange={refresh} {...shared}/>}
   </>;
 }
 
@@ -84,20 +86,16 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
   id:string;staff:Staff;revision:number;onChange:()=>void;
 }) {
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.release(id,signal)),[guarded,id]);
-  const {data,setData,error,reload}=useAdminData(load,sessionLost);
+  const {data,setData,error,reload,refresh}=useLoaded(load,sessionLost,follow);
   const operation=useAccountOperation(sessionLost);
   const checking=data?.review==="checking";
   const can=(name:string)=>staff.permissions.includes(name);
 
-  // The worker runs one batch every few seconds. The list follows once the run ends.
-  useEffect(()=>{
-    if (!checking) return;
-    const timer=window.setInterval(reload,2000);
-    return ()=>{window.clearInterval(timer);onChange();};
-  },[checking,reload,onChange]);
+  // The list follows once the run ends.
+  useEffect(()=>checking?onChange:undefined,[checking,onChange]);
 
   function send(request:(signal:AbortSignal)=>Promise<ReleaseDetail>) {
-    void operation.run(signal=>guarded(request(signal)),value=>{setData(value);onChange();});
+    void operation.run(signal=>refreshing(guarded,refresh)(request(signal)),value=>{setData(value);onChange();});
   }
   const reasonOf=(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
@@ -114,7 +112,7 @@ function ReleaseView({id,staff,revision,onChange,sessionLost,guarded}:Shared & {
     <h2>{data.version}</h2>
     <p role="status">{releaseStates[data.state]}{data.state==="candidate" && review!=="checked" &&
       `. ${releaseStates[review]} trước khi tăng tỷ lệ`}</p>
-    {error && <AccountError message={error}/>}
+    <LoadState ready error={error} reload={reload}/>
     <dl className="admin-facts">
       <div><dt>Nguồn</dt><dd>{data.source}</dd></div>
       <div><dt>Người soạn</dt><dd>{data.author}, {when(data.created_at)}</dd></div>
@@ -177,7 +175,7 @@ function DraftEditor({sessionLost,guarded,onCancel,onSaved}:Shared & {
   onCancel:()=>void;onSaved:(release:ReleaseDetail)=>void;
 }) {
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.tables(signal)),[guarded]);
-  const {data,error,reload}=useAdminData<RuleTables>(load,sessionLost);
+  const {data,error,reload}=useLoaded<RuleTables>(load,sessionLost);
   const [options,setOptions]=useState<RuleOptions>({tu_hoa:"vn",hoa_linh:"vn"});
   const [rows,setRows]=useState<RuleRow[]>([]);
   const [next,setNext]=useState({table:"tu_hoa",row:""});

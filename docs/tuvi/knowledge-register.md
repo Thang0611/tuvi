@@ -121,12 +121,63 @@ Mã nằm ở `src/domain/tuvi_engine.py`, bảng ở `src/domain/tuvi_rules.py`
 
 ## A · Luận giải
 
-Chưa có nội dung luận giải nào trong sản phẩm. Khi làm phần AI và kho tri thức, mỗi câu luận giải phải trỏ về một đoạn sách có quyền sử dụng, theo D06 và skill `tuvi-rag-validation`.
+Mỗi câu luận giải phải trỏ về một đoạn sách có quyền sử dụng, theo D06 và skill `tuvi-rag-validation`. Từ S07, mọi đoạn sách mang nhãn chuyên môn "chưa xác minh" cho tới khi một người có tên đối chiếu; kiểm kỹ thuật của máy và việc hai mô hình đồng thuận không đổi được nhãn này.
 
 | Mã | Tình trạng | Cần để kiểm chứng |
 |---|---|---|
 | A01 | Sáu tệp PDF hiện có trong thư mục tài liệu là giáo trình Khâm Thiên Tứ Hóa và Đẩu số tinh thành. Chủ dự án quyết định ngày 30/12/2026 không dùng làm nguồn cho bảng luật | Sách thay thế do chủ dự án chọn |
-| A02 | Chưa có đoạn văn luận giải, chưa có bộ câu hỏi đánh giá AI. `tests/ai/inputs.json` chỉ là đầu vào tổng hợp | Bộ mẫu QA-03: 100 câu có căn cứ, 30 thiếu căn cứ, 30 nhiễu, hai người chấm |
+| A02 | Đã nhập ba chương của một cuốn sách, chưa đoạn nào được xác minh chuyên môn. Bài luận mới chạy với mô hình giả. Chưa có bộ câu hỏi đánh giá AI; `tests/ai/inputs.json` chỉ là đầu vào tổng hợp | Bộ mẫu QA-03: 100 câu có căn cứ, 30 thiếu căn cứ, 30 nhiễu, hai người chấm |
+
+## R · Cách máy hiểu câu chữ của sách
+
+Mã nằm ở `src/domain/knowledge/`. Đây là các chỗ sách không định nghĩa hoặc định nghĩa chưa đủ, nên máy phải chọn. R01 đến R11 ghi trước khi có báo cáo nào của người chấm. R12 đến R30 ghi sau khi viết xong bộ đọc và trước khi mở đáp án của bộ chấm độc lập. R31 đến R37 ghi sau khi chấm lần đầu, vì xem lại các chỗ máy quá dè dặt; bản dùng chúng phải thi đề khác. R38 đến R40 ghi sau khi chấm đề hai. R41 đến R44 ghi sau khi chấm đề bốn, là đề chấm bộ kiểm bài. Sách trích là "Tử vi đẩu số tân biên", trang theo tệp PDF.
+
+| Mã | Máy đang hiểu | Căn cứ | Cần để kiểm chứng |
+|---|---|---|---|
+| R01 | "Hội hợp" là cùng cung, hoặc ở hai cung tam hợp, hoặc ở cung xung chiếu. Sao chỉ ở cung nhị hợp thì chưa xét được | Trang 33: "gặp nhau tại cùng một cung, hay chiếu lẫn nhau". Trang 20 dặn xem cả nhị hợp nhưng không gọi là chiếu | Người đọc sách xác nhận nhị hợp có tính là hội hợp không |
+| R02 | "Gặp" không kèm kiểu gặp: cùng cung thì đúng, chỉ chiếu thì chưa xét được | Sách dùng "gặp" cho cả hai nghĩa | Như trên |
+| R03 | "Gặp Tuần, Triệt án ngữ" là gặp Tuần hoặc Triệt | Hai dấu này hiếm khi cùng một cung; đặc tính Thái Dương, Thái Âm (trang 36, 38) nói về từng dấu | Như trên |
+| R04 | Đề mục ghi hai sao trở lên mà cung chỉ có một phần: chưa xét được. Riêng cặp không bao giờ cùng cung, như Kình Đà, hiểu là "một trong hai" | Kình Dương và Đà La luôn nằm hai bên Lộc Tồn | Như trên |
+| R05 | "Sáng sủa tốt đẹp" là miếu, vượng, đắc. Bình hòa: chưa xét được. Sao chưa có độ sáng: chưa xét được | Trang 33 | Bảng độ sáng của phụ tinh, mục D03 |
+| R06 | Thái Dương, Thái Âm cùng cung với Tuần hoặc Triệt: sáng hay mờ là chưa xét được | Mục 3.5 và 3.8 của sách nói hai sao này đảo tính khi gặp Tuần, Triệt | Người đọc sách xác nhận quy tắc đảo |
+| R07 | "Sát tinh" là Kình Dương, Đà La, Hỏa Tinh, Linh Tinh, Địa Không, Địa Kiếp. Có sao sáng lẫn sao mờ trong cung: chưa xét được | Trang 32 gọi là Lục Sát | Như trên |
+| R08 | "Nhiều Sát tinh": từ 0 đến 1 là không, từ 2 trở lên chưa xét được, không bao giờ là đúng | Sách không cho con số | Ngưỡng do người đọc sách chọn |
+| R09 | Cung vô chính diệu mượn chính tinh xung chiếu, chỉ cho chương có câu dặn này. Câu có vị trí hoặc độ sáng: chưa xét được | Trang 166 và 197 | Cách tính độ sáng khi mượn |
+| R10 | "Tứ Mộ" là Thìn, Tuất, Sửu, Mùi. "Tứ Sinh" là Dần, Thân, Tỵ, Hợi | Cách gọi phổ biến, sách không định nghĩa | Trang sách định nghĩa |
+| R11 | Mục 4.2 của sách, "Ảnh hưởng của những sao tọa thủ tại cung Mệnh – Thân", được đọc cho cả cung an Thân | Tên mục | Như R01 |
+| R12 | Mục 4.2 nói về một cặp sao: "A, B tọa thủ" là có một trong hai, "A, B đồng cung" là có cả hai | Đề mục gộp hai sao; đa số cặp hiếm khi cùng cung | Người đọc sách xác nhận |
+| R13 | Danh sách sao đứng sau "gặp" hoặc ở xa, như "Xương, Khúc hội hợp": đủ cả thì đúng, không có sao nào thì sai, có một phần thì chưa xét được. "Không bị A, B xâm phạm" là không có sao nào | Sách không nói cần đủ hay chỉ cần một | Như trên |
+| R14 | Tên viết tắt được hiểu theo thứ tự: sao chủ của đề mục, tên đủ in trong câu phú, sao hay đi kèm (Quyền, Khoa thì Lộc là Hóa Lộc; Tuế, Hổ thì Phù là Quan Phù; Phượng thì Long là Long Trì, Giải là Giải Thần; Tọa thì Thai là Tam Thai; Cáo thì Phụ là Thai Phụ; Bật thì Phù là Tả Phù; Kiếp thì Không là Địa Không; Đào, Hồng thì Hỷ là Thiên Hỷ). Vẫn còn nhiều sao thì mọi cách hiểu phải cho cùng kết quả | Các bộ sao mục 2 và 3 của sách | Bảng tên tắt do người đọc sách lập |
+| R15 | "Song Lộc" là Hóa Lộc và Lộc Tồn, cần đủ hai. "Song Hao" trong cung là một trong hai, ở xa là cả hai | Đại Hao và Tiểu Hao luôn xung chiếu nhau | Như R12 |
+| R16 | "Đơn thủ" với chính tinh là không có chính tinh khác. Với phụ tinh là cung không có chính tinh | Cách dùng trong chương Quan Lộc, Tài Bạch | Như R12 |
+| R17 | "Nam mệnh", "Nữ mệnh", "đàn bà", "tuổi Giáp" là điều kiện về người. "Dương nam, Âm nữ" tính theo can năm sinh. "Ứng hợp với Giáp, Canh" là người có can đó. "Ứng hợp với tuổi A và khắc tuổi B" là câu nói về cả hai nhóm tuổi | Trang 18 về âm dương nam nữ | Như R12 |
+| R18 | "A hay B" nối vế cuối với vế ngay trước. Trước đó có nhiều vế cùng loại thì hai cách ghép phải cho cùng kết quả. Câu nêu lại sao, năm sinh hoặc vị trí thì tách thành các trường hợp riêng, phần cung và người đứng trước dùng chung | Ngữ pháp, sách không có quy ước | Như R12 |
+| R19 | "Không có X tọa thủ" là X không ở trong cung. "Xa lánh X" là không gặp X. Nhóm như Sát tinh không đếm chính sao đang bàn | Ngữ cảnh các câu ở mục 4.2.19 và 4.2.21 | Như R12 |
+| R20 | "Nhiều sao sáng sủa", "nhiều văn tinh", "cung Mệnh sáng sủa tốt đẹp": luôn là chưa xét được | Sách không cho con số hay cách cân | Ngưỡng do người đọc sách chọn |
+| R21 | Chương viết theo gạch đầu dòng: dấu phẩy giữa "Đơn thủ tại X" và "Y đồng cung" ngăn hai trường hợp. Gạch "+" mang thêm điều kiện của gạch "-" phía trên | Hai vế không thể cùng xảy ra | Như R12 |
+| R22 | "Cung Mệnh hay cung Thân" là cung đang xét, chỉ trong mục 4.2. Câu chỉ nêu cung Thân thì chỉ dùng cho cung an Thân. "Thân cư X" xét tại cung an Thân. "X thủ Mệnh" trong chương khác là sao X ở cung Mệnh | Tên mục và câu đầu mục 4.1 | Như R12 |
+| R23 | Chi in thiếu dấu: "Ty", "Tỷ" là Tý hoặc Tỵ, "Thần" là Thân hoặc Thìn. Chỉ thu hẹp khi còn đúng một cách xảy ra được theo vị trí sao hoặc theo các gạch bên cạnh. Câu phú và lời giải in hai chi khác nhau thì cả hai cách phải cho cùng kết quả | Vị trí mười bốn chính tinh | Ảnh trang in |
+| R24 | Có chữ máy chưa hiểu nằm giữa điều kiện và lời luận thì câu không bao giờ được tính là đúng. Chữ đó chứa "hay", "hoặc", một cung khác hoặc một loại người thì câu cũng không được tính là sai | Không suy diễn khi thiếu dữ kiện | Bổ sung bộ đọc |
+| R25 | "Kỵ gặp X", "rất cần gặp X" là lời dặn của sách, không phải điều kiện | Ngữ pháp | Như R12 |
+| R26 | Câu sau trong cùng đoạn mà có điều kiện riêng thì thành một câu riêng, mang theo điều kiện của câu đầu và chỉ thay phần được nói lại (vị trí, tuổi, giới, độ sáng). Câu nhận xét, ví dụ đi kèm câu trước. "Cũng như trên" lấy điều kiện của đoạn trên | Ngữ cảnh | Như R12 |
+| R27 | "Cùng với X" giữ kiểu gặp của vế trước. "Dù đắc địa hay hãm địa" không giới hạn gì | Ngữ pháp | Như R12 |
+| R28 | Hai chỗ câu phú và lời giải in hai sao khác nhau (mục 4.2.2: Kình hay Hình, mục 4.2.18: Hữu hay Phủ): để mở cả hai | Chưa có ảnh trang in | Ảnh trang in |
+| R29 | Tuổi Hợi, Mão, Mùi: câu có Hỏa Tinh là chưa xét được. Trang 11 của bản chữ khởi Hỏa Tinh từ Dần, máy khởi từ Dậu. Nghi bản gõ chép trùng hàng bên cạnh | So trọn mục An sao, trang 7 đến 17 | Ảnh trang in |
+| R30 | Chiều tốt xấu và nhãn nhạy cảm gắn bằng bảng từ, chỉ để nhận ra hai câu trái nhau và để ẩn lời nặng nề khỏi phần tổng quan. Đo trên 60 câu lấy ngẫu nhiên, ghi nhãn trước khi xem máy: đúng 54, ngược chiều 1, không chắc 5 | Phép đo ngày 31/12/2026, người ghi nhãn là AI | Người đọc sách ghi nhãn một mẫu |
+| R31 | Đề mục ghi đúng một nhóm sao mà mục 3 của sách tả chung trong một mục (Xương Khúc, Tả Hữu, Khôi Việt, Kình Đà, Hỏa Linh, Không Kiếp, Khốc Hư, Cô Quả, Đào Hồng, Quang Quý và các nhóm khác ghi trong hồ sơ nguồn) là nói về từng sao, nên có một sao trong cung là đủ. Cả hai sao chỉ chiếu tới mà không sao nào ở trong cung thì chưa xét được. Đề mục ghi bộ khác vẫn theo R04 | Mục 3, trang 39 đến 48. Chương 8 và 12 kể mỗi sao hoặc cặp một lần rồi mới sang các bộ | Như R12 |
+| R32 | Danh sách mà không lá số nào có đủ, ví dụ tám chính tinh trong một cung, hiểu là một trong các sao đó | Vị trí mười bốn chính tinh trên 144 khung | Như R12 |
+| R33 | Sửa R15: "Song Hao hội hợp" có đủ hai sao trong tầm thì đúng, chỉ có một sao thì chưa xét được | Hai sao luôn xung chiếu nhau, nên chỉ gặp đủ khi một sao ở trong cung hoặc ở cung xung chiếu | Như R12 |
+| R34 | Bổ sung R09: cung mượn chính tinh xung chiếu thì Hóa đi theo chính tinh đó là chưa xét được | Trang 166 và 197 chỉ nói về chính tinh | Sách nói rõ Hóa có đi theo hay không |
+| R35 | Hai gạch của mục 4.1.3 về năm sinh và giới in dưới gạch Tuyệt địa mà không nói gì tới Tuyệt địa: đúng khi thỏa cả hai cách đặt, chỉ thỏa một cách thì chưa xét được | Trang 52, 53 | Ảnh trang in |
+| R36 | "Dương cư Dương vị", "Bại địa", "Tuyệt địa", chính tinh sinh khắc với cung và Bản Mệnh: đọc theo bảng in của chính sách. Cung có hai chính tinh khác hành mà chỉ một sao thỏa: chưa xét được | Trang 6, 26, 31, 33 đến 38, 52 | Nguồn khác về hành của sao; sách khác có thể ghi khác |
+| R37 | Các sao kể sau "nhất là" trong "nhiều sao mờ ám, nhất là A, B" là ví dụ, không phải điều kiện | Ngữ pháp, làm rõ R20 | Như R12 |
+| R38 | Sửa R25: "cần phải gặp X mới ...", "phải có X mới ..." là điều kiện, vì lời luận chỉ đúng khi có X. Câu sau trong cùng đoạn không mang theo điều kiện đó. Không có chữ "mới" thì vẫn là lời dặn | Ngữ pháp. Đề hai: một người đọc cho là sai, một người cho là chưa rõ khi máy bỏ qua vế này | Như R12 |
+| R39 | "Đắc địa" đứng một mình, nói về chính tinh: sao ở miếu hoặc vượng thì chưa xét được. Có đủ chữ "miếu, vượng hay đắc" thì theo đúng chữ. Phụ tinh chỉ có hai bậc nên không đổi | Trang 32, 33 chia bậc, nhưng có câu dùng "đắc địa" để chỉ mọi nơi tốt | Người đọc sách xác nhận nghĩa của "đắc địa" khi đứng một mình |
+| R40 | "Cung Mệnh an tại Sửu hoặc có A xung chiếu": chỉ có vị trí mà không có A thì chưa xét được | Đọc theo mặt chữ thì ai an Mệnh tại Sửu cũng được "phú quý tột bậc", trái với cả đoạn | Ảnh trang in |
+| R41 | Câu chỉ đặt tên cho một thế sao, như "gọi là Mệnh vô Chính diệu", không phải lời luận. Bảy câu bị cách ly với lý do `naming`, không hiện và không gửi đi | Trang 53, 54, 56. Đề bốn: mô hình viết bài biến cái tên thành tính nết | Người đọc sách xác nhận bảy câu không mang ý luận nào |
+| R42 | Câu chỉ xét thuận lý, nghịch lý hay "độ số cũng bị chiết giảm", và câu chỉ dựa vào tuổi, giới tính, Mệnh và Cục: khách đọc được, nhưng không gửi cho mô hình | Bài luận không được kể lý do của lá số, mà các câu này không có ý nào khác. Đề bốn: khoảng 17 bài kể lại lý do bằng lời vòng | Không cần, đây là cách dùng chứ không phải nghĩa của câu |
+| R43 | "Độ số" được chiết giảm hay gia tăng là nói mức tốt xấu, không phải tuổi thọ, nên không gắn nhãn nặng nề | Ngữ cảnh mục 4.1 | Như R12 |
+| R44 | Bổ sung R30: lời chê thân thể, trí tuệ, phẩm giá ("kém thông minh", "nghèo hèn", "xấu xí") và lời báo nguy tới tính mạng thì ẩn. Tật thường của tính tình ("nóng nảy", "ghen", "kiêu", "lười") vẫn hiện. "Không thế sống lâu" đọc là "không thể sống lâu". Thêm 36 câu bị ẩn, tổng 337 | Quyết định ẩn câu nặng nề, ngày 31/12/2026. Thấy khi xem trang thật, không phải do ca kiểm thử báo | Chủ dự án đọc lại danh sách câu bị ẩn |
 
 ## Việc cần làm khi có kiến thức chuẩn
 
@@ -154,7 +205,7 @@ Ký hiệu nguồn: TB là "Tử vi đẩu số tân biên" của Thái Thứ La
 | Thứ tự | Mã | Vì sao |
 |---|---|---|
 | 1 | L02 | Lịch trước 1968 có thể sai năm sinh âm lịch của người sinh sát Tết |
-| 2 | H01 | Ô Nhâm hóa Khoa trái với mọi sách Việt Nam đọc được; hàng Canh sách Việt chia đôi |
+| 2 | H01 | Bốn ô Canh Khoa, Canh Kỵ, Tân Quyền, Nhâm Khoa có hai truyền bản. Máy trùng "Tử vi áo bí" cả 40 ô. Xem [tu-hoa-doi-chieu.md](tu-hoa-doi-chieu.md) |
 | 3 | N03 | Lưu Tứ Hóa không có trong ba sách Tam Hợp Việt Nam đọc được |
 | 4 | S09 | Lưu Hà có ba dị bản |
 | 5 | S06 | Câu "lùi lại một cung" của Thiên Quý mơ hồ, sách không có ví dụ |

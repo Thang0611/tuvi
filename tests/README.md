@@ -8,3 +8,14 @@ Tệp benchmark là mảng JSON. Mỗi dòng dữ liệu gồm id, input, versio
 - S07 cần group thuộc grounded, missing, noise, answer, rubric, critical kiểu boolean và grades là đối tượng có hai định danh giám khảo khác nhau với điểm nguyên 1–5. Giữ cả điểm thành phần trong rubric. Đối chiếu căn cứ và quyền thủ công. Tối thiểu 100/30/30, không lỗi nghiêm trọng và ít nhất 90% cùng đạt 4 trở lên.
 
 Kiểm tự động chỉ xét cấu trúc, độ phủ khai báo và kết quả so sánh. Người ghi tên trong tệp chịu trách nhiệm cho nguồn và tính đúng của nhãn.
+
+## Bộ chấm độc lập của S07
+
+Bốn đề nằm ngoài Git, trong `docs/tuvi/evidence/`, vì có câu trích từ sách. Người làm đáp án là tác tử AI, không thấy mã. Đề được khóa bằng mã băm trước khi mã cần chấm chạy trên đề đó. Điểm chính thức là lần chạy đầu tiên; điểm sau khi sửa ghi riêng là đã nhìn đề. Kết quả tổng hợp ở mục 7 của [ai-architecture-plan.md](../docs/tuvi/ai-architecture-plan.md).
+
+| Đề | Chấm gì | Người làm đáp án |
+|---|---|---|
+| 1 và 2 | Máy có đọc đúng điều kiện của từng câu sách không | Hai mô hình đọc sách, không thấy nhau |
+| 3 và 4 | Bộ kiểm bài có bắt được lỗi cài và có chặn nhầm bài đúng không | Người viết bài, người cài lỗi và người chấm bài, không thấy bộ kiểm |
+
+Các ca trong `tests/unit` dùng một cuốn sách giả, `tests/fixtures/knowledge/sach-gia.md`. Không câu nào trong đó là tri thức Tử Vi.

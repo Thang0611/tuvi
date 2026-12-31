@@ -69,7 +69,7 @@ async def is_served(db: AsyncSession, version: str) -> bool:
     return version in {stable, candidate}
 
 
-def _time(value: Any) -> str | None:
+def utc(value: Any) -> str | None:
     return value.isoformat().replace("+00:00", "Z") if value else None
 
 
@@ -110,8 +110,8 @@ class Releases:
             "review": review,
             "source": row.source,
             "author": row.author_email,
-            "created_at": _time(row.created_at),
-            "published_at": _time(row.published_at),
+            "created_at": utc(row.created_at),
+            "published_at": utc(row.published_at),
             "check": {
                 "state": row.state,
                 "done": row.done,
@@ -149,7 +149,7 @@ class Releases:
         summary = self._summary(row, channel, stable)
         summary["check"] |= {
             "baseline": row.baseline,
-            "finished_at": _time(row.finished_at),
+            "finished_at": utc(row.finished_at),
             **row.report,
         }
         return summary | {

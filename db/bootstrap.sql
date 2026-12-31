@@ -21,4 +21,6 @@ REVOKE ALL ON SCHEMA tuvi FROM PUBLIC;
 \ir crypto.sql
 ALTER ROLE tuvi_api SET log_parameter_max_length = 0;
 ALTER ROLE tuvi_api SET log_parameter_max_length_on_error = 0;
+ALTER ROLE tuvi_worker SET log_parameter_max_length = 0;
+ALTER ROLE tuvi_worker SET log_parameter_max_length_on_error = 0;
 COMMIT;

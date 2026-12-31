@@ -41,24 +41,24 @@ async function main() {
       await password.fill(value);
       await password.press('Enter');
     };
-    async function fit() {
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    }
-    async function snap(name) {
+    // The staff member of S07 works in a window of their own.
+    async function snap(name, view = page) {
+      const fit = async () =>
+        assert(await view.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       for (const width of viewports) {
-        await page.setViewportSize({width,height:width === 1440 ? 960 : 844});
+        await view.setViewportSize({width,height:width === 1440 ? 960 : 844});
         await fit();
-        await page.screenshot({path:evidence+'/'+name+'-'+width+'.png',fullPage:true});
+        await view.screenshot({path:evidence+'/'+name+'-'+width+'.png',fullPage:true});
       }
-      await page.setViewportSize({width:360,height:844});
-      await page.evaluate(() => document.documentElement.style.fontSize = '200%');
+      await view.setViewportSize({width:360,height:844});
+      await view.evaluate(() => document.documentElement.style.fontSize = '200%');
       await fit();
       if(name==='login') {
         const brand = await page.locator('.brand').boundingBox();
         assert(brand && brand.y + brand.height <= (await page.locator('form').boundingBox()).y);
       }
-      await page.evaluate(() => document.documentElement.style.fontSize = '');
-      await page.setViewportSize({width:1440,height:960});
+      await view.evaluate(() => document.documentElement.style.fontSize = '');
+      await view.setViewportSize({width:1440,height:960});
     }
     const status = (key,value) =>
       page.locator(`[data-service="${key}"][data-status="${value}"]`).waitFor();
@@ -78,6 +78,9 @@ async function main() {
         await require('./account-browser.cjs')({page,phase,origin,snap,button,title,errors});
       } else if(phase.startsWith('admin-')) {
         await require('./admin-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets});
+      } else if(phase.startsWith('reading-')) {
+        await require('./reading-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets,browser,
+          options:{reducedMotion:'reduce',locale:'vi-VN',clientCertificates}});
       } else if(phase==='baseline') {
         await page.clock.install();
         await page.goto(origin+'/internal/status');

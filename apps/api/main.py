@@ -14,11 +14,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
-from apps.api import accounts, admin, charts, preview, profiles
+from apps.api import accounts, admin, ai, charts, knowledge, overview, preview, profiles, readings
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
 from apps.api.settings import Settings
+from src.adapters.knowledge import Shelf
 from src.adapters.usage import Usage
 from src.application.system_health import Health
 
@@ -102,6 +103,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
     app = ContractAPI(lifespan=lifespan, openapi_url=None, redirect_slashes=False)
     app.add_middleware(RequestLog, config=settings, usage=usage)
     app.state.accounts_enabled = accounts_enabled
+    app.state.shelf = shelf = Shelf()
     if accounts_enabled:
         secrets_dir = Path(os.getenv("SECRETS_DIR", "/run/secrets"))
         try:
@@ -119,9 +121,12 @@ def create_app(config: Settings | None = None) -> FastAPI:
         }:
             raise ValueError("Invalid S05 profile key")
         app.include_router(accounts.router(settings))
-        app.include_router(profiles.router(settings, profile_key))
+        app.include_router(profiles.router(settings, profile_key, shelf))
+        app.include_router(readings.router(settings, profile_key, shelf))
         if usage:
             app.include_router(admin.router(settings, profile_key))
+            app.include_router(knowledge.router(settings))
+            app.include_router(ai.router(settings, profile_key, shelf))
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
@@ -189,6 +194,10 @@ def create_app(config: Settings | None = None) -> FastAPI:
         if periods_flag == "0":
             return preview.error(request, 403, "FORBIDDEN", "Lớp vận đang tắt.")
         return await charts.handle(request, health.db, settings, id, periods=True)
+
+    @app.get(preview.CHARTS + "/{id}/overview", operation_id="readChartOverview")
+    async def read_chart_overview(request: Request, health: Probe, id: str) -> JSONResponse:
+        return await overview.handle(request, health.db, shelf, settings, id)
 
     @app.get("/v1/internal/status", operation_id="internalStatus")
     async def status(request: Request, health: Probe) -> JSONResponse:

@@ -12,16 +12,42 @@ const labels:Record<Mode,string>={
   reset:"Đặt mật khẩu mới",
 };
 
+/** Disabling or removing the control in use drops the focus, and a keyboard reader would start again at the top of the
+ *  page. Call this before the change, and what it returns once the page has settled. */
+export function keepPlace() {
+  const control=document.activeElement;
+  const section=control?.closest("section");
+  const dropped=()=>document.activeElement===document.body;
+  return ()=>{
+    if (dropped() && control instanceof HTMLElement && control.isConnected) control.focus({preventScroll:true});
+    const title=section?.querySelector<HTMLElement>("h2,h3");
+    if (!dropped() || !title) return;
+    title.tabIndex=-1;
+    title.focus({preventScroll:true});
+  };
+}
+
 export function useAccountOperation(sessionLost?:()=>void) {
   const active=useRef<AbortController|null>(null);
+  const place=useRef<(()=>void)|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
-  useEffect(()=>()=>active.current?.abort(),[]);
+  useEffect(()=>()=>{
+    active.current?.abort();
+    // The answer may have replaced the whole form.
+    place.current?.();
+  },[]);
+  useEffect(()=>{
+    if (busy) return;
+    place.current?.();
+    place.current=null;
+  },[busy]);
 
   async function run<T>(request:(signal:AbortSignal)=>Promise<T>,done:(value:T)=>void) {
     if (active.current) return;
     const controller=new AbortController();
     active.current=controller;
+    place.current=keepPlace();
     setError("");
     setBusy(true);
     try {

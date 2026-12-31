@@ -6,20 +6,32 @@ import {AccountAccess,AccountError} from "./account-access";
 import {AccountConsents,AccountLibrary,DraftClaim} from "./account-profiles";
 import "./account.css";
 
-type Session=Account|null|"checking"|"unavailable"|"signing-out"|"sign-out-failed"|"insecure";
+type Session="checking"|"signed-in"|"signed-out"|"unavailable"|"signing-out"|"sign-out-failed"|"insecure";
 type Draft={previewId:string;suggestedName:string};
 
 export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLost:()=>void)=>React.ReactNode}) {
-  const keepsWork=children!==undefined;
   const [session,setSession]=useState<Session>("checking");
+  // The private area of this account stays while the session is checked, out of sight. Coming back from another tab
+  // closes nothing that was open and loses nothing that was typed.
+  const [account,setAccount]=useState<Account|null>(null);
   const check=useRef<AbortController|null>(null);
   const signingOut=useRef<AbortController|null>(null);
   const signOutRequired=useRef(false);
   const channel=useRef<BroadcastChannel|null>(null);
   const privateArea=useRef<HTMLDivElement>(null);
+  const left=useRef<{focus:Element|null;top:number}|null>(null);
 
   const hidePrivate=useCallback(()=>{
-    if (privateArea.current) privateArea.current.hidden=true;
+    const area=privateArea.current;
+    if (!area || area.hidden) return;
+    const focus=document.activeElement;
+    left.current={focus:area.contains(focus)?focus:null,top:window.scrollY};
+    area.hidden=true;
+  },[]);
+
+  const settle=useCallback((user:Account|null)=>{
+    setAccount(user);
+    setSession(user?"signed-in":"signed-out");
   },[]);
 
   const refresh=useCallback(async()=>{
@@ -31,18 +43,15 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     }
     const controller=new AbortController();
     check.current=controller;
-    if (privateArea.current) {
-      hidePrivate();
-      // The staff area keeps its unsaved draft while the session is checked out of sight.
-      if (!keepsWork) setSession("checking");
-    }
+    hidePrivate();
+    setSession("checking");
     try {
       const user=await accountApi.me(controller.signal);
-      if (!controller.signal.aborted) setSession(user);
+      if (!controller.signal.aborted) settle(user);
     } catch {
       if (!controller.signal.aborted) setSession("unavailable");
     }
-  },[hidePrivate,keepsWork]);
+  },[hidePrivate,settle]);
 
   useEffect(()=>{
     if (typeof BroadcastChannel!=="undefined") {
@@ -71,18 +80,24 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
   },[refresh,hidePrivate]);
 
   useLayoutEffect(()=>{
-    if (privateArea.current && session && typeof session==="object") privateArea.current.hidden=false;
-  },[session]);
+    const area=privateArea.current;
+    if (session!=="signed-in" || !area) return;
+    area.hidden=false;
+    const {focus,top}=left.current??{};
+    left.current=null;
+    if (top!==undefined) window.scrollTo({top,behavior:"instant"});
+    // Out of sight nothing keeps the focus.
+    if (document.activeElement===document.body && focus instanceof HTMLElement) focus.focus({preventScroll:true});
+  },[session,account]);
 
   const sessionLost=useCallback(()=>{
     check.current?.abort();
-    hidePrivate();
-    setSession(null);
-  },[hidePrivate]);
+    settle(null);
+  },[settle]);
 
   function signedIn(user:Account) {
     check.current?.abort();
-    setSession(user);
+    settle(user);
     channel.current?.postMessage("changed");
   }
 
@@ -92,20 +107,20 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     signingOut.current=controller;
     signOutRequired.current=true;
     check.current?.abort();
-    hidePrivate();
+    setAccount(null);
     setSession("signing-out");
     try {
       await accountApi.logout(controller.signal);
       if (!controller.signal.aborted) {
         signOutRequired.current=false;
-        setSession(null);
+        settle(null);
         channel.current?.postMessage("changed");
       }
     } catch (failure) {
       if (!controller.signal.aborted) {
         if (failure instanceof AccountRequestError && failure.status===401) {
           signOutRequired.current=false;
-          setSession(null);
+          settle(null);
           channel.current?.postMessage("changed");
         } else setSession("sign-out-failed");
       }
@@ -126,19 +141,17 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
       <AccountError message="Chưa kiểm tra được phiên. Hãy thử lại."/>
       <button className="plain" type="button" onClick={()=>void refresh()}>Kiểm tra lại phiên</button>
     </>}
-    {session===null && <AccountAccess onLogin={signedIn}
+    {session==="signed-out" && <AccountAccess onLogin={signedIn}
       onReset={()=>channel.current?.postMessage("changed")}/>}
-    {session && typeof session==="object" && <div key={session.id} ref={privateArea}
-      data-account-private="">
+    {account && <div key={account.id} ref={privateArea} data-account-private="">
       <div className="account-actions account-session">
-        <p>Đang đăng nhập với {session.email}</p>
+        <p>Đang đăng nhập với {account.email}</p>
         <button className="plain" type="button" onClick={()=>void logout()}>Đăng xuất</button>
       </div>
-      {children?children(sessionLost):<>
-        <AccountConsents sessionLost={sessionLost}>{draft && (consents=>
-          <DraftClaim {...draft} canSave={consents.choices.profile_storage} sessionLost={sessionLost}/>)}</AccountConsents>
-        {!draft && <AccountLibrary sessionLost={sessionLost}/>}
-      </>}
+      {children?children(sessionLost):<AccountConsents sessionLost={sessionLost}>{agreement=>draft?
+        agreement.consents && <DraftClaim {...draft} canSave={agreement.consents.choices.profile_storage}
+          sessionLost={sessionLost}/>:
+        <AccountLibrary sessionLost={sessionLost} agreement={agreement}/>}</AccountConsents>}
     </div>}
   </div>;
 }

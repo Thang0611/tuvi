@@ -7,6 +7,8 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from src.adapters.writers import real_enabled
+
 
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
@@ -21,6 +23,7 @@ class Settings(BaseModel):
     worker_enabled: bool = False
     chart_enabled: bool = True
     dev_http_enabled: bool = False
+    writer_enabled: bool = False
     api: SecretStr
     redis: SecretStr
     status_admin: SecretStr
@@ -60,6 +63,7 @@ class Settings(BaseModel):
                 "worker_enabled": worker_flag == "1",
                 "chart_enabled": chart_flag == "1",
                 "dev_http_enabled": dev_http == "1",
+                "writer_enabled": real_enabled(),
                 **{k: secret(k) for k in ("api", "redis", "status_admin", "status_viewer")},
             }
         )

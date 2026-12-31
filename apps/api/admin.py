@@ -23,6 +23,7 @@ from src.application import staff as policy
 from src.application.accounts import AccountError
 from src.application.accounts import email as valid_email
 from src.application.profiles import ProfileError
+from src.application.reading import ReadingError
 from src.domain import rulesets
 from src.domain.rulesets import BUILTIN, RuleError
 
@@ -45,7 +46,7 @@ class AdminRoute(APIRoute):
                 return await handle(request)
             except AccountError as exc:
                 return accounts.reply_error(request, exc)
-            except (AdminError, ReleaseError) as exc:
+            except (AdminError, ReadingError, ReleaseError) as exc:
                 response = failure(request, exc.status, exc.code)
                 if isinstance(exc, AdminError) and exc.field:
                     return JSONResponse(
@@ -76,20 +77,20 @@ class AdminRoute(APIRoute):
         return checked
 
 
-async def _body(request: Request, keys: set[str]) -> dict[str, Any]:
+async def fields(request: Request, keys: set[str]) -> dict[str, Any]:
     data = await preview.body(request)
     if data.keys() != keys:
         raise ValueError("Unexpected body")
     return data
 
 
-def _whole(value: object, low: int, high: int) -> int:
+def whole(value: object, low: int, high: int) -> int:
     if type(value) is not int or not low <= value <= high:
         raise ValueError("Expected a whole number")
     return value
 
 
-def _text(value: object) -> str:
+def words(value: object) -> str:
     if type(value) is not str:
         raise ValueError("Expected text")
     return value
@@ -101,29 +102,29 @@ def _query(request: Request, name: str, high: int) -> int | None:
         return None
     if len(items) != 1 or items[0][0] != name or not items[0][1].isdecimal():
         raise ValueError("Unexpected query")
-    return _whole(int(items[0][1][:19]), 1, high)
+    return whole(int(items[0][1][:19]), 1, high)
 
 
-def router(settings: Settings, profile_key: str) -> APIRouter:
-    offsite_flag = os.getenv("OFFSITE_ENABLED", "0")
-    if offsite_flag not in {"0", "1"}:
-        raise ValueError("Invalid OFFSITE_ENABLED")
-    offsite = offsite_flag == "1"
-    key = policy.secret_key(profile_key)
+class Area:
+    """What every staff route shares: the boundary, the signed-in member and the audit trail."""
 
-    async def boundary(request: Request) -> None:
-        if not accounts.allowed(request, settings):
-            raise AdminError(403, "FORBIDDEN")
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
 
-    routes = APIRouter(route_class=AdminRoute, dependencies=[Depends(boundary)])
+    def routes(self) -> APIRouter:
+        async def boundary(request: Request) -> None:
+            if not accounts.allowed(request, self.settings):
+                raise AdminError(403, "FORBIDDEN")
+
+        return APIRouter(route_class=AdminRoute, dependencies=[Depends(boundary)])
 
     @asynccontextmanager
     async def member(
-        request: Request, permission: str | None = None
+        self, request: Request, permission: str | None = None
     ) -> AsyncIterator[tuple[AsyncSession, staff.Staff]]:
         """Open a transaction for a staff member. permission None skips the code check only."""
         async with (
-            asyncio.timeout(settings.timeout),
+            asyncio.timeout(self.settings.timeout),
             request.app.state.health.db.sessions.begin() as db,
         ):
             ident = await accounts.require_account(db, request)
@@ -139,10 +140,21 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
                     raise AdminError(403, "FORBIDDEN")
             yield db, person
 
+    @staticmethod
     async def record(
         db: AsyncSession, request: Request, person: staff.Staff, action: str, target: str, why: str
     ) -> None:
         await staff.record(db, person.id, action, target, why, request.state.request_id)
+
+
+def router(settings: Settings, profile_key: str) -> APIRouter:
+    offsite_flag = os.getenv("OFFSITE_ENABLED", "0")
+    if offsite_flag not in {"0", "1"}:
+        raise ValueError("Invalid OFFSITE_ENABLED")
+    offsite = offsite_flag == "1"
+    key = policy.secret_key(profile_key)
+    area = Area(settings)
+    routes, member, record = area.routes(), area.member, area.record
 
     @routes.get(ADMIN + "/me", operation_id="readStaff")
     async def me(request: Request) -> JSONResponse:
@@ -160,7 +172,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
 
     @routes.post(ADMIN + "/mfa/enrolment", operation_id="enrolStaffDevice")
     async def enrol(request: Request) -> JSONResponse:
-        password = _text((await _body(request, {"password"}))["password"])
+        password = words((await fields(request, {"password"}))["password"])
         async with member(request) as (db, person):
             if person.mfa != "enrol":
                 raise AdminError(409, "ALREADY_ENROLLED")
@@ -179,7 +191,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
 
     @routes.post(ADMIN + "/mfa", operation_id="passStaffCode")
     async def pass_code(request: Request) -> JSONResponse:
-        code = (await _body(request, {"code"}))["code"]
+        code = (await fields(request, {"code"}))["code"]
         limited = False
         async with member(request) as (db, person):
             if not await account_store.attempt(db, "mfa", str(person.id), 7):
@@ -201,7 +213,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
 
     @routes.put(ADMIN + "/staff", operation_id="setStaffRoles")
     async def set_staff(request: Request) -> JSONResponse:
-        data = await _body(request, {"email", "roles", "reason"})
+        data = await fields(request, {"email", "roles", "reason"})
         address, roles = valid_email(data["email"]), policy.role_set(data["roles"])
         why = policy.reason(data["reason"])
         async with member(request, "staff:manage") as (db, person):
@@ -228,8 +240,8 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
 
     @routes.post(RELEASES, operation_id="createRelease")
     async def create_release(request: Request) -> JSONResponse:
-        data = await _body(request, {"version", "document", "source"})
-        version, source = _text(data["version"]), policy.reason(data["source"])
+        data = await fields(request, {"version", "document", "source"})
+        version, source = words(data["version"]), policy.reason(data["source"])
         async with member(request, "releases:draft") as (db, person):
             store = Releases(db, settings.build)
             ident = await store.create(person.id, version, data["document"], source)
@@ -238,8 +250,8 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
 
     @routes.post(RELEASES + "/rollback", operation_id="rollbackRelease")
     async def rollback(request: Request) -> JSONResponse:
-        data = await _body(request, {"version", "revision", "reason"})
-        version, revision = _text(data["version"]), _whole(data["revision"], 1, 2**31 - 1)
+        data = await fields(request, {"version", "revision", "reason"})
+        version, revision = words(data["version"]), whole(data["revision"], 1, 2**31 - 1)
         why = policy.reason(data["reason"])
         async with member(request, "releases:publish") as (db, person):
             store = Releases(db, settings.build)
@@ -256,7 +268,7 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
     @routes.post(RELEASES + "/{id}/check", operation_id="recheckRelease")
     async def recheck(request: Request, id: str) -> JSONResponse:
         ident = object_id(id)
-        await _body(request, set())
+        await fields(request, set())
         async with member(request, "releases:draft") as (db, person):
             store = Releases(db, settings.build)
             await store.recheck(ident)
@@ -267,9 +279,9 @@ def router(settings: Settings, profile_key: str) -> APIRouter:
     @routes.post(RELEASES + "/{id}/publish", operation_id="publishRelease")
     async def publish(request: Request, id: str) -> JSONResponse:
         ident = object_id(id)
-        data = await _body(request, {"percent", "revision", "reason"})
-        percent = _whole(data["percent"], 1, 100)
-        revision, why = _whole(data["revision"], 1, 2**31 - 1), policy.reason(data["reason"])
+        data = await fields(request, {"percent", "revision", "reason"})
+        percent = whole(data["percent"], 1, 100)
+        revision, why = whole(data["revision"], 1, 2**31 - 1), policy.reason(data["reason"])
         async with member(request, "releases:publish") as (db, person):
             store = Releases(db, settings.build)
             await store.publish(ident, percent, revision)

@@ -1,0 +1,38 @@
+# S07 opt-in: articles written by a model and checked by code. Layer after compose.admin.yaml.
+# Needs the secret file reading_key: ops/scripts/init-secrets.py --add-s07.
+services:
+  worker-readings:
+    profiles: [workers]
+    image: ${COMPOSE_PROJECT_NAME}-worker:local
+    pull_policy: never
+    restart: unless-stopped
+    user: "10001:10001"
+    # No way out. A real provider needs its own network here, and only here.
+    networks: [backend]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      BUILD_SHA: ${BUILD_SHA:-}
+    secrets: [worker, reading_key]
+    command: ["python", "-m", "apps.worker.readings"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    # Holds the sign of life only.
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=1m,mode=0700,uid=10001,gid=10001"]
+    cpus: 0.5
+    mem_limit: 256m
+    # A call that is cut short is paid for and lost.
+    stop_grace_period: 90s
+    healthcheck:
+      # The longest job is two calls of 180 seconds.
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime < 420"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+secrets:
+  reading_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/reading_key

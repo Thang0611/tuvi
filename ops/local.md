@@ -71,7 +71,7 @@ tuvi_s00_compose stop
 
 ## S03 · Bản chụp thử nghiệm
 
-- Chỉ dùng project riêng với HTTPS S00.08 và DB thử mới. Bản dựng cần revision `0008_admin`. Hướng dẫn cho người quản trị DB thử cũ nằm tại [README](../README.md#s02--đối-chiếu-ngày-sinh).
+- Chỉ dùng project riêng với HTTPS S00.08 và DB thử mới. Bản dựng cần revision `0010_readings`. Hướng dẫn cho người quản trị DB thử cũ nằm tại [README](../README.md#s02--đối-chiếu-ngày-sinh).
 - Biến `CHART_ENABLED` của API mặc định bằng 0. Để xem mẫu, đặt bằng 1 trước khi khởi động Compose. Trong phiên trình duyệt mới, chọn **Điền ví dụ** và kiểm tra cảnh báo mẫu tổng hợp khi đối chiếu. Không dùng hồ sơ thật.
 - Nếu dữ kiện sai, đặt lại bằng 0 và tạo lại API trong cùng project. Xác nhận preview mới trả `can_create: false`, nháp cũ chưa hết hạn vẫn đọc được bản chụp của chính phiên đó. Khoanh vùng theo `rules_version` và `calendar_version`, chỉ thống kê số lượng. Không sửa dữ kiện cũ hoặc hạ schema khi còn bản chụp. Tạo phiên bản mới sau khi rà lại nguồn và chạy đối chứng.
 

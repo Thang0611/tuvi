@@ -25,6 +25,11 @@ _ERRORS = {
 }
 
 
+def refused(request: Request, exc: ChartError) -> JSONResponse:
+    status, message = _ERRORS[exc.code]
+    return error(request, status, exc.code, message)
+
+
 async def command(request: Request) -> tuple[UUID, UUID, str]:
     keys = request.headers.getlist("idempotency-key")
     data = await body(request)
@@ -98,7 +103,6 @@ async def handle(
                 201,
             )
     except ChartError as exc:
-        status, message = _ERRORS[exc.code]
-        return error(request, status, exc.code, message)
+        return refused(request, exc)
     except SQLAlchemyError, OSError, ValueError, TypeError, KeyError, RecursionError:
         return error(request, 503, "CHART_UNAVAILABLE", "Chưa thể xử lý lá số. Hãy thử lại.")

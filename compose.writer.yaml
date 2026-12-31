@@ -1,0 +1,19 @@
+# Opt-in: real models that cost money. Layer after compose.readings.yaml, for made-up data only.
+# Needs WRITER_URL and the secret file writer_key: ops/scripts/init-secrets.py --add-writer.
+services:
+  # The API lists these models and their prices. It holds no key and calls nobody.
+  api:
+    environment:
+      WRITER_ENABLED: "1"
+  worker-readings:
+    # The way out. The database stays on its own network.
+    networks: [writer]
+    environment:
+      WRITER_ENABLED: "1"
+      WRITER_URL: ${WRITER_URL:?set the address of the provider, up to /v1}
+    secrets: [writer_key]
+networks:
+  writer:
+secrets:
+  writer_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/writer_key

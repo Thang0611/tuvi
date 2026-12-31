@@ -4,20 +4,20 @@ import {useCallback,useState} from "react";
 import {actionNames,adminApi,roles,when,type AuditEntry,type DeletionStatus,type Role,
   type StaffMember} from "../lib/admin";
 import {AccountError,useAccountOperation} from "./account-access";
-import {LoadState,useAdminData,type Guarded} from "./admin-data";
+import {LoadState,useLoaded,type Guarded} from "./loaded";
 
 type Shared={sessionLost:()=>void;guarded:Guarded};
 const roleNames=Object.keys(roles) as Role[];
 const roleWork:Record<Role,string>={
-  editor:"soạn thay đổi quy tắc",
+  editor:"soạn thay đổi quy tắc, đọc kho tri thức, xem tình trạng AI",
   support:"tra trạng thái yêu cầu xóa",
-  finance:"xem số liệu vận hành",
-  admin:"soạn, phát hành, quay lui, cấp quyền, xem nhật ký",
+  finance:"xem số liệu vận hành và chi phí AI",
+  admin:"soạn, phát hành, quay lui, thu hồi nguồn sách, đặt ngân sách và tắt AI, cấp quyền, xem nhật ký",
 };
 
 export function StaffRoles({sessionLost,guarded}:Shared) {
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.members(signal)),[guarded]);
-  const {data,setData,error,reload}=useAdminData(load,sessionLost);
+  const {data,setData,error,reload}=useLoaded(load,sessionLost);
   const [chosen,setChosen]=useState<{email:string;roles:Role[]}>({email:"",roles:[]});
   const [notice,setNotice]=useState("");
   const operation=useAccountOperation(sessionLost);
@@ -74,7 +74,7 @@ export function StaffRoles({sessionLost,guarded}:Shared) {
 export function AuditTrail({sessionLost,guarded}:Shared) {
   const [before,setBefore]=useState<number|null>(null);
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.audit(before,signal)),[guarded,before]);
-  const {data,error,reload}=useAdminData(load,sessionLost);
+  const {data,error,reload}=useLoaded(load,sessionLost);
   const last=data?.items.at(-1);
   return <section className="account-card" aria-label="Nhật ký">
     <h2>Nhật ký</h2>

@@ -34,14 +34,12 @@
   border-radius: 8px;
   font: inherit;
 }
-.account-card input:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
+.account-card input:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
 .account-card a { color: var(--teal); text-decoration: underline }
 .account-card a:hover { color: #064642 }
 .account-consents {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   min-inline-size: 0;
-  gap: 0 1rem;
   border: 0;
   padding: 0;
   margin: 0;
@@ -53,6 +51,8 @@
   margin: 0;
   min-height: 44px;
 }
+.account-consents p { margin: 0 0 .5rem 1.7rem; max-inline-size: 46rem }
+.account-consents p,.account-small { color: var(--muted); font-size: .94rem }
 .account-consents input { flex: none; width: 1.2rem; min-height: 1.2rem; accent-color: var(--teal) }
 .account-filters { align-items: end }
 .account-filters label { margin: 0 }

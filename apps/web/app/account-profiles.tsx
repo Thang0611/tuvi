@@ -1,11 +1,14 @@
 "use client";
 
-import {useCallback,useEffect,useState} from "react";
-import {accountApi,AccountRequestError,purposes,type Consents,type History,type Impact,
+import {useCallback,useState} from "react";
+import {accountApi,aiNotice,purposes,type Consents,type Impact,
   type Profile,type ProfileDetail,type Purpose,type Receipt,type Sort} from "../lib/accounts";
 import {readSavedChart} from "../lib/chart";
 import {AccountError,useAccountOperation} from "./account-access";
+import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
+import {LoadState,onReturn,useLoaded} from "./loaded";
+import {ProfileReading} from "./profile-reading";
 import {PublicLink} from "./public-shell";
 
 type SessionLost=()=>void;
@@ -15,55 +18,45 @@ const purposeLabels:Record<Purpose,string>={
   marketing:"Nhận thông tin tiếp thị",
 };
 
-function errorMessage(error:unknown) {
-  return error instanceof AccountRequestError?error.message:"Chưa tải được dữ liệu. Hãy thử lại.";
-}
+/** What the parts below the choices need from them. consents is null until they are loaded. agree gives the consent to
+ *  AI from further down the page. */
+export type Agreement={consents:Consents|null;agree:()=>void;busy:boolean;error:string;refresh:()=>void};
 
-export function AccountConsents({sessionLost,children}:{sessionLost:SessionLost;children?:(consents:Consents)=>React.ReactNode}) {
-  const [data,setData]=useState<Consents|null>(null);
-  const [error,setError]=useState("");
-  const [version,retry]=useState(0);
-  const operation=useAccountOperation(sessionLost);
-
-  useEffect(()=>{
-    const controller=new AbortController();
-    accountApi.consents(controller.signal).then(value=>{
-      if (!controller.signal.aborted) setData(value);
-    }).catch(failure=>{
-      if (controller.signal.aborted) return;
-      if (failure instanceof AccountRequestError && failure.status===401) sessionLost();
-      else setError(errorMessage(failure));
-    });
-    return ()=>controller.abort();
-  },[sessionLost,version]);
+/** Both ways to answer live here, so closing a profile never loses an answer that is on its way. */
+export function AccountConsents({sessionLost,children}:{sessionLost:SessionLost;
+  children:(agreement:Agreement)=>React.ReactNode}) {
+  const {data:consents,setData,error,reload,refresh}=useLoaded(accountApi.consents,sessionLost,onReturn);
+  const choice=useAccountOperation(sessionLost);
+  const agreement=useAccountOperation(sessionLost);
+  const save=(operation:typeof choice,purpose:Purpose,granted:boolean)=>
+    void operation.run(signal=>accountApi.saveConsent(purpose,granted,signal),setData);
 
   return <>
     <section className="account-card" aria-label="Quyền sử dụng dữ liệu">
       <h2>Quyền sử dụng dữ liệu</h2>
       <p>Bạn chọn riêng từng mục đích. Tắt quyền lưu sẽ chặn việc lưu thêm. Hồ sơ đã lưu được giữ đến khi bạn xóa.</p>
-      {error && <>
-        <AccountError message={error}/>
-        <button className="plain" type="button" onClick={()=>{setError("");retry(version+1);}}>Tải lại quyền sử dụng</button>
-      </>}
-      {!data && !error && <p role="status">Đang tải lựa chọn…</p>}
-      {data && <>
-        <p>Phiên bản thông báo {data.notice_version}</p>
-        <fieldset disabled={operation.busy} className="account-consents">
+      <LoadState ready={consents!==null} error={error} reload={reload}/>
+      {consents && <>
+        <fieldset disabled={choice.busy || agreement.busy} className="account-consents">
           <legend>Đồng ý theo mục đích</legend>
-          {purposes.map(purpose=><label key={purpose}>
-            <input type="checkbox" data-account-consent={purpose} checked={data.choices[purpose]}
-              onChange={event=>{
-                const granted=event.currentTarget.checked;
-                void operation.run(signal=>accountApi.saveConsent(purpose,granted,signal),setData);
-              }}/>
-            {purposeLabels[purpose]}
-          </label>)}
+          {purposes.map(purpose=><div key={purpose}>
+            <label>
+              <input type="checkbox" data-account-consent={purpose} checked={consents.choices[purpose]}
+                aria-describedby={purpose==="ai_processing"?"ai-notice":undefined}
+                onChange={event=>save(choice,purpose,event.currentTarget.checked)}/>
+              {purposeLabels[purpose]}
+            </label>
+            {purpose==="ai_processing" && <p id="ai-notice">{aiNotice}</p>}
+          </div>)}
         </fieldset>
-        {operation.busy && <p role="status">Đang lưu lựa chọn…</p>}
-        <AccountError message={operation.error}/>
+        <p className="account-small">Phiên bản thông báo: {purposes.map(purpose=>
+          `${purposeLabels[purpose]} ${consents.notice_versions[purpose]}`).join(", ")}.</p>
+        {choice.busy && <p role="status">Đang lưu lựa chọn…</p>}
+        <AccountError message={choice.error}/>
       </>}
     </section>
-    {data && children?.(data)}
+    {children({consents,agree:()=>save(agreement,"ai_processing",true),busy:agreement.busy,error:agreement.error,
+      refresh})}
   </>;
 }
 
@@ -93,37 +86,19 @@ export function DraftClaim({previewId,suggestedName,sessionLost,canSave}:{
 type Filter={search:string;sort:Sort;page:number};
 const firstPage:Filter={search:"",sort:"newest",page:1};
 
-export function AccountLibrary({sessionLost}:{sessionLost:SessionLost}) {
+export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;agreement:Agreement}) {
   const [filters,setFilters]=useState(firstPage);
-  const [view,setView]=useState<History|null>(null);
-  const [error,setError]=useState("");
-  const [revision,retry]=useState(0);
+  const load=useCallback((signal:AbortSignal)=>
+    accountApi.history(filters.search,filters.sort,filters.page,signal),[filters]);
+  const {data,current,error,reload,refresh}=useLoaded(load,sessionLost,onReturn);
+  // The profiles of an earlier search are no answer to this one.
+  const view=current?data:null;
   const [detail,setDetail]=useState<ProfileDetail|null>(null);
   const [receipt,setReceipt]=useState<Receipt|null>(null);
   const open=useAccountOperation(sessionLost);
   const closeDetail=useCallback(()=>setDetail(null),[]);
-  const refresh=useCallback(()=>retry(value=>value+1),[]);
-
-  useEffect(()=>{
-    const controller=new AbortController();
-    accountApi.history(filters.search,filters.sort,filters.page,controller.signal).then(result=>{
-      if (controller.signal.aborted) return;
-      setView(result);
-      setError("");
-    }).catch(failure=>{
-      if (controller.signal.aborted) return;
-      if (failure instanceof AccountRequestError && failure.status===401) sessionLost();
-      else {
-        setView(null);
-        setError(errorMessage(failure));
-      }
-    });
-    return ()=>controller.abort();
-  },[filters,sessionLost,revision]);
 
   function changeFilters(next:Filter) {
-    setView(null);
-    setError("");
     setDetail(null);
     setFilters(next);
   }
@@ -148,11 +123,7 @@ export function AccountLibrary({sessionLost}:{sessionLost:SessionLost}) {
         </label>
         <button className="plain" type="submit" disabled={open.busy}>Tìm hồ sơ</button>
       </form>
-      {!view && !error && <p role="status">Đang tải thư viện…</p>}
-      {error && <>
-        <AccountError message={error}/>
-        <button className="plain" type="button" onClick={()=>{setError("");refresh();}}>Tải lại thư viện</button>
-      </>}
+      <LoadState ready={view!==null} error={error} reload={reload}/>
       {view && (view.items.length===0?
         <p>{filters.search?"Không tìm thấy hồ sơ phù hợp.":"Bạn chưa lưu hồ sơ nào."} <PublicLink href="/">Đối chiếu ngày sinh</PublicLink></p>:
         <ul className="account-profile-list" data-account-history="">
@@ -177,6 +148,7 @@ export function AccountLibrary({sessionLost}:{sessionLost:SessionLost}) {
       </div>}
     </section>
     {detail && <ProfilePanel key={detail.id} initial={detail} sessionLost={sessionLost} close={closeDetail}
+      agreement={agreement}
       onRename={profile=>{setDetail({...detail,...profile});refresh();}}
       onDelete={value=>{
         setReceipt(value);
@@ -200,9 +172,9 @@ function DeletionReceipt({initial,sessionLost}:{initial:Receipt;sessionLost:Sess
   </section>;
 }
 
-function ProfilePanel({initial,sessionLost,close,onRename,onDelete}:{
-  initial:ProfileDetail;sessionLost:SessionLost;close:()=>void;onRename:(profile:Profile)=>void;onDelete:(receipt:Receipt)=>void;
-}) {
+function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{initial:ProfileDetail;
+  sessionLost:SessionLost;close:()=>void;agreement:Agreement;onRename:(profile:Profile)=>void;
+  onDelete:(receipt:Receipt)=>void}) {
   const [action,setAction]=useState<"rename"|"export"|"delete"|null>(null);
   const [impact,setImpact]=useState<Impact|null>(null);
   const [notice,setNotice]=useState("");
@@ -263,7 +235,7 @@ function ProfilePanel({initial,sessionLost,close,onRename,onDelete}:{
     {action==="delete" && <div className="account-impact">
       <h3>Ảnh hưởng khi xóa</h3>
       <p>Quyền truy cập bị thu hồi ngay. Dữ liệu sẽ được dọn sau đó.</p>
-      {impact && <p data-account-impact="">Chat {impact.chat} · Cặp {impact.pairs} · PDF {impact.pdfs}</p>}
+      {impact && <p data-account-impact="">Bài luận {impact.readings} · Chat {impact.chat} · Cặp {impact.pairs} · PDF {impact.pdfs}</p>}
     </div>}
     {(action==="export" || (action==="delete" && impact)) && <form method="post" key={action}
       data-account-reauth={action} onSubmit={authorize}>
@@ -276,7 +248,10 @@ function ProfilePanel({initial,sessionLost,close,onRename,onDelete}:{
     {action && <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin(null)}>Hủy thao tác</button>}
     {operation.busy && <p role="status">Đang xử lý hồ sơ…</p>}
     <AccountError message={operation.error}/>
-    {chart && <ChartReader key={chart.chart_version_id} chart={chart} saved
-      identity={{nickname:initial.name,birth:initial.birth_date}}>{null}</ChartReader>}
+    {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
+      identity={{nickname:initial.name,birth:initial.birth_date}}
+      reading={<ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>}>
+      <button type="button" className="plain" data-to-reading="" onClick={()=>goTo("reading-title")}>Bài luận từng cung</button>
+    </ChartReader>}
   </section>;
 }

@@ -1,0 +1,104 @@
+/** The staff side of AI articles: the switch, the limits, the money and trying a model. */
+import {accountRequests} from "./accounts.ts";
+import {refuse} from "./admin.ts";
+import {count,flag,list,maybe,one,real,shape,text,type Guard} from "./guards.ts";
+import {hasGround,isArticle,isEvidence,summary,type Article,type Evidence,type PalaceId,type ReadingSummary} from "./readings.ts";
+
+export type AiSettings={enabled:boolean;model:string;prompt:string;max_tokens:number;timeout_seconds:number;
+  monthly_budget_cents:number;daily_turns:number;revision:number;changed_at:string};
+export type AiValues=Omit<AiSettings,"revision"|"changed_at">;
+export type AiModel={id:string;name:string;simulated:boolean;input_cents:number;output_cents:number};
+export type AiProblem={code:string;at:string;detail:string};
+export type AiTrial=ReadingSummary & {sample:number;palace_name:string;model:string;prompt:string;calls:number;
+  input_tokens:number;output_tokens:number;cost_micro:number;milliseconds:number;problems:AiProblem[];draft:string|null;
+  evidence:Evidence;article:Article|null};
+type Tally={code:string;count:number};
+/** state is what customers meet right now, the switch is only one reason for it. */
+export type AiBoard={state:"on"|"off"|"budget";settings:AiSettings;models:AiModel[];prompts:string[];
+  month:{spent_micro:number;reserved_micro:number;calls:number};
+  queue:{waiting:number;running:number;oldest_seconds:number|null};
+  week:{ready:number;repaired:number;needs_review:number;canceled:number;median_seconds:number|null;reasons:Tally[];
+    problems:Tally[]};
+  trials:AiTrial[]};
+
+const tallies=list(shape<Tally>({code:text,count}));
+const isTrial:Guard<AiTrial>=(value):value is AiTrial=>shape<AiTrial>({...summary,sample:count,palace_name:text,
+  model:text,prompt:text,calls:count,input_tokens:count,output_tokens:count,cost_micro:count,milliseconds:count,
+  problems:list(shape<AiProblem>({code:text,at:text,detail:text})),draft:maybe(text),evidence:isEvidence,
+  article:maybe(isArticle)})(value) && hasGround(value);
+const isBoard=shape<AiBoard>({
+  state:one("on","off","budget"),
+  settings:shape<AiSettings>({enabled:flag,model:text,prompt:text,max_tokens:count,timeout_seconds:count,
+    monthly_budget_cents:count,daily_turns:count,revision:count,changed_at:text}),
+  models:list(shape<AiModel>({id:text,name:text,simulated:flag,input_cents:count,output_cents:count})),
+  prompts:list(text),
+  month:shape<AiBoard["month"]>({spent_micro:count,reserved_micro:count,calls:count}),
+  queue:shape<AiBoard["queue"]>({waiting:count,running:count,oldest_seconds:maybe(count)}),
+  week:shape<AiBoard["week"]>({ready:count,repaired:count,needs_review:count,canceled:count,median_seconds:maybe(real),
+    reasons:tallies,problems:tallies}),
+  trials:list(isTrial),
+});
+
+export function aiClient(send:typeof fetch=fetch) {
+  const {json}=accountRequests(send,refuse);
+  const path="/v1/admin/ai";
+  return {
+    board:(signal?:AbortSignal)=>json(path,{signal},isBoard),
+    change:(values:AiValues,revision:number,reason:string,signal?:AbortSignal)=>
+      json(path,{method:"PUT",body:{...values,revision,reason},signal},isBoard),
+    trial:(sample:number,palace:PalaceId,model:string,prompt:string,signal?:AbortSignal)=>
+      json(`${path}/trial`,{method:"POST",body:{sample,palace,model,prompt},signal},isBoard),
+  };
+}
+export const aiApi=aiClient();
+
+export const reasonNames:Record<string,string>={
+  failed_check:"Không qua bước kiểm sau hai lần viết",
+  refused:"Mô hình từ chối",
+  cut:"Bị cắt vì dài quá mức",
+  unavailable:"Không gọi được mô hình",
+  budget:"Hết ngân sách",
+  off:"AI bị tắt",
+  overdue:"Chờ quá nửa giờ, không ai nhận viết",
+  consent:"Khách rút quyền hoặc xóa hồ sơ",
+  source_revoked:"Sách bị thu hồi",
+};
+export const problemNames:Record<string,string>={
+  shape:"Sai khuôn trả lời",
+  length:"Sai độ dài",
+  markup:"Có định dạng hoặc ký hiệu lạ",
+  unknown_fact:"Dẫn mã dữ kiện không có thật",
+  unknown_source:"Dẫn mã câu sách không có thật",
+  unrelated:"Dữ kiện không thuộc câu sách đã dẫn",
+  one_sided:"Chỉ nêu một phía của hai câu trái nhau",
+  impersonal:"Không dùng nét riêng của lá số",
+  name:"Nhắc tên sao, cung khác hoặc can chi",
+  position:"Kể lại dữ kiện của lá số",
+  time:"Nêu con số, tuổi, năm hoặc mốc đời",
+  misquote:"Trích sai nguyên văn",
+  absolute:"Nói chắc chắn",
+  health:"Nói về bệnh",
+  money:"Nói về đầu tư, vay mượn, cờ bạc",
+  heavy:"Lời nặng nề",
+  opposite:"Nói ngược ý câu sách",
+};
+
+export function gateText({state,settings}:AiBoard) {
+  if (state==="on") return "Đang nhận bài mới từ khách.";
+  const still="Khách vẫn đọc được bài cũ, lá số và tổng quan.";
+  if (!settings.enabled) return `Đang tắt. ${still}`;
+  const why=state==="budget"?"tiền còn lại của tháng không đủ cho một bài":
+    `bản dựng này không có mô hình ${settings.model} hoặc lời nhắc ${settings.prompt}`;
+  return `Công tắc đang bật nhưng máy không nhận bài mới, vì ${why}. ${still}`;
+}
+
+/** Money promised to waiting articles counts as spent. Staff are warned at 80 percent. */
+export function budgetState({settings,month}:AiBoard) {
+  const cap=settings.monthly_budget_cents*10000;
+  const share=cap?Math.floor((month.spent_micro+month.reserved_micro)*100/cap):100;
+  return {share,level:share>=100?"full" as const:share>=80?"near" as const:"ok" as const};
+}
+export const dollars=(micro:number)=>`${(micro/1e6).toLocaleString("vi-VN",{maximumFractionDigits:4})} USD`;
+/** Whole cents from what was typed, with a comma or a point. Null when it is no amount. */
+export const cents=(typed:string)=>/^\d{1,5}([.,]\d{1,2})?$/.test(typed.trim())?
+  Math.round(Number(typed.trim().replace(",","."))*100):null;

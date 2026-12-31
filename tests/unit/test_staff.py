@@ -31,9 +31,11 @@ def test_malformed_codes(code: object) -> None:
 
 def test_permissions_keep_duties_apart() -> None:
     of = {role: set(staff.granted(frozenset({role}))) for role in staff.ROLES}
-    assert of["editor"] == {"releases:read", "releases:draft"}
+    assert of["editor"] == {"releases:read", "releases:draft", "knowledge:read", "ai:read"}
     assert of["support"] == {"deletions:read", "orders:read"}
-    assert of["finance"] == {"metrics:read", "orders:read", "orders:refund"}
+    assert of["finance"] == {"metrics:read", "orders:read", "orders:refund", "ai:read"}
+    # Spending money on a model is one duty, seeing what was spent is another.
+    assert [role for role in staff.ROLES if "ai:manage" in of[role]] == ["admin"]
     # One owner must be able to run a rule change alone. The machine check is the gate.
     assert {"releases:draft", "releases:publish"} <= of["admin"]
     assert "reviewer" not in staff.ROLES and "releases:approve" not in staff.PERMISSIONS

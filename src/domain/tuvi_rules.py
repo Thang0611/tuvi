@@ -112,10 +112,11 @@ BAC_SI_RING: Final = (
 )  # fmt: skip
 
 # Lộc, Quyền, Khoa, Kỵ by stem. Each variant replaces the rows it names.
-# "vn" is the table Vietnamese chart software commonly uses. It is NOT the table of Thái Thứ
-# Lang's "Tử vi đẩu số tân biên": the Vietnamese books read so far give Tả Phù for the Khoa of
-# Nhâm, and they are split on the Khoa and Kỵ of Canh (register item H01). The owner chose the
-# Vietnamese table on 30/12/2026, so these rows wait for a check against printed books.
+# "vn" is the default ruleset, chosen by the owner on 30/12/2026. All forty cells are the ones of
+# "Tử vi áo bí biện chứng học", page 86. It is NOT the table of Thái Thứ Lang's "Tử vi đẩu số
+# tân biên": the books read so far disagree on four cells, the Khoa and Kỵ of Canh, the Quyền of
+# Tân and the Khoa of Nhâm (register item H01, docs/tuvi/tu-hoa-doi-chieu.md). Those cells wait
+# for a check against printed books; tests/unit/test_tu_hoa_table.py holds every one of them.
 HOA_TYPES: Final = ("Lộc", "Quyền", "Khoa", "Kỵ")
 TU_HOA: Final[dict[str, tuple[tuple[str, str, str, str], ...]]] = {
     "vn": (

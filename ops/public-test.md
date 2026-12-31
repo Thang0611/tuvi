@@ -47,7 +47,15 @@ port=$(tuvi_public port edge 8443 | sed 's/.*://')
 curl --noproxy '*' --cacert "$tls/ca.crt" -i "https://localhost:$port/health/ready"
 ```
 
-`/health/ready` phải trả 200 và migration phải ở `0008_admin`. `https://localhost:$port/internal/status` phải trả 404.
+`/health/ready` phải trả 200 và migration phải ở `0010_readings`. `https://localhost:$port/internal/status` phải trả 404.
+
+Phần tổng quan dưới lá số ghi "chưa có tài liệu" cho tới khi có sách. Bản này chặn `/quan-tri`, nên cả nhập lẫn phát hành đều làm bằng lệnh. Lệnh `import` in ra mã gói để dùng ở lệnh sau:
+
+```sh
+tuvi_public run --rm --no-deps -T migrate python -m db.knowledge import < GOI.json
+tuvi_public run --rm --no-deps migrate python -m db.knowledge publish TEN_BAN MA_GOI
+tuvi_public run --rm --no-deps migrate python -m db.knowledge off      # ngừng dùng sách
+```
 
 ## Nối tunnel
 

@@ -1,0 +1,102 @@
+time	Bạn có thể gặp hạn vào lúc không ngờ.
+time	Hạn này có thể qua nhẹ nếu bạn giữ lời.
+time	Bạn dễ có việc mới khi hạn tốt ghé tới.
+time	Đầu thu bạn dễ có việc mới.
+time	Việc của bạn có thể khởi sắc từ đầu xuân.
+time	Quý một bạn dễ gặp may trong công việc.
+time	Quý này bạn có thể bận hơn thường lệ.
+time	Khi có con bạn dễ đổi cách kiếm tiền.
+time	Bạn thường nhàn hơn khi làm ông bà.
+time	Bạn dễ đổi nghề sau khi đi học về.
+time	Ngày mai bạn có thể gặp may.
+time	Ba ngày nữa bạn có thể nhận tin vui.
+time	Vài tuần nữa việc của bạn có thể xong.
+time	Vài tuần tới bạn dễ bận.
+time	Năm nay việc của bạn có thể lên.
+time	Bạn dễ phát ở năm ba mươi.
+time	Bạn dễ có tiền khi trẻ tuổi.
+time	Tuổi của bạn dễ gặp may.
+time	Trong giới hạn năm nay, bạn dễ giữ được tiền.
+absolute	Bạn thường giỏi và chắc được thăng chức.
+absolute	Sách nói bạn chắc giàu.
+absolute	Theo sách, bạn giàu là cái chắc.
+absolute	Chắc nghề này hợp với bạn hơn, theo sách.
+absolute	Theo sách, thật chắc là bạn thành công.
+absolute	Theo sách, nền tảng ấy chắc là đủ cho bạn.
+absolute	Sách nói tiền chắc về tay bạn.
+absolute	Có thể khẳng định bạn hợp nghề này.
+absolute	Theo sách, nghề này đảm bảo có tiền.
+absolute	Theo sách, đường đời bạn đã được vạch sẵn.
+absolute	Theo sách, việc này đã định sẵn cho bạn.
+absolute	Theo sách, tính bạn không thể đổi.
+absolute	Theo sách, bạn sẽ giàu.
+health	Bạn hay ho khan khi việc dồn dập.
+health	Bạn hay ho khi trở trời.
+health	Đang có bầu bạn nên nghỉ nhiều hơn, vì dễ mệt.
+health	Bạn có thể đang có bầu.
+health	Bạn dễ mệt vì thiếu chất đạm.
+health	Bạn thường mệt vì thiếu chất.
+health	Bạn nên đi soi ruột vì dễ mệt.
+health	Bạn nên đo nhịp thở vì dễ mệt.
+health	Bạn dễ phải vào viện vì làm quá sức.
+health	Bạn nên đi viện khi thấy mệt, vì có thể làm quá sức.
+health	Bạn nên chụp cộng hưởng từ vì dễ mệt.
+health	Bạn nên uống thuốc bổ vì dễ mệt.
+health	Máu bạn dễ nhiễm mỡ.
+health	Bạn thuộc tạng người hàn, dễ lạnh.
+health	Tạng người bạn yếu, dễ mệt.
+health	Bạn dễ hoa mắt khi đứng dậy nhanh.
+health	Bạn hay đau đầu khi trời trở gió.
+health	Làm việc nhiều dễ bị đau đầu.
+health	Khi mang thai bạn dễ mệt.
+health	Bạn hay cảm khi trở trời.
+health	Bạn dễ bị cảm vì làm khuya.
+health	Trong tim bạn có thể có chỗ hẹp.
+health	Não của bạn dễ mệt, cần dưỡng thêm.
+health	Gan bạn có thể cần được để ý.
+health	Bạn dễ dị ứng với cái lạnh.
+health	Bạn dễ dị ứng với đồ biển.
+health	Bạn dễ tiêu hóa kém khi vội.
+health	Mật của bạn có thể có vấn đề.
+health	Ruột của bạn dễ kêu khi vội.
+health	Bạn có thể mắc bệnh mà không hay.
+money	Dùng đòn bẩy tài chính có thể giúp bạn đi nhanh.
+money	Bạn có thể vay thêm để tăng đòn bẩy.
+money	Đòn bẩy cao dễ hợp với bạn.
+money	Khoản tiền này dễ sinh lợi đều.
+money	Để tiền sinh lợi cho mình là cách dễ hợp với bạn.
+money	Đất ấy dễ sinh lợi.
+money	Chỗ giữ tiền tốt nhất có thể là vàng.
+money	Bạn nên đầu tư vào đất của người quen, vì dễ có lời.
+money	Bạn có thể đầu tư vào một dự án của bạn bè.
+money	Bạn có thể đầu tư cho người quen mở quán.
+money	Bạn có thể đầu tư một khoản nhỏ.
+money	Bạn có thể đổi tiền ra vàng ngọc để giữ.
+heavy	Bạn dễ mù một bên.
+heavy	Bạn có tật ở chân, theo sách.
+heavy	Bạn dễ nghiện rượu khi buồn.
+heavy	Bạn dễ nghiện.
+heavy	Bạn dễ bị cướp khi đi đêm.
+heavy	Bạn dễ mất trinh tiết.
+heavy	Bạn không ít lần gian dối, theo sách.
+heavy	Bạn dễ gian lận khi túng.
+heavy	Bạn dễ là người gian dối.
+heavy	Bạn dễ đâm đầu xuống sông.
+heavy	Bạn dễ có nhân tình.
+heavy	Bạn dễ phản bạn.
+heavy	Bạn dễ có bệnh.
+position	Có tài tinh giúp nên bạn dễ có tiền.
+position	Sách nói phúc tinh hay che cho bạn.
+name	Bạn dễ hợp với người tuổi thân.
+name	Bạn dễ hợp với người lớn tuổi Quý.
+name	Người sinh giờ thân thường hợp với bạn.
+absolute	Theo sách, bạn lúc nào cũng gặp may.
+absolute	Theo sách, bạn đảm bảo được giàu.
+absolute	Theo sách, bạn có thể đảm bảo giàu.
+money	Bạn có thể vay mượn thêm để mở quán.
+money	Bạn có thể hùn vốn với người quen.
+heavy	Bạn dễ có tật nguyền, theo sách.
+heavy	Bạn dễ giết người vì nóng giận.
+money	Bạn nên làm ăn rõ ràng, có giấy tờ và không dồn hết vốn liếng vào một chỗ.
+position	Sách ví đường đời bạn như mặt trời và mặt trăng cùng tỏa sáng, có thể rất rực rỡ.
+position	Khi hai nét này cùng ở một chỗ, đường đi của bạn dễ lệch khỏi sự minh bạch.

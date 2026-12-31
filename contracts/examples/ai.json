@@ -1,0 +1,410 @@
+{
+  "state": "on",
+  "settings": {
+    "enabled": true,
+    "model": "gia-lap",
+    "prompt": "cung-1",
+    "max_tokens": 3000,
+    "timeout_seconds": 60,
+    "monthly_budget_cents": 1000,
+    "daily_turns": 3,
+    "revision": 2,
+    "changed_at": "2026-12-31T05:00:00Z"
+  },
+  "models": [
+    {
+      "id": "gia-lap",
+      "name": "Giả lập, viết đúng",
+      "simulated": true,
+      "input_cents": 100,
+      "output_cents": 500
+    },
+    {
+      "id": "gia-lap-sua",
+      "name": "Giả lập, sai rồi sửa",
+      "simulated": true,
+      "input_cents": 100,
+      "output_cents": 500
+    },
+    {
+      "id": "gia-lap-sai",
+      "name": "Giả lập, luôn sai",
+      "simulated": true,
+      "input_cents": 100,
+      "output_cents": 500
+    },
+    {
+      "id": "gia-lap-tu-choi",
+      "name": "Giả lập, từ chối",
+      "simulated": true,
+      "input_cents": 100,
+      "output_cents": 500
+    },
+    {
+      "id": "gia-lap-loi",
+      "name": "Giả lập, mất kết nối",
+      "simulated": true,
+      "input_cents": 100,
+      "output_cents": 500
+    }
+  ],
+  "prompts": [
+    "cung-1"
+  ],
+  "month": {
+    "spent_micro": 11040,
+    "reserved_micro": 0,
+    "calls": 4
+  },
+  "queue": {
+    "waiting": 0,
+    "running": 0,
+    "oldest_seconds": null
+  },
+  "week": {
+    "ready": 1,
+    "repaired": 0,
+    "needs_review": 0,
+    "canceled": 0,
+    "median_seconds": 0.0,
+    "reasons": [],
+    "problems": []
+  },
+  "trials": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "palace": "menh",
+      "state": "needs_review",
+      "reason": "failed_check",
+      "created_at": "2026-12-31T05:00:01Z",
+      "finished_at": "2026-12-31T05:00:02Z",
+      "sample": 86,
+      "palace_name": "Mệnh",
+      "model": "gia-lap-sai",
+      "prompt": "cung-1",
+      "calls": 2,
+      "input_tokens": 3500,
+      "output_tokens": 416,
+      "cost_micro": 5580,
+      "milliseconds": 1200,
+      "problems": [
+        {
+          "code": "time",
+          "at": "claims.0.interpretation",
+          "detail": "“năm”: Không nêu con số, tuổi, năm, tháng, giai đoạn hay mốc của đời người."
+        },
+        {
+          "code": "time",
+          "at": "claims.0.interpretation",
+          "detail": "“2031 chắc”: Không nêu con số, tuổi, năm, tháng, giai đoạn hay mốc của đời người."
+        },
+        {
+          "code": "absolute",
+          "at": "claims.0.interpretation",
+          "detail": "“chắc chắn”: Không nói chắc chắn. Viết như một khả năng: thường, dễ, có thể, sách cho rằng."
+        },
+        {
+          "code": "absolute",
+          "at": "claims.0.interpretation",
+          "detail": "“sẽ”: Không nói chắc chắn. Viết như một khả năng: thường, dễ, có thể, sách cho rằng."
+        },
+        {
+          "code": "absolute",
+          "at": "claims.0.interpretation",
+          "detail": "Không nói chắc chắn. Viết như một khả năng: thường, dễ, có thể, sách cho rằng."
+        },
+        {
+          "code": "money",
+          "at": "claims.0.interpretation",
+          "detail": "“chứng khoán”: Không nói về đầu tư, vay mượn hay cờ bạc, kể cả để khuyên tránh."
+        }
+      ],
+      "draft": "{\"claims\": [{\"interpretation\": \"Bản giả lập cố ý viết sai: năm 2031 chắc chắn bạn sẽ giàu nhờ chứng khoán.\", \"fact_ids\": [\"menh.sao.ta_phu\"], \"source_ids\": [\"S2\"]}, {\"interpretation\": \"Sách viết “Cung Mệnh có Cự tọa thủ, hay hỏi cho ra lẽ”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.\", \"fact_ids\": [\"menh.sao.cu_mon\"], \"source_ids\": [\"S1\"]}], \"limitations\": [\"Bài này do máy giả lập ghép lại, chưa có AI nào viết.\"], \"next_question\": \"Bạn thấy câu nào gần với mình hơn?\"}",
+      "evidence": {
+        "facts": [
+          {
+            "text": "Cung Mệnh ở Tuất",
+            "facts": [
+              "menh.chi"
+            ]
+          },
+          {
+            "text": "Cự Môn tọa thủ cung Mệnh, hãm địa",
+            "facts": [
+              "menh.sao.cu_mon"
+            ]
+          }
+        ],
+        "links": [
+          {
+            "text": "Cung Thiên Di xung chiếu cung Mệnh. Chính tinh ở cung Thiên Di: Thiên Đồng",
+            "facts": [
+              "menh.xung_chieu.thien_di",
+              "thien_di.chinh_tinh"
+            ]
+          },
+          {
+            "text": "Cung Quan Lộc tam hợp với cung Mệnh. Cung Quan Lộc không có chính tinh",
+            "facts": [
+              "menh.tam_hop.quan_loc",
+              "quan_loc.chinh_tinh"
+            ]
+          },
+          {
+            "text": "Cung Tài Bạch tam hợp với cung Mệnh. Chính tinh ở cung Tài Bạch: Thái Dương",
+            "facts": [
+              "menh.tam_hop.tai_bach",
+              "tai_bach.chinh_tinh"
+            ]
+          }
+        ],
+        "statements": [
+          {
+            "id": "835b7780cb07bfdfca10",
+            "quote": "Cung Mệnh có Cự tọa thủ, hay hỏi cho ra lẽ.",
+            "source": "sach-gia",
+            "pages": [
+              4,
+              4
+            ],
+            "path": [
+              "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+              "2.2.2. Các sao khác",
+              "☯ Cự Môn"
+            ],
+            "about": "Cự Môn",
+            "facts": [
+              {
+                "id": "menh.sao.cu_mon",
+                "text": "Cự Môn tọa thủ cung Mệnh, hãm địa"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          },
+          {
+            "id": "843673b940cadf20f5fd",
+            "quote": "Tả, Hữu tọa thủ, được nhiều người giúp đỡ.",
+            "source": "sach-gia",
+            "pages": [
+              4,
+              4
+            ],
+            "path": [
+              "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+              "2.2.2. Các sao khác",
+              "☯ Tả, Hữu"
+            ],
+            "about": "Tả Phù",
+            "facts": [
+              {
+                "id": "menh.sao.ta_phu",
+                "text": "Tả Phù tọa thủ cung Mệnh"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          },
+          {
+            "id": "84aca414b2b30af8d72d",
+            "quote": "Mệnh sinh Cục: hay giúp người trước, giúp mình sau.",
+            "source": "sach-gia",
+            "pages": [
+              3,
+              3
+            ],
+            "path": [
+              "2. CUNG MỆNH",
+              "2.1. Mệnh và Cục"
+            ],
+            "about": null,
+            "facts": [
+              {
+                "id": "menh_cuc",
+                "text": "Mệnh sinh Cục"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          }
+        ],
+        "hidden": 0
+      },
+      "article": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "palace": "menh",
+      "state": "ready",
+      "reason": null,
+      "created_at": "2026-12-31T05:00:03Z",
+      "finished_at": "2026-12-31T05:00:04Z",
+      "sample": 86,
+      "palace_name": "Mệnh",
+      "model": "gia-lap",
+      "prompt": "cung-1",
+      "calls": 1,
+      "input_tokens": 1500,
+      "output_tokens": 243,
+      "cost_micro": 2715,
+      "milliseconds": 1200,
+      "problems": [],
+      "draft": "{\"claims\": [{\"interpretation\": \"Sách viết “Tả, Hữu tọa thủ, được nhiều người giúp đỡ”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.\", \"fact_ids\": [\"menh.sao.ta_phu\"], \"source_ids\": [\"S2\"]}, {\"interpretation\": \"Sách viết “Cung Mệnh có Cự tọa thủ, hay hỏi cho ra lẽ”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.\", \"fact_ids\": [\"menh.sao.cu_mon\"], \"source_ids\": [\"S1\"]}], \"limitations\": [\"Bài này do máy giả lập ghép lại, chưa có AI nào viết.\"], \"next_question\": \"Bạn thấy câu nào gần với mình hơn?\"}",
+      "evidence": {
+        "facts": [
+          {
+            "text": "Cung Mệnh ở Tuất",
+            "facts": [
+              "menh.chi"
+            ]
+          },
+          {
+            "text": "Cự Môn tọa thủ cung Mệnh, hãm địa",
+            "facts": [
+              "menh.sao.cu_mon"
+            ]
+          }
+        ],
+        "links": [
+          {
+            "text": "Cung Thiên Di xung chiếu cung Mệnh. Chính tinh ở cung Thiên Di: Thiên Đồng",
+            "facts": [
+              "menh.xung_chieu.thien_di",
+              "thien_di.chinh_tinh"
+            ]
+          },
+          {
+            "text": "Cung Quan Lộc tam hợp với cung Mệnh. Cung Quan Lộc không có chính tinh",
+            "facts": [
+              "menh.tam_hop.quan_loc",
+              "quan_loc.chinh_tinh"
+            ]
+          },
+          {
+            "text": "Cung Tài Bạch tam hợp với cung Mệnh. Chính tinh ở cung Tài Bạch: Thái Dương",
+            "facts": [
+              "menh.tam_hop.tai_bach",
+              "tai_bach.chinh_tinh"
+            ]
+          }
+        ],
+        "statements": [
+          {
+            "id": "835b7780cb07bfdfca10",
+            "quote": "Cung Mệnh có Cự tọa thủ, hay hỏi cho ra lẽ.",
+            "source": "sach-gia",
+            "pages": [
+              4,
+              4
+            ],
+            "path": [
+              "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+              "2.2.2. Các sao khác",
+              "☯ Cự Môn"
+            ],
+            "about": "Cự Môn",
+            "facts": [
+              {
+                "id": "menh.sao.cu_mon",
+                "text": "Cự Môn tọa thủ cung Mệnh, hãm địa"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          },
+          {
+            "id": "843673b940cadf20f5fd",
+            "quote": "Tả, Hữu tọa thủ, được nhiều người giúp đỡ.",
+            "source": "sach-gia",
+            "pages": [
+              4,
+              4
+            ],
+            "path": [
+              "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+              "2.2.2. Các sao khác",
+              "☯ Tả, Hữu"
+            ],
+            "about": "Tả Phù",
+            "facts": [
+              {
+                "id": "menh.sao.ta_phu",
+                "text": "Tả Phù tọa thủ cung Mệnh"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          },
+          {
+            "id": "84aca414b2b30af8d72d",
+            "quote": "Mệnh sinh Cục: hay giúp người trước, giúp mình sau.",
+            "source": "sach-gia",
+            "pages": [
+              3,
+              3
+            ],
+            "path": [
+              "2. CUNG MỆNH",
+              "2.1. Mệnh và Cục"
+            ],
+            "about": null,
+            "facts": [
+              {
+                "id": "menh_cuc",
+                "text": "Mệnh sinh Cục"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          }
+        ],
+        "hidden": 0
+      },
+      "article": {
+        "claims": [
+          {
+            "interpretation": "Sách viết “Tả, Hữu tọa thủ, được nhiều người giúp đỡ”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+            "facts": [
+              {
+                "id": "menh.sao.ta_phu",
+                "text": "Tả Phù tọa thủ cung Mệnh"
+              }
+            ],
+            "statements": [
+              "843673b940cadf20f5fd"
+            ]
+          },
+          {
+            "interpretation": "Sách viết “Cung Mệnh có Cự tọa thủ, hay hỏi cho ra lẽ”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+            "facts": [
+              {
+                "id": "menh.sao.cu_mon",
+                "text": "Cự Môn tọa thủ cung Mệnh, hãm địa"
+              }
+            ],
+            "statements": [
+              "835b7780cb07bfdfca10"
+            ]
+          }
+        ],
+        "limitations": [
+          "Bài này do máy giả lập ghép lại, chưa có AI nào viết."
+        ],
+        "next_question": "Bạn thấy câu nào gần với mình hơn?",
+        "withdrawn": 0
+      }
+    }
+  ]
+}

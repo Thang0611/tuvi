@@ -1,8 +1,9 @@
 .admin-tabs { margin-block: .5rem; flex-wrap: wrap }
 .account-card h3 { margin: .75rem 0 0; font-size: 1.05rem }
 .account-card label { display: block; margin-block: .5rem }
-.account-card select:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
+.account-card select:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
 .account-card summary { min-block-size: 44px; align-content: center; cursor: pointer; color: var(--teal); font-weight: 600 }
+.account-card summary:focus-visible { outline-offset: 0 }
 .account-card ul { padding: 0; margin: 0 }
 .account-card { grid-template-columns: minmax(0,1fr) }
 .account-card > * { min-inline-size: 0 }
@@ -39,7 +40,7 @@
 .admin-table .admin-number { text-align: end; padding-inline: 0 1.5rem }
 .admin-table del { color: var(--muted) }
 .admin-table ins { font-weight: 600; text-decoration: none }
-.account-card progress { inline-size: 100%; max-inline-size: 27rem; block-size: .75rem; accent-color: var(--teal) }
+.account-card progress { display: block; margin-block-start: .35rem; inline-size: 100%; max-inline-size: 27rem; block-size: .75rem; accent-color: var(--teal) }
 .account-card > form.admin-draft { max-inline-size: 44rem }
 .admin-row { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 .75rem; padding: .5rem .75rem; min-inline-size: 0 }
 .admin-cells { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,7.5rem),1fr)); gap: 0 .75rem }
@@ -89,3 +90,17 @@
 .admin-tip[data-side=end] { translate: -100% 0 }
 .admin-days { margin-block-start: 4px; display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem }
 @media (forced-colors: active) { .admin-bar { background: CanvasText !important } }
+.account-card .admin-lines li { display: list-item; margin-inline-start: 1.25rem }
+.account-card ul.admin-lines { list-style: disc }
+.account-card details > form { max-inline-size: 27rem }
+.knowledge-units { list-style: none }
+.knowledge-units[aria-busy=true] { opacity: .6 }
+.account-card h3:focus { outline: none }
+.account-card .knowledge-units li { display: block; padding: .75rem 0; border-block-end: 1px solid var(--line) }
+.knowledge-units :is(p,blockquote) { margin: .25rem 0; overflow-wrap: anywhere }
+.knowledge-units blockquote { padding-inline-start: .75rem; border-inline-start: 3px solid var(--line) }
+.knowledge-units .knowledge-place { color: var(--muted); font-size: .9rem }
+.account-card .ai-trials { list-style: none }
+.account-card .ai-trials > li { display: block; padding: .75rem 0; border-block-start: 1px solid var(--line) }
+.account-card ol.admin-lines { margin: .5rem 0; padding: 0 }
+.ai-draft { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem }

@@ -74,6 +74,8 @@ module.exports = async function account({page,phase,origin,snap,button,title,err
   await page.keyboard.press('Space');
   assert.equal((await answer).status(),200);
   await page.locator('[data-account-consent="marketing"]:checked:enabled').waitFor();
+  // The box was locked while it was saved. The keyboard is still on it.
+  await page.locator('[data-account-consent="marketing"]:focus').waitFor();
 
   // The session survives a reload and holds the stored choice. Signing out revokes it on the server.
   await page.reload();

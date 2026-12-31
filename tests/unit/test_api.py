@@ -129,9 +129,11 @@ def test_status_contract(
     account = {
         path
         for path in spec["paths"]
-        if path.startswith(("/v1/auth/", "/v1/sessions", "/v1/me", "/v1/profiles", "/v1/admin/"))
+        if path.startswith(
+            ("/v1/auth/", "/v1/sessions", "/v1/me", "/v1/profiles", "/v1/readings", "/v1/admin/")
+        )
     }
-    assert len(account) == 27
+    assert len(account) == 38
     assert routes(app) == set(spec["paths"]) - account
     calls = [
         (method.upper(), path.replace("{id}", str(uuid4())))
@@ -139,7 +141,7 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 33
+    assert len(calls) == 45
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     (Path(os.environ["SECRETS_DIR"]) / "profile_key").write_text(secrets.token_hex(32) + "\n")

@@ -3,7 +3,7 @@
 import {useCallback,useState} from "react";
 import {adminApi,alertNames,everyDay,missingNames,number,scaleTop,today,when,type BackupRun,
   type Day} from "../lib/admin";
-import {LoadState,useAdminData,type Guarded} from "./admin-data";
+import {LoadState,Refresh,useLoaded,type Guarded} from "./loaded";
 
 const ranges=[7,30,90];
 const short=(day:string)=>`${day.slice(8)}/${day.slice(5,7)}`;
@@ -11,11 +11,11 @@ const short=(day:string)=>`${day.slice(8)}/${day.slice(5,7)}`;
 export function AdminMetrics({sessionLost,guarded}:{sessionLost:()=>void;guarded:Guarded}) {
   const [days,setDays]=useState(7);
   const load=useCallback((signal:AbortSignal)=>guarded(adminApi.metrics(days,signal)),[guarded,days]);
-  const {data,error,reload}=useAdminData(load,sessionLost);
+  const {data,error,loading,reload}=useLoaded(load,sessionLost);
   const daily=data?everyDay(data.daily,data.days,today()):[];
   const rate=data?.requests.error_rate;
   return <section className="account-card admin-metrics" aria-label="Vận hành"
-    aria-busy={data!==null && data.days!==days}>
+    aria-busy={data!==null && loading}>
     <h2>Vận hành</h2>
     <div className="account-actions">
       <label>Khoảng thời gian
@@ -23,7 +23,7 @@ export function AdminMetrics({sessionLost,guarded}:{sessionLost:()=>void;guarded
           {ranges.map(value=><option key={value} value={value}>{value} ngày gần nhất</option>)}
         </select>
       </label>
-      <button className="plain" type="button" onClick={reload}>Làm mới</button>
+      <Refresh loading={loading} reload={reload}/>
     </div>
     <LoadState ready={data!==null} error={error} reload={reload}/>
     {data && <>
