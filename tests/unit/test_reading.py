@@ -38,7 +38,7 @@ WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-2")
 PINNED = {
     "cung-2": "b6651f735d89c9f54592bcaefebaff3742da79d96563def05ff1d6b85fa0032c",
     "chu-de-1": "f91dde2522854d4ec522ad3d983358966367f2a23fefef6040eb0fb5423f36e6",
-    "hoi-1": "31981ae68c8ff776b22dd981a1590855472ed133ced5dd8eba2cc86d650c4e32",
+    "hoi-1": "bccd1185f8f798d5482d8e3a874fa82b810b562d7580f4e792acef463a22e2c1",
 }
 
 

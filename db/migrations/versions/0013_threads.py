@@ -10,8 +10,8 @@ REASONS = (
     "'failed_check','refused','cut','unavailable','budget','off','consent','source_revoked',"
     "'overdue'"
 )
-# The question was answered by code: the books say nothing about it, or nobody should.
-OUTSIDE = "'not_in_books','not_told','not_about_chart'"
+# The question was answered by code: the books say nothing about it, nobody should, or people have to.
+OUTSIDE = "'not_in_books','not_told','not_about_chart','need_help'"
 ENDING = """
     CREATE OR REPLACE FUNCTION tuvi.end_waiting_readings() RETURNS integer
     LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -69,6 +69,31 @@ def upgrade() -> None:
             ADD CHECK (thread_id IS NULL OR profile_id IS NOT NULL),
             DROP CONSTRAINT readings_reason_check,
             ADD CONSTRAINT readings_reason_check CHECK (reason IN ({REASONS},{OUTSIDE}))
+    """)
+    # Nobody knows what a question is about before a model has read it. Then the worker keeps the
+    # statements of that subject and drops the others.
+    op.execute("""
+        ALTER TABLE tuvi.readings ALTER palace DROP NOT NULL,
+            ADD CONSTRAINT readings_palace_known CHECK (
+                palace IS NOT NULL OR (thread_id IS NOT NULL AND state <> 'ready'))
+    """)
+    op.execute("""
+        ALTER TABLE tuvi.llm_calls DROP CONSTRAINT llm_calls_phase_check,
+            ADD CONSTRAINT llm_calls_phase_check
+                CHECK (phase IN ('write','repair','reread','sort'))
+    """)
+    # What an article rests on is chosen before a model sees it and never changes afterwards.
+    op.execute("""
+        CREATE FUNCTION tuvi.reading_settled() RETURNS trigger
+        LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+        BEGIN
+            RAISE EXCEPTION 'What a reading rests on never changes';
+        END;
+        $$
+    """)
+    op.execute("""
+        CREATE TRIGGER reading_settled BEFORE UPDATE OF palace, encrypted_pack ON tuvi.readings
+        FOR EACH ROW WHEN (OLD.palace IS NOT NULL) EXECUTE FUNCTION tuvi.reading_settled()
     """)
     op.execute("CREATE INDEX ON tuvi.readings(thread_id, created_at DESC)")
     one_active(" AND thread_id IS NULL")
@@ -148,6 +173,7 @@ def upgrade() -> None:
     op.execute("GRANT UPDATE(chat_enabled, daily_questions) ON tuvi.ai_settings TO tuvi_api")
     op.execute("GRANT SELECT, INSERT(profile_id) ON tuvi.threads TO tuvi_api")
     op.execute("GRANT INSERT(thread_id) ON tuvi.readings TO tuvi_api")
+    op.execute("GRANT UPDATE(palace, encrypted_pack) ON tuvi.readings TO tuvi_worker")
     op.execute("GRANT SELECT, INSERT(owner_id, kind, reading_id) ON tuvi.turns TO tuvi_api")
     op.execute("GRANT SELECT ON tuvi.threads, tuvi.turns TO tuvi_backup")
     op.execute("GRANT SELECT ON SEQUENCE tuvi.turns_id_seq TO tuvi_backup")
@@ -160,6 +186,7 @@ def downgrade() -> None:
         BEGIN
             IF EXISTS (SELECT FROM tuvi.threads)
                 OR EXISTS (SELECT FROM tuvi.readings WHERE reason IN ({OUTSIDE}))
+                OR EXISTS (SELECT FROM tuvi.llm_calls WHERE phase = 'sort')
             THEN RAISE EXCEPTION 'Refusing to drop what people asked about their charts';
             END IF;
         END;
@@ -181,15 +208,23 @@ def downgrade() -> None:
         $$
     """)
     op.execute(ENDING.format(active=ACTIVE, enabled="s.reading_enabled"))
+    op.execute("DROP TRIGGER reading_settled ON tuvi.readings")
+    op.execute("DROP FUNCTION tuvi.reading_settled()")
     op.execute("DROP TRIGGER turn_returned ON tuvi.readings")
     op.execute("DROP FUNCTION tuvi.turn_returned()")
     op.execute("DROP TABLE tuvi.turns")
     op.execute("DROP INDEX tuvi.readings_one_question")
     one_active()
     op.execute(f"""
-        ALTER TABLE tuvi.readings DROP thread_id,
+        ALTER TABLE tuvi.readings DROP CONSTRAINT readings_palace_known,
+            ALTER palace SET NOT NULL, DROP thread_id,
             DROP CONSTRAINT readings_reason_check,
             ADD CONSTRAINT readings_reason_check CHECK (reason IN ({REASONS}))
     """)
+    op.execute("""
+        ALTER TABLE tuvi.llm_calls DROP CONSTRAINT llm_calls_phase_check,
+            ADD CONSTRAINT llm_calls_phase_check CHECK (phase IN ('write','repair','reread'))
+    """)
+    op.execute("REVOKE UPDATE(palace, encrypted_pack) ON tuvi.readings FROM tuvi_worker")
     op.execute("DROP TABLE tuvi.threads")
     op.execute("ALTER TABLE tuvi.ai_settings DROP chat_enabled, DROP daily_questions")

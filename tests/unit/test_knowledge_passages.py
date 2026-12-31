@@ -291,6 +291,10 @@ def test_a_full_name_in_the_verse_settles_a_short_one() -> None:
     assert settled.when == every(TU, star("Lộc Tồn"))
     (still_open,) = read(body.format("Lộc diệu"))
     assert still_open.when["all"][1]["why"] == "star_name"
+    # Under Tả Phù nothing but the verse tells who "Tướng" is.
+    body = "☯ Phú giải\nHữu Bật, Thiên Tướng, an nhàn\nCung Mệnh có Hữu, Tướng tọa thủ, là quý."
+    (settled,) = read(body, heading="1.1. Tả Phù")
+    assert settled.when["agree"][1] == every(star("Hữu Bật"), star("Thiên Tướng"))
 
 
 def test_same_as_above_takes_the_condition_of_the_passage_before() -> None:
@@ -299,6 +303,19 @@ def test_same_as_above_takes_the_condition_of_the_passage_before() -> None:
         "- Cũng như trên, nhưng nếu gặp Hình đồng cung, tất khó."
     )
     assert second.when == every(*first.when["all"], star("Thiên Hình"))
+
+
+def test_a_full_name_in_the_verse_outweighs_the_neighbours_of_a_short_one() -> None:
+    """Beside a major star "Tướng" reads as Thiên Tướng, unless the verse says who it is."""
+    told = "Cung Mệnh có Cơ, Lương tọa thủ đồng cung, gặp Tướng xung chiếu, tất vững."
+    for verse, name in (
+        ("Cơ, Lương, Tướng Quân xung, vững như núi", "Tướng Quân"),
+        ("Cơ, Lương, Tướng xung, vững như núi", "Thiên Tướng"),
+        # A verse with both does not tell which one the sentence means.
+        ("Cơ, Lương, Tướng, Tướng Quân xung, vững như núi", "Thiên Tướng"),
+    ):
+        (passage,) = read(f"☯ Phú giải\n{verse}\n{told}", heading="1.1. Thiên Cơ")
+        assert passage.when["all"][-1] == star(name, "opposite"), verse
 
 
 def test_a_verse_that_prints_another_place_leaves_both_open() -> None:

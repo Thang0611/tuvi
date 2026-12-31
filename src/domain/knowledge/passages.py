@@ -27,10 +27,10 @@ from src.domain.knowledge.phrases import (
     names_chart,
     names_of,
     opens_with_chart,
+    read_case,
     read_heading,
     read_places,
     read_sentence,
-    read_whole,
     speaks_of_chart,
     tokenize,
     unread,
@@ -625,7 +625,7 @@ def _outline(body: str, ctx: Context) -> tuple[Node | None, str]:
     ):
         size += 1
     if len(parts) > 1:
-        node = read_whole(", ".join(part.strip() for part in parts[:size]), topic)
+        node = read_case(", ".join(part.strip() for part in parts[:size]), topic)
         meaning = ":".join(parts[size:]).strip()
         person = None if _of_all(meaning, topic) else _leading_person(meaning)
         return (all_of([node, person]) if person else node), meaning
@@ -767,23 +767,32 @@ def _with_verse(node: Node | None, verse: str) -> Node | None:
 
 def _spelled_out(node: Node, verse: str) -> Node:
     """ "gặp Lộc" under a verse that prints "Lộc Tồn" means Lộc Tồn."""
+    if node.get("why") == "star_name":
+        printed = [
+            part for part in node["agree"] if names_of(part) and names_of(part) <= _in(verse)
+        ]
+        return printed[0] if len(printed) == 1 else node
     for op in ("all", "any", "agree"):
         if op in node:
-            parts = [_spelled_out(part, verse) for part in node[op]]
-            if node.get("why") == "star_name":
-                printed = [
-                    part for part in parts if names_of(part) and names_of(part) <= _in(verse)
-                ]
-                if len(printed) == 1:
-                    return printed[0]
-            return {**node, op: parts}
-    return {"not": _spelled_out(node["not"], verse)} if "not" in node else node
+            return {**node, op: [_spelled_out(part, verse) for part in node[op]]}
+    if "not" in node:
+        return {"not": _spelled_out(node["not"], verse)}
+    name = node.get("star")
+    if name and not any(name in SHORT[printed] for printed in _names(verse)):
+        # The neighbours made "Tướng" Thiên Tướng, but the verse only knows Tướng Quân.
+        shared = {other for names in SHORT.values() if name in names for other in names}
+        if len(meant := shared & _in(verse)) == 1:
+            return {**node, "star": meant.pop()}
+    return node
+
+
+def _names(verse: str) -> list[str]:
+    return [token.text for token in tokenize(verse) if token.kind == "star"]
 
 
 def _in(verse: str) -> set[str]:
     """Full names printed in a verse. A one-word name may stand for several stars."""
-    printed = [token.text for token in tokenize(verse) if token.kind == "star"]
-    return {SHORT[name][0] for name in printed if " " in name and len(SHORT[name]) == 1}
+    return {SHORT[name][0] for name in _names(verse) if " " in name and len(SHORT[name]) == 1}
 
 
 def _against_verse(node: Node, verse: str) -> Node:

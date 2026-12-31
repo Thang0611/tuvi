@@ -35,8 +35,9 @@ from src.adapters.writers import (
     real_enabled,
     worst,
 )
+from src.application.chat import SORT_TOKENS, SORTER, SORTER_PROMPT, SORTS, settled
 from src.application.profiles import NOTICES
-from src.application.reading import LOCK, PROMPTS, message
+from src.application.reading import LOCK, PROMPTS, message, sealed
 from src.application.rereading import (
     ENOUGH,
     LEAST_LEFT,
@@ -70,7 +71,7 @@ class Hand:
     models: Mapping[str, Model]
     # Seconds before the second attempt. Each further wait is four times as long.
     pause: float = 5.0
-    # Called before every call to a model. A job may take four of them.
+    # Called before every call to a model. A job may take five of them.
     beat: Callable[[], None] = lambda: None
     # Whether this worker was told to stop. It then finishes the call it is in and no other.
     stopping: Callable[[], bool] = lambda: False
@@ -171,6 +172,10 @@ def _open(hand: Hand, row: Mapping[str, Any]) -> Job:
 def _work(hand: Hand, job: Job) -> str:
     lease, last = (job.id, job.lease), ""
     problems: tuple[Problem, ...] = ()
+    if "choices" in job.pack:
+        job = _sort(hand, job)
+    if outside := job.pack.get("outside"):
+        return _finish(hand, lease, "canceled", outside)
     while True:
         if job.draft is not None:
             verdict = verify(job.draft, job.pack)
@@ -181,10 +186,11 @@ def _work(hand: Hand, job: Job) -> str:
             if article is not None:
                 job, problems = _reread(hand, job, article)
                 if problems:
-                    # One claim may be all there is to say to a question.
+                    # One claim may be all there is to say to a question, and it says so itself.
                     least = LEAST_LEFT if job.answers == 2 else ENOUGH
                     least = 1 if job.question else least
-                    article = without(job.draft or "", job.pack, problems, least)
+                    headless = job.question and job.answers == 2
+                    article = without(job.draft or "", job.pack, problems, least, headless)
             if problems:
                 _note(hand, lease, problems)
             if article is not None:
@@ -193,7 +199,7 @@ def _work(hand: Hand, job: Job) -> str:
             return _finish(hand, lease, "needs_review", last or "failed_check")
         reply = _write(hand, job, problems)
         if reply.stop == "refusal":
-            return _finish(hand, lease, "needs_review", "refused")
+            return _refused(hand, job)
         last = "cut" if reply.stop == "cut" else "failed_check"
         # Half an answer is no use to a repair, so the next call starts over.
         job = replace(
@@ -202,6 +208,49 @@ def _work(hand: Hand, job: Job) -> str:
             draft=reply.text if reply.stop == "done" else None,
             review=None,
         )
+
+
+def _refused(hand: Hand, job: Job) -> str:
+    """No model will read it. With a question that is mostly what somebody in need says plainly, and
+    showing where help is to anybody else does no harm."""
+    lease = job.id, job.lease
+    if job.question:
+        return _finish(hand, lease, "canceled", "need_help")
+    return _finish(hand, lease, "needs_review", "refused")
+
+
+def _sort(hand: Hand, job: Job) -> Job:
+    """Finds out what a question is about and keeps the statements of that subject alone."""
+    model = hand.models.get(job.model)
+    if not pairs(model, hand.models.get(job.reader or "")):
+        raise _Stop(_finish(hand, (job.id, job.lease), "canceled", "off"))
+    asked = Call(SORTER_PROMPT, message(job.pack), SORT_TOKENS, job.timeout, SORTS)
+
+    def left(text: str) -> str | None:
+        pack = settled(job.pack, text)
+        return sealed(pack) if pack else None
+
+    reply = _ask(
+        hand,
+        job,
+        model,
+        asked,
+        (SORTER, "sort"),
+        """
+        UPDATE tuvi.readings SET
+            encrypted_pack=coalesce(tuvi.profile_encrypt(%(text)s::text,%(key)s),encrypted_pack),
+            palace=coalesce(%(text)s::text::jsonb#>>'{topic,id}',
+                %(text)s::text::jsonb#>>'{palace,id}')
+        WHERE id=%(id)s AND lease_token=%(lease)s AND finished_at IS NULL
+        """,
+        left,
+    )
+    if reply.stop == "refusal":
+        raise _Stop(_refused(hand, job))
+    if reply.stop != "done":
+        event("readings", f"sort_{reply.stop}")
+        raise _Stop(_later(hand, (job.id, job.lease), job.attempt, "failed_check"))
+    return replace(job, pack=json.loads(reply.text))
 
 
 def _write(hand: Hand, job: Job, problems: Iterable[Problem]) -> Reply:
@@ -245,7 +294,7 @@ def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tupl
                 encrypted_review=tuvi.profile_encrypt(%(text)s,%(key)s)
             WHERE id=%(id)s AND lease_token=%(lease)s AND finished_at IS NULL
             """,
-            lambda text: faults(text, claims) is not None,
+            lambda text: text if faults(text, claims) is not None else None,
         )
         if reply.stop != "done":
             # An article nobody has read is not shown. The article is kept and the reader is
@@ -268,12 +317,12 @@ def _ask(
     asked: Call,
     kind: tuple[str, str],
     keep: str,
-    fits: Callable[[str], bool] = lambda text: True,
+    kept: Callable[[str], str | None] = lambda text: text,
 ) -> Reply:
     """One call: the highest price goes on record, and then the answer together with its bill.
 
-    kind: the prompt and the phase. keep: the statement that saves the answer. fits: whether an
-    answer has the asked form. One that has not is paid for and not kept.
+    kind: the prompt and the phase. keep: the statement that saves the answer. kept: what of the
+    answer is saved, or None when it has not the asked form. Such a one is paid for and lost.
     """
     assert model
     if hand.stopping():
@@ -288,15 +337,16 @@ def _ask(
         event("readings", f"provider_{down.why}")
         raise _Stop(_later(hand, (job.id, job.lease), job.attempt)) from None
     reply = replace(reply, text=_UNSTORED.sub("\ufffd", reply.text))
-    if reply.stop == "done" and not fits(reply.text):
-        reply = replace(reply, stop="schema")
+    if reply.stop == "done":
+        text = kept(reply.text)
+        reply = replace(reply, stop="schema") if text is None else replace(reply, text=text)
     cost = None
     if reply.input_tokens is not None and reply.output_tokens is not None:
         reply = replace(reply, input_tokens=-(-reply.input_tokens // _STEP) * _STEP)
         cost = model.cost(reply.input_tokens or 0, reply.output_tokens or 0)
     with hand.db.transaction():
         # The reading first and then its bill, as a deletion takes them.
-        kept = hand.db.execute(
+        saved = hand.db.execute(
             keep,
             {
                 "text": reply.text if reply.stop == "done" else None,
@@ -306,7 +356,7 @@ def _ask(
             },
         ).rowcount
         _settle(hand, entry, reply.stop, cost, started, reply)
-    if not kept:
+    if not saved:
         raise _Stop("lost")
     return reply
 

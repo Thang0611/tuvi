@@ -3,7 +3,7 @@ changes, and every question in it is a reading of its own that the same worker w
 """
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
@@ -11,7 +11,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.readings import WHOLE, Readings
-from src.application.chat import asked, gist, masked
+from src.application.chat import masked
 from src.application.reading import ACTIVE, LOCK, ReadingError
 
 # How many a page shows. The export of the profile has all of them.
@@ -100,7 +100,6 @@ class Threads:
         request_key: UUID,
         pack: Mapping[str, Any],
         said: str,
-        turns: Sequence[Mapping[str, Any]],
     ) -> UUID:
         await self.db.execute(text(LOCK))
         if ident := await self.known(owner, request_key, thread, said):
@@ -114,11 +113,8 @@ class Threads:
         )
         if busy:
             raise ReadingError(409, "QUESTION_RUNNING")
-        # Nobody answered the others, so they tell a model nothing.
-        earlier = [(turn["question"], told) for turn in turns if (told := gist(turn))]
         config = await self.readings.settings()
-        whole = asked(pack, said, earlier)
-        return await self.readings.taken(owner, profile, request_key, whole, config, thread)
+        return await self.readings.taken(owner, profile, request_key, pack, config, thread)
 
     async def delete(self, owner: UUID, thread: UUID) -> None:
         if not await self.db.scalar(

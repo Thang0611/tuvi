@@ -15,7 +15,7 @@ from src.adapters.readings import Readings
 from src.adapters.releases import utc
 from src.adapters.threads import Threads
 from src.adapters.writers import available
-from src.application.chat import SUGGESTED, guess, sent_away, tidy
+from src.application.chat import SUGGESTED, asked, past, sent_away, tidy, unsorted
 from src.application.profiles import invalid
 from src.application.reading import LEAST, PLACES, ReadingError, reading_key
 from src.application.topics import TOPICS
@@ -32,16 +32,23 @@ def _about(value: object) -> str | None:
     return value
 
 
-async def _pack(
-    db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any], about: str
-) -> dict[str, Any]:
-    """A topic the books cannot carry is asked of its main palace alone."""
-    try:
-        return await evidence(db, shelf, chart, about)
-    except ReadingError:
-        if about not in TOPICS:
-            raise
-        return await evidence(db, shelf, chart, TOPICS[about].main)
+async def _packs(
+    db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any], about: str | None
+) -> dict[str, dict[str, Any]]:
+    """What an answer may rest on: of the subject somebody chose, or of each it may turn out to
+    be. A topic the books cannot carry is asked of its main palace alone."""
+    wanted = [about] if about else list(SUGGESTED)
+    if about in TOPICS:
+        wanted.append(TOPICS[about].main)
+    packs = {}
+    for one in wanted:
+        try:
+            packs[one] = await evidence(db, shelf, chart, one)
+        except ReadingError:
+            continue
+    if not packs:
+        raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")
+    return packs
 
 
 def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
@@ -108,18 +115,18 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             chart = chart_of(request, await profiles.read(profile))
             if not await consent(profiles):
                 raise ReadingError(403, "CONSENT_REQUIRED")
-            asked = await threads.known(profiles.owner, request_key, ident, said)
-            if asked is None:
-                turns = await threads.messages(ident)
-                # "Why is that?" goes on with what was talked about.
-                about = about or guess(said) or (turns[-1]["palace"] if turns else None)
-                if about is None:
-                    raise ReadingError(422, "ABOUT_UNKNOWN")
-                pack = await _pack(profiles.session, shelf, chart, about)
-                asked = await threads.ask(
-                    profiles.owner, profile, ident, request_key, pack, said, turns
+            question = await threads.known(profiles.owner, request_key, ident, said)
+            if question is None:
+                packs = await _packs(profiles.session, shelf, chart, about)
+                turns = past(await threads.messages(ident))
+                if about:
+                    pack = asked(next(iter(packs.values())), said, turns)
+                else:
+                    pack = unsorted(packs, said, turns)
+                question = await threads.ask(
+                    profiles.owner, profile, ident, request_key, pack, said
                 )
-            reading = await readings.read(profiles.owner, asked)
+            reading = await readings.read(profiles.owner, question)
             return JSONResponse(reading, 202 if reading["finished_at"] is None else 200)
 
     @routes.delete(THREADS + "/{id}", operation_id="deleteThread")

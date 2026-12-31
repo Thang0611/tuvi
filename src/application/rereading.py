@@ -112,12 +112,19 @@ def faults(answer: str, claims: int) -> tuple[Problem, ...] | None:
 
 
 def without(
-    draft: str, pack: Mapping[str, Any], found: Iterable[Problem], least: int
+    draft: str,
+    pack: Mapping[str, Any],
+    found: Iterable[Problem],
+    least: int,
+    headless: bool = False,
 ) -> dict[str, Any] | None:
-    """The article without the claims a reader found fault with, when what is left still stands."""
+    """The article without the claims a reader found fault with, when what is left still stands.
+
+    headless: whether the claims may stand without a summary."""
     wrong = {problem.at for problem in found}
-    if "summary" in wrong:
+    if "summary" in wrong and not headless:
         return None
     raw = json.loads(draft)
     raw["claims"] = [claim for at, claim in enumerate(raw["claims"]) if f"claims.{at}" not in wrong]
-    return verify(json.dumps(raw), pack).article if len(raw["claims"]) >= least else None
+    article = verify(json.dumps(raw), pack).article if len(raw["claims"]) >= least else None
+    return article and article | ({"summary": None} if "summary" in wrong else {})

@@ -16,7 +16,7 @@ from functools import lru_cache
 
 from src.domain import tuvi_rules as rules
 from src.domain.knowledge.mentions import find, plain
-from src.domain.knowledge.tone import care
+from src.domain.knowledge.tone import heavy
 
 
 def _words(text: str) -> re.Pattern[str]:
@@ -541,8 +541,8 @@ def _advice(text: str, closing: bool) -> Iterable[tuple[str, str]]:
         for half in re.split(rf"(?<=[.!?;])|(?={_BUT.pattern})", _HARMLESS.sub("_", text))
         if not (closing and _refers(half))
     )
-    if care(kept) or _DIVORCE.search(kept):
-        yield "heavy", ""
+    if found := heavy(kept) or next((match[0] for match in _DIVORCE.finditer(kept)), ""):
+        yield "heavy", found
 
 
 def _refers(text: str) -> bool:

@@ -105,6 +105,8 @@ def test_a_faulty_claim_goes_and_the_rest_is_checked_again() -> None:
     assert left("claims.0", "claims.1") is None
     # The whole article hangs on its summary.
     assert left("summary") is None
+    alone = without(json.dumps(GOOD), PACK, [Problem("reread_added", "summary", "")], 1, True)
+    assert alone is not None and alone["summary"] is None and len(alone["claims"]) == 3
     # What is left must still say something about this person.
     general = GOOD | {"claims": [GOOD["claims"][0], GOOD["claims"][0], GOOD["claims"][1]]}
     assert left("claims.2", draft=general) is None

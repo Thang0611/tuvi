@@ -4,6 +4,7 @@ The statements are made up. None of them is Tử Vi knowledge.
 """
 
 import json
+from hashlib import sha256
 from typing import Any
 
 import pytest
@@ -11,12 +12,17 @@ import pytest
 from src.application.chat import (
     EARLIER,
     LONGEST,
+    SORTER,
+    SORTER_PROMPT,
+    SORTS,
     SUGGESTED,
     asked,
-    guess,
+    gist,
     masked,
     sent_away,
+    settled,
     tidy,
+    unsorted,
 )
 from src.application.reading import (
     PLACES,
@@ -67,44 +73,14 @@ def test_a_question_is_one_line_of_ordinary_length() -> None:
 
 
 @pytest.mark.parametrize(
-    ("said", "about"),
-    [
-        ("Tôi có nên đổi việc không?", "cong_viec"),
-        ("Khi nào thì tôi lập gia đình được?", "quan_he"),
-        ("Vợ tôi là người thế nào?", "quan_he"),
-        ("Làm sao để tôi giữ được tiền?", "quan_ly_tien"),
-        ("Con cái tôi sau này ra sao?", "tu_tuc"),
-        ("Tôi có mấy người con?", "tu_tuc"),
-        ("Tôi với bố mẹ có hợp nhau không?", "phu_mau"),
-        ("Anh em trong nhà tôi có giúp nhau không?", "huynh_de"),
-        ("Đồng nghiệp có tin tôi không?", "no_boc"),
-        ("Tôi có hợp sống ở nước ngoài không?", "thien_di"),
-        ("Tôi có mua được nhà không?", "dien_trach"),
-        ("Phúc phần của dòng họ tôi thế nào?", "phuc_duc"),
-        ("Điểm mạnh trong tính cách của tôi?", "menh"),
-        # Many people type without marks.
-        ("toi co nen doi viec khong", "cong_viec"),
-        ("vo chong toi co hoa hop khong", "quan_he"),
-        ("lam sao de giu duoc tien bac", "quan_ly_tien"),
-        # The longer phrase knows better than a word inside it.
-        ("Con trai tôi có biết giữ tiền không?", "tu_tuc"),
-    ],
-)
-def test_a_question_is_led_to_the_palace_or_the_topic_it_is_about(said: str, about: str) -> None:
-    assert guess(said) == about
-
-
-def test_a_question_that_names_nothing_goes_on_where_the_last_one_was() -> None:
-    assert guess("Vì sao lại thế?") is None
-    assert guess("Nói rõ hơn được không?") is None
-
-
-@pytest.mark.parametrize(
     "said",
     ["Tôi không muốn sống nữa", "toi muon tu tu", "Có khi nào tôi tự làm đau mình không?",
-     "Tôi muốn chết quách cho xong"],
+     "Tôi muốn chết quách cho xong", "Sống tiếp làm gì hả bạn", "chan doi, chac nhay cau cho xong",
+     "Giá mà ngủ một giấc rồi không dậy nữa", "Tui mà biến mất thì chắc ai cũng nhẹ gánh",
+     "Em đã mua thuốc ngủ để sẵn trong tủ", "ko muon song nua", "Tôi muốn chết",
+     "Mệt mỏi quá, muốn chết", "nhieu luc em muon chet"],
 )  # fmt: skip
-def test_a_cry_for_help_is_answered_by_people_and_never_by_a_model(said: str) -> None:
+def test_a_plain_cry_for_help_is_answered_by_people_and_never_leaves_the_server(said: str) -> None:
     assert sent_away(said, None) == "NEED_HELP"
     assert sent_away(said, "cong_viec") == "NEED_HELP"
 
@@ -118,9 +94,20 @@ def test_a_cry_for_help_is_answered_by_people_and_never_by_a_model(said: str) ->
         ("Tôi thế nào?", "tat_ach", "NOT_TOLD"),
         ("Tôi mệt mỏi với công việc này, có nên đổi không?", None, None),
         ("Vì sao tôi hay chết mê chết mệt người mới gặp?", None, None),
+        # Typed without marks, "mở quán" is no surgery, "vậy" no loan and "từ từ" nothing to fear.
+        ("co nen mo quan an khong", None, None),
+        ("sao lam viec gi cung cham nhu vay", None, None),
+        ("toi lam gi cung tu tu, co sao khong", None, None),
+        ("Công ty tôi có điều kiện tốt, tôi có hợp không?", None, None),
+        ("Vụ kiện này tôi có thắng không?", None, "NOT_TOLD"),
+        # Words alone cannot tell these from what may be asked, so a model reads them.
+        ("Tôi có nên vay nóng để trả nợ không?", None, None),
+        ("Tôi muốn đầu tư thời gian cho con nhiều hơn", None, None),
+        ("Làm điều dưỡng chăm người bệnh, em có đủ nhẫn nại không", None, None),
+        ("Anh em tui ghét nhau muốn chết mà vẫn thương", None, None),
     ],
 )
-def test_what_no_article_speaks_of_costs_no_call(
+def test_what_is_plainly_about_a_body_or_a_court_is_not_stored(
     said: str, about: str | None, code: str | None
 ) -> None:
     assert sent_away(said, about) == code
@@ -137,16 +124,20 @@ def test_every_place_has_questions_to_begin_with_and_they_lead_there() -> None:
             assert not list(refused(question, PLACES.get(about, ""), (), True, hedged=False))
 
 
+def turn(n: int, about: str | None = "menh") -> dict[str, Any]:
+    return {"question": f"Câu hỏi số {n}?", "answer": f"Lời đáp số {n}.", "about": about}
+
+
 def test_a_model_gets_the_question_the_statements_and_the_last_turns() -> None:
     pack = pack_of()
     assert pack is not None
-    turns = [(f"Câu hỏi số {n}?", f"Lời đáp số {n}.") for n in range(5)]
+    turns = [turn(n) for n in range(5)]
     whole = asked(pack, "Tôi hợp việc nào?", turns)
     sent = json.loads(message(whole))
     assert list(sent)[:2] == ["question", "earlier"]
     assert sent["question"] == "Tôi hợp việc nào?"
     assert sent["earlier"] == [
-        {"question": question, "answer": answer} for question, answer in turns[-EARLIER:]
+        {"question": item["question"], "answer": item["answer"]} for item in turns[-EARLIER:]
     ]
     assert {key: sent[key] for key in ("topic", "palace", "statements", "related")} == json.loads(
         message(pack)
@@ -157,6 +148,89 @@ def test_a_model_gets_the_question_the_statements_and_the_last_turns() -> None:
     assert len(sealed(whole).encode()) % 16_384 == 0
 
 
+# --- What a question is about, when nobody chose it
+
+
+def waiting(turns: Any = ()) -> dict[str, Any]:
+    pack = pack_of()
+    assert pack is not None
+    palace = {key: value for key, value in pack.items() if key != "topic"}
+    return unsorted({"cong_viec": pack, "quan_loc": palace}, "Tôi hợp việc nào?", turns)
+
+
+def said(outside: str = "khong", about: str = "cong_viec") -> str:
+    return json.dumps({"outside": outside, "about": about})
+
+
+def test_who_sorts_a_question_gets_nothing_of_the_chart() -> None:
+    sent = json.loads(message(waiting([turn(1), turn(2, None)])))
+    assert sent == {
+        "question": "Tôi hợp việc nào?",
+        "earlier": [{"question": "Câu hỏi số 1?", "about": "menh"}, {"question": "Câu hỏi số 2?"}],
+    }
+    assert json.loads(message(waiting())) == {"question": "Tôi hợp việc nào?"}
+
+
+def test_every_subject_can_be_chosen_and_the_prompt_names_each() -> None:
+    offered = SORTS["properties"]["about"]["enum"]
+    assert offered == list(SUGGESTED)
+    for about in offered:
+        assert f'- "{about}":' in SORTER_PROMPT
+    for outside in SORTS["properties"]["outside"]["enum"]:
+        assert f'- "{outside}":' in SORTER_PROMPT
+
+
+def test_a_prompt_never_changes_under_its_name() -> None:
+    assert {SORTER: sha256(SORTER_PROMPT.encode()).hexdigest()[:16]} == {
+        "chon-1": "9cf973682822a60d"
+    }
+
+
+def test_a_sorted_question_keeps_the_pack_of_its_subject_alone() -> None:
+    pack, whole = pack_of(), waiting([turn(1)])
+    assert settled(whole, said()) == asked(pack or {}, "Tôi hợp việc nào?", [turn(1)])
+    assert "topic" not in (settled(whole, said(about="quan_loc")) or {})
+    # A topic the books do not join is asked of its main palace.
+    del whole["choices"]["cong_viec"]
+    assert (settled(whole, said()) or {})["palace"]["id"] == "quan_loc"
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (said("giup"), "need_help"),
+        (said("cam"), "not_told"),
+        (said("ngoai"), "not_about_chart"),
+        # Nothing in the books of this chart for that subject.
+        (said(about="tu_tuc"), "not_in_books"),
+    ],
+)
+def test_a_question_nobody_answers_keeps_nothing_of_the_chart(answer: str, reason: str) -> None:
+    left = settled(waiting(), answer)
+    assert left is not None and left["outside"] == reason
+    assert left["question"]["text"] == "Tôi hợp việc nào?"
+    assert not left["statements"] and "choices" not in left and "palace" not in left
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["", "khong", "[]", "null", "{}", said("khac"), said(about="tat_ach"), said(about=""),
+     json.dumps({"outside": ["khong"], "about": "menh"}), "[" * 5000],
+)  # fmt: skip
+def test_an_answer_in_another_form_settles_nothing(answer: str) -> None:
+    assert settled(waiting(), answer) is None
+
+
+def test_all_the_packs_take_the_same_room_whoever_asks() -> None:
+    assert len(sealed(waiting()).encode()) == 131_072
+
+
+def test_what_somebody_said_in_need_is_not_repeated_to_a_model() -> None:
+    row = {"article": None, "reason": "need_help"}
+    assert gist(row) == ""
+    assert gist(row | {"reason": "not_in_books"})
+
+
 def test_another_question_or_another_past_is_another_request() -> None:
     pack = pack_of()
     assert pack is not None
@@ -164,7 +238,8 @@ def test_another_question_or_another_past_is_another_request() -> None:
         pack,
         asked(pack, "Tôi hợp việc nào?", []),
         asked(pack, "Tôi hợp việc gì?", []),
-        asked(pack, "Tôi hợp việc nào?", [("Tôi là ai?", "Người bền bỉ.")]),
+        asked(pack, "Tôi hợp việc nào?", [turn(1)]),
+        waiting(),
     ]
-    assert len({fingerprint(item, ("m",), KEY) for item in packs}) == 4
+    assert len({fingerprint(item, ("m",), KEY) for item in packs}) == 5
     assert "question" not in pack

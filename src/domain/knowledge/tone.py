@@ -168,3 +168,9 @@ def polarity(text: str) -> str:
 def care(text: str) -> list[str]:
     text = _plain(text)
     return [name for name, words in _CARE_RE.items() if words.search(text)]
+
+
+def heavy(text: str) -> str:
+    """The first word that asks for care, or nothing."""
+    text = _plain(text)
+    return next((found[0] for words in _CARE_RE.values() if (found := words.search(text))), "")

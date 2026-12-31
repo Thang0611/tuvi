@@ -8,6 +8,7 @@ from src.domain.knowledge.conditions import check
 from src.domain.knowledge.facts import BRANCHES
 from src.domain.knowledge.phrases import (
     Topic,
+    read_case,
     read_heading,
     read_sentence,
     read_whole,
@@ -54,6 +55,8 @@ def stem(*names: Any) -> Any:
 MALE, FEMALE = ({"is": "sex", "sex": sex} for sex in ("male", "female"))
 YANG, YIN = ("Giáp", "Bính", "Mậu", "Canh", "Nhâm"), ("Ất", "Đinh", "Kỷ", "Tân", "Quý")
 SAT = ["Kình Dương", "Đà La", "Hỏa Tinh", "Linh Tinh", "Địa Không", "Địa Kiếp"]
+HY = ("Hỷ", "Hỉ")
+HY_OPEN = {"agree": [star("Thiên Hỷ"), star("Hỷ Thần")], "why": "star_name"}
 
 
 @pytest.mark.parametrize(
@@ -381,6 +384,27 @@ def test_short_names(text: str, stars: Any, expected: Any) -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Điếu đồng cung", star("Điếu Khách")),
+        ("Toái đồng cung", star("Phá Toái")),
+        ("Đới đồng cung", {"is": "stage", "stage": "Quan Đới", "at": "here"}),
+        ("Cô (hay Qủa) đồng cung", some(star("Cô Thần"), star("Quả Tú"))),
+        # Two spellings of one name are settled, or left open, by the same neighbours.
+        *((f"Đào, {name} đồng cung", every(star("Đào Hoa"), star("Thiên Hỷ"))) for name in HY),
+        *((f"{name} đồng cung", HY_OPEN | {"text": name}) for name in HY),
+        # Four stars carry this name, and the book never says which three voids it counts.
+        ("Đức đồng cung", {"is": "unread", "text": "Đức đồng cung", "why": "unread"}),
+        ("Tam Không hội hợp", {"is": "unread", "text": "Tam Không hội hợp", "why": "unread"}),
+    ],
+)
+def test_a_short_name_is_read_only_when_the_book_ties_it_to_one_star(
+    text: str, expected: Any
+) -> None:
+    assert read_whole(text, Topic()) == expected
+
+
+@pytest.mark.parametrize(
     ("text", "left"),
     [
         ("Tham gặp Hình ở phía đông cung, nên khá giả.", "ở phía đông cung"),
@@ -623,6 +647,19 @@ def test_cases_no_chart_can_hold_together_are_a_choice(text: str, expected: Any)
     assert cases(text) == expected
 
 
+def test_a_star_that_is_never_there_does_not_take_its_neighbour_along() -> None:
+    """Thiên Tướng never sits beside Thiên Phủ, and the line is printed under Thiên Phủ too."""
+    two = some(star("Tử Vi"), star("Thiên Tướng"))
+    assert cases("Tử đồng cung, Tướng đồng cung", "Thiên Phủ") == two
+    turned = some(star("Thiên Tướng"), star("Tử Vi"))
+    assert cases("Tướng đồng cung, Tử đồng cung", "Thiên Phủ") == turned
+    placed = some(every(star("Thiên Đồng"), branch("Tý")), star("Thiên Lương"))
+    assert cases("Đồng đồng cung tại Tý, Lương đồng cung", "Thái Âm") == placed
+    # Only seats beside the star are cases of a list. What the star meets narrows the case before.
+    both = every(star("Tử Vi"), star("Thiên Tướng", "opposite"))
+    assert cases("Tử đồng cung, Tướng xung chiếu", "Thiên Phủ") == both
+
+
 def test_a_place_no_chart_can_have_does_not_turn_the_rest_into_a_choice() -> None:
     """Đồng stands alone at Mão, never at Tý. The slip must not make the last clause enough."""
     both = every(ALONE, branch("Tý"), star("Kình Dương"))
@@ -640,6 +677,55 @@ def test_what_follows_the_last_case_may_belong_to_all_of_them() -> None:
         some(star("Thiên Lương"), every(star("Cự Môn"), late)),
         some(every(star("Thiên Lương"), late), every(star("Cự Môn"), late)),
     ]
+
+
+# --- Lines that name stars and nothing else
+
+
+def bare(text: str, *stars: str) -> Any:
+    return read_case(text, Topic(stars or ("Bạch Hổ",), ("tat_ach",), outline=True))
+
+
+def afar(*names: str, at: str = "near") -> list[Any]:
+    return [star(name, at) for name in names]
+
+
+def test_a_bare_star_that_only_faces_the_palace_is_neither_a_match_nor_ruled_out() -> None:
+    assert bare("Hình") == star("Thiên Hình", "near")
+    # Two stars that never share a palace, and a plain choice, ask for one of them.
+    assert bare("Kình, Đà") == some(*afar("Kình Dương", "Đà La"))
+    assert bare("Hình hay Riêu") == some(*afar("Thiên Hình", "Thiên Riêu"))
+    open_name = {"why": "star_name", "text": "Hỷ"}
+    assert bare("Hỷ") == {"agree": afar("Thiên Hỷ", "Hỷ Thần")} | open_name
+
+
+def test_a_bare_list_is_met_only_by_all_of_it_in_the_palace() -> None:
+    """The book says neither whether one is enough nor whether they sit there or only meet it."""
+    assert bare("Hình, Riêu") == list_of(*afar("Thiên Hình", "Thiên Riêu"), text="Hình, Riêu")
+    # No chart seats Thiên Lương beside Tham Lang, which leaves the list open at best.
+    mixed = bare("Lương, Riêu", "Tham Lang")
+    assert mixed == list_of(*afar("Thiên Lương", "Thiên Riêu"), text="Lương, Riêu")
+    # The light of the star of the heading may come first.
+    lit = bare("Sáng sủa, Hình, Riêu", "Thái Dương")
+    light = {"is": "light", "stars": ["Thái Dương"], "at": "here", "light": "bright"}
+    assert lit == every(light, bare("Hình, Riêu"))
+
+
+def test_major_stars_that_never_share_a_palace_can_only_meet() -> None:
+    whole, met = ("Thất Sát", "Thái Dương"), {"why": "partial", "text": "Sát, Nhật"}
+    tree = {"agree": [some(*afar(*whole)), every(*afar(*whole, at="meet"))]} | met
+    assert bare("Sát, Nhật") == tree
+    # These two do share one, so that is what the list asks for.
+    assert bare("Cơ, Lương") == list_of(*afar("Thiên Cơ", "Thiên Lương"), text="Cơ, Lương")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Hình đồng cung", "Hình, Riêu hội hợp", "Tử, Phủ sáng sủa tốt đẹp", "gặp Hình", "Hình ấy"],
+)
+def test_a_line_that_says_where_its_stars_stand_is_read_as_said(text: str) -> None:
+    topic = Topic(("Bạch Hổ",), ("tat_ach",), outline=True)
+    assert read_case(text, topic) == read_whole(text, topic)
 
 
 # --- What a palace or a birth is, where the book says how to tell

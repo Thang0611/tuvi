@@ -14,7 +14,8 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.releases import utc
-from src.adapters.writers import Call, Model, pairs, worst_reading
+from src.adapters.writers import Call, Model, pairs, worst, worst_reading
+from src.application.chat import SORT_TOKENS, SORTER_PROMPT, SORTS, chosen
 from src.application.reading import (
     ACTIVE,
     LOCK,
@@ -189,7 +190,7 @@ class Readings:
             _summary(row)
             | {
                 "profile_id": str(row.profile_id),
-                "palace_name": subject(pack)["name"],
+                "palace_name": (subject(pack) or {}).get("name"),
                 "question": pack["question"]["text"] if "question" in pack else None,
                 "simulated": row.simulated,
                 "model": row.model,
@@ -230,7 +231,9 @@ class Readings:
     ) -> UUID:
         """The reading that answers this request: one that is there already, or a new job."""
         await self.db.execute(text(LOCK))
-        config, palace = await self.settings(), subject(pack)["id"]
+        config, about = await self.settings(), subject(pack)
+        assert about
+        palace = about["id"]
         prompt = prompt_of(pack, config.prompt)
         mark = self._mark(pack, config.model, config.reader, prompt)
         existing = await self.known(owner, request_key, profile, palace) or await self.db.scalar(
@@ -305,8 +308,8 @@ class Readings:
         prompt: str,
         thread: UUID | None = None,
     ) -> UUID:
-        asked = Call(PROMPTS[prompt], message(pack), config.max_tokens, 0, form(pack))
-        whole = worst_reading(self.models[model], self.models[reader], asked)
+        whole = self._worst(pack, config, model, reader, prompt)
+        about = subject(pack)
         if not await self._fits(config, whole):
             raise ReadingError(503, "AI_BUDGET_REACHED")
         ident: UUID | None = await self.db.scalar(
@@ -323,7 +326,7 @@ class Readings:
                 "profile": profile,
                 "thread": thread,
                 "request_key": request_key,
-                "palace": subject(pack)["id"],
+                "palace": about and about["id"],
                 "mark": self._mark(pack, model, reader, prompt),
                 "version": pack["knowledge_version"],
                 "model": model,
@@ -339,6 +342,25 @@ class Readings:
         )
         assert ident is not None
         return ident
+
+    def _worst(
+        self, pack: Mapping[str, Any], config: Row[Any], model: str, reader: str, prompt: str
+    ) -> int:
+        """The most this job can cost, whatever its question turns out to be about."""
+        whole = 0
+        packs: list[Mapping[str, Any]] = [pack]
+        if "choices" in pack:
+            sorting = Call(SORTER_PROMPT, message(pack), SORT_TOKENS, 0, SORTS)
+            whole = worst(self.models[model], sorting)
+            packs = [found for about in pack["choices"] if (found := chosen(pack, about))]
+        return whole + max(
+            worst_reading(
+                self.models[model],
+                self.models[reader],
+                Call(PROMPTS[prompt], message(one), config.max_tokens, 0, form(one)),
+            )
+            for one in packs
+        )
 
     # --- Staff
 
@@ -510,7 +532,7 @@ class Readings:
             _summary(row)
             | {
                 "sample": pack["sample"],
-                "palace_name": subject(pack)["name"],
+                "palace_name": (subject(pack) or {}).get("name"),
                 "model": row.model,
                 "reader": row.reader,
                 "prompt": row.prompt,

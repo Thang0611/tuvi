@@ -315,6 +315,30 @@ def test_no_answer_and_who_may_charge_for_it(provider: Stub, status: int, billed
     assert len(provider.asked) == 1
 
 
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [(403, {"type": "content_policy_violation"}), (400, {"code": "content_policy_violation"})],
+)
+def test_words_a_filter_does_not_let_through_are_refused_and_free(
+    provider: Stub, status: int, error: dict[str, str]
+) -> None:
+    provider.status, provider.body = status, json.dumps({"error": error}).encode()
+    assert ask() == Reply("refusal", "", 0, 0)
+    assert len(provider.asked) == 1
+    # Any other closed door is a fault of ours or of theirs, and says nothing of the words.
+    bodies: list[Any] = [
+        {"error": {"type": "invalid_api_key"}},
+        {"error": None},
+        [],
+        {"error": "x"},
+    ]
+    for body in bodies:
+        provider.body = json.dumps(body).encode()
+        with pytest.raises(WriterDown) as down:
+            ask()
+        assert down.value.why == f"http_{status}"
+
+
 def test_a_reader_is_held_to_its_own_shape(provider: Stub) -> None:
     provider.says()
     MODELS["gpt-6.2-sol"].make().write(Call("Lời nhắc.", "{}", 1500, 5, VERDICTS))

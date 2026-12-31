@@ -23,6 +23,7 @@ from apps.worker import readings as worker
 from apps.worker.profile_purge import ProfilePurge
 from apps.worker.runtime import Settings
 from src.adapters.writers import MODELS, Call, Model, Reply, WriterDown
+from src.application.chat import SORTER_PROMPT
 from src.application.reading import message, reading_key
 from src.application.rereading import READER_PROMPT
 from src.domain.chart import RULES_VERSION
@@ -186,19 +187,24 @@ class ReadingCase(KnowledgeCase):
 class Scripted:
     """A model that does what the test says, one answer or exception after the other.
 
-    The same one reads what it wrote. It finds nothing wrong unless the test says so.
+    The same one reads what it wrote, and sorts a question before. It finds nothing wrong and sorts
+    like the simulated one unless the test says so.
     """
 
-    def __init__(self, *answers: Any, read: Iterable[Any] = ()) -> None:
-        self.answers, self.read = list(answers), list(read)
+    def __init__(self, *answers: Any, read: Iterable[Any] = (), sort: Iterable[Any] = ()) -> None:
+        self.answers, self.read, self.sort = list(answers), list(read), list(sort)
         self.asked: list[Call] = []
         self.reread: list[Call] = []
+        self.sorted: list[Call] = []
 
     def write(self, call: Call) -> Reply:
-        rereading = call.system == READER_PROMPT
-        (self.reread if rereading else self.asked).append(call)
-        answers = self.read if rereading else self.answers
-        answer = good if rereading and not answers else answers.pop(0)
+        kinds = {
+            READER_PROMPT: (self.reread, self.read or [good]),
+            SORTER_PROMPT: (self.sorted, self.sort or [good]),
+        }
+        calls, answers = kinds.get(call.system, (self.asked, self.answers))
+        calls.append(call)
+        answer = answers.pop(0)
         if isinstance(answer, BaseException):
             raise answer
         if callable(answer):
@@ -1150,7 +1156,6 @@ class PrivacyTest(ReadingCase):
             ("tuvi_worker", "SELECT * FROM tuvi.profiles"),
             ("tuvi_worker", "SELECT * FROM tuvi.profile_consents"),
             ("tuvi_worker", "INSERT INTO tuvi.readings(palace) VALUES ('menh')"),
-            ("tuvi_worker", "UPDATE tuvi.readings SET encrypted_pack=''"),
             ("tuvi_worker", "UPDATE tuvi.readings SET owner_id=owner_id"),
             ("tuvi_worker", "DELETE FROM tuvi.readings"),
             ("tuvi_worker", "UPDATE tuvi.ai_settings SET reading_enabled=true"),
@@ -1168,6 +1173,14 @@ class PrivacyTest(ReadingCase):
                 db.execute(sql)
         with self.connect("tuvi_worker") as db, self.assertRaises(psycopg.errors.RaiseException):
             db.execute("UPDATE tuvi.readings SET problems='{}' WHERE id=%s", (ident,))
+        # Nor does what an article rests on, from the moment it is asked for.
+        self.ask(client, profile, "quan_loc")
+        for change in ("encrypted_pack=''", "palace='menh'"):
+            with (
+                self.connect("tuvi_worker") as db,
+                self.assertRaisesRegex(psycopg.errors.RaiseException, "rests on"),
+            ):
+                db.execute(f"UPDATE tuvi.readings SET {change} WHERE finished_at IS NULL")
         with self.connect("tuvi_backup") as db:
             for table in ("readings", "llm_calls", "ai_settings"):
                 db.execute(f"SELECT * FROM tuvi.{table}")

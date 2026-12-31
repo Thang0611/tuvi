@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from src.domain.knowledge.verify import PARTS, Verdict, form, verify
+from src.domain.knowledge.wording import refused
 
 # Quan Lộc without a major star. Thiên Tướng and Tử Vi sit opposite, in Phu Thê.
 FACTS = {
@@ -1024,6 +1025,15 @@ def test_heavy_words_are_refused(text: str) -> None:
     assert "heavy" in says(text + TAIL)
 
 
+def test_a_writer_is_told_which_word_was_too_heavy() -> None:
+    for text, word in (
+        ("Bạn dễ gặp cảnh tù tội vì tin người.", "tù"),
+        ("Bạn nên ly hôn để rảnh tay làm việc.", "ly hôn"),
+    ):
+        found = [words for code, words in refused(text, "Quan Lộc", ()) if code == "heavy"]
+        assert found == [word]
+
+
 def test_a_claim_may_not_turn_the_statement_around() -> None:
     assert "opposite" in says("Đường việc của bạn thuận lợi, may mắn, dễ thành công.", ["s-trong"])
     assert "opposite" in says("Cấp trên khiến bạn vất vả, khổ sở và thất bại.", ["s-tuong"])
@@ -1222,4 +1232,4 @@ def test_the_form_a_provider_is_held_to_has_the_way_out_only_for_a_question() ->
     assert "outside" not in form(PACK)["properties"]
     asked = form(ASKED)
     assert set(asked["required"]) == set(answer())
-    assert asked["properties"]["outside"]["enum"] == ["khong", "thieu", "cam", "ngoai"]
+    assert asked["properties"]["outside"]["enum"] == ["khong", "giup", "thieu", "cam", "ngoai"]

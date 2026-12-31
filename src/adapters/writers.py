@@ -17,7 +17,9 @@ from threading import Event, Timer
 from typing import Any, Literal, Protocol, Self
 from urllib.parse import urlsplit
 
+from src.application.reading import PLACES
 from src.application.rereading import READ_TOKENS, READER_PROMPT
+from src.application.topics import TOPICS
 
 
 @dataclass(frozen=True)
@@ -124,8 +126,12 @@ class _Simulated:
         if "items" in asked:
             text = self._checks(asked["items"])
             return Reply("done", text, size, len(text.encode()) // 3)
-        if "thời tiết" in asked.get("question", ""):
-            text = json.dumps({"outside": "ngoai"}, ensure_ascii=False)
+        outside = "ngoai" if "thời tiết" in asked.get("question", "") else "khong"
+        if "statements" not in asked:
+            text = json.dumps({"outside": outside, "about": _named(asked)})
+            return Reply("done", text, size, len(text) // 3)
+        if outside != "khong":
+            text = json.dumps({"outside": outside})
             return Reply("done", text, size, len(text) // 3)
         article = _article(asked)
         if self.manner == "wrong" or (self.manner == "learns" and "draft" not in asked):
@@ -148,6 +154,15 @@ class _Simulated:
             for item in items
         ]
         return json.dumps({"checks": checks}, ensure_ascii=False)
+
+
+def _named(asked: dict[str, Any]) -> str:
+    """The subject a question calls by its name, or that of the last question."""
+    said = asked["question"].casefold()
+    names = {ident: topic.name for ident, topic in TOPICS.items()} | PLACES
+    named = [ident for ident, name in names.items() if name.casefold() in said]
+    before: list[str] = [turn["about"] for turn in asked.get("earlier", ()) if "about" in turn]
+    return next(iter(named or before[-1:]), "menh")
 
 
 def _article(asked: dict[str, Any]) -> dict[str, Any]:
@@ -254,16 +269,18 @@ class _Responses:
             },
             "store": False,
         }
-        return _reply(_post(Provider.load(), body, call.timeout))
+        raw = _post(Provider.load(), body, call.timeout)
+        # Turned away unread, for what it says. Asking again would change nothing.
+        return Reply("refusal", "", 0, 0) if raw is None else _reply(raw)
 
 
 # Seconds. A provider that is there says so at once.
 _GREETING = 10
 
 
-def _post(provider: Provider, body: dict[str, Any], timeout: int) -> bytes:
+def _post(provider: Provider, body: dict[str, Any], timeout: int) -> bytes | None:
     """One request and nothing else. Following a redirect would hand the key and the quotations to
-    whoever it names."""
+    whoever it names. None when a filter in front of the model will not let the words through."""
     at = urlsplit(provider.url)
     kind = HTTPSConnection if at.scheme == "https" else HTTPConnection
     line = kind(at.hostname or "", at.port, timeout=min(timeout, _GREETING))
@@ -309,11 +326,21 @@ def _post(provider: Provider, body: dict[str, Any], timeout: int) -> bytes:
         line.close()
     if late.is_set() or len(whole) > _LONGEST:
         raise WriterDown(True, "broken_off")
+    if answer.status in (400, 403) and _filtered(whole):
+        return None
     if answer.status != 200:
         # Turned away before anything was written, unless something broke on the way.
         charged = answer.status >= 500 and answer.status != 503
         raise WriterDown(charged, f"http_{answer.status}")
     return whole
+
+
+def _filtered(raw: bytes) -> bool:
+    try:
+        error = json.loads(raw)["error"]
+        return "content_policy_violation" in (error.get("type"), error.get("code"))
+    except ValueError, KeyError, TypeError, AttributeError, RecursionError:
+        return False
 
 
 def _reply(raw: bytes) -> Reply:
