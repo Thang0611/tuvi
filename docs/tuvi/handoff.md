@@ -392,3 +392,9 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
   7. Xóa cuộc trò chuyện là xóa hẳn khỏi cơ sở dữ liệu. Biên lai xóa nằm cùng sổ với hồ sơ, nên bản phục hồi từ sao lưu cũng xóa lại.
   8. Lời nhắc mới `chu-de-1` và `hoi-1`. Lời nhắc cũ giữ nguyên.
 - Chủ tệp: phiên chính ghi toàn bộ. Tệp mới: `src/application/{topics,chat}.py`, `src/adapters/threads.py`, `apps/api/threads.py`, `db/migrations/versions/0013_threads.py`, `apps/web/lib/threads.ts`, `apps/web/app/profile-chat.tsx`, `tests/ai/**`. Tệp đang do tác tử khác giữ (`contracts/openapi.yaml`, `apps/api/main.py`, `apps/web/app/{profile-reading,admin-panel}.tsx`, `src/domain/knowledge/build.py`) chỉ sửa sau khi nhánh của họ đã gộp.
+- Rà soát ngày 01/01/2027 trên `82d98bd`, ba tác tử chỉ đọc: phần máy chủ, phần bảo mật và dữ liệu riêng, phần bộ đọc sách và giao diện. Phân công sửa, từ `77a1283`:
+
+| Ai | Được ghi | Nơi làm |
+|---|---|---|
+| Tác tử phiếu phản ánh | `src/{application,adapters}/tickets.py`, `apps/api/tickets.py`, phần dọn phiếu trong `apps/api/main.py`, `db/tickets.py`, `db/bootstrap.sql`, `ops/nginx*.conf`, `ops/production.md`, `apps/web/app/ticket-form.tsx`, `apps/web/lib/tickets{,.test}.ts`, `tests/integration/tickets{.py,-browser.cjs}`, ca kiểm tương ứng | worktree riêng, nhánh `work/s08-ticket-fixes` |
+| Phiên chính | `src/application/{chat,reading,rereading}.py`, `src/domain/knowledge/**`, `src/adapters/{readings,threads}.py`, `apps/api/threads.py`, `apps/web/**` còn lại, `compose*.yaml`, `contracts/**`, migration, sổ và tài liệu còn lại | `feature/S07-deep-reading` |
