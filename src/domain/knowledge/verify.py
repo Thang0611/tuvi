@@ -127,6 +127,7 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
             return Verdict(None, (_problem("shape", ""),))
         if reason := OUTSIDE[said]:
             return Verdict(None, (), reason)
+    told = plain(" ".join(questions_of(pack)))
     article = _read(value)
     if article is None:
         return Verdict(None, (_problem("shape", ""),))
@@ -140,24 +141,31 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
         problems += _links(f"claims.{at}", claim, statements)
         claim["fact_ids"] = _rests(used)
         for part in PARTS:
-            problems += _wording(f"claims.{at}.{part}", claim[part], here, used)
+            problems += _wording(f"claims.{at}.{part}", claim[part], here, used, told=told)
     summary = article["summary"]
     used = [statements[ident] for ident in summary["source_ids"] if ident in statements]
     problems += _links("summary", summary, statements)
     if len(used) < 2 and not asked:
         problems.append(_problem("thin", "summary.source_ids"))
     summary["fact_ids"] = _rests(used)
-    problems += _wording("summary.text", summary["text"], here, used, asked)
+    problems += _wording("summary.text", summary["text"], here, used, asked, told)
     if not (asked or any(item["layer"] == "rieng" for item in cited)) and any(
         item["layer"] == "rieng" and item["palace"] == pack["palace"]["id"]
         for item in pack["statements"]
     ):
         problems.append(_problem("impersonal", "claims"))
     for at, line in enumerate(article["limitations"]):
-        problems += _wording(f"limitations.{at}", line, here)
-    problems += _wording("next_question", article["next_question"], here)
+        problems += _wording(f"limitations.{at}", line, here, told=told)
+    problems += _wording("next_question", article["next_question"], here, told=told)
     problems = list(dict.fromkeys(problems))
     return Verdict(None if problems else article, tuple(problems))
+
+
+def questions_of(pack: Mapping[str, Any]) -> list[str]:
+    """The questions somebody asked, the one to answer last. None for an article."""
+    if not (question := pack.get("question")):
+        return []
+    return [*(turn["question"] for turn in question["earlier"]), question["text"]]
 
 
 def _rests(used: Iterable[Mapping[str, Any]]) -> list[str]:
@@ -306,9 +314,10 @@ def _wording(
     palace: str,
     used: Sequence[Mapping[str, Any]] = (),
     answers: bool = False,
+    told: str = "",
 ) -> Iterable[Problem]:
     """used: the statements a claim cites. A limitation and the last question cite none.
-    answers: it is the answer to a question."""
+    answers: it is the answer to a question. told: what was asked."""
     if len(text) > SUMMARY[1]:
         return  # Its length is refused already, and the patterns take their time over a long text.
     strange = _STRANGE.search(text) or next(filter(_foreign, re.finditer(r"\w", text)), None)
@@ -320,9 +329,9 @@ def _wording(
     yield from (_problem("misquote", at, quote[:120]) for quote in broken)
     # What is said of the reader is put as a possibility. A title has no room for that, advice
     # says nothing of the reader, and a conclusion is weighed by whoever reads the article again.
-    told = at.endswith((".interpretation", "summary.text"))
+    hedged = at.endswith((".interpretation", "summary.text"))
     for code, words in refused(
-        own, palace, quotes, not used, hedged=told, advice=urges, answers=answers
+        own, palace, quotes, not used, hedged=hedged, advice=urges, answers=answers, told=told
     ):
         yield _problem(code, at, words)
     if not at.endswith(".interpretation"):

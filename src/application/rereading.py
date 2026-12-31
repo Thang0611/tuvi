@@ -9,7 +9,7 @@ import json
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
+from src.domain.knowledge.verify import CODES, PARTS, Problem, questions_of, verify
 
 # What an answer may take. One claim needs about forty tokens, and ten is the most there are.
 READ_TOKENS = 1500
@@ -23,6 +23,8 @@ Bạn soát lời giải trong một bài Tử Vi trước khi bài tới tay đ
 
 Bạn nhận một đối tượng JSON:
 - quotes: mã và nguyên văn các câu sách.
+- told, nếu có: những câu người đọc đã hỏi, bài này trả lời câu cuối. Mục nhắc lại hoàn cảnh hay lời \
+kể của chính họ trong đó là đúng cách, không phải lỗi. Bảo rằng sách nói những điều ấy thì vẫn là lỗi.
 - items: các mục cần soát. sources là mã các câu sách làm căn cứ của mục đó. title là đề mục. \
 interpretation là lời kể lại điều sách nói. insight là điều người viết suy ra khi đặt các câu đó \
 cạnh nhau. advice là lời khuyên. Mục n = 0 là phần chung của bài: text là lời tóm tắt, limitations \
@@ -78,7 +80,7 @@ def questions(article: Mapping[str, Any], pack: Mapping[str, Any]) -> str:
     """The whole of what the reader is sent besides the prompt. article passed verify()."""
     items = [article["summary"], *article["claims"]]
     cited = {ident for item in items for ident in item["source_ids"]}
-    asked = {
+    asked: dict[str, Any] = {
         "quotes": {item["id"]: item["quote"] for item in pack["statements"] if item["id"] in cited},
         "items": [
             {"n": n, "sources": item["source_ids"]}
@@ -88,6 +90,9 @@ def questions(article: Mapping[str, Any], pack: Mapping[str, Any]) -> str:
             for n, item in enumerate(items)
         ],
     }
+    if told := questions_of(pack):
+        # What they told of themselves is not made up. An earlier answer would prove nothing.
+        asked["told"] = told
     return json.dumps(asked, ensure_ascii=False)
 
 

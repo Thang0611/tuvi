@@ -1,6 +1,7 @@
 """One line of a file is one case. A false alarm, or a hole, that turns up in use becomes a line."""
 
 from pathlib import Path
+from typing import Any
 
 from src.domain.knowledge.mentions import plain
 from src.domain.knowledge.wording import refused, tellable
@@ -71,6 +72,10 @@ def test_a_claim_may_repeat_that_the_book_speaks_of_house_and_land() -> None:
     assert within("Điền Trạch", "Bạn có thể mua thêm một căn nhà.", LAND, advice=True) == {"money"}
 
 
+def test_a_word_on_what_the_book_says_is_no_word_on_profit() -> None:
+    assert within("Điền Trạch", "Cũng có lời luận rằng bạn dễ tự mua được nhà đất.", LAND) == set()
+
+
 def test_each_palace_may_name_the_event_it_is_about() -> None:
     wed = "Sách gợi ý rằng sau khi kết hôn, hai người thường hợp ý hơn trước khi cưới."
     child = "Có thể sau khi sinh con, bạn thường kiên nhẫn hơn."
@@ -101,7 +106,7 @@ def test_a_sentence_on_how_to_read_a_chart_is_not_told() -> None:
 
 
 def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
-    def told(text: str, **how: bool) -> set[str]:
+    def told(text: str, **how: Any) -> set[str]:
         return {code for code, _ in refused(plain(text), "Quan Lộc", [], **how)}
 
     for text in (
@@ -109,6 +114,10 @@ def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
         "Sách không nêu mốc tuổi cụ thể để nói khi nào bạn chín chắn hơn.",
         "Sách không chỉ ra nên chọn trước hay sau Tết. Trong nhà, bạn thường đảm đang.",
         "Điều này chưa đủ để nói bạn có thể trông cậy vào các con tới đâu khi về già.",
+        "Chưa đủ căn cứ để nói qua Tết tốt hơn cuối năm. Bạn thường hợp với nề nếp.",
+        "Riêng chuyện về già có khá hơn không thì chưa thể kết luận. Bạn thường giữ được của.",
+        "Còn sang năm có đổi việc không thì sách ở đây không nói. Bạn dễ được tin.",
+        "Bạn thường chăm chỉ, điều đó không có nghĩa là bạn đậu kỳ thi sắp tới.",
     ):
         assert told(text, answers=True) == set(), text
         # In a claim, and in the summary of an article, there is nobody who asked for a time.
@@ -118,6 +127,9 @@ def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
         "Sách không nói rõ nhưng sang năm bạn dễ có tin vui.",
         "Năm tới bạn có thể gặp người hợp ý, sách không nói thêm.",
         "Bạn không cần lo, đợt tới bạn dễ đậu.",
+        "Về già bạn dễ khá hơn, chuyện khác thì sách không nói.",
+        "Còn về già bạn dễ khá hơn, chuyện khác thì sách không nói.",
+        "Riêng sang năm thì bạn dễ khá hơn, dù sách không nói nhiều.",
     ):
         assert "time" in told(text, answers=True), text
     for text in (
@@ -128,3 +140,20 @@ def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
     ):
         assert told(text, closing=True, hedged=False) == set(), text
     assert told("Sang năm bạn dễ được thăng chức.", closing=True, hedged=False) == {"time"}
+
+
+def test_an_answer_may_repeat_the_past_somebody_told() -> None:
+    def said(text: str, told: str) -> set[str]:
+        return {code for code, _ in refused(plain(text), "Mệnh", [], told=told)}
+
+    asked = "Tôi 62 tuổi, nghỉ hưu rồi. Hồi trẻ chật vật, về già có khá hơn không?"
+    for text in (
+        "Từ khi nghỉ hưu, bạn thường có nhiều lúc nhìn lại mình.",
+        "Dù hồi trẻ từng chật vật, bạn thường giữ được của.",
+        "Bạn thường quen chịu khó từ lúc còn trẻ.",
+    ):
+        assert said(text, asked) == set(), text
+        assert said(text, "Tính tôi ra sao?") == {"time"}, text
+    # What is still to come is no memory of theirs, and neither is a number.
+    for text in ("Về già bạn dễ khá hơn.", "Bạn thường khá hơn sau tuổi 62."):
+        assert said(text, asked) == {"time"}, text

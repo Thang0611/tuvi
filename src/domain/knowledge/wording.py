@@ -175,6 +175,11 @@ _TIME = _List(
         "một phần(?: của)? (?:cuộc )?đời"
     ),
 )
+# What lies behind somebody. It is their own story when they told it, and no prediction.
+_PAST = _words(
+    f"(?:nghỉ|về) hưu|(?:thời|thuở|hồi|lúc|khi|từ|ngày)(?: còn)? {_YOUNG}|"
+    "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)"
+)
 # A question may ask what the reader will do in the coming days.
 _SOON = _words(
     "ngày mai|những ngày (?:tới|sau)|(?:thời gian|giai đoạn|dịp) (?:tới|sắp tới)|sắp tới|"
@@ -439,7 +444,7 @@ _HOUSE = _words("tậu|(?:mua|bán)(?: \\w+){0,2} (?:nhà|đất)|nhà đất|đ
 # Buying to sell is an investment, whatever the book says about owning.
 _DEALS = _words(
     "(?:bán|sang)(?: nhượng)? lại|mua đi|bán đi|cho thuê|chênh lệch|(?:có|kiếm|sinh|ăn|lấy|được|để) "
-    "(?:lời|lãi)(?! (?:khuyên|nói|nhắc|dặn|hứa|khen))|giá (?:thấp|cao|rẻ|hời|tốt|lên|xuống)|"
+    "(?:lời|lãi)(?! (?:khuyên|nói|nhắc|dặn|hứa|khen|luận))|giá (?:thấp|cao|rẻ|hời|tốt|lên|xuống)|"
     "(?:lúc|khi|chờ|đợi|được) giá|sinh lợi|lướt"
 )
 _URGED = re.compile(
@@ -465,10 +470,13 @@ _HARMLESS = _words(
 )
 # The book says nothing of it.
 _SILENT = "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đoán|so sánh|quyết|trả lời|xác định|giải thích"
-# From there to the end of the thought stands what it does not tell.
+# From there to the end of the thought stands what it does not tell. "Riêng chuyện ấy thì sách
+# không nói" says it the other way round.
 _UNTOLD = re.compile(
-    rf"(?<!\w)(?:không|chẳng|chưa)(?: \w+){{0,2}} (?:{_SILENT})(?!\w)"
-    r"(?:(?!(?<!\w)(?:nhưng|song|mà|còn)(?!\w))[^,.;:!?])*",
+    rf"(?<!\w)(?:(?:không|chẳng|chưa)(?: \w+){{0,4}} (?:{_SILENT})|{_MEANS_NOT.pattern})(?!\w)"
+    r"(?:(?!(?<!\w)(?:nhưng|song|mà|còn)(?!\w))[^,.;:!?])*|"
+    r"(?<![^.;!?] )(?<!\w)(?:riêng|còn|chuyện|việc) [^,.;:!?]* thì(?: \w+){0,4} "
+    rf"(?:không|chẳng|chưa)(?: \w+){{0,2}} (?:{_SILENT}|kết luận|rõ)(?!\w)",
     re.IGNORECASE,
 )
 # A limitation says what the article is not, and whom to ask instead.
@@ -494,6 +502,7 @@ def refused(
     hedged: bool = True,
     advice: bool = False,
     answers: bool = False,
+    told: str = "",
 ) -> Iterable[tuple[str, str]]:
     """Codes, each with the words behind it.
 
@@ -501,6 +510,7 @@ def refused(
     limitation or the last question, which may point elsewhere and say what the article is not.
     hedged: whether the text has to be put as a possibility. advice: it says what to do.
     answers: it answers somebody, who may have asked for a time that the book does not tell.
+    told: what they wrote of themselves.
     """
     text = _JAPAN.sub(_blank, text)
     own, words = {f"cung {palace}"}, text
@@ -527,7 +537,8 @@ def refused(
     for match in _TIME.search(words, _EVENTS.get(palace)):
         vague = not re.search(r"\d", match[0]) and disclaimed(match)
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
-        if not (vague or asked or any(_repeats(quote, text, match) for quote in quotes)):
+        theirs = _PAST.fullmatch(match[0]) and holds(told, match[0].split()[-1])
+        if not (vague or asked or theirs or any(_repeats(quote, text, match) for quote in quotes)):
             yield "time", text[match.start() : match.end()]
     for match in _SURE.search(words, _READING if closing else None):
         asked = _RESOLVED.match(match[0]) and _mark(text, match.start()) == "?"

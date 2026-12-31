@@ -21,7 +21,7 @@ from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-2": "d9883d22c7be291a"}
+PINNED = {"soat-2": "15b55207877de23b"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -55,6 +55,19 @@ def test_a_reader_gets_the_claims_and_the_passages_they_cite() -> None:
     # Neither the palace nor a fact of the chart.
     whole = json.dumps(asked, ensure_ascii=False)
     assert "Quan Lộc" not in whole and "quan_loc" not in whole
+
+
+def test_a_reader_knows_what_the_asker_told() -> None:
+    """An answer may speak of the shop somebody has. Without the question that looks made up."""
+    article = verify(DRAFT, PACK).article
+    assert article is not None
+    assert "told" not in json.loads(questions(article, PACK))
+    before = {"question": "Tôi bán hàng ở chợ.", "answer": "Bạn hợp việc ấy.", "about": None}
+    asked = {"text": "Bao giờ khá lên?", "about": None, "earlier": [before]}
+    seen = json.loads(questions(article, PACK | {"question": asked}))
+    # Their own words alone: an earlier answer proves nothing.
+    assert seen["told"] == ["Tôi bán hàng ở chợ.", "Bao giờ khá lên?"]
+    assert "told" in READER_PROMPT
 
 
 def test_what_a_reader_found_names_the_claim() -> None:

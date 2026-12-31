@@ -1230,6 +1230,17 @@ def test_only_a_question_has_that_way_out() -> None:
         assert codes(answer(outside=value), ASKED) == {"shape"}
 
 
+def test_an_answer_may_speak_of_what_somebody_told() -> None:
+    claim = answer()["claims"][0]
+    claim = claim | {
+        "insight": "Từ khi nghỉ hưu, " + claim["insight"][0].lower() + claim["insight"][1:]
+    }
+    assert codes(answer(claims=[claim]), ASKED) == {"time"}
+    before = [{"question": "Tôi nghỉ hưu rồi.", "answer": "Bạn thường bền chí.", "about": None}]
+    question = ASKED["question"] | {"earlier": before}
+    assert codes(answer(claims=[claim]), ASKED | {"question": question}) == set()
+
+
 def test_an_answer_is_held_to_the_same_words_as_an_article() -> None:
     claim = GOOD["claims"][0] | {"advice": "Năm 2031 nên mua cổ phiếu."}
     assert codes(answer(claims=[claim]), ASKED) == {"time", "money"}
