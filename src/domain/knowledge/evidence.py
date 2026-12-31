@@ -5,6 +5,7 @@ can find more but can never turn a statement that does not fit the chart into ev
 school or a kind of condition is data or one registry entry; nothing here names any of them.
 """
 
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -20,14 +21,17 @@ from src.domain.knowledge.conditions import (
     Truth,
     evaluate,
     groups,
+    leaves,
     star_group,
 )
 from src.domain.knowledge.facts import Facts, slug
-from src.domain.knowledge.names import STARS
-from src.domain.knowledge.tone import mild, polarity
+from src.domain.knowledge.mentions import find, plain
+from src.domain.knowledge.names import SAT_TINH, STARS
+from src.domain.knowledge.tone import CUT, mild, polarity
+from src.domain.lunar import BRANCHES, STEMS
 from src.domain.rulesets import BUILTIN, RuleSet, compare
 
-Unit = Mapping[str, Any]
+Unit = dict[str, Any]
 Source = Mapping[str, Any]
 # How much the library has to say, never how right it is.
 LABELS = {
@@ -251,7 +255,51 @@ def _milder(unit: Unit) -> Unit:
     quote = mild(unit["quote"]) if unit["care"] else ""
     if quote in ("", unit["quote"]):
         return unit
-    return {**unit, "quote": quote, "care": [], "polarity": polarity(quote)}
+    # As in the pack, the words of the condition count for nothing, and a gap ends a sentence.
+    said = quote.partition(":")[2] or quote
+    return {**unit, "quote": quote, "care": [], "polarity": polarity(said.replace(CUT, "."))}
+
+
+# What an unread remark in a condition may quote is no name that was checked.
+_NAMED = ("star", "stars", "marker", "hoa", "in")
+_SAT = re.compile(r"Sát (?:tinh|diệu)\b")
+# "Tọa thủ" opens a line, "Bắc Đẩu tinh" is a kind of stars, "Âm cung" a side of the chart.
+_NO_STAR = re.compile(r"Tọa thủ\b|Đẩu tinh\b|(?:Âm|Dương)\b")
+_ON_A_CHART = frozenset(
+    (*STARS, *(f"Hóa {name}" for name in rules.HOA_TYPES), "Tuần", "Triệt", "Sát tinh")
+    + BRANCHES
+    + STEMS
+)
+
+
+def _checked(unit: Unit) -> set[str]:
+    """Every name the condition of a statement looks at, and those its headings give."""
+    found: set[str] = set()
+    for leaf in leaves(unit["when"]):
+        for key in _NAMED:
+            value = leaf.get(key, ())
+            found.update([value] if isinstance(value, str) else value)
+    found |= {f"Hóa {name}" for name in rules.HOA_TYPES if name in found}
+    if found.issuperset(SAT_TINH):
+        found.add("Sát tinh")
+    return found.union(*(m.names for head in unit["path"] for m in find(plain(head))))
+
+
+def _partial(unit: Unit) -> bool:
+    """Whether a statement names a star, a year or a place that its condition does not look at.
+    "Mờ ám, nhưng đối với tuổi Đinh lại tốt đẹp" holds as a whole for nobody we know of."""
+    if not unit["when"]:
+        return False
+    checked, text = _checked(unit), plain(unit["quote"])
+    for mention in find(text):
+        if "cung Thân" in mention.names or _NO_STAR.match(text, mention.start):
+            continue
+        names = {re.sub("^(?:can|chi|hành) ", "", name) for name in mention.names}
+        if _SAT.match(text, mention.start):
+            names = {"Sát tinh"}
+        if names & _ON_A_CHART and not names & checked:
+            return True
+    return False
 
 
 class Library:
@@ -264,7 +312,7 @@ class Library:
         retrievers: Sequence[Callable[[Iterable[Unit]], Retriever]] = (ByKey,),
     ) -> None:
         self.sources = {source["id"]: source for source in sources}
-        self.units = {unit["id"]: _milder(unit) for unit in units}
+        self.units = {unit["id"]: _milder(unit) | {"partial": _partial(unit)} for unit in units}
         if any(unit["source"] not in self.sources for unit in self.units.values()):
             raise ValueError("A statement without its source")
         self._order = {ident: at for at, ident in enumerate(self.units)}

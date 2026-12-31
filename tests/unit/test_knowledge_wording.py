@@ -89,6 +89,15 @@ def test_a_sentence_on_how_to_read_a_chart_is_not_told() -> None:
     assert not tellable("Nhận định nghịch đảo ảnh hưởng của những sao tọa thủ, tốt hóa xấu.")
     # With a word about the person next to it there is something to tell.
     assert tellable(lesson + " Đường công danh chậm mà bền.")
+    for taught in (
+        "Phủ rất cần gặp Khoa, Quyền và rất kỵ gặp Tuần.",
+        "Tham ở đây ứng hợp với tuổi Mậu.",
+        # What it compares with is printed somewhere else.
+        "Đơn thủ tại Tý: khá giả nhưng không được như trên.",
+    ):
+        assert not tellable(taught), taught
+    assert tellable("Rất cần gặp Tuần. Tính vui vẻ, dễ gần.")
+    assert tellable("Rất cần gặp bạn hiền để đỡ nóng nảy.")
 
 
 def test_an_answer_may_name_the_time_it_cannot_tell() -> None:

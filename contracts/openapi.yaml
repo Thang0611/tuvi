@@ -4407,7 +4407,8 @@ components:
                 enum: [chua_co, mot_nguon, nhieu_nguon, trai_nhau]
     OverviewStatement:
       type: object
-      required: [id, quote, source, pages, path, about, facts, general, borrowed, opposed, expert]
+      required: [id, quote, source, pages, path, about, facts, general, borrowed, partial, opposed,
+        expert]
       additionalProperties: false
       properties:
         id:
@@ -4452,6 +4453,11 @@ components:
           type: boolean
         borrowed:
           description: Cung không có chính tinh, sách mượn sao ở cung xung chiếu.
+          type: boolean
+        partial:
+          description: >-
+            Trong câu còn nhắc tới sao, tuổi hay vị trí mà phần mềm chưa đối chiếu, nên có thể chỉ
+            một phần của câu đúng với lá số. Câu như vậy không được đưa cho mô hình.
           type: boolean
         opposed:
           description: Mã các câu cùng điều kiện mà nói ngược lại.

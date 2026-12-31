@@ -34,8 +34,11 @@ _BAD = (
 CARE = {
     "cai_chet": (
         "chết|yểu(?! điệu)|giảm thọ|chiết giảm(?! một phần)|tự tử|tự ải|thắt cổ|đâm đầu|mạng vong|"
-        # Some copies print "thế" for "thể".
-        "không(?: th[ểế])? sống lâu|tang tóc|tang thương|khóc chồng|khóc vợ|mãn chiều|"
+        # Some copies print "thế" for "thể", and "chiết" for "chết".
+        "không(?: th[ểế])? sống lâu|chiết ở|"
+        # A long life that waits for something says how short it would be without.
+        r"(?:mới|muốn) (?:[^\W\d_]+ ){0,12}sống lâu|than khóc|đẫm lệ|"
+        "tang tóc|tang thương|khóc chồng|khóc vợ|mãn chiều|"
         r"tự sát|tử biệt|lúc (?:\w+ ){0,3}nhắm mắt|mất trước|mất sớm|một (?:còn|mất) một (?:mất|còn)|"
         # Children lost: the count of those who live says it as plainly as the word.
         r"khó nuôi(?! súc)|nu[ôố]i ít|không nuôi được|sau nuôi được \w+(?= con|[ .]*$)|"
@@ -82,7 +85,7 @@ CARE = {
         # A tree of the garden may be struck too, that is a sign of the house.
         "bị thương|đâm chém|(?<!vườn )bị sét đánh|súng bắn|điện giật|(?:chó dại|thú dữ|ác thú) cắn|"
         "nạn sông nước|thủy nạn|phỏng (?:nước|lửa)|đè (?:phải|trúng)|đâm vào mắt|"
-        "cháy nhà|nhà (?:hay )?(?:bị )?cháy|phóng hỏa|có ma(?= |[.,;:]|$)"
+        "cháy nhà|nhà (?:hay )?(?:bị )?cháy|bị cháy|phóng hỏa|(?:có|nhiều|con) ma(?= |[.,;:]|$)"
     ),
     "nhan_pham": (
         "bất lương|bất nhân|gian (?:ác|dối|giảo|hùng|quyệt|tà|tham|trá|xảo)|xảo quyệt|xảo trá|"
@@ -174,8 +177,9 @@ def care(text: str) -> list[str]:
 CUT = "(…)"
 # The sentence rests on the one before, or takes it back.
 _LEANS = re.compile(
-    r"(?:nhưng|song|tuy|nếu|may ra|vì|bởi|nên|cho nên|do đó|vậy|như|trái lại|nhờ|cũng|lại|trừ|chỉ có|"
-    r"ngoại trừ|còn|có thế|được vậy|khi (?:đó|ấy))\b",
+    r"(?:nhưng|song|tuy|nếu|may ra|vì|bởi|nên|cho nên|do đó|vậy|như|trái lại|nhờ|cũng|lại|trừ|"
+    # Some copies print "chí" or "chi" for "chỉ".
+    r"ch[ỉíi] có|không (?:những|chỉ) (?:thế|vậy)|ngoại trừ|còn|có thế|được vậy|khi (?:đó|ấy))\b",
     re.IGNORECASE,
 )
 _TAKES_BACK = re.compile(

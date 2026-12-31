@@ -256,9 +256,12 @@ def compose(
     }
 
 
-def _told(quote: str, facts: Iterable[str]) -> bool:
-    """What rests on the birth alone stands in the overview, and is not sent out."""
-    return tellable(quote) and not set(facts) <= set(PERSON)
+def _told(row: Mapping[str, Any]) -> bool:
+    """What rests on the birth alone stands in the overview, and is not sent out. Nor is a statement
+    that goes on about a star or a year nobody looked at: the overview shows it and says so."""
+    if row["partial"] or not tellable(row["quote"]):
+        return False
+    return not {fact["id"] for fact in row["facts"]} <= set(PERSON)
 
 
 def _spoken_of(rows: Collection[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -268,7 +271,7 @@ def _spoken_of(rows: Collection[dict[str, Any]]) -> list[dict[str, Any]]:
     on, "Đồng đồng cung: ..." with the same words. For a reader that is one statement.
     """
     facts = {row["id"]: frozenset(fact["id"] for fact in row["facts"]) for row in rows}
-    told = {row["id"] for row in rows if _told(row["quote"], facts[row["id"]])}
+    told = {row["id"] for row in rows if _told(row)}
     kept: dict[tuple[str, frozenset[str]], dict[str, Any]] = {}
     for row in rows:
         if told.issuperset([row["id"], *row["opposed"]]):
@@ -316,7 +319,7 @@ def _joined(
                     if row["source"] == source["id"]
                     and row["id"] not in seen
                     and not (row["general"] or row["opposed"])
-                    and _told(row["quote"], [fact["id"] for fact in row["facts"]])
+                    and _told(row)
                     and (topic is None or topic.speaks(row["quote"]))
                 ]
                 rows.sort(key=lambda row: library.units[row["id"]]["layer"] != "rieng")
@@ -377,7 +380,7 @@ def quotable(
     spoken = [here for here in (*PLACES, "than") if here not in SILENT]
     rows = {
         here: [
-            {key: item.unit[key] for key in ("id", "quote", "source", "layer")}
+            {key: item.unit[key] for key in ("id", "quote", "source", "layer", "partial")}
             | {"general": item.general, "opposed": item.opposed}
             | {"facts": [{"id": ident} for ident in item.facts]}
             for item in evidence.matched

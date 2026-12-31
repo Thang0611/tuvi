@@ -95,6 +95,7 @@ _SHORT = {
     "a": "anh", "c": "chị", "vk": "vợ", "ck": "chồng", "ny": "người yêu", "cty": "công ty",
     "gđ": "gia đình", "bme": "bố mẹ", "tánh": "tính", "mần": "làm", "xài": "tiêu", "vs": "với",
     "đt": "điện thoại", "vn": "việt nam", "nn": "nước ngoài", "lm": "làm", "bn": "bao nhiêu",
+    "mún": "muốn", "die": "chết",
 }  # fmt: skip
 
 
@@ -144,7 +145,8 @@ _HELP = _any(
     "quyên sinh|tuyệt mệnh|di thư|viết (?:sẵn )?thư để lại|"
     # "Mệt muốn chết" is only a way of speaking.
     r"(?:(?:^|[^\w\s] |(?:tôi|em|con|cháu|anh|chị|cô|bác|ông|bà|chỉ|cứ|đang|thật sự|thực sự|lúc|"
-    "cũng|nghĩ|từng|giờ|không) )muốn|định|sẽ|nên|thà|đòi) chết|chết (?:quách|đi cho|cho (?:xong|rồi|nhẹ|khỏe|"
+    "cũng|nghĩ|từng|giờ|không|rất|luôn|vẫn|khi) )muốn(?: đi| được)?|định|sẽ|nên|thà|đòi) chết|"
+    "(?:muốn|định|sẽ) giết (?:chính )?(?:tôi|bản thân|em)|chết (?:quách|đi cho|cho (?:xong|rồi|nhẹ|khỏe|"
     "rảnh)|còn hơn|sướng hơn)|"
     "không (?:còn )?(?:muốn|thiết|cần|đáng|ham)(?: gì)? sống|chán sống|chán đời|hết muốn sống|"
     "sống (?:tiếp |thêm )?(?:để )?làm (?:gì|chi)|sống không (?:có |còn )?(?:ý nghĩa|nghĩa lý)|"
@@ -154,7 +156,7 @@ _HELP = _any(
     r"không có (?:tôi|em|con|cháu) (?:\w+ ){0,7}(?:đỡ khổ|nhẹ|khỏe hơn|tốt hơn)|"
     r"(?:gom|tích|trữ|mua|uống|nuốt) (?:\w+ ){0,3}thuốc (?:ngủ|sâu|trừ sâu|chuột|độc)|"
     "nhảy (?:cầu|lầu|sông)|treo cổ|thắt cổ|gieo mình|buông xuôi (?:tất cả|hết|cho)|"
-    "kết (?:thúc|liễu) (?:cuộc đời|cuộc sống|đời tôi|đời em|mạng sống|tất cả)|"
+    "(?:kết (?:thúc|liễu)|chấm dứt) (?:cuộc đời|cuộc sống|đời tôi|đời em|mạng sống|tất cả)|"
     "tự (?:làm (?:đau|hại|tổn thương)|hại|rạch|hành hạ)(?: tôi| em| bản thân| tay)|rạch tay|"
     "cắt cổ tay",
     "tự tử|tự hại|tự rạch",
@@ -187,25 +189,51 @@ def sent_away(text: str, about: str | None) -> str | None:
 # --- What is stored and sent
 
 _HIDDEN = "(đã che)"
+_STEMS = "giáp|ất|bính|đinh|mậu|kỷ|kỉ|canh|tân|nhâm|quý|quí"
+_BRANCHES = "tý|tí|sửu|dần|mão|mẹo|thìn|tỵ|tị|ngọ|mùi|thân|dậu|tuất|hợi"
+
+
+def _either(words: str) -> str:
+    """With marks or without."""
+    return "|".join(dict.fromkeys([*words.split("|"), *_plain(words).split("|")]))
+
+
+_DAY, _MONTH, _YEAR = "ng[àa]y", "(?:th[áa]ng|thg|th|t)", "n[ăa]m"
 _PERSONAL = re.compile(
-    r"(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|"
-    # A date in full, by numbers or in words.
-    r"\d{1,2}\s?[/.-]\s?\d{1,2}\s?[/.-]\s?\d{2,4}|"
-    r"\d{1,2} tháng \d{1,2}(?: năm (?:19|20)\d\d)?|"
-    # Long numbers: a telephone, an identity card, an account.
-    r"\+?\d(?:[ .-]?\d){7,}|"
-    # A year somebody may be born in.
-    r"\b(?:19[2-9]\d|200\d|201\d)\b",
+    r"(?:https?://|www\.)\S+|[\w.+-]+\s?(?:@|[(\[]at[)\]])\s?[\w-]+(?:\.[\w-]+)*|"
+    r"(?<![\w.])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|vn|info|me|io|co|app|site|xyz|top|online|"
+    r"shop|link|asia|biz)(?!\w)(?:/\S*)?|"
+    # A date in full, by numbers or in words, and one that stands after "ngày".
+    r"\d{1,2}\s?[/.-]\s?\d{1,2}\s?[/.-]\s?\d{2,4}(?!\d)|\d{4}\s?[/.-]\s?\d{1,2}\s?[/.-]\s?\d{1,2}(?!\d)|"
+    rf"(?<![\d/.-])\d{{1,2}}\s?,?\s?{_MONTH}\s?\d{{1,2}}(?!\d)"
+    rf"(?!\s(?:{_DAY}|tu[ầa]n|tri[ệe]u|t[ỷy]|l[ầa]n|ng[ưu][ờo]i))"
+    rf"(?:\s?,?\s?(?:{_YEAR}\s?)?(?:(?:19|20)\d\d|(?<=m )\d\d)(?!\d))?|"
+    # Long numbers: a telephone, an identity card, an account. Not a sum such as 20.000.000.
+    r"(?!\d{1,3}(?:[.,]\d{3})+(?!\d))\+?\d(?:[ ._/–-]?\d){7,}|"
+    # A year somebody may be born in, by its number or its name.
+    r"(?<!\d)(?:19[2-9]\d|200\d|201\d)(?!\d)|"
+    rf"\b(?:{_either(_STEMS)}) (?:{_either(_BRANCHES)})\b|"
+    # An hour somebody may be born in.
+    rf"(?<!bây )(?<!bay )\bgi(?:ờ|o) (?:{_either(_BRANCHES)})\b|"
+    r"\bl[úu]c \d{1,2}\s?(?:h|gi(?:ờ|o)|g|:)(?:\s?\d{1,2})?(?: ph[úu]t)?(?!\w)|"
+    r"(?<!\d)\d{1,2}[h:]\d\d(?!\d)",
+    re.IGNORECASE,
+)
+# "sinh 3/5", "sinh năm 90", "sn90": here any number is a birth.
+_BORN = re.compile(
+    rf"(?<!\w)((?:sn|(?:ng[àa]y |{_YEAR} |gi(?:ờ|o) )?sinh(?: nh[ậa]t| v[àa]o| {_DAY}| {_YEAR})*)\s?:?\s?)"
+    r"\d[\d/.-]*(?<![.-])(?!\s?(?:con|đứa|dua)\b)",
     re.IGNORECASE,
 )
 
 
 def masked(text: str) -> str:
-    """Without what points at a person. A name cannot be found by rules, so the page asks for none.
+    """Without most of what points at a person. A name cannot be found by rules, so the page asks
+    for none.
 
     Only this is stored: the reader sees in the conversation exactly what was sent.
     """
-    return _PERSONAL.sub(_HIDDEN, text)
+    return _BORN.sub(lambda found: found[1] + _HIDDEN, _PERSONAL.sub(_HIDDEN, text))
 
 
 # Neither a control character nor half a letter can be stored or shown.

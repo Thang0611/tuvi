@@ -197,6 +197,7 @@ def _statements(
                 ],
                 "general": item.general,
                 "borrowed": item.borrowed,
+                "partial": item.unit["partial"],
                 "opposed": list(item.opposed),
                 "expert": reviews.get(item.unit["id"]),
             }

@@ -95,6 +95,7 @@
         ],
         "general": false,
         "borrowed": false,
+        "partial": false,
         "opposed": [],
         "expert": null
       },
@@ -119,6 +120,7 @@
         ],
         "general": true,
         "borrowed": false,
+        "partial": false,
         "opposed": [],
         "expert": null
       }
@@ -158,6 +160,7 @@
             ],
             "general": false,
             "borrowed": false,
+            "partial": false,
             "opposed": [],
             "expert": null
           },
@@ -183,6 +186,7 @@
             ],
             "general": false,
             "borrowed": false,
+            "partial": false,
             "opposed": [],
             "expert": null
           }

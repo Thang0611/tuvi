@@ -254,6 +254,16 @@ def test_ordinary_setbacks_and_look_alikes_carry_no_label(text: str) -> None:
         ("sớm xa cách một trong hai thân.", ["cai_chet"]),
         ("Nhà hay bị cháy.", ["tai_nan"]),
         ("Trong nhà có ma quái ẩn náu.", ["tai_nan"]),
+        ("Nhà cũ đã một lần bị cháy.", ["tai_nan"]),
+        ("Nhà rất nhiều ma.", ["tai_nan"]),
+        # A copy prints "chiết" for "chết".
+        ("Về sau chiết ở xa nhà.", ["cai_chet"]),
+        ("suốt đời phải than khóc.", ["cai_chet"]),
+        # A long life that waits for something says how short it would be without.
+        ("Nên đi xa mới mong được yên thân và sống lâu.", ["cai_chet"]),
+        ("Muốn sống lâu thì nên đi xa.", ["cai_chet"]),
+        ("Được yên thân, sống lâu.", []),
+        ("Nhà nhiều mai vàng.", []),
         # Plain words that share a few letters with them.
         ("sinh được nhiều con, con lại dễ nuôi.", []),
         ("về già may mắn lắm mới có một chốn nương thân.", []),
@@ -291,6 +301,9 @@ def test_the_loss_of_kin_and_frights_of_the_house(text: str, expected: list[str]
         ("Hay mắc tai nạn. Tuổi Thìn gặp cách này thì được giúp đỡ.", ""),
         ("Hay mắc tai nạn. Cung Mệnh có Tử Vi tọa thủ thì được giúp đỡ.", ""),
         ("Có con chết sớm. về sau thường ở xa cha mẹ.", ""),
+        # The same words with a slip of the press.
+        ("Mắc bệnh khó chữa. Chí có đi xa mới được yên thân.", ""),
+        ("Mắc bệnh khó chữa. Không những thế, lúc trẻ lại rất vất vả.", ""),
         # Too little is left to say anything.
         ("Bất hòa. Sau này chết ở xa nhà.", ""),
     ],

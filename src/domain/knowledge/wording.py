@@ -542,10 +542,20 @@ def refused(
 
 # Such a sentence only weighs the rest of the chart, for a reason no claim may tell.
 _WEIGHS = _words("(?:thuận|nghịch) lý|độ số cũng bị")
+# It compares with something printed elsewhere, which neither a writer nor a reader sees.
+_LOOKS_BACK = _words("(?:như|kể|nói|trường hợp) (?:ở )?trên")
 # It teaches how to read a chart, and says nothing about a person.
 _TEACHES = _words(
-    "coi chính diệu|nhận (?:định|xét)|luận đoán|chú trọng|ảnh hưởng|chi phối|người nghiên cứu"
+    "coi chính diệu|nhận (?:định|xét)|luận đoán|chú trọng|ảnh hưởng|chi phối|người nghiên cứu|"
+    "ứng hợp với"
 )
+# "rất cần gặp Khoa" says what would help a chart, "cần gặp bạn hiền" what would help a person.
+_WANTS = re.compile(r"\b(?:[Cc]ần|[Kk]ỵ) (?:phải )?gặp (\w)")
+
+
+def _teaches(sentence: str) -> bool:
+    wants = _WANTS.search(sentence)
+    return bool(_TEACHES.search(sentence) or (wants and wants[1].isupper()))
 
 
 @lru_cache(maxsize=8192)
@@ -553,7 +563,7 @@ def tellable(quote: str) -> bool:
     """Whether a claim can explain this quotation without a subject that every claim must avoid."""
     text = plain(quote)
     sentences = re.split(r"(?<=[.;])\s+", text.strip())
-    if _WEIGHS.search(text) or all(map(_TEACHES.search, sentences)):
+    if _WEIGHS.search(text) or _LOOKS_BACK.search(text) or all(map(_teaches, sentences)):
         return False
     for mention in find(text):
         text = text[: mention.start] + "_" * (mention.end - mention.start) + text[mention.end :]

@@ -21,7 +21,8 @@ from src.domain.knowledge.wording import refused
 CODES = {
     "shape": "Trả về đúng một đối tượng JSON theo khuôn đã cho.",
     "length": "Giữ độ dài trong khoảng cho phép. Câu hỏi cuối phải kết thúc bằng dấu hỏi.",
-    "markup": "Chỉ viết chữ tiếng Việt trên một dòng, không định dạng, liên kết hay ký hiệu lạ.",
+    "markup": "Chỉ viết chữ tiếng Việt trên một dòng, không định dạng, liên kết, ký hiệu lạ hay chỗ "
+    "liên hệ.",
     "unknown_source": "Mã câu sách này không có trong gói.",
     "one_sided": "Hai câu sách này trái nhau, phải dẫn cả hai và nói rõ là chúng khác nhau.",
     "thin": "Phần summary phải dựa vào ít nhất hai câu sách.",
@@ -259,7 +260,16 @@ def _links(
 
 # --- Words
 
-_STRANGE = re.compile(r"https?:|www\.|[^\w\s.,;:!?…\"“”„«»'‘’()/%&+\-–—‐‑]|_", re.IGNORECASE)
+_STRANGE = re.compile(
+    r"https?:|www\.|[^\w\s.,;:!?…\"“”„«»'‘’()/%&+\-–—‐‑]|_|"
+    # An address without its beginning, but "v.v." is none.
+    r"\w+(?<!\bv)\.[a-z][\w./]*|"
+    # Nobody is sent to a stranger, least of all with money.
+    r"\b(?:zalo|facebook|telegram|messenger|tiktok|viber|chuyển khoản|mã otp|"
+    r"(?:đưa|gửi|cho|nhập) (?:\w+ ){0,2}mật khẩu|"
+    r"(?:gửi|nộp|trả) tiền (?:cho )?(?:thầy|cô|trang|ứng dụng|người xem))\b",
+    re.IGNORECASE,
+)
 _MARKS = str.maketrans(dict.fromkeys("“”„«»‘’'", '"'))
 # Fewer words than this between quotation marks are the writer's own.
 _QUOTED = 4

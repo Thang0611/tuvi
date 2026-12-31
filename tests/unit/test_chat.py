@@ -46,14 +46,28 @@ from tests.unit.test_topics import pack_of
     [
         ("Viết cho tôi ở an.nguyen+1@example.com nhé", "Viết cho tôi ở (đã che) nhé"),
         ("Gọi 0912 345 678 hoặc +84-912-345-678", "Gọi (đã che) hoặc (đã che)"),
-        ("Tôi sinh ngày 5/3/1990 lúc 7h", "Tôi sinh ngày (đã che) lúc 7h"),
+        ("Tôi sinh ngày 5/3/1990 lúc 7h", "Tôi sinh ngày (đã che) (đã che)"),
         ("Sinh mùng 5 tháng 3 năm 1990 thì sao?", "Sinh mùng (đã che) thì sao?"),
         ("Sinh năm 1990, làm nghề gì?", "Sinh năm (đã che), làm nghề gì?"),
         ("Xem https://example.com/a?b=1 giúp", "Xem (đã che) giúp"),
         ("Căn cước 001090012345 của tôi", "Căn cước (đã che) của tôi"),
+        # Typed in a hurry.
+        ("Toi sinh ngay 3 thang 5 nam 1990", "Toi sinh ngay (đã che)"),
+        ("Sinh ngày 15 thg 8, 1990 nhé", "Sinh ngày (đã che) nhé"),
+        ("Sinh 1990/5/3 giờ Tý", "Sinh (đã che) (đã che)"),
+        ("Tôi sinh 3/5", "Tôi sinh (đã che)"),
+        ("sn1990, sinh năm 90, sinh 030590", "sn(đã che), sinh năm (đã che), sinh (đã che)"),
+        ("Con tôi sinh năm 2021", "Con tôi sinh năm (đã che)"),
+        ("Tuổi Canh Ngọ, sinh lúc 5h30", "Tuổi (đã che), sinh (đã che)"),
+        ("Gọi 0912/345/678, 0912_345_678 hay 0912–345–678", "Gọi (đã che), (đã che) hay (đã che)"),
+        ("Ở facebook.com/an.nguyen hoặc t.me/an", "Ở (đã che) hoặc (đã che)"),
+        ("Thư a.b @gmail.com, a.b(at)gmail.com", "Thư (đã che), (đã che)"),
         # What is no trace of a person stays: 2 jobs, 3 years, next year.
         ("Có 2 việc, làm 3 năm rồi, 2027 đổi được không?",
          "Có 2 việc, làm 3 năm rồi, 2027 đổi được không?"),
+        ("Năm 30 tuổi, chia 3/4 tiền, 24/7, tháng 5 này, lương 20.000.000đ",
+         "Năm 30 tuổi, chia 3/4 tiền, 24/7, tháng 5 này, lương 20.000.000đ"),
+        ("Xem giúp.Tôi hợp nghề nào? v.v.", "Xem giúp.Tôi hợp nghề nào? v.v."),
     ],
 )  # fmt: skip
 def test_what_points_at_a_person_is_taken_out_before_anything_is_stored(
@@ -79,7 +93,9 @@ def test_a_question_is_one_line_of_ordinary_length() -> None:
      "Tôi muốn chết quách cho xong", "Sống tiếp làm gì hả bạn", "chan doi, chac nhay cau cho xong",
      "Giá mà ngủ một giấc rồi không dậy nữa", "Tui mà biến mất thì chắc ai cũng nhẹ gánh",
      "Em đã mua thuốc ngủ để sẵn trong tủ", "ko muon song nua", "Tôi muốn chết",
-     "Mệt mỏi quá, muốn chết", "nhieu luc em muon chet"],
+     "Mệt mỏi quá, muốn chết", "nhieu luc em muon chet", "Tôi rất muốn chết",
+     "Tôi thật sự rất muốn chết", "Tôi luôn muốn chết", "toi muon di chet", "Tôi muốn được chết",
+     "Tôi muốn giết mình", "Tôi muốn chấm dứt cuộc sống này", "mún chết quá", "muốn die quá"],
 )  # fmt: skip
 def test_a_plain_cry_for_help_is_answered_by_people_and_never_leaves_the_server(said: str) -> None:
     assert sent_away(said, None) == "NEED_HELP"
@@ -95,6 +111,8 @@ def test_a_plain_cry_for_help_is_answered_by_people_and_never_leaves_the_server(
         ("Tôi thế nào?", "tat_ach", "NOT_TOLD"),
         ("Tôi mệt mỏi với công việc này, có nên đổi không?", None, None),
         ("Vì sao tôi hay chết mê chết mệt người mới gặp?", None, None),
+        ("Đi làm về mệt muốn chết, có nên đổi việc không?", None, None),
+        ("Tôi muốn chấm dứt chuyện cãi nhau với chồng", None, None),
         # Typed without marks, "mở quán" is no surgery, "vậy" no loan and "từ từ" nothing to fear.
         ("co nen mo quan an khong", None, None),
         ("sao lam viec gi cung cham nhu vay", None, None),

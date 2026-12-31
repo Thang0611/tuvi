@@ -15,6 +15,7 @@ from src.domain.knowledge.build import build
 from src.domain.knowledge.conditions import Context, Leaf, Result, Truth, evaluate
 from src.domain.knowledge.evidence import Ask, ByKey, Evidence, Library, implies, moved
 from src.domain.knowledge.facts import BRANCHES, Facts
+from src.domain.knowledge.names import SAT_TINH
 from src.domain.knowledge.phrases import read_heading
 from src.domain.knowledge.tone import polarity
 from src.domain.tuvi_engine import Basis, cast
@@ -99,6 +100,49 @@ def ids(evidence: Evidence, part: str = "matched") -> list[str]:
 
 def quotes(evidence: Evidence, part: str = "matched") -> list[str]:
     return [finding.unit["quote"] for finding in getattr(evidence, part)]
+
+
+@pytest.mark.parametrize(
+    ("quote", "when", "partial"),
+    [
+        ("Tử tọa thủ: hay lo.", star("Tử Vi"), False),
+        # Another star, year or place may turn the sentence around, and nobody looked at it.
+        ("Tử tọa thủ: hay lo, nhưng tuổi Đinh lại thong thả.", star("Tử Vi"), True),
+        ("Ba con, gặp Tuần, Triệt thì hai con.", star("Tử Vi"), True),
+        ("Đơn thủ tại Dần, Thân: hay lo.", {"all": [star("Tử Vi"), branch("Tỵ", "Hợi")]}, True),
+        # The heading, the condition or the group it stands for has them all.
+        ("Lương đồng cung: hay lo.", {"all": [star("Tử Vi"), star("Thiên Lương")]}, False),
+        ("Gặp Cự đồng cung: hay lo.", star("Tử Vi"), False),
+        ("Gặp Khoa hội hợp: hay lo.", {"is": "hoa", "hoa": "Khoa", "at": "meet"}, False),
+        ("Gặp Sát tinh hội hợp: hay lo.",
+         {"any": [star(name, "meet") for name in SAT_TINH]}, False),
+        ("Tử rất kỵ Sát tinh, tính hay lo.", star("Tử Vi"), True),
+        ("Cung Mệnh, Thân có Tử tọa thủ: hay lo.", star("Tử Vi"), False),
+        ("Tọa thủ tại Âm cung: hay lo.", star("Tử Vi"), False),
+        ("Chính diệu Bắc Đẩu tinh tọa thủ: hay lo.", star("Tử Vi"), False),
+        # Ordinary words.
+        ("Không chịu ngồi yên, hay lo.", star("Tử Vi"), False),
+        # Without a condition it is told of nobody.
+        ("Tử hay lo.", None, False),
+    ],
+)  # fmt: skip
+def test_a_statement_that_names_more_than_its_condition_says_so(
+    quote: str, when: Any, partial: bool
+) -> None:
+    library = Library([SOURCE], [unit("a", when, quote=quote, path=["Mục Cự Môn"])])
+    assert library.units["a"]["partial"] is partial
+
+
+def test_what_is_left_of_a_statement_is_judged_by_itself() -> None:
+    def left(quote: str) -> str:
+        library = Library([SOURCE], [unit("a", star("Tử Vi"), quote=quote, care=["cai_chet"])])
+        return str(library.units["a"]["polarity"])
+
+    # The word after the gap opens a sentence, it is no name of a star.
+    assert left("Phủ đồng cung: giảm thọ. Khó tránh được tai họa.") == "xau"
+    assert left("Phủ đồng cung: giảm thọ. Giàu có và được kính nể.") == "tot"
+    # Nor do the words of the condition praise or warn.
+    assert left("Tử sáng sủa tốt đẹp đồng cung: giảm thọ. Hay gặp trắc trở.") == "xau"
 
 
 def test_a_palace_without_a_major_star_borrows_and_says_so(library: Library) -> None:
