@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import sample from "../../../contracts/examples/ai.json" with {type:"json"};
-import {aiClient,budgetState,cents,dollars,gateText,problemNames,reasonNames,type AiBoard,type AiSettings} from "./ai.ts";
+import {aiClient,budgetState,cents,dollars,fitsReader,gateText,problemNames,reasonNames,type AiBoard,type AiSettings} from "./ai.ts";
 import {AdminRequestError} from "./admin.ts";
 
 const board=sample as unknown as AiBoard;
-const {enabled,model,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns,revision}=board.settings;
-const values={enabled,model,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns};
+const {enabled,model,reader,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns,revision}=board.settings;
+const values={enabled,model,reader,prompt,max_tokens,timeout_seconds,monthly_budget_cents,daily_turns};
 const answer=(body:unknown,status=200)=>aiClient(async()=>Response.json(body,{status}));
 
 test("FR-75 sends whole settings with the revision they were read at",async()=>{
@@ -17,18 +17,20 @@ test("FR-75 sends whole settings with the revision they were read at",async()=>{
   });
   assert.deepEqual(await api.board(),board);
   await api.change({...values,enabled:false},revision,"Tắt để kiểm");
-  await api.trial(55,"menh","gia-lap","cung-1");
+  const asked={sample:55,palace:"menh",model:"gia-lap",reader:"gia-lap-soat",prompt:"cung-2"} as const;
+  await api.trial(asked);
   assert.deepEqual(sent.map(([path,options])=>`${options?.method} ${path}`),
     ["GET /v1/admin/ai","PUT /v1/admin/ai","POST /v1/admin/ai/trial"]);
   assert.deepEqual(JSON.parse(String(sent[1]![1]!.body)),{...values,enabled:false,revision,reason:"Tắt để kiểm"});
-  assert.deepEqual(JSON.parse(String(sent[2]![1]!.body)),{sample:55,palace:"menh",model:"gia-lap",prompt:"cung-1"});
+  assert.deepEqual(JSON.parse(String(sent[2]![1]!.body)),asked);
 });
 
 test("FR-75 refuses a board with a missing number",async()=>{
   const trial=board.trials[0]!;
-  for (const wrong of [null,{...board,state:undefined},{...board,state:"open"},{...board,settings:{...board.settings,revision:"1"}},{...board,month:{spent_micro:1}},
+  for (const wrong of [null,{...board,state:undefined},{...board,state:"open"},{...board,settings:{...board.settings,revision:"1"}},
+    {...board,settings:{...board.settings,reader:undefined}},{...board,month:{spent_micro:1}},
     {...board,queue:undefined},{...board,week:{...board.week,ready:-1}},{...board,trials:[{...trial,cost_micro:null}]},
-    {...board,trials:[{...trial,state:"approved"}]},{...board,models:[{id:"x"}]}])
+    {...board,trials:[{...trial,state:"approved"}]},{...board,trials:[{...trial,reader:undefined}]},{...board,models:[{id:"x"}]}])
     await assert.rejects(answer(wrong).board(),JSON.stringify(wrong)?.slice(0,80));
 });
 
@@ -73,9 +75,21 @@ test("FR-75 shows small amounts without rounding them away and reads what is typ
 test("FR-75 has a name for every code the board can carry",()=>{
   for (const trial of board.trials) for (const problem of trial.problems) assert.ok(problemNames[problem.code]);
   for (const {code} of [...board.week.problems]) assert.ok(problemNames[code]);
+  for (const code of ["thin","reread_opposite","reread_added"]) assert.ok(problemNames[code]);
   assert.equal(Object.keys(reasonNames).length,9);
   const settings:AiSettings=board.settings;
   assert.ok(board.models.some(model=>model.id===settings.model));
+});
+
+test("FR-75 lets a simulated reader check a simulated writer only",()=>{
+  const models=[["that",false],["that-2",false],["thu",true]].map(([id,simulated])=>({...board.models[0]!,id,simulated})) as
+    AiBoard["models"];
+  assert.equal(fitsReader(models,"that","that-2"),true);
+  assert.equal(fitsReader(models,"thu","thu"),true);
+  assert.equal(fitsReader(models,"that","thu"),false);
+  assert.equal(fitsReader(models,"thu","that"),false);
+  for (const [model,reader] of [["that","mat"],["mat","that"],["mat","mat"]])
+    assert.equal(fitsReader(models,model!,reader!),false);
 });
 
 test("FR-75 tells staff what customers meet, also when the switch says otherwise",()=>{

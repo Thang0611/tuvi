@@ -5,12 +5,12 @@ export type Sort="newest"|"oldest"|"name";
 
 /** What a person agrees to when an article is written. Other words need another version in
  *  src/application/profiles.py, and everybody is asked again. */
-export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung, các câu sách khớp với cung đó và những "+
-  "dữ kiện làm câu sách khớp. Trong đó có thể có can hoặc chi của năm sinh, bản mệnh, Cục, giới tính và cung an Thân. "+
-  "Tên, email, ngày giờ sinh và mã hồ sơ không được gửi. Nhưng các dữ kiện này tính từ ngày giờ sinh, nên người có phần "+
-  "mềm lập lá số có thể dò ngược ra gần đúng ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch "+
-  "vụ trung gian, không phải hãng làm ra mô hình, nên hãy chỉ nhập ngày sinh giả. Tắt quyền này lúc nào cũng được, khi đó bài đã viết "+
-  "cũng ẩn đi.";
+export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung và các câu sách khớp với cung đó, có thể "+
+  "thêm vài câu của những cung mà sách dặn phải xem cùng. Bài viết xong được gửi cho một mô hình AI thứ hai đọc lại. "+
+  "Tên, email, ngày giờ sinh, mã hồ sơ và các dòng dữ kiện của lá số không được gửi. Nhưng câu sách khớp vì vị trí sao, "+
+  "can hoặc chi của năm sinh, bản mệnh, Cục, giới tính hay cung an Thân, nên người có phần mềm lập lá số có thể dò ngược "+
+  "ra gần đúng ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch vụ trung gian, không phải hãng làm ra mô hình. Bên cung cấp đứng sau dịch vụ đó có "+
+  "thể giữ lại nội dung, nên hãy chỉ nhập ngày sinh giả. Tắt quyền này lúc nào cũng được, khi đó bài đã viết cũng ẩn đi.";
 
 export type Account={id:string;email:string};
 export type Consents={notice_versions:Record<Purpose,string>;choices:Record<Purpose,boolean>};

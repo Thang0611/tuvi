@@ -24,7 +24,7 @@ from src.domain.knowledge.tone import CARE, polarity
 FORMAT = 1
 HEADING = "đề mục"
 # Raise when the reading or the checks change, so an old verdict is not mistaken for a new one.
-CHECKER = "2026.12.31.5"
+CHECKER = "2026.12.31.6"
 KINDS = ("luat", "ban_cau_truc", "doan_van")
 LAYERS = ("khung", "rieng", "nen")
 POLARITY = ("tot", "xau", "lan", "khong_ro")
@@ -124,10 +124,13 @@ def _source_problems(source: Any) -> list[str]:
     differences = source.get("differences", [])
     if type(differences) is not list or not all(map(_difference, differences)):
         wrong.append("differences")
+    relations = source.get("relations", [])
+    if type(relations) is not list or not all(map(_relation, relations)):
+        wrong.append("relations")
     measured = source.get("measured", {})
     if type(measured) is not dict or not all(type(value) is int for value in measured.values()):
         wrong.append("measured")
-    known = {*SOURCE_TEXTS, *SOURCE_CHOICES, "options", "differences", "measured"}
+    known = {*SOURCE_TEXTS, *SOURCE_CHOICES, "options", "differences", "relations", "measured"}
     wrong += sorted(set(source) - known)
     return [f"source.{key}" for key in dict.fromkeys(wrong)]
 
@@ -148,6 +151,21 @@ def _difference(item: Any) -> bool:
         and bool(stems or years)
         and stems <= set(STEMS)
         and years <= set(BRANCHES)
+    )
+
+
+def _relation(item: Any) -> bool:
+    """Palaces the book itself says to weigh together with another one, and where it says so."""
+    return (
+        type(item) is dict
+        and set(item) == {"palace", "with", "page", "quote"}
+        and item["palace"] in PALACES
+        and _texts(item["with"])
+        and bool(item["with"])
+        and set(item["with"]) <= set(PALACES) - {item["palace"]}
+        and type(item["page"]) is int
+        and type(item["quote"]) is str
+        and bool(item["quote"].strip())
     )
 
 
@@ -232,7 +250,22 @@ def verify(pack: Any) -> list[str]:
             if unit["id"] in seen:
                 problems.append(f"units.{i}.duplicate")
             seen.add(unit["id"])
+    problems += [
+        f"source.relations.{i}"
+        for i, item in enumerate(pack["source"].get("relations", ()))
+        if not _says(lines, item)
+    ]
     return problems or _lost(lines, blocks) + _bare_headings(lines, units)
+
+
+def _says(lines: list[dict[str, Any]], relation: Mapping[str, Any]) -> bool:
+    """Whether the sentence is printed where the relation says, up to the end of the next page."""
+    near = [
+        line["text"]
+        for line in lines
+        if 0 <= line["page"] - relation["page"] <= 1 and line["use"] in ("unit", HEADING)
+    ]
+    return " ".join(relation["quote"].split()) in " ".join(" ".join(near).split())
 
 
 def _bare_headings(lines: list[dict[str, Any]], units: Iterable[Mapping[str, Any]]) -> list[str]:

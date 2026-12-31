@@ -12,7 +12,7 @@ from src.adapters import releases
 from src.application import charts
 from src.domain.rulesets import BUILTIN, RuleSet
 
-REVISION = "0010_readings"
+REVISION = "0011_second_reader"
 
 
 class Database:

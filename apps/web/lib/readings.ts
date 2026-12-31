@@ -22,12 +22,17 @@ const stops={
 } as const;
 export type StopReason=keyof typeof stops;
 
-export type Claim={interpretation:string;facts:Fact[];statements:string[]};
-export type Article={claims:Claim[];limitations:string[];next_question:string;withdrawn:number};
-export type Evidence={facts:Line[];links:Line[];statements:Statement[];hidden:number};
+/** What the book says, what the writer concludes from it and what to do. The last two are empty in the oldest articles. */
+export type Claim={title:string;interpretation:string;insight:string;advice:string;facts:Fact[];statements:string[]};
+export type Summary={text:string;facts:Fact[];statements:string[]};
+export type Article={claims:Claim[];summary:Summary|null;limitations:string[];next_question:string;withdrawn:number};
+/** A palace the book itself says to read along, with the words and the page where it says so. */
+export type Related={palace:{id:string;name:string};basis:{source:string;page:number;quote:string};statements:Statement[]};
+export type Evidence={facts:Line[];links:Line[];statements:Statement[];hidden:number;related:Related[]};
 export type ReadingSummary={id:string;palace:PalaceId;state:ReadingState;reason:StopReason|null;created_at:string;
   finished_at:string|null};
-export type Reading=ReadingSummary & {profile_id:string;palace_name:string;simulated:boolean;model:string;prompt:string;
+export type Reading=ReadingSummary & {profile_id:string;palace_name:string;simulated:boolean;model:string;
+  reader:string|null;prompt:string;
   knowledge_version:string;rules_version:string;chart_version_id:string;sources:Book[];evidence:Evidence;
   article:Article|null};
 export type Turns={per_day:number;left:number;next_at:string|null};
@@ -37,29 +42,39 @@ export type ReadingBoard={state:"on"|"off"|"budget";simulated:boolean;consent:bo
 
 export const summary={id,palace:one(...palaces),state:one(...states),reason:maybe(one(...names(stops))),created_at:text,
   finished_at:maybe(text)};
-export const isEvidence=shape<Evidence>({facts:isLines,links:isLines,statements:isStatements,hidden:count});
+export const isEvidence=shape<Evidence>({facts:isLines,links:isLines,statements:isStatements,hidden:count,
+  related:list(shape<Related>({
+    palace:shape<Related["palace"]>({id:text,name:words}),
+    basis:shape<Related["basis"]>({source:text,page:count,quote:words}),
+    statements:isStatements,
+  }))});
+const grounds={facts:isFacts,statements:some(words)};
 export const isArticle=shape<Article>({
-  claims:list(shape<Claim>({interpretation:words,facts:isFacts,statements:some(words)})),
+  claims:list(shape<Claim>({title:text,interpretation:words,insight:text,advice:text,...grounds})),
+  summary:maybe(shape<Summary>({text:words,...grounds})),
   limitations:list(text),next_question:text,withdrawn:count,
 });
-const isShape=shape<Reading>({...summary,profile_id:id,palace_name:words,simulated:flag,model:text,prompt:text,
-  knowledge_version:text,rules_version:text,chart_version_id:text,sources:isBooks,evidence:isEvidence,
+const isShape=shape<Reading>({...summary,profile_id:id,palace_name:words,simulated:flag,model:text,reader:maybe(text),
+  prompt:text,knowledge_version:text,rules_version:text,chart_version_id:text,sources:isBooks,evidence:isEvidence,
   article:maybe(isArticle)});
 const isBoard=shape<ReadingBoard>({state:one("on","off","budget"),simulated:flag,consent:flag,
   turns:shape<Turns>({per_day:count,left:count,next_at:maybe(text)}),
   palaces:list(shape<PalaceChoice>({id:one(...palaces),name:words,statements:count,own:count,enough:flag})),
   items:list(shape<ReadingSummary>(summary))});
 
+/** Every statement an article may rest on: about the palace itself, then about those read along. */
+export const allStatements=({statements,related}:Evidence)=>[...statements,...related.flatMap(item=>item.statements)];
 /** An article is shown with its ground or not at all. */
 export function hasGround({state,evidence,article}:{state:ReadingState;evidence:Evidence;article:Article|null}) {
   if ((article!==null)!==(state==="ready")) return false;
-  const shown=new Set(evidence.statements.map(item=>item.id));
-  return !article || article.claims.every(claim=>claim.statements.every(item=>shown.has(item)));
+  const shown=new Set(allStatements(evidence).map(item=>item.id));
+  return !article || [...article.claims,...article.summary?[article.summary]:[]]
+    .every(part=>part.statements.every(item=>shown.has(item)));
 }
 const isReading:Guard<Reading>=(value):value is Reading=>{
   if (!isShape(value) || !hasGround(value)) return false;
   const books=new Set(value.sources.map(book=>book.id));
-  return value.evidence.statements.every(item=>books.has(item.source));
+  return allStatements(value.evidence).every(item=>books.has(item.source));
 };
 
 const refusals:Record<string,string>={
@@ -113,8 +128,8 @@ export function askKey(make:()=>string=()=>crypto.randomUUID()) {
 }
 
 /** How a palace reads in the list of choices. */
-export const palaceText=({name,statements,enough}:PalaceChoice)=>
-  `${name} (${enough?`${statements} câu sách`:"chưa đủ câu sách"})`;
+export const palaceText=({id,name,statements,enough}:PalaceChoice)=>
+  `${name} (${enough?`${statements} câu sách`:id==="tat_ach"?"không viết về bệnh":"chưa đủ câu sách"})`;
 /** Said before a turn is spent: some palaces have nothing that sets this person apart. */
 export const ownText=({statements,own}:PalaceChoice)=>own
   ?`Trong ${statements} câu có ${own} câu dựa vào nét riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
@@ -124,10 +139,17 @@ export const keptText="Câu chỉ nói về tuổi, giới tính hay Mệnh và 
   "thì chỉ hiện ở đây cho bạn đọc, máy không gửi cho AI.";
 export const isPending=(state:ReadingState)=>state==="queued" || state==="running";
 export const progressText=(state:ReadingState)=>state==="queued"?"Bài đang chờ tới lượt…":
-  "Mô hình đang viết. Máy sẽ kiểm câu dẫn và từ ngữ trước khi hiện…";
-/** The code checks IDs, quotation marks and words. It does not understand what a sentence claims. */
+  "Mô hình đang viết. Máy kiểm câu dẫn và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
+/** Code checks IDs, quotation marks and words. A second model reads for sense, and it is no expert. */
 export const checkedText="Máy kiểm được ý nào cũng dẫn câu sách có thật, chữ trích đúng nguyên văn và không có lời cấm. "+
-  "Máy không kiểm được lời giải có sát ý câu sách hay không, nên bạn hãy đọc cả câu sách in cạnh mỗi ý.";
+  "Một AI thứ hai đọc lại từng ý và bỏ ý nó thấy trái hoặc thêm vào lời sách. Cả hai đều có thể sót và không thay được "+
+  "người có chuyên môn, nên bạn hãy đọc cả câu sách in cạnh mỗi ý.";
+/** Who has been over a finished article. */
+export const readText=({simulated,reader}:Pick<Reading,"simulated"|"reader">)=>simulated?
+  "Bài do mô hình giả lập viết để thử. Nội dung không có giá trị luận giải.":
+  reader?"Bài do AI viết, máy kiểm câu dẫn và từ ngữ, một AI khác đọc lại. Chưa có người có chuyên môn đọc lại.":
+  "Bài do AI viết. Máy chỉ kiểm được câu dẫn và từ ngữ, không kiểm được lời giải có sát ý sách. Chưa có người có "+
+    "chuyên môn đọc lại.";
 /** Whether an article has waited longer than usual. The server ends the wait by itself after half an hour. */
 export const isLate=(created_at:string,now=Date.now())=>now-Date.parse(created_at)>5*60*1000;
 export const stopText=(reason:StopReason)=>`${stops[reason]} Bạn không mất lượt.`;
@@ -155,8 +177,8 @@ export function basisText(facts:Fact[]) {
 }
 
 /** The statements a claim rests on, each with the title of its book. */
-export function claimQuotes({evidence,sources}:Pick<Reading,"evidence"|"sources">,claim:Claim) {
+export function claimQuotes({evidence,sources}:Pick<Reading,"evidence"|"sources">,claim:Pick<Claim,"statements">) {
   const titles=new Map(sources.map(book=>[book.id,book.title]));
-  return evidence.statements.filter(item=>claim.statements.includes(item.id))
+  return allStatements(evidence).filter(item=>claim.statements.includes(item.id))
     .map(item=>({...item,title:titles.get(item.source)??""}));
 }

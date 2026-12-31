@@ -14,7 +14,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.releases import utc
-from src.adapters.writers import Call, Model, worst
+from src.adapters.writers import Call, Model, pairs, worst_reading
 from src.application.reading import (
     ACTIVE,
     LOCK,
@@ -25,17 +25,20 @@ from src.application.reading import (
     message,
     reader_article,
     sealed,
+    units_of,
 )
-from src.domain.knowledge.verify import Problem, verify
+from src.application.rereading import READER, faults
+from src.domain.knowledge.verify import SHAPE, Problem, verify
 
 # Checking and waiting for another attempt are the worker's business.
 _PUBLIC = {"validating": "running", "retry_wait": "queued"}
 _SUMMARY = "id, profile_id, palace, state, reason, created_at, finished_at"
 _WHOLE = f"""
-    {_SUMMARY}, model, simulated, prompt, knowledge_version,
+    {_SUMMARY}, model, reader, simulated, prompt, knowledge_version,
     tuvi.profile_decrypt(encrypted_pack,:key) AS pack,
     tuvi.profile_decrypt(encrypted_article,:key) AS article,
-    tuvi.profile_decrypt(encrypted_draft,:key) AS draft
+    tuvi.profile_decrypt(encrypted_draft,:key) AS draft,
+    tuvi.profile_decrypt(encrypted_review,:key) AS review
 """
 _MONTH = """
     date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh'
@@ -67,14 +70,14 @@ class Readings:
 
     def _ready(self, config: Row[Any]) -> bool:
         """A setting may name a model or a prompt this build does not have."""
-        known = config.model in self.models and config.prompt in PROMPTS
-        return bool(config.reading_enabled) and known
+        known = pairs(self.models.get(config.model), self.models.get(config.reader))
+        return bool(config.reading_enabled) and known and config.prompt in PROMPTS
 
     async def state(self, config: Row[Any]) -> str:
         if not self._ready(config):
             return "off"
-        smallest = Call(PROMPTS[config.prompt], "", config.max_tokens, 0)
-        _, whole = worst(self.models[config.model], smallest)
+        smallest = Call(PROMPTS[config.prompt], "", config.max_tokens, 0, SHAPE)
+        whole = worst_reading(self.models[config.model], self.models[config.reader], smallest)
         return "on" if await self._fits(config, whole) else "budget"
 
     async def _fits(self, config: Row[Any], cost: int) -> bool:
@@ -144,7 +147,7 @@ class Readings:
         return await self._shown(rows.all())
 
     async def _withdrawn(self, packs: Sequence[Mapping[str, Any]]) -> set[str]:
-        units = {row["id"] for pack in packs for row in pack["evidence"]["statements"]}
+        units = {unit for pack in packs for unit in units_of(pack)}
         found = await self.db.scalars(
             text("SELECT tuvi.kb_withdrawn(cast(:units AS text[]))"), {"units": sorted(units)}
         )
@@ -161,6 +164,7 @@ class Readings:
                 "palace_name": pack["palace"]["name"],
                 "simulated": row.simulated,
                 "model": row.model,
+                "reader": row.reader,
                 "prompt": row.prompt,
                 "knowledge_version": row.knowledge_version,
                 "rules_version": pack["rules_version"],
@@ -198,7 +202,7 @@ class Readings:
         """The reading that answers this request: one that is there already, or a new job."""
         await self.db.execute(text(LOCK))
         config, palace = await self.settings(), pack["palace"]["id"]
-        mark = fingerprint(pack, config.model, config.prompt, self.key)
+        mark = self._mark(pack, config.model, config.reader, config.prompt)
         existing = await self.known(owner, request_key, profile, palace) or await self.db.scalar(
             text(f"""
                 SELECT id FROM tuvi.readings WHERE profile_id=:profile AND palace=:palace
@@ -214,7 +218,11 @@ class Readings:
             raise ReadingError(503, "AI_OFF")
         if not (await self.turns(owner, config.daily_turns))["left"]:
             raise ReadingError(429, "NO_TURNS_LEFT")
-        return await self._queue(owner, profile, request_key, pack, config)
+        chosen = config.model, config.reader, config.prompt
+        return await self._queue(owner, profile, request_key, pack, config, *chosen)
+
+    def _mark(self, pack: Mapping[str, Any], model: str, reader: str, prompt: str) -> str:
+        return fingerprint(pack, (model, prompt, reader, READER), self.key)
 
     async def _given_up(self, profile: UUID, palace: str, mark: str) -> UUID | None:
         """The last of two articles that failed today on the same evidence.
@@ -242,21 +250,21 @@ class Readings:
         request_key: UUID,
         pack: Mapping[str, Any],
         config: Row[Any],
-        model: str | None = None,
-        prompt: str | None = None,
+        model: str,
+        reader: str,
+        prompt: str,
     ) -> UUID:
-        model, prompt = model or config.model, prompt or config.prompt
-        asked = Call(PROMPTS[prompt], message(pack), config.max_tokens, config.timeout_seconds)
-        _, whole = worst(self.models[model], asked)
+        asked = Call(PROMPTS[prompt], message(pack), config.max_tokens, 0, SHAPE)
+        whole = worst_reading(self.models[model], self.models[reader], asked)
         if not await self._fits(config, whole):
             raise ReadingError(503, "AI_BUDGET_REACHED")
         ident: UUID | None = await self.db.scalar(
             text("""
                 INSERT INTO tuvi.readings(owner_id,profile_id,request_key,palace,fingerprint,
-                    knowledge_version,model,simulated,prompt,max_tokens,timeout_seconds,
+                    knowledge_version,model,reader,simulated,prompt,max_tokens,timeout_seconds,
                     encrypted_pack,reserved)
-                VALUES (:owner,:profile,:request_key,:palace,:mark,:version,:model,:simulated,
-                    :prompt,:max_tokens,:timeout,tuvi.profile_encrypt(:pack,:key),:reserved)
+                VALUES (:owner,:profile,:request_key,:palace,:mark,:version,:model,:reader,
+                    :simulated,:prompt,:max_tokens,:timeout,tuvi.profile_encrypt(:pack,:key),:reserved)
                 RETURNING id
             """),
             {
@@ -264,9 +272,10 @@ class Readings:
                 "profile": profile,
                 "request_key": request_key,
                 "palace": pack["palace"]["id"],
-                "mark": fingerprint(pack, model, prompt, self.key),
+                "mark": self._mark(pack, model, reader, prompt),
                 "version": pack["knowledge_version"],
                 "model": model,
+                "reader": reader,
                 "simulated": self.models[model].simulated,
                 "prompt": prompt,
                 "max_tokens": config.max_tokens,
@@ -285,8 +294,8 @@ class Readings:
         await self.db.execute(text(LOCK))
         done = await self.db.scalar(
             text("""
-                UPDATE tuvi.ai_settings SET reading_enabled=:enabled, model=:model, prompt=:prompt,
-                    max_tokens=:max_tokens, timeout_seconds=:timeout_seconds,
+                UPDATE tuvi.ai_settings SET reading_enabled=:enabled, model=:model, reader=:reader,
+                    prompt=:prompt, max_tokens=:max_tokens, timeout_seconds=:timeout_seconds,
                     monthly_budget_cents=:monthly_budget_cents, daily_turns=:daily_turns,
                     revision=revision+1, changed_at=clock_timestamp()
                 WHERE revision=:revision RETURNING revision
@@ -299,7 +308,13 @@ class Readings:
         await self.db.execute(text("SELECT tuvi.end_waiting_readings()"))
 
     async def trial(
-        self, person: UUID, request_key: UUID, pack: Mapping[str, Any], model: str, prompt: str
+        self,
+        person: UUID,
+        request_key: UUID,
+        pack: Mapping[str, Any],
+        model: str,
+        reader: str,
+        prompt: str,
     ) -> None:
         """Runs with the switch off as well, on a made-up chart, and counts against the budget."""
         await self.db.execute(text(LOCK))
@@ -313,7 +328,7 @@ class Readings:
         if busy:
             raise ReadingError(409, "TRIAL_RUNNING")
         config = await self.settings()
-        await self._queue(person, None, request_key, pack, config, model, prompt)
+        await self._queue(person, None, request_key, pack, config, model, reader, prompt)
 
     async def board(self) -> dict[str, Any]:
         config = await self.settings()
@@ -343,6 +358,7 @@ class Readings:
             "settings": {
                 "enabled": config.reading_enabled,
                 "model": config.model,
+                "reader": config.reader,
                 "prompt": config.prompt,
                 "max_tokens": config.max_tokens,
                 "timeout_seconds": config.timeout_seconds,
@@ -439,6 +455,7 @@ class Readings:
                 "sample": pack["sample"],
                 "palace_name": pack["palace"]["name"],
                 "model": row.model,
+                "reader": row.reader,
                 "prompt": row.prompt,
                 "calls": row.calls,
                 "input_tokens": row.input_tokens,
@@ -447,7 +464,7 @@ class Readings:
                 "milliseconds": row.ms,
                 "problems": [
                     {"code": item.code, "at": item.at, "detail": item.detail}
-                    for item in (_problems(row.draft, row.pack) if row.draft else ())
+                    for item in (_problems(row.draft, row.pack, row.review) if row.draft else ())
                 ],
                 "draft": row.draft,
                 "evidence": evidence_view(pack, gone),
@@ -458,10 +475,13 @@ class Readings:
 
 
 @lru_cache(maxsize=16)
-def _problems(draft: str, pack: str) -> tuple[Problem, ...]:
+def _problems(draft: str, pack: str, review: str | None) -> tuple[Problem, ...]:
     """The check gives the same answer every time, so its findings are not stored. A board that is
     open asks every few seconds, though, and a long draft takes a while."""
-    return verify(draft, json.loads(pack)).problems
+    verdict = verify(draft, json.loads(pack))
+    if verdict.article is None or review is None:
+        return verdict.problems
+    return faults(review, len(verdict.article["claims"])) or ()
 
 
 def _article(row: Row[Any], pack: Mapping[str, Any], gone: set[str]) -> dict[str, Any] | None:

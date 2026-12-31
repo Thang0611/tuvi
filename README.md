@@ -74,7 +74,7 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 
 ### Hợp đồng cho bước tích hợp
 
-- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0010_readings. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
+- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0011_second_reader. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
 - [Probe v1](contracts/events/worker-probe.v1.json) chỉ do bộ giám sát nội bộ phát 30 giây một lần. Worker gửi heartbeat 15 giây một lần, bỏ qua probe trùng ID hoặc quá 10 giây, chỉ ghi thời điểm thành công mới nhất và ID có TTL giới hạn. Đọc trạng thái gần nhất khi tải trang. Chưa có tín hiệu là starting, tín hiệu cũ từ 60 giây là degraded, từ 90 giây là unavailable khi broker còn quan sát được. Redis lỗi thì worker unknown. Không để thông tin cũ báo healthy.
 - [Bootstrap](db/bootstrap.sql) chạy một lần bằng quản trị viên trên cluster thử mới với DB tuvi trống. Cấp bí mật riêng từng tài khoản ngoài Git. Chỉ job migration nhận MIGRATION_DATABASE_URL từ kho bí mật. Chạy `uv run --frozen alembic -c db/alembic.ini upgrade head`. Phiên bản lưu ở tuvi.alembic_version. API, worker và backup chỉ đọc bảng phiên bản, không sở hữu schema. Downgrade nền thu hồi quyền, giữ vai trò và schema do bootstrap quản lý.
 - Ba Dockerfile dùng build context gốc. S00.04 bổ sung Compose cho hạ tầng và target migration. API và Worker có hướng dẫn riêng bên dưới. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. Xem [hướng dẫn S00.04](ops/local.md) trước khi khởi động hạ tầng.
@@ -114,7 +114,7 @@ Khi nâng cấp từ S00.04, thay lệnh khởi tạo bằng `python3 ops/script
 | /health/ready | 200 nếu DB truy cập được và revision tương thích. Lỗi kết nối hoặc quá hạn trả 503 DEPENDENCY_UNAVAILABLE. Sai hoặc thiếu bảng phiên bản trả 503 SCHEMA_NOT_READY. Cả hai có Retry-After 5. |
 | /v1/internal/status | Basic Auth admin qua status_admin. Viewer đúng mật khẩu status_viewer nhận 403. Thiếu hoặc sai thông tin trả 401. Admin nhận 200 với trạng thái từng thành phần kể cả khi DB lỗi. |
 
-Khi WORKER_ENABLED=0, API chỉ đọc tình trạng API, DB và Redis. Worker trả unknown, last_success_at bằng null và tổng thể degraded. HTTP không phát probe. HTTP nội bộ chỉ dùng cho local/test. Staging từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Xem S00.08 để thử HTTPS trên máy local. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
+Khi WORKER_ENABLED=0, API chỉ đọc tình trạng API, DB và Redis. Worker trả unknown, last_success_at bằng null và tổng thể degraded. HTTP không phát probe. HTTP nội bộ chỉ dùng cho local/test. Production từ chối đường HTTP thường, không tin X-Forwarded-Proto từ client. Xem S00.08 để thử HTTPS trên máy local. Không đưa Basic Auth lên mạng công cộng. OpenAPI được quản lý tại contracts/openapi.yaml, không xuất trang docs công khai.
 
 Pool mặc định 5 kết nối giữ lại và tối đa 5 kết nối bổ sung. DB_POOL_SIZE, DB_MAX_OVERFLOW và HEALTH_TIMEOUT_SECONDS có thể chỉnh qua Compose. Thời hạn mặc định 1,7 giây, service giới hạn tối đa 1,8 giây để có dư thời gian trả HTTP. Log request dạng JSON chỉ ghi tên route, method đã lọc, mã HTTP, thời lượng, mã phiên bản, môi trường, thời gian và request ID. Dùng UUID hợp lệ của client hoặc sinh mới. Mọi phản hồi ứng dụng có Cache-Control no-store.
 
@@ -216,7 +216,7 @@ Web chỉ chuyển tiếp GET đến ba đường dẫn cố định của FastA
 
 Lỗi HTTP 401 và 403 trở về đăng nhập. Gateway cục bộ trả 502 khi trạng thái không đọc được, 504 khi hết thời gian. Readiness dùng ngân sách 1.850 ms ở gateway, lỗi phụ thuộc trả 503 cùng Retry-After 5. Healthcheck của container Web chỉ kiểm tra giao diện có thể phục vụ trang đăng nhập. Không dùng nó thay thế readiness của API.
 
-Đây là HTTP trên loopback cho local/test. Dùng cấu hình S00.08 riêng cho HTTPS. Chưa mở staging. Không chuyển tiếp cổng này ra mạng ngoài. D02 chỉ áp dụng cho bản thử. Trang trạng thái dùng phông dự phòng của hệ thống.
+Đây là HTTP trên loopback cho local/test. Dùng cấu hình S00.08 riêng cho HTTPS. Production có hướng dẫn riêng ở [ops/production.md](ops/production.md). Không chuyển tiếp cổng này ra mạng ngoài. D02 chỉ áp dụng cho bản thử. Trang trạng thái dùng phông dự phòng của hệ thống.
 
 ### Kiểm tra Web
 
@@ -254,7 +254,7 @@ Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao prob
 
 ## S01 · Trang chủ, lá số mẫu và thông tin
 
-Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0010_readings` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
+Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0011_second_reader` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -278,7 +278,7 @@ Bài thử dùng project Docker cách ly, tạo bản nháp tổng hợp, kiểm
 
 D01 và D02 được duyệt thủ công theo [sổ quyết định](docs/tuvi/decisions.md). D03 đang chờ. Dùng project local/test riêng với mTLS theo S00.08 và mở trang chủ qua HTTPS. Chỉ nhập dữ liệu giả. [Miền đã đối chiếu](docs/tuvi/calendar-s02.md) gồm hai năm âm 2000 và 2023. Giờ Việt Nam 23:00–00:59 bị chặn. Khi chưa biết giờ, chọn “Chưa biết” để chỉ đổi ngày. Tạo lá số thật và thanh toán đều chưa mở.
 
-Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0010_readings, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
+Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0011_second_reader, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
 
 POST /v1/charts/preview và /delete bên dưới đường dẫn đó nhận JSON cùng X-Tuvi-Preview bằng 1. Xem [hợp đồng](contracts/openapi.yaml). Trình duyệt giữ nội dung trong bộ nhớ trang. Cookie tuvi_guest chỉ dành cho `/v1/charts` và các đường dẫn con, Secure, HttpOnly, SameSite Strict, tối đa 48 giờ sau lần cấp gần nhất. Khóa phiên dùng để mã hóa riêng dữ liệu đối chiếu, biệt danh và bối cảnh. DB giữ mã băm phiên. Nháp hết hiệu lực sau 24 giờ. API chạy dọn mỗi phút khi hoạt động, giữ UUID, mã băm phiên và hạn dùng thêm tối đa 24 giờ để báo 410. Nếu API dừng, việc dọn bị hoãn. Sửa hoặc xóa trên trang gửi yêu cầu xóa nháp. Đóng trang hoặc mất phản hồi có thể để lại nháp đến lần dọn sau. Không đưa cookie, nội dung nhập hay bản sao DB vào bằng chứng.
 
@@ -292,7 +292,7 @@ Bài thử kiểm tra phiên khách, ngày sai, tháng nhuận, gửi trùng, s�
 
 ## S03 · Đọc 12 cung trên mẫu tổng hợp
 
-Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0010_readings`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
+Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0011_second_reader`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
 
 1. Mở trang chủ, chọn **Điền ví dụ** rồi **Đối chiếu ngày sinh**. Chỉ [đầu vào mẫu](contracts/examples/preview-solar.json) theo dương lịch, giờ chính xác, giới tính và năm xem đã định mới mở trình đọc. Biệt danh và bối cảnh không tham gia tính.
 2. Kiểm tra bản xác nhận và cảnh báo. Chọn **Mở lá số mẫu** để tạo và đọc bản chụp. Chọn từng cung bằng chuột hoặc bàn phím, đối chiếu tam hợp, xung chiếu, sao gốc và lưu tinh. Có thể đổi giữa danh sách và lưới, ẩn đường nối và phóng to.
@@ -336,7 +336,7 @@ Chạy từ checkout sạch với công cụ S00.08. Bài thử dùng Docker mTL
 
 ## S05 · Tài khoản thử và hồ sơ đã lưu
 
-Chỉ dùng project local/test riêng với mTLS như S00.08 và dữ liệu tổng hợp. Ghép thêm `compose.accounts.yaml` để bật API tài khoản, trang `/ho-so` và việc dọn hồ sơ ở worker. Chạy `ops/scripts/init-secrets.py --add-s05` để tạo `profile_key`, rồi chạy migration đến `0010_readings`. Khi tắt công tắc, API trả 404 cho mọi đường dẫn tài khoản và web không có trang `/ho-so`.
+Chỉ dùng project local/test riêng với mTLS như S00.08 và dữ liệu tổng hợp. Ghép thêm `compose.accounts.yaml` để bật API tài khoản, trang `/ho-so` và việc dọn hồ sơ ở worker. Chạy `ops/scripts/init-secrets.py --add-s05` để tạo `profile_key`, rồi chạy migration đến `0011_second_reader`. Khi tắt công tắc, API trả 404 cho mọi đường dẫn tài khoản và web không có trang `/ho-so`.
 
 Email chỉ nhận địa chỉ `@example.test`. Mã xác minh và mã khôi phục nằm ở bảng `tuvi.account_test_mail` để QA đọc trực tiếp, không gửi thư và không trả qua HTTP. Phiên dùng cookie `tuvi_session` HttpOnly, Secure, SameSite Strict tại `/v1`. Người dùng chọn riêng ba quyền sử dụng dữ liệu, lưu bản đối chiếu thành hồ sơ, tìm, đổi tên, xuất JSON và xóa. Xóa chặn đọc ngay, worker dọn dữ liệu sau. Hồ sơ được mã hóa bằng `profile_key`.
 
@@ -352,7 +352,7 @@ Bài thử đăng ký, xác minh, đăng nhập, lưu, xuất và xóa hồ sơ 
 
 ## S06 · Quản trị, quy tắc và phục hồi
 
-Chỉ dùng project local/test riêng với mTLS và dữ liệu tổng hợp. Ghép `compose.admin.yaml` sau `compose.accounts.yaml`, chạy `ops/scripts/init-secrets.py --add-s06` để tạo `backup_key`. Lớp này bật API `/v1/admin`, trang `/quan-tri`, việc chạy mẫu ở worker và dịch vụ `backup`. Khi tắt, API trả 404 và web không có trang. Bản thử công khai chặn cả hai đường dẫn.
+Chỉ dùng project local/test riêng với mTLS và dữ liệu tổng hợp. Ghép `compose.backup.yaml` rồi `compose.admin.yaml` sau `compose.accounts.yaml`, chạy `ops/scripts/init-secrets.py --add-s06` để tạo `backup_key`. Lớp quản trị bật API `/v1/admin`, trang `/quan-tri` và việc chạy mẫu ở worker; dịch vụ `backup` nằm ở lớp sao lưu. Khi tắt, API trả 404 và web không có trang. Production chặn cả hai đường dẫn.
 
 Quản trị viên đầu tiên chỉ cấp được từ máy chủ, cho tài khoản đã xác minh email:
 
@@ -379,7 +379,7 @@ Vòng đời một thay đổi quy tắc:
 4. Quản trị phát hành cho 5–100% khách. Mỗi khách giữ một phía chừng nào còn phiên khách 48 giờ. Muốn tăng tỷ lệ thì lượt kiểm phải còn hiệu lực. Nhật ký ghi số mẫu đã đạt và số mẫu có đáp án từ sách ở mỗi lần phát hành.
 5. Quay lui là đổi con trỏ về bản đã từng phục vụ toàn bộ khách hoặc bản trong mã nguồn, không phục hồi cơ sở dữ liệu. Lá số đã lập giữ nguyên quy tắc lúc lập.
 
-Bản sao ngoài máy chủ là lớp riêng, tắt khi không ghép: thêm `compose.offsite.yaml` sau `compose.admin.yaml`, cần tệp `offsite_key`, `OFFSITE_ENDPOINT` và `OFFSITE_BUCKET`. Giữ bản 15 phút trong 7 ngày, bản mỗi ngày trong 90 ngày, bản mỗi tháng trong 12 tháng. Cách cài và phục hồi ở [ops/recovery.md](ops/recovery.md).
+Bản sao ngoài máy chủ là lớp riêng, tắt khi không ghép: thêm `compose.offsite.yaml` sau `compose.backup.yaml`, cần tệp `offsite_key`, `OFFSITE_ENDPOINT` và `OFFSITE_BUCKET`. Giữ bản 15 phút trong 7 ngày, bản mỗi ngày trong 90 ngày, bản mỗi tháng trong 12 tháng. Cách cài và phục hồi ở [ops/recovery.md](ops/recovery.md).
 
 Số liệu vận hành là số đếm theo giờ, không có dữ liệu cá nhân. Đơn hàng, giao luận giải và phản hồi chưa có nguồn dữ liệu cho tới S08–S09; trang ghi rõ là chưa có, không hiện số 0. Chi phí AI nằm ở thẻ **AI**.
 
@@ -426,16 +426,18 @@ uv run --frozen python tools/knowledge.py check GOI.json
 docker compose <các tệp -f như trên> run --rm --no-deps -T migrate python -m db.knowledge import < GOI.json
 ```
 
-Nhập chỉ làm được bằng lệnh trên máy chủ. Sau đó quản trị phát hành, quay lui, thu hồi hoặc khôi phục một nguồn ở thẻ **Kho tri thức**. Nơi không mở `/quan-tri`, như bản thử công khai, thì phát hành bằng `python -m db.knowledge publish TEN_BAN MA_GOI`, quay lui bằng `rollback TEN_BAN` và ngừng dùng bằng `off`, cùng cách chạy như lệnh `import` ở trên. Thu hồi có hiệu lực ngay: tổng quan bỏ câu của sách đó và bài đã viết gỡ các ý dựa vào nó. Khi bộ đọc sách đổi phiên bản (`CHECKER`), gói cũ vẫn phục vụ nhưng muốn phát hành lại phải dựng gói mới.
+Nhập chỉ làm được bằng lệnh trên máy chủ. Sau đó quản trị phát hành, quay lui, thu hồi hoặc khôi phục một nguồn ở thẻ **Kho tri thức**. Nơi không mở `/quan-tri`, như production, thì phát hành bằng `python -m db.knowledge publish TEN_BAN MA_GOI`, quay lui bằng `rollback TEN_BAN` và ngừng dùng bằng `off`, cùng cách chạy như lệnh `import` ở trên. Thu hồi có hiệu lực ngay: tổng quan bỏ câu của sách đó và bài đã viết gỡ các ý dựa vào nó. Khi bộ đọc sách đổi phiên bản (`CHECKER`), gói cũ vẫn phục vụ nhưng muốn phát hành lại phải dựng gói mới.
 
 Nhãn "đã xác minh chuyên môn" chỉ ghi được bằng `python -m db.knowledge review`, kèm tên người, nguồn và ngày. API, worker và trang quản trị không có quyền này. Hiện chưa có câu nào mang nhãn đó.
 
 ### Mô hình, ngân sách và công tắc
 
-Thẻ **AI** ở `/quan-tri` chọn mô hình, độ dài tối đa, thời gian chờ, trần chi phí mỗi tháng, số lượt mỗi khách trong 24 giờ và công tắc. Mặc định là tắt. Nút chạy thử viết một bài trên lá số mẫu do máy sinh, tính vào ngân sách, và chạy được cả khi công tắc đang tắt.
+Thẻ **AI** ở `/quan-tri` chọn mô hình viết, mô hình đọc lại, độ dài tối đa, thời gian chờ, trần chi phí mỗi tháng, số lượt mỗi khách trong 24 giờ và công tắc. Mặc định là tắt. Nút chạy thử viết một bài trên lá số mẫu do máy sinh, tính vào ngân sách, và chạy được cả khi công tắc đang tắt.
 
 - Tắt hoặc chạm trần: yêu cầu mới bị từ chối có lời giải thích, bài cũ vẫn đọc được, không ai mất lượt.
-- Bài sai được sửa một lần. Vẫn sai thì khách thấy câu sách do máy ghép và được trả lượt.
+- Bài viết xong được phần mềm kiểm, rồi mô hình đọc lại so từng ý với câu sách nó dẫn. Ý bị báo lỗi thì bỏ, còn ít ý quá thì viết lại đúng một lần. Vẫn sai thì khách thấy câu sách do máy ghép và được trả lượt. Bài chưa được đọc lại thì không hiện.
+- Hai mô hình phải cùng là thật hoặc cùng là giả lập. `gia-lap-soat` là bản giả lập luôn tìm ra lỗi, để thử đường này.
+- Trang tách ba phần của mỗi ý: sách nói gì, AI suy ra gì, bạn có thể thử gì.
 - Mọi mô hình hiện chỉ có ở `local` và `test`. Thêm nhà cung cấp là một lớp có hàm `write` và một dòng trong `MODELS` của `src/adapters/writers.py`.
 - Mẫu lệnh không bao giờ sửa dưới cùng một tên. Đổi lời thì thêm tên mới vào `PROMPTS`.
 
@@ -449,7 +451,7 @@ export WRITER_URL=https://dia-chi-nha-cung-cap/v1
 docker compose <các tệp -f như trên> -f compose.writer.yaml --profile workers up -d --wait api worker-readings
 ```
 
-Sau đó vào thẻ **AI**, đặt ngân sách tháng, chọn mô hình rồi bấm chạy thử trước khi mở cho hồ sơ. Chỉ `worker-readings` giữ khóa và có đường ra ngoài. Khi dịch vụ không trả lời, nhật ký của worker ghi mã, ví dụ `provider_http_401` thường là sai khóa, `provider_http_402` hết tiền, `provider_http_429` gọi quá nhanh. Đổi khóa: xóa tệp `writer_key` rồi chạy lại lệnh đầu.
+Sau đó vào thẻ **AI**, đặt ngân sách tháng, chọn cả hai mô hình rồi bấm chạy thử trước khi mở cho hồ sơ. Chỉ `worker-readings` giữ khóa và có đường ra ngoài. Khi dịch vụ không trả lời, nhật ký của worker ghi mã, ví dụ `provider_http_401` thường là sai khóa, `provider_http_402` hết tiền, `provider_http_429` gọi quá nhanh. Đổi khóa: xóa tệp `writer_key` rồi chạy lại lệnh đầu.
 
 Bộ kiểm thử dùng máy chủ giả trong máy, không gọi ra ngoài:
 
@@ -457,7 +459,7 @@ Bộ kiểm thử dùng máy chủ giả trong máy, không gọi ra ngoài:
 .venv/bin/python tools/ci.py S07
 ```
 
-Bài thử dùng một cuốn sách giả. Nó đi từ lá số chưa có tài liệu, nhập và phát hành sách, viết bài, mất kết nối cơ sở dữ liệu giữa chừng, gửi trùng, hai worker, bài sai hai lần, tắt AI, rút quyền đồng ý, thu hồi sách, xóa hồ sơ, tới phục hồi từ bản sao lưu.
+Bài thử dùng một cuốn sách giả. Nó đi từ lá số chưa có tài liệu, nhập và phát hành sách, viết bài, đọc lại, mất kết nối cơ sở dữ liệu giữa chừng, gửi trùng, hai worker, bài sai hai lần, tắt AI, rút quyền đồng ý, thu hồi sách, xóa hồ sơ, tới phục hồi từ bản sao lưu.
 
 ## E01 · Lịch âm và bộ lập lá số thật, bản phát triển
 
@@ -485,7 +487,7 @@ uv run --frozen pytest -q tests/unit/test_lunar.py tests/unit/test_calendar.py \
   tests/unit/test_tuvi_engine.py tests/unit/test_chart.py tests/unit/test_periods.py
 ```
 
-Đáp án trong các tệp này lấy từ lịch công bố và lá số tính tay theo quy tắc, không lấy từ đầu ra của bộ lập. Bản thử công khai dựng theo [ops/public-test.md](ops/public-test.md).
+Đáp án trong các tệp này lấy từ lịch công bố và lá số tính tay theo quy tắc, không lấy từ đầu ra của bộ lập. Trang công khai dựng theo [ops/production.md](ops/production.md).
 
 Các pha trình duyệt của S02–S04 trong `tests/integration` đã chuyển sang lá số thật: so mọi sao của phản hồi với màn hình, giờ Tý muộn, tứ trụ, phi hóa, lưu tinh và phần bị ẩn trong bản xuất.
 

@@ -5,6 +5,7 @@ import os
 import time
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from threading import Event
@@ -23,6 +24,7 @@ from apps.worker.profile_purge import ProfilePurge
 from apps.worker.runtime import Settings
 from src.adapters.writers import MODELS, Call, Model, Reply, WriterDown
 from src.application.reading import message, reading_key
+from src.application.rereading import READER_PROMPT
 from src.domain.chart import RULES_VERSION
 from src.domain.rule_samples import GENERATED
 from tests.unit.test_admin_db import ADMIN, SPEC
@@ -178,15 +180,21 @@ class ReadingCase(KnowledgeCase):
 
 
 class Scripted:
-    """A model that does what the test says, one answer or exception after the other."""
+    """A model that does what the test says, one answer or exception after the other.
 
-    def __init__(self, *answers: Any) -> None:
-        self.answers = list(answers)
+    The same one reads what it wrote. It finds nothing wrong unless the test says so.
+    """
+
+    def __init__(self, *answers: Any, read: Iterable[Any] = ()) -> None:
+        self.answers, self.read = list(answers), list(read)
         self.asked: list[Call] = []
+        self.reread: list[Call] = []
 
     def write(self, call: Call) -> Reply:
-        self.asked.append(call)
-        answer = self.answers.pop(0)
+        rereading = call.system == READER_PROMPT
+        (self.reread if rereading else self.asked).append(call)
+        answers = self.read if rereading else self.answers
+        answer = good if rereading and not answers else answers.pop(0)
         if isinstance(answer, BaseException):
             raise answer
         if callable(answer):
@@ -204,6 +212,30 @@ def good(call: Call) -> Reply:
 
 def wrong(call: Call) -> Reply:
     return MODELS["gia-lap-sai"].make().write(call)
+
+
+def faulty(*found: int, fault: str = "nguoc", why: str = "chữ này ngược ý") -> Callable[..., Reply]:
+    """A reader that finds fault with these items. 0 is the summary, claims start at 1."""
+
+    def reader(call: Call) -> Reply:
+        checks = [
+            {"n": item["n"], "why": why, "fault": fault}
+            if item["n"] in found
+            else {"n": item["n"], "why": "", "fault": "khong"}
+            for item in json.loads(call.content)["items"]
+        ]
+        return Reply("done", json.dumps({"checks": checks}), 900, 90)
+
+    return reader
+
+
+def spoiled(reply: Reply, words: str) -> Reply:
+    """The reply with these characters, taken literally, inside its first piece of text."""
+    if "HALF" in reply.text:
+        return replace(reply, text=reply.text.replace("HALF", words))
+    article = json.loads(reply.text)
+    article["claims"][0]["source_ids"].append("HALF")
+    return replace(reply, text=json.dumps(article).replace("HALF", words))
 
 
 class AdmissionTest(ReadingCase):
@@ -332,14 +364,21 @@ class AdmissionTest(ReadingCase):
         """A setting outlives the build that offered it, for example after a rollback."""
         client, profile = self.customer()
         ident = self.ask(client, profile)["id"]
-        for values in ({"prompt": "cung-9"}, {"model": "mo-hinh-khac"}):
+        for values in ({"prompt": "cung-9"}, {"model": "mo-hinh-khac"}, {"reader": "nguoi-khac"}):
             with self.subTest(values):
-                self.set(**{"prompt": "cung-1", "model": "gia-lap", **values})
+                known = {"prompt": "cung-2", "model": "gia-lap", "reader": "gia-lap"}
+                self.set(**known | values)
                 self.assertEqual(self.desk(client, profile)["state"], "off")
                 self.assertEqual(self.ask(client, profile, "quan_loc", 503)["code"], "AI_OFF")
                 self.assertEqual(self.boss.get(AI).json()["state"], "off")
         # The same for a job that was queued by another build.
         self.admin.execute("UPDATE tuvi.readings SET prompt='cung-9'")
+        self.assertEqual(self.work(), ["canceled"])
+        self.assertEqual((self.read(client, ident)["reason"], self.calls()), ("off", []))
+        # One from before the second reader has nobody to read it, so nobody writes it either.
+        self.set(**known)
+        ident = self.ask(client, profile)["id"]
+        self.admin.execute("UPDATE tuvi.readings SET reader=NULL WHERE finished_at IS NULL")
         self.assertEqual(self.work(), ["canceled"])
         self.assertEqual((self.read(client, ident)["reason"], self.calls()), ("off", []))
 
@@ -404,19 +443,25 @@ class WorkerTest(ReadingCase):
         for claim in done["article"]["claims"]:
             self.assertLessEqual(set(claim["statements"]), shown)
             self.assertTrue(claim["facts"])
-        self.assertEqual((done["prompt"], done["knowledge_version"]), ("cung-1", "thu-1"))
+        self.assertEqual((done["prompt"], done["knowledge_version"]), ("cung-2", "thu-1"))
+        self.assertEqual((done["model"], done["reader"]), ("gia-lap", "gia-lap"))
+        self.assertTrue(done["article"]["summary"]["facts"])
         stranger, _ = self.customer()
         self.assertEqual(self.read(stranger, ident, 404)["code"], "NOT_FOUND")
         row = self.row(ident)
-        self.assertEqual((row["reserved"], row["answers"], row["encrypted_draft"]), (0, 1, None))
-        (call,) = self.calls()
-        self.assertEqual((call["phase"], call["outcome"]), ("write", "done"))
+        self.assertEqual((row["reserved"], row["answers"]), (0, 1))
+        self.assertEqual((row["encrypted_draft"], row["encrypted_review"]), (None, None))
+        calls = self.calls()
         self.assertEqual(
-            call["cost"], MODELS["gia-lap"].cost(call["input_tokens"], call["output_tokens"])
+            [(call["phase"], call["prompt"], call["outcome"]) for call in calls],
+            [("write", "cung-2", "done"), ("reread", "soat-1", "done")],
         )
+        for call in calls:
+            price = MODELS["gia-lap"].cost(call["input_tokens"], call["output_tokens"])
+            self.assertEqual(call["cost"], price)
         # The evidence has not changed, so asking again returns the same article for nothing.
         self.assertEqual(self.ask(client, profile, status=200)["id"], ident)
-        self.assertEqual((len(self.calls()), self.work()), (1, []))
+        self.assertEqual((len(self.calls()), self.work()), (2, []))
 
     def test_one_mistake_is_repaired_once(self) -> None:
         client, profile = self.customer()
@@ -427,7 +472,8 @@ class WorkerTest(ReadingCase):
         self.assertNotIn("draft", first)
         self.assertIn("2031", second["draft"])
         self.assertTrue(second["problems"])
-        self.assertEqual([call["phase"] for call in self.calls()], ["write", "repair"])
+        phases = [call["phase"] for call in self.calls()]
+        self.assertEqual(phases, ["write", "repair", "reread"])
         row = self.row(ident)
         self.assertEqual(row["answers"], 2)
         self.assertLessEqual({"absolute", "time", "money"}, set(row["problems"]))
@@ -476,8 +522,119 @@ class WorkerTest(ReadingCase):
         self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
         self.assertEqual(
             [(call["phase"], call["outcome"]) for call in self.calls()],
-            [("write", "done"), ("repair", "done")],
+            [("write", "done"), ("repair", "done"), ("reread", "done")],
         )
+
+    def test_half_a_character_in_an_answer_never_reaches_the_staff_board(self) -> None:
+        """An escape like this is plain text until it is decoded. The board could not send it, so
+        it could neither be opened nor used to switch the AI off."""
+        half = "\\ud800"
+        body = {"sample": SAMPLE, "palace": PALACE, "prompt": "cung-2"}
+        body |= {"model": "gia-lap", "reader": "gia-lap"}
+        for model in (
+            Scripted(*[lambda call: spoiled(good(call), half)] * 2),
+            Scripted(good, read=[faulty(0, why="HALF")] * 2),
+        ):
+            for at, answer in enumerate(model.read):
+                model.read[at] = lambda call, answer=answer: spoiled(answer(call), half)
+            reply = self.boss.post(AI + "/trial", headers=AUTH, json=body)
+            self.assertEqual(reply.status_code, 202, reply.text)
+            self.work(self.hand(models=model.models()))
+            self.assertFalse(self.switch(False)["settings"]["enabled"])
+
+    def test_a_claim_the_reader_finds_fault_with_is_never_shown(self) -> None:
+        # Three claims. Two left are too few before the one repair, and enough after it.
+        client, profile = self.customer(**RICH)
+        ident = self.ask(client, profile)["id"]
+        model = Scripted(good, good, read=[faulty(1), faulty(2, fault="them")])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        repair = json.loads(model.asked[1].content)
+        self.assertEqual(
+            [(item["at"], "chữ này ngược ý" in item["detail"]) for item in repair["problems"]],
+            [("claims.0", True)],
+        )
+        phases = [call["phase"] for call in self.calls()]
+        self.assertEqual(phases, ["write", "reread", "repair", "reread"])
+        written = json.loads(good(model.asked[1]).text)["claims"]
+        shown = self.read(client, ident)["article"]
+        self.assertEqual(len(written), 3)
+        self.assertEqual(
+            [claim["interpretation"] for claim in shown["claims"]],
+            [written[0]["interpretation"], written[2]["interpretation"]],
+        )
+        self.assertEqual(set(self.row(ident)["problems"]), {"reread_added", "reread_opposite"})
+        # The reader gets the passages and the claims, and nothing about the person.
+        asked = json.loads(model.reread[0].content)
+        self.assertEqual(set(asked), {"quotes", "items"})
+        self.assertEqual([item["n"] for item in asked["items"]], [0, 1, 2, 3])
+
+    def test_an_article_whose_summary_stays_wrong_is_not_shown(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile)["id"]
+        model = Scripted(good, good, read=[faulty(0), faulty(0)])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["needs_review"])
+        failed = self.read(client, ident)
+        self.assertEqual((failed["reason"], failed["article"]), ("failed_check", None))
+        self.assertIsNone(self.row(ident)["encrypted_review"])
+        self.assertEqual(self.desk(client, profile)["turns"]["left"], 3)
+
+    def test_an_article_nobody_has_read_waits_and_is_not_written_again(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile)["id"]
+        answers = [Reply("done", "Bài này hay.", 900, 9), Reply("refusal", "", 900, 1), good]
+        model = Scripted(good, read=answers)
+        hand = self.hand(models=model.models())
+        with patch.object(worker, "event") as event:
+            self.assertEqual(self.work(hand), ["retry_wait", "retry_wait", "ready"])
+        self.assertEqual(
+            [call.args for call in event.call_args_list],
+            [("readings", "reread_schema"), ("readings", "reread_refusal")],
+        )
+        self.assertEqual((len(model.asked), len(model.reread)), (1, 3))
+        outcomes = [(call["phase"], call["outcome"]) for call in self.calls()]
+        read = [("reread", "schema"), ("reread", "refusal"), ("reread", "done")]
+        self.assertEqual(outcomes, [("write", "done"), *read])
+        self.assertTrue(self.read(client, ident)["article"]["claims"])
+        # Silent for good: no article, and no turn lost.
+        other = self.ask(client, profile, "quan_loc")["id"]
+        model = Scripted(good, read=[WriterDown()] * 3)
+        states = self.work(self.hand(models=model.models()))
+        self.assertEqual(states, ["retry_wait", "retry_wait", "needs_review"])
+        failed = self.read(client, other)
+        self.assertEqual((failed["reason"], failed["article"]), ("unavailable", None))
+        self.assertEqual(self.desk(client, profile)["turns"]["left"], 2)
+
+    def test_what_a_reader_said_is_not_paid_for_twice(self) -> None:
+        class Killed(BaseException):
+            pass
+
+        client, profile = self.customer()
+        self.ask(client, profile)
+        model = Scripted(good)
+        with patch.object(worker, "_publish", side_effect=Killed), self.assertRaises(Killed):
+            worker.step(self.hand(models=model.models()))
+        self.expire()
+        idle = Scripted()
+        self.assertEqual(self.work(self.hand(models=idle.models())), ["ready"])
+        self.assertEqual((idle.asked, idle.reread), ([], []))
+
+    def test_a_worker_shows_it_is_alive_before_every_call(self) -> None:
+        client, profile = self.customer()
+        self.ask(client, profile)
+        beats: list[int] = []
+        hand = self.hand(models=Scripted(wrong, good).models())
+        self.assertEqual(self.work(replace(hand, beat=lambda: beats.append(1))), ["ready"])
+        self.assertEqual(len(beats), 3)
+
+    def test_an_answer_without_a_bill_keeps_the_highest_price(self) -> None:
+        client, profile = self.customer()
+        self.ask(client, profile)
+        silent = Scripted(lambda call: replace(good(call), input_tokens=None, output_tokens=None))
+        self.assertEqual(self.work(self.hand(models=silent.models())), ["ready"])
+        first, second = self.calls()
+        self.assertEqual((first["input_tokens"], first["output_tokens"]), (None, None))
+        self.assertGreater(first["cost"], 1_000)
+        self.assertLess(second["cost"], first["cost"])
 
     def test_a_purge_that_meets_an_answer_waits_for_it(self) -> None:
         """Both touch the reading first. The other way round they would block each other."""
@@ -519,6 +676,7 @@ class WorkerTest(ReadingCase):
                 states = self.work(self.hand(models=model.models()))
             self.assertEqual(waiting[0].result(timeout=5), (1,))
         self.assertIn(states, (["lost"], ["canceled"]))
+        self.assertEqual(model.reread, [])
         self.assertEqual([call["outcome"] for call in self.calls()], ["done"])
 
     def test_a_lost_connection_is_tried_three_times_with_growing_waits(self) -> None:
@@ -545,7 +703,7 @@ class WorkerTest(ReadingCase):
         self.ask(client, profile)
         model = Scripted(WriterDown(billed=True), good)
         self.assertEqual(self.work(self.hand(models=model.models())), ["retry_wait", "ready"])
-        lost, kept = self.calls()
+        lost, kept, _ = self.calls()
         self.assertEqual((lost["outcome"], kept["outcome"]), ("error", "done"))
         self.assertGreater(lost["cost"], kept["cost"])
 
@@ -569,8 +727,9 @@ class WorkerTest(ReadingCase):
         self.expire()
         idle = Scripted()
         self.assertEqual(self.work(self.hand(models=idle.models())), ["ready"])
-        self.assertEqual(idle.asked, [])
-        self.assertEqual([call["outcome"] for call in self.calls()], ["sent", "done"])
+        self.assertEqual((idle.asked, len(idle.reread)), ([], 1))
+        phases = [(call["phase"], call["outcome"]) for call in self.calls()]
+        self.assertEqual(phases, [("write", "sent"), ("write", "done"), ("reread", "done")])
         self.assertEqual(self.desk(client, profile)["turns"]["left"], 2)
 
     def expire(self) -> None:
@@ -592,8 +751,8 @@ class WorkerTest(ReadingCase):
         self.assertEqual(worker.step(self.hand(models=slow.models())), "lost")
         self.assertEqual(self.read(client, ident)["state"], "ready")
         self.assertEqual(self.row(ident)["attempt"], 2)
-        # Both calls were paid for, and both are on record.
-        self.assertEqual([call["outcome"] for call in self.calls()], ["done", "done"])
+        # Every call was paid for and is on record.
+        self.assertEqual([call["outcome"] for call in self.calls()], ["done"] * 3)
 
     def test_two_workers_share_the_queue(self) -> None:
         self.set(daily_turns=10)
@@ -605,7 +764,7 @@ class WorkerTest(ReadingCase):
         with ThreadPoolExecutor(max_workers=3) as pool:
             states = [state for part in pool.map(self.work, hands) for state in part]
         self.assertEqual(states, ["ready"] * 6)
-        self.assertEqual(len(self.calls()), 6)
+        self.assertEqual(len(self.calls()), 12)
 
     def test_a_job_that_always_kills_the_worker_is_given_up(self) -> None:
         client, profile = self.customer()
@@ -660,7 +819,8 @@ class StopTest(ReadingCase):
     def test_switching_off_ends_what_waits_with_no_worker_there(self) -> None:
         client, profile = self.customer()
         idents = [self.ask(client, profile, palace)["id"] for palace in (PALACE, "quan_loc")]
-        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap", "prompt": "cung-1"}
+        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap", "reader": "gia-lap"}
+        body |= {"prompt": "cung-2"}
         self.assertEqual(self.boss.post(AI + "/trial", headers=AUTH, json=body).status_code, 202)
         board = self.switch(False)
         # A trial runs with the switch off as well.
@@ -793,10 +953,10 @@ class StopTest(ReadingCase):
         refused = self.ask(client, profile, "quan_loc", 503)
         self.assertEqual(refused["code"], "AI_BUDGET_REACHED")
         self.assertEqual(self.work(), ["ready"])
-        (call,) = self.calls()
-        self.assertLess(call["cost"], reserved)
+        spent = sum(call["cost"] for call in self.calls())
+        self.assertLess(spent, reserved)
         total = self.admin.execute("SELECT tuvi.ai_committed()").fetchone()
-        self.assertEqual(total, (call["cost"],))
+        self.assertEqual(total, (spent,))
         # Last month's money does not count.
         self.admin.execute("UPDATE tuvi.llm_calls SET at=at-interval '32 days'")
         self.assertEqual(self.admin.execute("SELECT tuvi.ai_committed()").fetchone(), (0,))
@@ -873,8 +1033,7 @@ class StopTest(ReadingCase):
             db.execute("SELECT tuvi.purge_profile_batch()")
         self.assertEqual(self.admin.execute("SELECT count(*) FROM tuvi.readings").fetchone(), (0,))
         # The money stays on record, tied to nobody.
-        (call,) = self.calls()
-        self.assertIsNone(call["reading_id"])
+        self.assertEqual([call["reading_id"] for call in self.calls()], [None, None])
 
 
 class PrivacyTest(ReadingCase):
@@ -901,7 +1060,8 @@ class PrivacyTest(ReadingCase):
         self.assertEqual(*(len(row["encrypted_pack"]) for row in rows))
         self.assertEqual(*(row["reserved"] for row in rows))
         self.assertEqual(self.work(), ["ready", "ready"])
-        self.assertEqual(*(call["input_tokens"] for call in self.calls()))
+        sizes = {(call["phase"], call["input_tokens"]) for call in self.calls()}
+        self.assertEqual(len(sizes), 2)
 
     def test_the_database_holds_no_readable_word_of_a_reading(self) -> None:
         client, profile = self.customer()
@@ -932,7 +1092,7 @@ class PrivacyTest(ReadingCase):
             self.assertNotIn(word.encode().hex(), dump)
             self.assertNotIn(word.encode(), seen[0])
         # What left for the model names nobody.
-        for call in model.asked:
+        for call in (*model.asked, *model.reread):
             for private in ("QA_PRIVATE_NAME", profile, ident, "example.test"):
                 self.assertNotIn(private, call.system + call.content)
             self.assertNotRegex(call.content, r"(19|20)\d\d-\d\d")
@@ -989,13 +1149,16 @@ class PrivacyTest(ReadingCase):
         with patch.dict(os.environ, {"WRITER_ENABLED": "1"}):
             later = self.enterContext(TestClient(create_app(), base_url="https://testserver"))
         later.cookies = self.boss.cookies
-        self.assertEqual(names(later), {"gpt-6.2-sol", "gpt-6.1-terra"})
-        self.set(model="gpt-6.2-sol")
+        self.assertEqual(names(later), {"gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"})
         client, profile = self.customer()
-        # The setting outlives the switch, and then nobody is promised an article.
-        self.assertEqual(self.desk(client, profile)["state"], "off")
         customer = self.enterContext(TestClient(later.app, base_url="https://testserver"))
         customer.cookies = client.cookies
+        # A program that finds no faults may not read for a real writer.
+        self.set(model="gpt-6.3-astra")
+        self.assertEqual(self.desk(customer, profile)["state"], "off")
+        self.set(reader="gpt-6.2-sol")
+        # The setting outlives the switch, and then nobody is promised an article.
+        self.assertEqual(self.desk(client, profile)["state"], "off")
         board = self.desk(customer, profile)
         self.assertEqual((board["state"], board["simulated"]), ("on", False))
 
@@ -1036,7 +1199,8 @@ class PrivacyTest(ReadingCase):
 
 class StaffTest(ReadingCase):
     CHANGE = {
-        "enabled": True, "model": "gia-lap-sua", "prompt": "cung-1", "max_tokens": 2000,
+        "enabled": True, "model": "gia-lap-sua", "reader": "gia-lap-soat", "prompt": "cung-2",
+        "max_tokens": 2000,
         "timeout_seconds": 30, "monthly_budget_cents": 500, "daily_turns": 5,
         "revision": 1, "reason": "Bộ thử",
     }  # fmt: skip
@@ -1069,6 +1233,8 @@ class StaffTest(ReadingCase):
         self.assertIn("gia-lap-sua", trail[0][1])
         for bad in (
             {"model": "claude-khong-co"},
+            {"reader": "claude-khong-co"},
+            {"reader": "gpt-6.2-sol"},
             {"prompt": "cung-0"},
             {"max_tokens": 499},
             {"max_tokens": 16001},
@@ -1083,7 +1249,8 @@ class StaffTest(ReadingCase):
 
     def test_a_trial_needs_no_customer_and_shows_what_went_wrong(self) -> None:
         self.set(reading_enabled=False)
-        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap-sai", "prompt": "cung-1"}
+        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap-sai", "reader": "gia-lap"}
+        body |= {"prompt": "cung-2"}
         self.assertEqual(
             self.member("editor").post(AI + "/trial", headers=AUTH, json=body).status_code, 403
         )
@@ -1106,7 +1273,7 @@ class StaffTest(ReadingCase):
         board = self.ai(self.boss)
         self.assertEqual([item["state"] for item in board["trials"]], ["ready", "needs_review"])
         self.assertTrue(board["trials"][0]["article"]["claims"])
-        self.assertEqual(board["month"]["calls"], 3)
+        self.assertEqual(board["month"]["calls"], 4)
         # Trials are not customers.
         self.assertEqual(board["week"]["ready"], 0)
         for bad in (
@@ -1114,6 +1281,7 @@ class StaffTest(ReadingCase):
             body | {"sample": 241},
             body | {"palace": "than"},
             body | {"model": "x"},
+            body | {"reader": "x"},
         ):
             reply = self.boss.post(AI + "/trial", headers=AUTH, json=bad)
             self.assertEqual(reply.status_code, 422, bad)
@@ -1122,6 +1290,18 @@ class StaffTest(ReadingCase):
         self.set(monthly_budget_cents=0)
         poor = self.boss.post(AI + "/trial", headers=AUTH, json=body)
         self.assertEqual((poor.status_code, poor.json()["code"]), (503, "AI_BUDGET_REACHED"))
+
+    def test_a_trial_shows_what_the_reader_found(self) -> None:
+        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap", "reader": "gia-lap-soat"}
+        body |= {"prompt": "cung-2"}
+        self.assertEqual(self.boss.post(AI + "/trial", headers=AUTH, json=body).status_code, 202)
+        # Two claims at first and after the repair, and one of them faulty: too little is left.
+        self.assertEqual(self.work(), ["needs_review"])
+        (trial,) = self.ai(self.boss)["trials"]
+        self.assertEqual((trial["reader"], trial["calls"]), ("gia-lap-soat", 4))
+        found = [(item["code"], item["at"]) for item in trial["problems"]]
+        self.assertEqual(found, [("reread_opposite", "claims.0")])
+        self.assertIsNone(trial["article"])
 
     def test_the_board_says_what_a_customer_meets(self) -> None:
         """Well below the budget, yet with no room for one more article, nobody gets in."""
@@ -1133,7 +1313,8 @@ class StaffTest(ReadingCase):
         self.assertEqual(self.ai(self.boss)["month"]["spent_micro"], 0)
 
     def test_a_board_that_is_asked_again_does_not_check_a_draft_again(self) -> None:
-        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap-sai", "prompt": "cung-1"}
+        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap-sai", "reader": "gia-lap"}
+        body |= {"prompt": "cung-2"}
         self.boss.post(AI + "/trial", headers=AUTH, json=body)
         self.work()
         first = self.ai(self.boss)["trials"]

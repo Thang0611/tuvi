@@ -35,7 +35,9 @@ def small(
     palaces = ["quan_loc"] if style == "outline" else ["menh", "than"]
     section = {"from": "1. CHƯƠNG", "to": "2. HẾT", "scope": palaces, "here": palaces}
     text = f"<!-- trang-pdf: 9 -->\n1. CHƯƠNG\n{heading}\n{body}\n2. HẾT"
-    return build(text, PROFILE | {"section": [section | {"style": style}]} | profile)
+    source = {key: value for key, value in PROFILE["source"].items() if key != "relations"}
+    base = PROFILE | {"source": source, "section": [section | {"style": style}]}
+    return build(text, base | profile)
 
 
 def by_start(pack: Pack, start: str) -> Any:
@@ -48,6 +50,29 @@ def test_a_built_pack_passes_its_own_check(built: Pack) -> None:
     assert built["checker"] == CHECKER
     # The pack survives the trip through a file.
     assert verify(json.loads(json.dumps(built, ensure_ascii=False))) == []
+
+
+def test_palaces_are_joined_only_where_the_book_says_so(pack: Pack) -> None:
+    (relation,) = pack["source"]["relations"]
+    assert relation["palace"] == "quan_loc" and relation["with"] == ["menh"]
+    for change in (
+        {"quote": "Muốn nói về công việc phải xem cả cung Thân"},
+        {"page": 3},
+    ):
+        pack["source"]["relations"] = [relation | change]
+        assert verify(pack) == ["source.relations.0"]
+    wrong: tuple[dict[str, Any], ...] = (
+        {"with": []},
+        {"with": ["quan_loc"]},
+        {"with": ["cung la"]},
+        {"palace": "cung la"},
+        {"quote": " "},
+        {"page": "5"},
+        {"why": "thêm"},
+    )
+    for change in wrong:
+        pack["source"]["relations"] = [relation | change]
+        assert verify(pack) == ["source.relations"]
 
 
 def test_every_printed_line_is_accounted_for(built: Pack) -> None:

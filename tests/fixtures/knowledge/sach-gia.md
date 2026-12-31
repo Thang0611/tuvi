@@ -68,6 +68,7 @@ Tử thủ Mệnh tại Tỵ gặp Sát đồng cung, là người ham đi xa.
 - Kình gặp nhiều Sát tinh hội hợp, công việc thất thường.
 <!-- trang-pdf: 5 -->
 3. QUAN LỘC
+Muốn nói về công việc phải xem cả cung Mệnh, vì người làm nên việc.
 3.1. Tử Vi
 - Đơn thủ tại Tý, Ngọ: công danh thuận, có người dẫn dắt.
 - Phủ đồng cung: chọn việc bền, không đổi nghề.

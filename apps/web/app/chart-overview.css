@@ -40,7 +40,11 @@
 .reading-state { grid-column: 1/-1; max-width: 72ch }
 .reading-claims { margin: 0; padding: 0 }
 .reading-claims > li { padding-block: 14px 4px; border-top: 1px solid var(--line) }
-.reading-claims > li > p:first-child { color: var(--ink); font-size: 1.06rem; line-height: 1.7 }
+.reading-claims > li > h5 { margin: 0 0 6px; font: 600 1.18rem/1.4 var(--serif) }
+.reading-claims > li > p:not(.overview-small), .reading-view .reading-summary { color: var(--ink); font-size: 1.06rem; line-height: 1.7 }
+.reading-claims > li > p + p { margin-top: 10px }
+.reading-claims > li > [data-insight] { padding-left: 12px; border-left: 3px solid var(--line) }
+.reading-view .reading-summary { margin-top: 14px }
 .reading-view dd + dd { margin-top: 10px }
 .overview .reading-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; border-top: 1px solid var(--line) }
 .reading-list span { color: var(--muted) }

@@ -8,16 +8,16 @@ account, a cost or a customer's data leaving the server. A real one is there onl
 import json
 import os
 import re
-import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from http.client import HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
+from socket import SHUT_RDWR
+from threading import Event, Timer
 from typing import Any, Literal, Protocol, Self
-from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.parse import urlsplit
 
-from src.domain.knowledge.verify import SHAPE
+from src.application.rereading import READ_TOKENS, READER_PROMPT
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,8 @@ class Call:
     max_tokens: int
     # Seconds.
     timeout: int
+    # JSON Schema of the answer, for a provider that can hold a model to one.
+    shape: Mapping[str, Any] = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -34,8 +36,9 @@ class Reply:
     # done, declined to answer, ran into max_tokens, or could not keep to the asked shape.
     stop: Literal["done", "refusal", "cut", "schema"]
     text: str
-    input_tokens: int
-    output_tokens: int
+    # None when the provider did not say, or said something that cannot be.
+    input_tokens: int | None
+    output_tokens: int | None
 
 
 class WriterDown(Exception):
@@ -75,12 +78,29 @@ class Model:
 _STEP = 4096
 
 
-def worst(model: Model, call: Call) -> tuple[int, int]:
-    """The most this call can cost, and the most it can cost together with one repair."""
-    size = -(-len((call.system + call.content).encode()) // _STEP) * _STEP
-    first = model.cost(size, call.max_tokens)
+def _size(text: str) -> int:
+    return -(-len(text.encode()) // _STEP) * _STEP
+
+
+def worst(model: Model, call: Call) -> int:
+    """The most this call can cost. No token is shorter than a byte."""
+    return model.cost(_size(call.system + call.content), call.max_tokens)
+
+
+def worst_reading(writer: Model, reader: Model, call: Call) -> int:
+    """The most a reading can cost: this call, one repair, and both articles read again."""
+    size, article = _size(call.system + call.content), 6 * call.max_tokens
     # A repair sends the first answer back with what was wrong with it.
-    return first, first + model.cost(size + 6 * call.max_tokens + 8000, call.max_tokens)
+    repair = writer.cost(size + article + 8000, call.max_tokens)
+    # A reader gets the article and the quotations it cites.
+    reread = reader.cost(_size(READER_PROMPT + call.content) + article, READ_TOKENS)
+    return worst(writer, call) + repair + 2 * reread
+
+
+def pairs(writer: Model | None, reader: Model | None) -> bool:
+    """Whether one may read what the other wrote. A program that simulates a reader finds nothing,
+    so it never stands between a real writer and a customer."""
+    return writer is not None and reader is not None and writer.simulated == reader.simulated
 
 
 # --- Simulated models
@@ -99,6 +119,9 @@ class _Simulated:
         if self.manner == "declines":
             return Reply("refusal", "", size, 0)
         asked = json.loads(call.content)
+        if "items" in asked:
+            text = self._checks(asked["items"])
+            return Reply("done", text, size, len(text.encode()) // 3)
         article = _article(asked)
         if self.manner == "wrong" or (self.manner == "learns" and "draft" not in asked):
             article["claims"][0]["interpretation"] = (
@@ -106,6 +129,18 @@ class _Simulated:
             )
         text = json.dumps(article, ensure_ascii=False)
         return Reply("done", text, size, len(text.encode()) // 3)
+
+    def _checks(self, items: list[dict[str, Any]]) -> str:
+        """What a second reader says. Only the strict one finds a fault, in the first claim."""
+        if self.manner == "wrong":
+            return "Bản giả lập cố ý trả lời sai khuôn."
+        checks = [
+            {"n": item["n"], "why": "chữ này ngược ý sách", "fault": "nguoc"}
+            if self.manner == "strict" and item["n"] == 1
+            else {"n": item["n"], "why": "", "fault": "khong"}
+            for item in items
+        ]
+        return json.dumps({"checks": checks}, ensure_ascii=False)
 
 
 def _article(asked: dict[str, Any]) -> dict[str, Any]:
@@ -125,14 +160,24 @@ def _article(asked: dict[str, Any]) -> dict[str, Any]:
         apart = " Sách có hai ý khác nhau ở điểm này." if item["opposed"] else ""
         claims.append(
             {
+                "title": "Lời viết thử của máy giả lập",
                 "interpretation": f"{opening}{apart} Đây là lời viết thử của máy giả lập, chỉ để "
                 "thử đường đi của bài, chưa phải lời luận.",
-                "fact_ids": item["facts"],
+                "insight": "Chỗ này dành cho điều AI suy ra khi đặt các câu sách cạnh nhau.",
+                "advice": "Chỗ này dành cho một việc bạn có thể làm.",
                 "source_ids": cited,
             }
         )
+    first = list(statements)[:2]
+    # Both sides of a disagreement, or neither.
+    both = dict.fromkeys(x for ident in first for x in (ident, *statements[ident]["opposed"]))
     return {
         "claims": claims,
+        "summary": {
+            "text": "Chỗ này dành cho lời tóm lại của cả bài. Máy giả lập chỉ thử đường đi, "
+            "nên bạn có thể bỏ qua.",
+            "source_ids": list(both),
+        },
         "limitations": ["Bài này do máy giả lập ghép lại, chưa có AI nào viết."],
         "next_question": "Bạn thấy câu nào gần với mình hơn?",
     }
@@ -177,16 +222,6 @@ class Provider:
         return cls(url, raw.decode("ascii").strip())
 
 
-class _Stay(HTTPRedirectHandler):
-    """Following a redirect would hand the key and the quotations to whoever it names."""
-
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None
-
-
-_OPENER = build_opener(_Stay)
-
-
 class _Responses:
     def __init__(self, model: str) -> None:
         self.model = model
@@ -203,96 +238,132 @@ class _Responses:
             # Seen to be ignored on the way, so the bill rests on usage and the time limit.
             "max_output_tokens": call.max_tokens,
             "text": {
-                "format": {"type": "json_schema", "name": "bai", "strict": True, "schema": SHAPE}
+                "format": {
+                    "type": "json_schema",
+                    "name": "bai",
+                    "strict": True,
+                    "schema": call.shape,
+                }
             },
             "store": False,
         }
         return _reply(_post(Provider.load(), body, call.timeout))
 
 
+# Seconds. A provider that is there says so at once.
+_GREETING = 10
+
+
 def _post(provider: Provider, body: dict[str, Any], timeout: int) -> bytes:
-    request = Request(
-        provider.url + "/responses",
-        json.dumps(body, ensure_ascii=False).encode(),
-        {
-            "Authorization": f"Bearer {provider.key}",
-            "Content-Type": "application/json",
-            "User-Agent": "python",
-        },
-        method="POST",
-    )
-    # The limit of a socket is for one wait, and an answer may come in many small pieces.
-    until, whole = time.monotonic() + timeout, b""
+    """One request and nothing else. Following a redirect would hand the key and the quotations to
+    whoever it names."""
+    at = urlsplit(provider.url)
+    kind = HTTPSConnection if at.scheme == "https" else HTTPConnection
+    line = kind(at.hostname or "", at.port, timeout=min(timeout, _GREETING))
     try:
-        with _OPENER.open(request, timeout=timeout) as answer:
-            while piece := answer.read1(65_536):
-                whole += piece
-                if len(whole) > _LONGEST or time.monotonic() > until:
-                    raise WriterDown(True, "broken_off")
-    except HTTPError as error:
-        error.close()
-        # Turned away before anything was written, unless something broke on the way.
-        charged = error.code >= 500 and error.code != 503
-        raise WriterDown(charged, f"http_{error.code}") from None
-    except URLError:
+        line.connect()
+    except OSError:
         # The question never left.
+        line.close()
         raise WriterDown(False, "no_connection") from None
-    except OSError, HTTPException:
+    # Held here, because the connection lets go of it once the headers are read.
+    wire, late = line.sock, Event()
+
+    def cut() -> None:
+        late.set()
+        try:
+            wire.shutdown(SHUT_RDWR)
+        except OSError:
+            pass
+
+    # The limit of a socket is for one wait, and an answer may come in many small pieces.
+    clock = Timer(timeout, cut)
+    clock.daemon = True
+    clock.start()
+    try:
+        wire.settimeout(timeout)
+        line.request(
+            "POST",
+            at.path + "/responses",
+            json.dumps(body, ensure_ascii=False).encode(),
+            {
+                "Authorization": f"Bearer {provider.key}",
+                "Content-Type": "application/json",
+                "User-Agent": "python",
+            },
+        )
+        answer, whole = line.getresponse(), b""
+        while (piece := answer.read1(65_536)) and len(whole) <= _LONGEST:
+            whole += piece
+    except OSError, HTTPException, ValueError:
         raise WriterDown(True, "broken_off") from None
+    finally:
+        clock.cancel()
+        line.close()
+    if late.is_set() or len(whole) > _LONGEST:
+        raise WriterDown(True, "broken_off")
+    if answer.status != 200:
+        # Turned away before anything was written, unless something broke on the way.
+        charged = answer.status >= 500 and answer.status != 503
+        raise WriterDown(charged, f"http_{answer.status}")
     return whole
 
 
 def _reply(raw: bytes) -> Reply:
     try:
         data = json.loads(raw)
-        spent = data["usage"]["input_tokens"], data["usage"]["output_tokens"]
         parts = [
             part for item in data["output"] if item["type"] == "message" for part in item["content"]
         ]
         text = "".join(part["text"] for part in parts if part["type"] == "output_text")
         status = data["status"]
         cause = data["incomplete_details"]["reason"] if status == "incomplete" else None
-    except ValueError, KeyError, TypeError:
+        declined = any(part["type"] == "refusal" for part in parts)
+    except ValueError, KeyError, TypeError, RecursionError:
         raise WriterDown(True, "unreadable") from None
-    if status not in ("completed", "incomplete") or any(
-        type(count) is not int or count < 0 for count in spent
-    ):
+    if status not in ("completed", "incomplete"):
         raise WriterDown(True, "unreadable")
-    if cause == "content_filter" or any(part["type"] == "refusal" for part in parts):
+    spent = _spent(data.get("usage"))
+    if cause == "content_filter" or declined:
         return Reply("refusal", "", *spent)
     if status == "incomplete":
         return Reply("cut", "", *spent)
     return Reply("done", text, *spent) if text else Reply("schema", "", *spent)
 
 
+def _spent(usage: object) -> tuple[int, int] | tuple[None, None]:
+    """The bill rests on these two numbers. A call that was answered took some of both, and an
+    answer without them is still an answer that was paid for."""
+    if isinstance(usage, dict):
+        read, wrote = usage.get("input_tokens"), usage.get("output_tokens")
+        if type(read) is int and type(wrote) is int and all(0 < n < 10**7 for n in (read, wrote)):
+            return read, wrote
+    return None, None
+
+
+def _made(ident: str, name: str, manner: str) -> Model:
+    # The prices are made up so that the budget has something to count.
+    return Model(ident, name, True, 100, 500, lambda: _Simulated(manner))
+
+
+def _real(ident: str, name: str, input_cents: int, output_cents: int) -> Model:
+    named = f"{name}, qua trung gian"
+    return Model(ident, named, False, input_cents, output_cents, lambda: _Responses(ident))
+
+
 MODELS = {
     model.id: model
     for model in (
-        # The prices are made up so that the budget has something to count.
-        Model("gia-lap", "Giả lập, viết đúng", True, 100, 500, lambda: _Simulated("good")),
-        Model("gia-lap-sua", "Giả lập, sai rồi sửa", True, 100, 500, lambda: _Simulated("learns")),
-        Model("gia-lap-sai", "Giả lập, luôn sai", True, 100, 500, lambda: _Simulated("wrong")),
-        Model(
-            "gia-lap-tu-choi", "Giả lập, từ chối", True, 100, 500, lambda: _Simulated("declines")
-        ),
-        Model("gia-lap-loi", "Giả lập, mất kết nối", True, 100, 500, lambda: _Simulated("down")),
-        # What the service in between asked on 31/12/2026, rounded up. The maker asks 13 times that.
-        Model(
-            "gpt-6.2-sol",
-            "GPT-6.2 Sol, qua trung gian",
-            False,
-            15,
-            75,
-            lambda: _Responses("gpt-6.2-sol"),
-        ),
-        Model(
-            "gpt-6.1-terra",
-            "GPT-6.1 Terra, qua trung gian",
-            False,
-            8,
-            38,
-            lambda: _Responses("gpt-6.1-terra"),
-        ),
+        _made("gia-lap", "Giả lập, viết đúng", "good"),
+        _made("gia-lap-sua", "Giả lập, sai rồi sửa", "learns"),
+        _made("gia-lap-sai", "Giả lập, luôn sai", "wrong"),
+        _made("gia-lap-soat", "Giả lập, đọc lại thấy lỗi", "strict"),
+        _made("gia-lap-tu-choi", "Giả lập, từ chối", "declines"),
+        _made("gia-lap-loi", "Giả lập, mất kết nối", "down"),
+        # What the service in between asked on 31/12/2026, rounded up.
+        _real("gpt-6.3-astra", "GPT-6.3 Astra", 60, 300),
+        _real("gpt-6.2-sol", "GPT-6.2 Sol", 15, 75),
+        _real("gpt-6.1-terra", "GPT-6.1 Terra", 8, 38),
     )
 }
 

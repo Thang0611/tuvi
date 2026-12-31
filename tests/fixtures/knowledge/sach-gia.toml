@@ -20,6 +20,12 @@ stems = ["Canh"]
 stars = ["Hóa Kỵ"]
 why = "Trang 1: sách giả đặt khác máy ở ô này"
 
+[[source.relations]]
+palace = "quan_loc"
+with = ["menh"]
+page = 5
+quote = "Muốn nói về công việc phải xem cả cung Mệnh"
+
 [[section]]
 from = "2. CUNG MỆNH"
 to = "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân"

@@ -53,14 +53,16 @@ test("S07 reads which notice each purpose was asked with, and refuses the single
 
 test("S07 names every personal fact a model receives before anyone agrees", () => {
   // docs/tuvi/ai-architecture-plan.md lists the facts of a birth that a statement can rest on.
-  for (const sent of [/tên cung/,/câu sách/,/can hoặc chi của năm sinh/,/bản mệnh/,/Cục/,/giới tính/,/an Thân/])
+  for (const sent of [/tên cung/,/câu sách/,/can hoặc chi của năm sinh/,/bản mệnh/,/Cục/,/giới tính/,/an Thân/,
+    /cung mà sách dặn phải xem cùng/,/mô hình AI thứ hai đọc lại/])
     assert.match(aiNotice,sent);
   // Measured on 31/12/2026: one palace leaves a few dozen possible births in sixty years.
   assert.match(aiNotice,/có thể dò ngược ra gần đúng ngày giờ sinh của bạn/);
   assert.doesNotMatch(aiNotice,/một phần/);
-  assert.match(aiNotice,/Tên, email, ngày giờ sinh và mã hồ sơ không được gửi/);
+  assert.match(aiNotice,/Tên, email, ngày giờ sinh, mã hồ sơ và các dòng dữ kiện của lá số không được gửi/);
   // On 31/12/2026 the owner chose a service that is not the maker of the model.
   assert.match(aiNotice,/dịch vụ trung gian/);
+  assert.match(aiNotice,/có thể giữ lại nội dung/);
   assert.match(aiNotice,/chỉ nhập ngày sinh giả/);
   assert.match(aiNotice,/Tắt/);
 });

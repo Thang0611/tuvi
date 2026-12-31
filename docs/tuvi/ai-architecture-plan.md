@@ -251,16 +251,45 @@ Bản đầu cho mô hình nhắc tên sao và vị trí, rồi máy so từng c
 
 Câu sách nào bản thân đã nói về cờ bạc hay sức khỏe thì chỉ hiện ở tổng quan, không đưa cho mô hình, vì bài viết không được bàn tới các chủ đề đó. Câu chỉ dựa vào tuổi, giới tính, Mệnh và Cục, hoặc chỉ xét thuận lý hay nghịch lý, cũng vậy: bài luận không được kể loại lý do đó, và gửi đi là gửi thêm dữ kiện về người.
 
-Máy kiểm bốn việc, không dùng mô hình nào:
+Từ lời nhắc `cung-2`, phần dữ kiện không còn nằm trong gói gửi đi. Mô hình chỉ nhận câu sách, và phần mềm tự ghép dữ kiện vào từng ý theo câu sách mà ý đó dẫn.
+
+### Bài viết `cung-2`: lời sách, suy luận, việc nên thử
+
+Bài `cung-1` chỉ kể lại câu sách. Bài `cung-2` có thêm phần suy luận, và tách rời để người đọc biết đâu là lời sách, đâu là AI nghĩ ra.
+
+| Phần | Nội dung | Trên trang |
+|---|---|---|
+| `interpretation` | Điều sách nói, kể lại bằng lời thường | Sách nói |
+| `insight` | Điều rút ra khi đặt các câu sách cạnh nhau: chúng bổ sung hay kéo ngược nhau ở đâu, trong hoàn cảnh nào thì câu này nặng hơn câu kia | AI suy ra |
+| `advice` | Một việc người đọc tự làm hay tự quan sát được | Bạn có thể thử |
+| `summary` | Lời tóm cả bài, dựa vào ít nhất hai câu sách | Tóm lại |
+
+Suy luận phải viết như một khả năng, phải dẫn câu sách, và chịu mọi luật kiểm như phần còn lại.
+
+**Cung xem cùng.** Mô hình chỉ nhận thêm câu của cung khác khi chính cuốn sách dặn xem cung đó. Mỗi quan hệ nằm trong hồ sơ sách với câu dặn nguyên văn và số trang, bộ kiểm gói so lại với bản chữ. Trang in cả câu dặn. Tối đa hai câu mỗi cung và tám câu mỗi bài. Không có câu dặn thì không ghép, kể cả khi tam hợp hay xung chiếu nghe hợp lý.
+
+### Kiểm hai lượt trước khi khách thấy
+
+Lượt một là phần mềm, không dùng mô hình nào:
 
 | Việc | Cách kiểm |
 |---|---|
-| Khuôn và mã căn cứ | Đúng khuôn JSON. Mã dữ kiện và mã câu sách có trong gói, mã dữ kiện thuộc đúng câu được dẫn. Hai câu trái nhau phải dẫn cả hai. Có ít nhất một câu riêng của khách |
+| Khuôn và mã căn cứ | Đúng khuôn JSON. Mã câu sách có trong gói. Hai câu trái nhau phải dẫn cả hai. Lời tóm lại dựa vào ít nhất hai câu. Có ít nhất một câu riêng của khách |
 | Trích dẫn | Chữ trong ngoặc kép phải nằm nguyên văn trong câu được dẫn |
 | Từ không được dùng | Danh sách theo nhóm nghĩa: tên và vị trí trên lá số, mốc thời gian, lời chắc chắn (kể cả chữ "sẽ"), bệnh, tiền bạc, lời nặng nề. Mỗi danh sách kèm các cụm đời thường được phép, như "cẩn thận" chứa chữ "thận" |
 | Chiều tốt xấu | Câu sách khen mà lời giải toàn chê, hoặc ngược lại |
 
-**Giới hạn.** Máy so từ, không hiểu câu. Lời giải nói ngược ý câu sách bằng từ ngữ bình thường thì máy chỉ bắt được từ một phần tư đến một nửa, theo số đo ở mục 7. Người đọc vẫn có câu sách in ngay dưới để tự so. Giai đoạn 5 phải có mô hình thứ hai đọc lại trước khi bán.
+**Giới hạn.** Máy so từ, không hiểu câu. Lời giải nói ngược ý câu sách bằng từ ngữ bình thường thì máy chỉ bắt được từ một phần tư đến một nửa, theo số đo ở mục 7. Người đọc vẫn có câu sách in ngay dưới để tự so.
+
+Lượt hai là một mô hình khác, lời nhắc `soat-1`. Nó nhận từng ý kèm các câu sách mà ý đó dẫn, rồi trả lời một trong ba: không lỗi, ngược ý sách, thêm điều sách không nói.
+
+- Ý bị báo lỗi thì bỏ. Còn từ ba ý trở lên thì bài dùng được ngay. Còn ít hơn thì viết lại đúng một lần, kèm lý do, rồi đọc lại; sau đó còn hai ý là đủ.
+- Vẫn không đạt thì khách thấy câu sách do máy ghép và được trả lượt.
+- Mô hình đọc lại im lặng, từ chối hay trả sai khuôn thì bài được giữ và đọc lại sau, tối đa ba lần. **Bài chưa ai đọc lại thì không bao giờ hiện.**
+- Mô hình viết và mô hình đọc lại phải cùng là thật hoặc cùng là giả lập. Máy chủ từ chối cặp lẫn lộn, để bài thật không lọt qua một người đọc giả.
+- Tiền của cả hai lượt được giữ trước khi gọi, theo trường hợp đắt nhất.
+
+Hai mô hình đồng ý với nhau không phải là chuyên gia xác nhận. Trang nói rõ cả hai đều có thể sót.
 
 ## 9. Điểm mở rộng
 
@@ -276,7 +305,7 @@ Mỗi dòng có một ca kiểm thử thêm bằng dữ liệu giả mà không 
 
 ## 10. Dữ liệu và quyền
 
-Hai migration, `0009_knowledge` và `0010_readings`, cùng PostgreSQL:
+Ba migration, `0009_knowledge`, `0010_readings` và `0011_second_reader`, cùng PostgreSQL:
 
 | Bảng | Nội dung |
 |---|---|
@@ -286,13 +315,13 @@ Hai migration, `0009_knowledge` và `0010_readings`, cùng PostgreSQL:
 | `kb_expert_reviews` | Trục chuyên môn, chỉ chủ máy ghi. Lượt ghi cuối có hiệu lực |
 | `kb_releases`, `kb_release_packs` | Bản phát hành: tối đa một gói của mỗi sách |
 | `kb_channel` | Một dòng: bản đang dùng, hoặc không dùng sách nào |
-| `ai_settings` | Mô hình, mẫu lệnh, độ dài, thời gian, trần chi phí, công tắc của từng tính năng |
-| `readings` | Yêu cầu, trạng thái việc, gói căn cứ và bài đọc đã mã hóa, mọi phiên bản đã dùng |
+| `ai_settings` | Mô hình viết, mô hình đọc lại, mẫu lệnh, độ dài, thời gian, trần chi phí, công tắc của từng tính năng |
+| `readings` | Yêu cầu, trạng thái việc, gói căn cứ, bài đọc và lời đọc lại đã mã hóa, mọi phiên bản đã dùng |
 | `llm_calls` | Token, chi phí, thời gian. Không có câu chữ |
 
 - `readings` cũng là hàng việc: worker nhận bằng khóa dòng và mã thuê có hạn. Không cần thêm outbox vì không có bước chuyển sang Redis.
 - Thu hồi một nguồn có hiệu lực ngay ở lần sinh sau, không cần phát hành lại.
-- Gói gửi đi chỉ có dữ kiện của **một cung**. Không có tên, email, ngày giờ sinh, mã hồ sơ. Câu sách nào dựa vào can chi năm sinh, bản mệnh hay giới tính thì dữ kiện đó đi kèm. Gói vẫn là **dữ liệu cá nhân**, xem số đo ở mục 14.
+- Gói gửi đi chỉ có tên cung và câu sách: của **một cung**, thêm vài câu của các cung mà sách dặn xem cùng. Không có tên, email, ngày giờ sinh, mã hồ sơ và dòng dữ kiện nào. Nhưng câu sách khớp vì vị trí sao, can chi năm sinh, bản mệnh hay giới tính, nên gói vẫn là **dữ liệu cá nhân**, xem số đo ở mục 14.
 - Xóa hồ sơ thì bài đọc của hồ sơ mất theo.
 
 ## 11. Cố ý không làm, và khi nào xét lại

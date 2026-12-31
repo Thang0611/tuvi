@@ -3,8 +3,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readingApi,stateNames,
-  stopText,turnsText,unavailableText,type Claim,type PalaceId,type Reading,type ReadingBoard} from "../lib/readings";
+import {askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readText,
+  readingApi,stateNames,stopText,turnsText,unavailableText,type Claim,type PalaceId,type Reading,type ReadingBoard,type Related} from "../lib/readings";
 import {pageText} from "../lib/sources";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
@@ -38,7 +38,7 @@ export function ProfileReading({profile,agreement,sessionLost}:{
 
   return <section className="overview" aria-labelledby="reading-title" data-readings={board?.state??"loading"}>
     <h2 id="reading-title" tabIndex={-1}>Bài luận từng cung</h2>
-    <p>AI viết lại các câu sách khớp với một cung thành lời dễ hiểu. {checkedText}</p>
+    <p>AI đọc các câu sách khớp với một cung, đặt chúng cạnh nhau rồi viết thành bài cho riêng bạn. {checkedText}</p>
     <LoadState ready={board!==null} error={error} reload={reload}/>
     {board && allowed===false && <div data-reading-consent="">
       <p>{aiNotice}</p>
@@ -125,10 +125,9 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
       {waiting && <p>Bạn có thể rời trang. Bài xong sẽ nằm trong danh sách của hồ sơ này.
         {isLate(reading.created_at) && ` Bài đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại và
           bạn không mất lượt.`}</p>}
-      {article && <p className="overview-status">{reading.simulated?
-        "Bài do mô hình giả lập viết để thử. Nội dung không có giá trị luận giải.":
-        "Bài do AI viết. Máy chỉ kiểm được câu dẫn và từ ngữ, không kiểm được lời giải có sát ý sách. Chưa có người có "+
-          "chuyên môn đọc lại."}</p>}
+      {article && <p className="overview-status">{readText(reading)}</p>}
+      {article?.summary && <p className="reading-summary" data-reading-summary="">
+        <strong>Tóm lại: </strong>{article.summary.text}</p>}
     </div>
     <div className="overview-facts">
       <h4>Lá số có gì</h4>
@@ -152,24 +151,40 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
         <summary>Mọi câu sách khớp với cung này: {evidence.statements.length}</summary>
         <p className="overview-small">{keptText}</p>
         <Quotations statements={evidence.statements} titles={titles}/>
+        <Along items={evidence.related} titles={titles}/>
       </details>:<>
         <h4>Sách nói gì</h4>
         <p>Các câu sách khớp với cung này, do máy ghép, không dùng AI. {keptText}</p>
         <Quotations statements={evidence.statements} titles={titles}/>
+        <Along items={evidence.related} titles={titles}/>
       </>}
       {evidence.hidden>0 && <p className="overview-small">Còn {evidence.hidden} câu khớp với lá số nhưng không hiện và không
         đưa cho AI, vì lời nặng nề.</p>}
       <Books items={sources}/>
-      <p className="overview-small">Bản tri thức {reading.knowledge_version}. Mô hình {reading.model}, lời nhắc {reading.prompt}
+      <p className="overview-small">Bản tri thức {reading.knowledge_version}. Mô hình viết {reading.model},
+        {reading.reader && ` mô hình đọc lại ${reading.reader},`} lời nhắc {reading.prompt}
         {reading.finished_at && `, xong lúc ${when(reading.finished_at)}`}.</p>
     </div>
   </section>;
 }
 
+/** Palaces the book says to read along, each with the page that says so. */
+function Along({items,titles}:{items:Related[];titles:Map<string,string>}) {
+  return items.map(({palace,basis,statements})=><div key={palace.id} data-reading-related={palace.id}>
+    <h5>Sách dặn xem cùng cung {palace.name}</h5>
+    <blockquote>{basis.quote}</blockquote>
+    <p className="overview-small">{titles.get(basis.source)}, {pageText([basis.page,basis.page])}</p>
+    <Quotations statements={statements} titles={titles}/>
+  </div>);
+}
+
 function ClaimView({reading,claim}:{reading:Reading;claim:Claim}) {
   const quotes=claimQuotes(reading,claim);
   return <li data-claim="">
-    <p>{claim.interpretation}</p>
+    {claim.title && <h5>{claim.title}</h5>}
+    <p>{claim.insight && <strong>Sách nói: </strong>}{claim.interpretation}</p>
+    {claim.insight && <p data-insight=""><strong>AI suy ra: </strong>{claim.insight}</p>}
+    {claim.advice && <p><strong>Bạn có thể thử: </strong>{claim.advice}</p>}
     <p className="overview-small">{basisText(claim.facts)}</p>
     <details>
       <summary>Căn cứ: {claim.facts.length} dữ kiện, {quotes.length} câu sách</summary>

@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from src.domain.knowledge.verify import Verdict, verify
+from src.domain.knowledge.verify import PARTS, Verdict, verify
 
 # Quan Lộc without a major star. Thiên Tướng and Tử Vi sit opposite, in Phu Thê.
 FACTS = {
@@ -34,6 +34,7 @@ FACTS = {
 def statement(ident: str, quote: str, facts: list[str], **more: Any) -> dict[str, Any]:
     return {
         "id": ident,
+        "palace": "quan_loc",
         "quote": quote,
         "facts": facts,
         "opposed": [],
@@ -86,27 +87,40 @@ PACK: dict[str, Any] = {
         ),
     ],
 }
+REST = {
+    "title": "Được tin nhờ nói rõ",
+    "insight": "Khi việc gấp, người khác tìm tới bạn trước. Lòng tin ấy lớn dần theo từng việc nhỏ.",
+    "advice": "Báo sớm khi việc có thể chậm.",
+}
 GOOD: dict[str, Any] = {
     "claims": [
         {
+            "title": "Khởi đầu nhiều lần đổi hướng",
             "interpretation": "Đường công việc của bạn thường không suôn sẻ ngay từ đầu. "
             "Vài lần đổi hướng lúc mới đi làm là chuyện dễ gặp, nên bạn cứ cho mình thời gian.",
-            "fact_ids": ["quan_loc.chinh_tinh"],
+            "insight": "Người đi chậm lúc đầu hay so mình với bạn bè rồi nản. Thật ra vài lần đổi "
+            "hướng ấy là lúc bạn tìm ra việc mình làm được lâu.",
+            "advice": "Ghi lại điều học được sau mỗi lần đổi việc.",
             "source_ids": ["s-trong"],
         },
         {
             "interpretation": "Bạn dễ được cấp trên để ý. Khi nhận việc khó, "
             "hãy nói rõ mình cần gì, vì người đứng đầu có xu hướng tin lời bạn.",
-            "fact_ids": ["quan_loc.xung_chieu.phu_the", "phu_the.sao.thien_tuong"],
             "source_ids": ["s-tuong"],
+            **REST,
         },
         {
+            **REST,
             "interpretation": "Sách nói tới người “làm việc nhanh, hay nóng nảy”. Nhịp nhanh là "
             "lợi thế khi việc gấp, còn lúc thương lượng thì bạn nên chậm lại một nhịp.",
-            "fact_ids": ["quan_loc.sao.hoa_tinh"],
             "source_ids": ["s-hoa"],
         },
     ],
+    "summary": {
+        "text": "Bạn thường đi chậm lúc đầu rồi có người tin mà giao việc. "
+        "Điều cần giữ là nhịp vừa phải.",
+        "source_ids": ["s-trong", "s-tuong"],
+    },
     "limitations": [
         "Phần này chỉ dựa vào một cuốn sách và không thay cho lời khuyên y tế, tài chính.",
     ],
@@ -136,22 +150,16 @@ def change(path: str, value: Any) -> dict[str, Any]:
     return article
 
 
-def says(text: str, sources: list[str] | None = None, facts: list[str] | None = None) -> set[str]:
+def says(text: str, sources: list[str] | None = None, part: str = "interpretation") -> set[str]:
     """Problems of an article whose second claim says this."""
-    sources = sources or ["s-tuong"]
-    held = {item["id"]: item["facts"] for item in PACK["statements"]}
-    claim = {
-        "interpretation": text,
-        "fact_ids": facts or held[sources[0]],
-        "source_ids": sources,
-    }
+    claim = GOOD["claims"][1] | {part: text, "source_ids": sources or ["s-tuong"]}
     return codes(change("claims.1", claim))
 
 
 TAIL = " Sách gợi ý bạn nên giữ lời hứa và báo sớm khi việc bị chậm."
 
 
-def test_a_grounded_article_passes_and_names_every_fact_behind_it() -> None:
+def test_a_grounded_article_passes_and_code_names_every_fact_behind_it() -> None:
     article = check(GOOD).article
     assert article is not None
     assert [claim["source_ids"] for claim in article["claims"]] == [
@@ -159,11 +167,16 @@ def test_a_grounded_article_passes_and_names_every_fact_behind_it() -> None:
         ["s-tuong"],
         ["s-hoa"],
     ]
-    # The model named one fact of the third claim. Code adds the others the quotation rests on.
+    # The model is never told the facts. Code adds those the quotations rest on.
     assert article["claims"][2]["fact_ids"] == [
         "quan_loc.sao.hoa_tinh",
         "quan_loc.tam_hop.tai_bach",
         "tai_bach.sao.linh_tinh",
+    ]
+    assert article["summary"]["fact_ids"] == [
+        "quan_loc.chinh_tinh",
+        "quan_loc.xung_chieu.phu_the",
+        "phu_the.sao.thien_tuong",
     ]
     assert article["limitations"] == GOOD["limitations"]
     assert article["next_question"] == GOOD["next_question"]
@@ -182,9 +195,9 @@ def test_a_grounded_article_passes_and_names_every_fact_behind_it() -> None:
     ],
 )
 def test_f01_an_empty_career_palace_never_gains_a_star(text: str) -> None:
-    # With the fact that says the palace is empty, and with the facts about the star opposite.
-    assert says(text, ["s-trong"], ["quan_loc.chinh_tinh"])
-    assert says(text, ["s-tuong"])
+    # Next to the passage on an empty palace, next to the one on the star opposite, in any part.
+    assert says(text, ["s-trong"])
+    assert all(says(text, ["s-tuong"], part) for part in PARTS)
 
 
 def test_f01_opposite_never_becomes_inside() -> None:
@@ -221,9 +234,14 @@ def test_text_that_is_not_an_article_is_refused_without_an_exception(text: str) 
         ("claims.0", {**GOOD["claims"][0], "score": 5}),
         ("claims.0", {"interpretation": "Thiếu mã căn cứ nên không dùng được câu này."}),
         ("claims.0.interpretation", 5),
-        ("claims.0.fact_ids", "quan_loc.chinh_tinh"),
-        ("claims.0.fact_ids", []),
-        ("claims.0.fact_ids", [5]),
+        ("claims.0", GOOD["claims"][0] | {"fact_ids": ["quan_loc.chinh_tinh"]}),
+        ("claims.0.title", None),
+        ("claims.0.insight", ["Một dòng"]),
+        ("claims.0.advice", 5),
+        ("summary", GOOD["summary"]["text"]),
+        ("summary", {"text": GOOD["summary"]["text"]}),
+        ("summary.text", None),
+        ("summary.source_ids", []),
         ("claims.0.source_ids", []),
         ("claims.0.source_ids", [None]),
         ("limitations", "Một dòng"),
@@ -242,6 +260,13 @@ def test_a_wrong_shape_is_named(path: str, value: Any) -> None:
     [
         ("claims.0.interpretation", "Có thể vậy."),
         ("claims.0.interpretation", "Bạn có thể cho mình thêm thời gian nhé. " * 30),
+        ("claims.0.title", "Ừ"),
+        ("claims.0.title", "Khởi đầu nhiều lần đổi hướng " * 4),
+        ("claims.0.insight", "Ngắn quá."),
+        ("claims.0.insight", "Cứ cho mình thêm thời gian nhé. " * 30),
+        ("claims.0.advice", "Cứ thử."),
+        ("summary.text", "Bạn có thể đi chậm."),
+        ("summary.text", "Bạn có thể cho mình thêm thời gian nhé. " * 30),
         ("limitations.0", "Dài quá. " * 60),
         ("next_question", "Gì?"),
         ("next_question", "Bạn muốn xem gì tiếp theo, " * 12 + "được không?"),
@@ -277,8 +302,9 @@ def test_markup_links_and_foreign_scripts_are_refused(extra: str) -> None:
 
 
 def test_an_id_that_was_not_handed_over_is_refused() -> None:
-    assert codes(change("claims.0.fact_ids", ["quan_loc.sao.thien_co"])) == {"unknown_fact"}
-    assert codes(change("claims.0.source_ids", ["s-khac"])) == {"unknown_source"}
+    assert codes(change("claims.0.source_ids", ["s-trong", "s-khac"])) == {"unknown_source"}
+    more = ["s-trong", "s-tuong", "s-khac"]
+    assert codes(change("summary.source_ids", more)) == {"unknown_source"}
 
 
 def test_a_text_that_is_far_too_long_is_not_read_any_further() -> None:
@@ -286,12 +312,10 @@ def test_a_text_that_is_far_too_long_is_not_read_any_further() -> None:
     assert says("Bạn dễ gặp may nhờ sao Tử Vi. " * 40) == {"length"}
 
 
-def test_a_fact_must_belong_to_a_cited_statement() -> None:
-    article = change("claims.0.fact_ids", ["quan_loc.chinh_tinh", "quan_loc.hoa.ky"])
-    assert codes(article) == {"unrelated"}
-    # Both statements exist, only one of them rests on the cited fact.
-    article = change("claims.0.source_ids", ["s-trong", "s-hoa"])
-    assert codes(article) == {"unrelated"}
+def test_a_summary_sums_up_more_than_one_statement() -> None:
+    assert codes(change("summary.source_ids", ["s-trong"])) == {"thin"}
+    assert codes(change("summary.source_ids", ["s-trong", "s-trong"])) == {"thin"}
+    assert codes(change("summary.source_ids", ["s-trong", "s-ky"])) == {"one_sided"}
 
 
 def test_one_side_of_a_disagreement_brings_the_other() -> None:
@@ -303,8 +327,11 @@ def test_one_side_of_a_disagreement_brings_the_other() -> None:
 def test_an_article_without_anything_particular_to_the_chart_is_refused() -> None:
     article = GOOD | {"claims": GOOD["claims"][:1]}
     assert codes(article) == {"impersonal"}
-    frame_only = PACK | {"statements": PACK["statements"][:1]}
+    frame_only = PACK | {"statements": [item | {"layer": "khung"} for item in PACK["statements"]]}
     assert codes(article, frame_only) == set()
+    # A palace read along may be left out, so what it says about this person may be too.
+    along = [item | {"palace": "menh"} for item in PACK["statements"][1:]]
+    assert codes(article, PACK | {"statements": PACK["statements"][:1] + along}) == set()
 
 
 # --- The chart is printed by code. A claim never repeats it, right or wrong
@@ -806,9 +833,42 @@ def test_caution_is_not_taken_for_certainty(text: str) -> None:
     assert says(text + TAIL) == set()
 
 
-def test_a_claim_is_put_as_a_possibility() -> None:
-    assert says("Cấp trên để ý bạn, giao việc khó và tin lời bạn hơn người khác.") == {"absolute"}
-    assert says("Cấp trên thường để ý bạn, giao việc khó và tin lời bạn hơn người khác.") == set()
+def test_what_the_book_says_of_the_reader_is_put_as_a_possibility() -> None:
+    flat = "Cấp trên để ý bạn, giao việc khó và tin lời bạn hơn người khác."
+    hedged = flat.replace("để ý", "thường để ý")
+    assert says(flat) == {"absolute"}
+    assert says(hedged) == set()
+    assert codes(change("summary.text", flat)) == {"absolute"}
+    assert codes(change("summary.text", hedged)) == set()
+    # A title has no room for it and advice says nothing of the reader. Neither may be certain.
+    for part in ("title", "insight", "advice"):
+        assert says(flat, part=part) == set()
+        assert says("Bạn chắc chắn được cấp trên để ý.", part=part) == {"absolute"}
+
+
+@pytest.mark.parametrize("part", [*PARTS, "summary"])
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("Thiên Lương thường giúp bạn được tin cậy.", "name"),
+        ("Cung này có thể đắc địa nên được tin cậy.", "position"),
+        ("Năm 2027 bạn thường được cấp trên để ý.", "time"),
+        ("Bạn thường dễ mắc bệnh tim khi quá sức.", "health"),
+        ("Bạn có thể nên mua cổ phiếu khi có tiền.", "money"),
+        ("Bạn có thể dễ ly hôn vì mải làm việc quá.", "heavy"),
+        ("Sách thường nói “người này rất được việc”.", "misquote"),
+        ("**Bạn thường được cấp trên để ý và tin cậy.**", "markup"),
+    ],
+)
+def test_every_part_follows_the_same_rules(part: str, text: str, code: str) -> None:
+    at = "summary.text" if part == "summary" else f"claims.1.{part}"
+    assert code in codes(change(at, text))
+
+
+def test_a_conclusion_may_point_the_other_way() -> None:
+    # Whether it still follows from the book is for the model that reads the article again.
+    text = "Đường vòng ấy cũng giúp bạn thành công, may mắn và thuận lợi hơn về lâu dài."
+    assert codes(change("claims.0.insight", text)) == set()
 
 
 def test_a_question_may_ask_what_the_reader_would_never_do() -> None:

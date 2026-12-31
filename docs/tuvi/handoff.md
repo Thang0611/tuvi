@@ -348,3 +348,9 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 | Một phiên Claude khác của chủ dự án | `kho_tri_thuc/**` ngoài kho mã: hồ sơ `tan-bien-12cung.toml`, gói `tan-bien-6.json`, tìm thêm sách | ngoài Git |
 
 - Không chạy hai bộ Docker hay Chromium cùng lúc. Chỉ phiên chính chạy `tools/ci.py`.
+- Bổ sung chủ tệp lúc 18:10, sau khi đề chấm thứ năm đã khóa cả đề lẫn đáp án của sáu lượt đọc:
+
+| Ai | Được ghi | Nơi làm |
+|---|---|---|
+| Tác tử bộ đọc sách, chưa từng thấy đề thứ năm | `src/domain/knowledge/{passages,conditions,phrases,names,words,mentions,facts,evidence,build,tone}.py`, dòng `CHECKER` trong `pack.py`, `docs/tuvi/knowledge-register.md`, ca kiểm `tests/unit/test_knowledge_*.py` trừ `test_knowledge_pack.py` và `test_knowledge_db.py` | worktree riêng, nhánh `work/s07-parser` |
+| Phiên chính | phần còn lại của bảng trên, thêm `src/application/rereading.py`, `src/domain/knowledge/{verify,wording,pack}.py` | worktree riêng, nhánh `feature/S07-deep-reading` |

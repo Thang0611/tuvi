@@ -3,8 +3,8 @@ import test from "node:test";
 import board from "../../../contracts/examples/readings.json" with {type:"json"};
 import sample from "../../../contracts/examples/reading.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
-import {askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readingClient,stopText,
-  turnsText,unavailableText,type Reading,type ReadingBoard} from "./readings.ts";
+import {allStatements,askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readText,
+  readingClient,stopText,turnsText,unavailableText,type Reading,type ReadingBoard} from "./readings.ts";
 
 const reading=sample as unknown as Reading;
 const desk=board as unknown as ReadingBoard;
@@ -63,16 +63,27 @@ test("FR-31 says how many statements are written from, and why the list below ma
   // A phone shows about thirty letters of the line that was chosen.
   assert.equal(palaceText(choice(7,3,true)),"Mệnh (7 câu sách)");
   assert.equal(palaceText(choice(1,1,false)),"Mệnh (chưa đủ câu sách)");
+  // More books would not open this one: no article may speak of illness.
+  assert.equal(palaceText({...choice(0,0,false),id:"tat_ach",name:"Tật Ách"}),"Tật Ách (không viết về bệnh)");
   for (const kept of [/tuổi/,/giới tính/,/Mệnh và Cục/,/không gửi cho AI/]) assert.match(keptText,kept);
 });
 
 test("FR-31 refuses an article whose ground is missing",async()=>{
   const article=reading.article!;
   const claim=article.claims[0]!;
+  const summary=article.summary!;
+  const {related}=reading.evidence;
+  const along=(patch:object)=>({...reading,evidence:{...reading.evidence,related:[{...related[0]!,...patch}]}});
   const withClaim=(patch:object)=>({...reading,article:{...article,claims:[{...claim,...patch}]}});
   for (const wrong of [null,{...reading,state:"approved"},{...reading,reason:"other"},{...reading,evidence:undefined},
     {...reading,sources:[]},{...reading,simulated:undefined},{...reading,palace:"than"},
     withClaim({facts:[]}),withClaim({statements:[]}),withClaim({statements:["not-shown"]}),withClaim({interpretation:" "}),
+    withClaim({insight:undefined}),withClaim({title:null}),{...reading,reader:undefined},
+    {...reading,article:{...article,summary:undefined}},{...reading,article:{...article,summary:{...summary,text:" "}}},
+    {...reading,article:{...article,summary:{...summary,statements:["not-shown"]}}},
+    // A palace read along comes with the page that says so, and its book is on the list too.
+    {...reading,evidence:{...reading.evidence,related:undefined}},along({basis:{source:"sach-gia",page:5}}),
+    along({statements:[{...related[0]!.statements[0]!,source:"sach-khac"}]}),
     {...reading,article:{...article,withdrawn:undefined}},
     // An article belongs to a finished reading only, and a finished reading has one.
     {...reading,state:"running"},{...reading,article:null}]) {
@@ -90,6 +101,27 @@ test("FR-31 finds the quotations of a claim with their books",()=>{
   assert.equal(quotes.length,claim.statements.length);
   assert.ok(quotes[0]!.quote.length>10);
   assert.equal(quotes[0]!.title,reading.sources[0]!.title);
+});
+
+test("FR-31 quotes a palace that is read along like the palace itself",()=>{
+  const [first]=reading.evidence.related;
+  const {id}=first!.statements[0]!;
+  assert.ok(!reading.evidence.statements.some(item=>item.id===id));
+  assert.deepEqual(claimQuotes(reading,{statements:[id]}).map(item=>item.id),[id]);
+  assert.equal(allStatements(reading.evidence).length,reading.evidence.statements.length+first!.statements.length);
+});
+
+test("FR-31 still opens an article of the first prompt, which nobody read again",async()=>{
+  const article=reading.article!;
+  const old={...reading,reader:null,prompt:"cung-1",evidence:{...reading.evidence,related:[]},
+    article:{...article,summary:null,claims:article.claims.filter(claim=>claimQuotes({...reading,
+      evidence:{...reading.evidence,related:[]}},claim).length===claim.statements.length)
+      .map(claim=>({...claim,title:"",insight:"",advice:""}))}};
+  assert.deepEqual(await answer(old).read(reading.id),old);
+  assert.match(readText({simulated:false,reader:null}),/không kiểm được/);
+  assert.doesNotMatch(readText({simulated:false,reader:null}),/AI khác/);
+  assert.match(readText({simulated:false,reader:"x"}),/một AI khác đọc lại.*Chưa có người có chuyên môn/);
+  assert.match(readText({simulated:true,reader:"x"}),/không có giá trị luận giải/);
 });
 
 test("FR-31 names the facts of a claim on one line, since the article never does",()=>{
@@ -143,8 +175,8 @@ test("FR-75 counts turns and says when the next one comes",()=>{
 });
 
 test("FR-31 promises no more checking than the code does",()=>{
-  // The check knows IDs, quotation marks and words. It does not understand what a sentence claims.
-  assert.match(checkedText,/không kiểm được/);
+  // Code knows IDs, quotation marks and words. A second model reads for sense, and it can be wrong as well.
+  assert.match(checkedText,/Cả hai đều có thể sót và không thay được người có chuyên môn/);
   for (const text of [checkedText,progressText("running"),stopText("failed_check")])
     assert.doesNotMatch(text,/từng câu|khớp căn cứ|khớp với căn cứ/);
 });

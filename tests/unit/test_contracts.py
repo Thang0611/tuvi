@@ -207,3 +207,13 @@ def test_engine_output_fits_the_contract() -> None:
                 period_schema.validate(ident | for_year(facts, born + age - 1))
                 checked += 1
     assert checked > 150
+
+
+@pytest.mark.parametrize(
+    ("name", "wanted"), [("reading", "Reading"), ("readings", "ReadingBoard"), ("ai", "AiBoard")]
+)
+def test_the_answers_web_tests_use_fit_the_contract(name: str, wanted: str) -> None:
+    spec = schema("openapi.yaml")
+    whole = {"$ref": f"#/components/schemas/{wanted}", "components": spec["components"]}
+    answer = json.loads((ROOT / f"examples/{name}.json").read_text())
+    Draft202012Validator(whole, format_checker=FormatChecker()).validate(answer)

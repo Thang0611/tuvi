@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S07, tổng quan, kho tri thức và bài luận
-  version: 1.10.0
+  version: 1.11.0
 paths:
   /health/live:
     get:
@@ -2562,7 +2562,7 @@ paths:
     put:
       operationId: setAi
       description: >-
-        Bật, tắt, chọn mô hình, mẫu lệnh và các trần. Tắt thì bài khách đang chờ hoặc đang viết dừng
+        Bật, tắt, chọn mô hình viết, mô hình đọc lại, mẫu lệnh và các trần. Tắt thì bài khách đang chờ hoặc đang viết dừng
         ngay và lượt được trả, kể cả khi không có worker nào chạy. Bài đã có vẫn đọc được.
       security:
       - accountSession: []
@@ -4196,42 +4196,74 @@ components:
           maxItems: 50
           items:
             $ref: '#/components/schemas/ReadingSummary'
+    ReadingGrounds:
+      description: Dữ kiện mà một phần của bài dựa vào, do phần mềm in, không phải lời của mô hình.
+      type: array
+      minItems: 1
+      items:
+        type: object
+        required: [id, text]
+        additionalProperties: false
+        properties:
+          id:
+            $ref: '#/components/schemas/FactId'
+          text:
+            type: string
+            minLength: 1
+    ReadingCited:
+      description: Mã câu sách, có trong evidence.statements hoặc evidence.related.
+      type: array
+      minItems: 1
+      items:
+        type: string
     ReadingArticle:
+      description: >-
+        Lời của mô hình, đã qua bước kiểm của phần mềm và một mô hình khác đọc lại. Ba phần đầu của
+        một ý tách rời để người đọc biết đâu là lời sách, đâu là suy luận.
       type: object
-      required: [claims, limitations, next_question, withdrawn]
+      required: [claims, summary, limitations, next_question, withdrawn]
       additionalProperties: false
       properties:
         claims:
           type: array
           items:
             type: object
-            required: [interpretation, facts, statements]
+            required: [title, interpretation, insight, advice, facts, statements]
             additionalProperties: false
             properties:
+              title:
+                description: Trống ở bài viết trước bản 1.11.0.
+                type: string
               interpretation:
-                description: Lời của mô hình, đã qua bước kiểm.
+                description: Điều sách nói, kể lại bằng lời thường.
+                type: string
+                minLength: 1
+              insight:
+                description: Điều mô hình suy ra khi đặt các câu sách cạnh nhau. Trống ở bài cũ.
+                type: string
+              advice:
+                description: Một việc người đọc tự làm hay tự quan sát được. Trống ở bài cũ.
+                type: string
+              facts:
+                $ref: '#/components/schemas/ReadingGrounds'
+              statements:
+                $ref: '#/components/schemas/ReadingCited'
+        summary:
+          description: >-
+            Lời tóm lại cả bài. Null ở bài cũ, hoặc khi một câu sách mà nó dựa vào đã bị thu hồi.
+          oneOf:
+          - type: object
+            required: [text, facts, statements]
+            additionalProperties: false
+            properties:
+              text:
                 type: string
                 minLength: 1
               facts:
-                description: Dữ kiện mà nhận định dựa vào, do phần mềm in.
-                type: array
-                minItems: 1
-                items:
-                  type: object
-                  required: [id, text]
-                  additionalProperties: false
-                  properties:
-                    id:
-                      $ref: '#/components/schemas/FactId'
-                    text:
-                      type: string
-                      minLength: 1
+                $ref: '#/components/schemas/ReadingGrounds'
               statements:
-                description: Mã câu sách, có trong evidence.statements.
-                type: array
-                minItems: 1
-                items:
-                  type: string
+                $ref: '#/components/schemas/ReadingCited'
+          - type: 'null'
         limitations:
           type: array
           items:
@@ -4243,9 +4275,11 @@ components:
           type: integer
           minimum: 0
     ReadingEvidence:
-      description: Căn cứ của cung, cùng dạng với một mục của bản tổng quan.
+      description: >-
+        Căn cứ của cung, cùng dạng với một mục của bản tổng quan, thêm câu của các cung mà chính sách
+        dặn phải xem cùng.
       type: object
-      required: [facts, links, statements, hidden]
+      required: [facts, links, statements, hidden, related]
       additionalProperties: false
       properties:
         facts:
@@ -4263,10 +4297,45 @@ components:
         hidden:
           type: integer
           minimum: 0
+        related:
+          type: array
+          items:
+            type: object
+            required: [palace, basis, statements]
+            additionalProperties: false
+            properties:
+              palace:
+                type: object
+                required: [id, name]
+                additionalProperties: false
+                properties:
+                  id:
+                    $ref: '#/components/schemas/KnowledgePlace'
+                  name:
+                    type: string
+              basis:
+                description: Lời sách dặn xem cùng, nguyên văn và số trang.
+                type: object
+                required: [source, page, quote]
+                additionalProperties: false
+                properties:
+                  source:
+                    type: string
+                  page:
+                    type: integer
+                    minimum: 1
+                  quote:
+                    type: string
+                    minLength: 1
+              statements:
+                type: array
+                minItems: 1
+                items:
+                  $ref: '#/components/schemas/OverviewStatement'
     Reading:
       type: object
       required: [id, profile_id, palace, palace_name, state, reason, created_at, finished_at,
-        simulated, model, prompt, knowledge_version, rules_version, chart_version_id, sources,
+        simulated, model, reader, prompt, knowledge_version, rules_version, chart_version_id, sources,
         evidence, article]
       additionalProperties: false
       properties:
@@ -4294,6 +4363,9 @@ components:
           type: boolean
         model:
           type: string
+        reader:
+          description: Mô hình đọc lại bài trước khi ai thấy. Null ở bài cũ, khi chưa có bước này.
+          type: [string, 'null']
         prompt:
           description: Phiên bản mẫu lệnh.
           type: string
@@ -4317,13 +4389,16 @@ components:
           - type: 'null'
     AiSettings:
       type: object
-      required: [enabled, model, prompt, max_tokens, timeout_seconds, monthly_budget_cents,
+      required: [enabled, model, reader, prompt, max_tokens, timeout_seconds, monthly_budget_cents,
         daily_turns, revision, changed_at]
       additionalProperties: false
       properties:
         enabled:
           type: boolean
         model:
+          type: string
+        reader:
+          description: Mô hình đọc lại. Cùng loại với model, hoặc cả hai thật hoặc cả hai giả lập.
           type: string
         prompt:
           type: string
@@ -4353,13 +4428,16 @@ components:
           format: date-time
     AiChange:
       type: object
-      required: [enabled, model, prompt, max_tokens, timeout_seconds, monthly_budget_cents,
+      required: [enabled, model, reader, prompt, max_tokens, timeout_seconds, monthly_budget_cents,
         daily_turns, revision, reason]
       additionalProperties: false
       properties:
         enabled:
           type: boolean
         model:
+          type: string
+        reader:
+          description: Mô hình đọc lại. Cùng loại với model, hoặc cả hai thật hoặc cả hai giả lập.
           type: string
         prompt:
           type: string
@@ -4388,7 +4466,7 @@ components:
           maxLength: 500
     AiTry:
       type: object
-      required: [sample, palace, model, prompt]
+      required: [sample, palace, model, reader, prompt]
       additionalProperties: false
       properties:
         sample:
@@ -4400,11 +4478,14 @@ components:
           $ref: '#/components/schemas/ReadingPalace'
         model:
           type: string
+        reader:
+          description: Mô hình đọc lại. Cùng loại với model, hoặc cả hai thật hoặc cả hai giả lập.
+          type: string
         prompt:
           type: string
     AiTrial:
       type: object
-      required: [id, sample, palace, palace_name, model, prompt, state, reason, created_at,
+      required: [id, sample, palace, palace_name, model, reader, prompt, state, reason, created_at,
         finished_at, calls, input_tokens, output_tokens, cost_micro, milliseconds, problems,
         draft, evidence, article]
       additionalProperties: false
@@ -4421,6 +4502,9 @@ components:
           type: string
         model:
           type: string
+        reader:
+          description: Mô hình đọc lại bài trước khi ai thấy. Null ở bài cũ, khi chưa có bước này.
+          type: [string, 'null']
         prompt:
           type: string
         state:
@@ -4434,7 +4518,7 @@ components:
           type: [string, 'null']
           format: date-time
         calls:
-          description: Số lần gọi mô hình. Hai là đã có một lần sửa.
+          description: Số lần gọi mô hình. Viết và đọc lại là hai, thêm một lần sửa là ba hoặc bốn.
           type: integer
           minimum: 0
         input_tokens:
@@ -4452,7 +4536,9 @@ components:
           type: integer
           minimum: 0
         problems:
-          description: Lỗi của bản nháp cuối. Trống khi bài đã đạt.
+          description: >-
+            Lỗi của bản nháp cuối, do phần mềm hoặc người đọc lại tìm ra. Bài vẫn đạt nếu bỏ các ý lỗi mà
+            còn đủ ý.
           type: array
           items:
             type: object
@@ -4482,7 +4568,7 @@ components:
         state:
           description: >-
             Điều khách gặp lúc này, cùng một phép tính với lúc nhận yêu cầu. off là đang tắt hoặc bản
-            dựng này không có mô hình hay mẫu lệnh đã chọn; budget là không đủ tiền cho thêm một bài.
+            dựng này không có các mô hình hay mẫu lệnh đã chọn; budget là không đủ tiền cho thêm một bài.
           type: string
           enum: ['on', 'off', budget]
         settings:

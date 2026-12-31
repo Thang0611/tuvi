@@ -143,12 +143,15 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await save({budget:'10',daily_turns:'20'});
     await desk.locator('[data-ai-state=off]').waitFor();
     const trial = desk.locator('[data-ai-try]');
-    for (const [model,state,problems] of [['gia-lap-sai','needs_review',true],['gia-lap','ready',false]]) {
-      await change(trial,{sample:'86',palace:'menh',model},'sample');
+    // Wrong words are caught by the program, a wrong meaning only by the model that reads again.
+    for (const [model,reader,state,problem] of [['gia-lap-sai','gia-lap','needs_review','time'],
+      ['gia-lap','gia-lap-soat','needs_review','reread_opposite'],['gia-lap','gia-lap','ready',null]]) {
+      await change(trial,{sample:'86',palace:'menh',model,reader},'sample');
       const first = desk.locator('[data-ai-trials] > li').first();
-      await first.filter({hasText:model+':'}).waitFor();
+      await first.filter({hasText:model+':'}).filter({hasText:`, ${reader} đọc lại`}).waitFor();
       await desk.locator(`[data-ai-trials] > li:first-child[data-ai-trial=${state}]`).waitFor({timeout:20000});
-      assert.equal(await first.locator('[data-ai-problem]').count()>0,problems);
+      if (problem) await first.locator(`[data-ai-problem=${problem}]`).first().waitFor();
+      else assert.equal(await first.locator('[data-ai-problem]').count(),0);
     }
     await snap('ai',desk);
     await save({enabled:true});
@@ -159,7 +162,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
     // Nothing is sent to a model before the customer agrees, and the text says what would be.
-    assert.match(await page.locator('[data-reading-consent]').innerText(),/Tên, email, ngày giờ sinh và mã hồ\s+sơ không được gửi/);
+    assert.match(await page.locator('[data-reading-consent]').innerText(),/Tên, email, ngày giờ sinh, mã hồ\s+sơ và các dòng dữ kiện của lá số không được gửi/);
     assert.equal(await page.locator('[data-reading-ask]').count(),0);
     await snap('reading-consent');
     const board = page.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith('/readings'));
@@ -195,9 +198,21 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
       assert(await claim.locator('[data-fact]').count()>0 && await claim.locator('[data-quote]').count()>0);
       assert.match(await claim.locator('[data-quote]').first().innerText(),new RegExp(`${TITLE}, trang \\d+`));
     }
+    // What the book says, what the model concludes and what to do stand apart.
+    await article('ready').locator('[data-reading-summary]').waitFor();
+    assert.equal(await article('ready').locator('[data-insight]').count(),await claims.count());
     await page.locator('[data-reading-turns="12"]').waitFor();
     assert.match(await page.locator('[data-reading-list]').innerText(),/Cung Mệnh[\s\S]*Đã xong/);
     await snap('reading');
+    // The book says to weigh this palace with another one, and the page says where.
+    await page.locator('[data-reading-list] button').filter({hasText:'Cung Quan Lộc'}).press('Enter');
+    await focused('#reading-heading');
+    await article('ready').waitFor({timeout:45000});
+    await article('ready').locator('summary').filter({hasText:'Mọi câu sách khớp'}).press('Enter');
+    const along = article('ready').locator('[data-reading-related=menh]');
+    assert.match(await along.innerText(),new RegExp(`Sách dặn xem cùng cung Mệnh[\\s\\S]*${TITLE}, trang \\d+`));
+    assert(await along.locator('[data-statement]').count()>0);
+    await snap('reading-related');
   } else if (phase === 'reading-failed') {
     await page.reload();
     await page.locator('[data-account-history]').waitFor();

@@ -4,13 +4,13 @@ import {refuse} from "./admin.ts";
 import {count,flag,list,maybe,one,real,shape,text,type Guard} from "./guards.ts";
 import {hasGround,isArticle,isEvidence,summary,type Article,type Evidence,type PalaceId,type ReadingSummary} from "./readings.ts";
 
-export type AiSettings={enabled:boolean;model:string;prompt:string;max_tokens:number;timeout_seconds:number;
+export type AiSettings={enabled:boolean;model:string;reader:string;prompt:string;max_tokens:number;timeout_seconds:number;
   monthly_budget_cents:number;daily_turns:number;revision:number;changed_at:string};
 export type AiValues=Omit<AiSettings,"revision"|"changed_at">;
 export type AiModel={id:string;name:string;simulated:boolean;input_cents:number;output_cents:number};
 export type AiProblem={code:string;at:string;detail:string};
-export type AiTrial=ReadingSummary & {sample:number;palace_name:string;model:string;prompt:string;calls:number;
-  input_tokens:number;output_tokens:number;cost_micro:number;milliseconds:number;problems:AiProblem[];draft:string|null;
+export type AiTrial=ReadingSummary & {sample:number;palace_name:string;model:string;reader:string|null;
+  prompt:string;calls:number;input_tokens:number;output_tokens:number;cost_micro:number;milliseconds:number;problems:AiProblem[];draft:string|null;
   evidence:Evidence;article:Article|null};
 type Tally={code:string;count:number};
 /** state is what customers meet right now, the switch is only one reason for it. */
@@ -23,12 +23,12 @@ export type AiBoard={state:"on"|"off"|"budget";settings:AiSettings;models:AiMode
 
 const tallies=list(shape<Tally>({code:text,count}));
 const isTrial:Guard<AiTrial>=(value):value is AiTrial=>shape<AiTrial>({...summary,sample:count,palace_name:text,
-  model:text,prompt:text,calls:count,input_tokens:count,output_tokens:count,cost_micro:count,milliseconds:count,
+  model:text,reader:maybe(text),prompt:text,calls:count,input_tokens:count,output_tokens:count,cost_micro:count,milliseconds:count,
   problems:list(shape<AiProblem>({code:text,at:text,detail:text})),draft:maybe(text),evidence:isEvidence,
   article:maybe(isArticle)})(value) && hasGround(value);
 const isBoard=shape<AiBoard>({
   state:one("on","off","budget"),
-  settings:shape<AiSettings>({enabled:flag,model:text,prompt:text,max_tokens:count,timeout_seconds:count,
+  settings:shape<AiSettings>({enabled:flag,model:text,reader:text,prompt:text,max_tokens:count,timeout_seconds:count,
     monthly_budget_cents:count,daily_turns:count,revision:count,changed_at:text}),
   models:list(shape<AiModel>({id:text,name:text,simulated:flag,input_cents:count,output_cents:count})),
   prompts:list(text),
@@ -46,8 +46,8 @@ export function aiClient(send:typeof fetch=fetch) {
     board:(signal?:AbortSignal)=>json(path,{signal},isBoard),
     change:(values:AiValues,revision:number,reason:string,signal?:AbortSignal)=>
       json(path,{method:"PUT",body:{...values,revision,reason},signal},isBoard),
-    trial:(sample:number,palace:PalaceId,model:string,prompt:string,signal?:AbortSignal)=>
-      json(`${path}/trial`,{method:"POST",body:{sample,palace,model,prompt},signal},isBoard),
+    trial:(asked:{sample:number;palace:PalaceId;model:string;reader:string;prompt:string},signal?:AbortSignal)=>
+      json(`${path}/trial`,{method:"POST",body:asked,signal},isBoard),
   };
 }
 export const aiApi=aiClient();
@@ -67,10 +67,9 @@ export const problemNames:Record<string,string>={
   shape:"Sai khuôn trả lời",
   length:"Sai độ dài",
   markup:"Có định dạng hoặc ký hiệu lạ",
-  unknown_fact:"Dẫn mã dữ kiện không có thật",
   unknown_source:"Dẫn mã câu sách không có thật",
-  unrelated:"Dữ kiện không thuộc câu sách đã dẫn",
   one_sided:"Chỉ nêu một phía của hai câu trái nhau",
+  thin:"Lời tóm lại chỉ dựa vào một câu sách",
   impersonal:"Không dùng nét riêng của lá số",
   name:"Nhắc tên sao, cung khác hoặc can chi",
   position:"Kể lại dữ kiện của lá số",
@@ -81,6 +80,14 @@ export const problemNames:Record<string,string>={
   money:"Nói về đầu tư, vay mượn, cờ bạc",
   heavy:"Lời nặng nề",
   opposite:"Nói ngược ý câu sách",
+  reread_opposite:"AI đọc lại thấy ngược ý sách",
+  reread_added:"AI đọc lại thấy thêm điều sách không nói",
+};
+
+/** A program that simulates a reader finds nothing, so a real writer needs a real one. */
+export const fitsReader=(models:AiModel[],model:string,reader:string)=>{
+  const [writes,reads]=[model,reader].map(id=>models.find(item=>item.id===id));
+  return writes!==undefined && writes.simulated===reads?.simulated;
 };
 
 export function gateText({state,settings}:AiBoard) {
@@ -88,7 +95,8 @@ export function gateText({state,settings}:AiBoard) {
   const still="Khách vẫn đọc được bài cũ, lá số và tổng quan.";
   if (!settings.enabled) return `Đang tắt. ${still}`;
   const why=state==="budget"?"tiền còn lại của tháng không đủ cho một bài":
-    `bản dựng này không có mô hình ${settings.model} hoặc lời nhắc ${settings.prompt}`;
+    `mô hình viết ${settings.model}, mô hình đọc lại ${settings.reader} và lời nhắc ${settings.prompt} không cùng dùng `+
+      "được trong bản dựng này";
   return `Công tắc đang bật nhưng máy không nhận bài mới, vì ${why}. ${still}`;
 }
 

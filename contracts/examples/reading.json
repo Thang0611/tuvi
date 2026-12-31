@@ -1,15 +1,16 @@
 {
   "id": "00000000-0000-4000-8000-000000000001",
-  "palace": "menh",
+  "palace": "quan_loc",
   "state": "ready",
   "reason": null,
   "created_at": "2026-12-31T05:00:00Z",
   "finished_at": "2026-12-31T05:00:01Z",
   "profile_id": "00000000-0000-4000-8000-000000000002",
-  "palace_name": "Mệnh",
+  "palace_name": "Quan Lộc",
   "simulated": true,
   "model": "gia-lap",
-  "prompt": "cung-1",
+  "reader": "gia-lap",
+  "prompt": "cung-2",
   "knowledge_version": "thu-1",
   "rules_version": "tamhop-vn-0.1-dev",
   "chart_version_id": "00000000-0000-4000-8000-000000000003",
@@ -26,66 +27,69 @@
   "evidence": {
     "facts": [
       {
-        "text": "Cung Mệnh ở Sửu",
+        "text": "Cung Quan Lộc ở Dần",
         "facts": [
-          "menh.chi"
+          "quan_loc.chi"
         ]
       },
       {
-        "text": "Cung Mệnh không có chính tinh",
+        "text": "Cung Quan Lộc không có chính tinh",
         "facts": [
-          "menh.chinh_tinh"
+          "quan_loc.chinh_tinh"
         ]
       },
       {
-        "text": "Cung Mệnh có Triệt án ngữ",
+        "text": "Cung Quan Lộc có Tuần án ngữ",
         "facts": [
-          "menh.triet"
+          "quan_loc.tuan"
         ]
       }
     ],
     "links": [
       {
-        "text": "Cung Thiên Di xung chiếu cung Mệnh. Chính tinh ở cung Thiên Di: Vũ Khúc, Tham Lang",
+        "text": "Cung Phu Thê xung chiếu cung Quan Lộc. Chính tinh ở cung Phu Thê: Thiên Cơ, Thái Âm",
         "facts": [
-          "menh.xung_chieu.thien_di",
-          "thien_di.chinh_tinh"
+          "quan_loc.xung_chieu.phu_the",
+          "phu_the.chinh_tinh"
         ]
       },
       {
-        "text": "Cung Quan Lộc tam hợp với cung Mệnh. Chính tinh ở cung Quan Lộc: Thiên Phủ",
+        "text": "Cung Tài Bạch tam hợp với cung Quan Lộc. Chính tinh ở cung Tài Bạch: Thái Dương",
         "facts": [
-          "menh.tam_hop.quan_loc",
-          "quan_loc.chinh_tinh"
-        ]
-      },
-      {
-        "text": "Cung Tài Bạch tam hợp với cung Mệnh. Chính tinh ở cung Tài Bạch: Thiên Tướng",
-        "facts": [
-          "menh.tam_hop.tai_bach",
+          "quan_loc.tam_hop.tai_bach",
           "tai_bach.chinh_tinh"
+        ]
+      },
+      {
+        "text": "Cung Mệnh tam hợp với cung Quan Lộc. Chính tinh ở cung Mệnh: Cự Môn",
+        "facts": [
+          "quan_loc.tam_hop.menh",
+          "menh.chinh_tinh"
         ]
       }
     ],
     "statements": [
       {
-        "id": "1de176dd46a262b1ff9a",
-        "quote": "Cung Mệnh vô Chính diệu, nên xem kỹ cung đối diện rồi mới nói.",
+        "id": "d0358b206e2d0dce86d6",
+        "quote": "Tuần, Triệt án ngữ: việc đến chậm.",
         "source": "sach-gia",
         "pages": [
-          4,
-          4
+          5,
+          5
         ],
         "path": [
-          "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
-          "2.2.2. Các sao khác",
-          "☯ Vô Chính diệu"
+          "3. QUAN LỘC",
+          "3.4. Vô Chính diệu"
         ],
         "about": "Vô chính diệu",
         "facts": [
           {
-            "id": "menh.chinh_tinh",
-            "text": "Cung Mệnh không có chính tinh"
+            "id": "quan_loc.chinh_tinh",
+            "text": "Cung Quan Lộc không có chính tinh"
+          },
+          {
+            "id": "quan_loc.tuan",
+            "text": "Cung Quan Lộc có Tuần án ngữ"
           }
         ],
         "general": false,
@@ -94,84 +98,151 @@
         "expert": null
       },
       {
-        "id": "85aab3d7c4c76e5b7277",
-        "quote": "Kình, Đà tọa thủ, hay vội, dễ va chạm.",
+        "id": "549f7fb68e4c61f1b74d",
+        "quote": "Coi Chính diệu xung chiếu như Chính diệu tọa thủ. Không nên kết luận chắc chắn.",
         "source": "sach-gia",
         "pages": [
-          4,
-          4
+          5,
+          5
         ],
         "path": [
-          "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
-          "2.2.2. Các sao khác",
-          "☯ Kình, Đà"
+          "3. QUAN LỘC",
+          "3.4. Vô Chính diệu"
         ],
-        "about": "Kình Dương",
+        "about": "Vô chính diệu",
         "facts": [
           {
-            "id": "menh.sao.kinh_duong",
-            "text": "Kình Dương tọa thủ cung Mệnh, đắc địa"
+            "id": "quan_loc.chinh_tinh",
+            "text": "Cung Quan Lộc không có chính tinh"
           }
         ],
-        "general": false,
-        "borrowed": false,
-        "opposed": [],
-        "expert": null
-      },
-      {
-        "id": "4544bffa5ac387a781a5",
-        "quote": "Mệnh Cục bình hòa: việc gì cũng vừa phải.",
-        "source": "sach-gia",
-        "pages": [
-          3,
-          3
-        ],
-        "path": [
-          "2. CUNG MỆNH",
-          "2.1. Mệnh và Cục"
-        ],
-        "about": null,
-        "facts": [
-          {
-            "id": "menh_cuc",
-            "text": "Mệnh Cục bình hòa"
-          }
-        ],
-        "general": false,
+        "general": true,
         "borrowed": false,
         "opposed": [],
         "expert": null
       }
     ],
-    "hidden": 0
+    "hidden": 0,
+    "related": [
+      {
+        "palace": {
+          "id": "menh",
+          "name": "Mệnh"
+        },
+        "basis": {
+          "page": 5,
+          "quote": "Muốn nói về công việc phải xem cả cung Mệnh",
+          "source": "sach-gia"
+        },
+        "statements": [
+          {
+            "id": "843673b940cadf20f5fd",
+            "quote": "Tả, Hữu tọa thủ, được nhiều người giúp đỡ.",
+            "source": "sach-gia",
+            "pages": [
+              4,
+              4
+            ],
+            "path": [
+              "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+              "2.2.2. Các sao khác",
+              "☯ Tả, Hữu"
+            ],
+            "about": "Tả Phù",
+            "facts": [
+              {
+                "id": "menh.sao.ta_phu",
+                "text": "Tả Phù tọa thủ cung Mệnh"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          },
+          {
+            "id": "835b7780cb07bfdfca10",
+            "quote": "Cung Mệnh có Cự tọa thủ, hay hỏi cho ra lẽ.",
+            "source": "sach-gia",
+            "pages": [
+              4,
+              4
+            ],
+            "path": [
+              "2.2. Các sao tọa thủ tại cung Mệnh và cung Thân",
+              "2.2.2. Các sao khác",
+              "☯ Cự Môn"
+            ],
+            "about": "Cự Môn",
+            "facts": [
+              {
+                "id": "menh.sao.cu_mon",
+                "text": "Cự Môn tọa thủ cung Mệnh, hãm địa"
+              }
+            ],
+            "general": false,
+            "borrowed": false,
+            "opposed": [],
+            "expert": null
+          }
+        ]
+      }
+    ]
   },
   "article": {
     "claims": [
       {
-        "interpretation": "Sách viết “Kình, Đà tọa thủ, hay vội, dễ va chạm”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+        "title": "Lời viết thử của máy giả lập",
+        "interpretation": "Sách viết “Tuần, Triệt án ngữ: việc đến chậm”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+        "insight": "Chỗ này dành cho điều AI suy ra khi đặt các câu sách cạnh nhau.",
+        "advice": "Chỗ này dành cho một việc bạn có thể làm.",
         "facts": [
           {
-            "id": "menh.sao.kinh_duong",
-            "text": "Kình Dương tọa thủ cung Mệnh, đắc địa"
+            "id": "quan_loc.chinh_tinh",
+            "text": "Cung Quan Lộc không có chính tinh"
+          },
+          {
+            "id": "quan_loc.tuan",
+            "text": "Cung Quan Lộc có Tuần án ngữ"
           }
         ],
         "statements": [
-          "85aab3d7c4c76e5b7277"
+          "d0358b206e2d0dce86d6"
         ]
       },
       {
-        "interpretation": "Sách viết “Cung Mệnh vô Chính diệu, nên xem kỹ cung đối diện rồi mới nói”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+        "title": "Lời viết thử của máy giả lập",
+        "interpretation": "Sách viết “Coi Chính diệu xung chiếu như Chính diệu tọa thủ. Không nên kết luận”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.",
+        "insight": "Chỗ này dành cho điều AI suy ra khi đặt các câu sách cạnh nhau.",
+        "advice": "Chỗ này dành cho một việc bạn có thể làm.",
         "facts": [
           {
-            "id": "menh.chinh_tinh",
-            "text": "Cung Mệnh không có chính tinh"
+            "id": "quan_loc.chinh_tinh",
+            "text": "Cung Quan Lộc không có chính tinh"
           }
         ],
         "statements": [
-          "1de176dd46a262b1ff9a"
+          "549f7fb68e4c61f1b74d"
         ]
       }
     ],
+    "summary": {
+      "text": "Chỗ này dành cho lời tóm lại của cả bài. Máy giả lập chỉ thử đường đi, nên bạn có thể bỏ qua.",
+      "facts": [
+        {
+          "id": "quan_loc.chinh_tinh",
+          "text": "Cung Quan Lộc không có chính tinh"
+        },
+        {
+          "id": "quan_loc.tuan",
+          "text": "Cung Quan Lộc có Tuần án ngữ"
+        }
+      ],
+      "statements": [
+        "d0358b206e2d0dce86d6",
+        "549f7fb68e4c61f1b74d"
+      ]
+    },
     "limitations": [
       "Bài này do máy giả lập ghép lại, chưa có AI nào viết."
     ],

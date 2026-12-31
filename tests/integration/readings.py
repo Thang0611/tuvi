@@ -97,7 +97,7 @@ def exercise_readings(
     compose(*WORKER)
     phase("reading-staff")
     config = boss.request("GET", ADMIN + "/ai", 200)
-    assert config["settings"]["enabled"] and config["month"]["calls"] == 3
+    assert config["settings"]["enabled"] and config["month"]["calls"] == 8
     compose("stop", "worker-readings", timeout=120)
 
     # One request sent four times, and one palace asked for twice, is one article and one turn.
@@ -119,7 +119,7 @@ def exercise_readings(
     assert counted(sql) == {"queued": 2}
 
     # Six more jobs wait while the database goes away. One of them was in the hands of a worker
-    # that died. Two workers then share them, and each is written and paid for once.
+    # that died. Two workers then share them. Each is written once and read again once.
     more = [save(guest, BIRTH, f"Hồ sơ {number}", private) for number in range(3)]
     for ident in more:
         for palace in PALACES:
@@ -141,11 +141,11 @@ def exercise_readings(
     wait(lambda: counted(sql) == {"ready": 8}, 60)
     written = "FROM tuvi.llm_calls c JOIN tuvi.readings r ON r.id=c.reading_id"
     assert sql(f"SELECT count(*), count(DISTINCT r.id) {written} WHERE profile_id IS NOT NULL") == (
-        "8|8"
+        "16|8"
     )
     compose("up", "-d", "--wait", "--no-deps", "--scale", "worker-readings=1", "worker-readings")
     article = guest.request("GET", f"/v1/readings/{asked}", 200)
-    assert article["state"] == "ready" and article["simulated"]
+    assert article["state"] == "ready" and article["simulated"] and article["reader"] == "gia-lap"
     private.extend(claim["interpretation"] for claim in article["article"]["claims"])
     assert guest.request("GET", path + "/readings", 200)["turns"]["left"] == 12
     # The same question again costs nothing. Nobody else can read the answer.

@@ -1,0 +1,111 @@
+"""FR-31. The second model that reads an article against the passages before a customer does.
+
+The passages and the article are made up. None of them is Tử Vi knowledge.
+"""
+
+import json
+from hashlib import sha256
+from typing import Any
+
+import pytest
+
+from src.application.rereading import (
+    READER,
+    READER_PROMPT,
+    VERDICTS,
+    faults,
+    questions,
+    without,
+)
+from src.domain.knowledge.verify import CODES, Problem, verify
+from tests.unit.test_verify import GOOD, PACK
+
+DRAFT = json.dumps(GOOD, ensure_ascii=False)
+PINNED = {"soat-1": "66b266a811883b74"}
+
+
+def said(*found: tuple[int, str, str], last: int = 3) -> str:
+    faulty = {n: (fault, why) for n, fault, why in found}
+    checks = []
+    for n in range(last + 1):
+        fault, why = faulty.get(n, ("khong", ""))
+        checks.append({"n": n, "why": why, "fault": fault})
+    return json.dumps({"checks": checks}, ensure_ascii=False)
+
+
+def test_a_reader_prompt_never_changes_under_its_name() -> None:
+    assert {READER: sha256(READER_PROMPT.encode()).hexdigest()[:16]} == PINNED
+
+
+def test_a_reader_gets_the_claims_and_the_passages_they_cite() -> None:
+    article = verify(DRAFT, PACK).article
+    assert article is not None
+    asked = json.loads(questions(article, PACK))
+    quotes = {item["id"]: item["quote"] for item in PACK["statements"]}
+    # Each passage once, and only those that are cited.
+    assert asked["quotes"] == {ident: quotes[ident] for ident in ("s-trong", "s-tuong", "s-hoa")}
+    assert [item["n"] for item in asked["items"]] == [0, 1, 2, 3]
+    assert set(asked["items"][0]) == {"n", "sources", "text"}
+    assert set(asked["items"][1]) == {"n", "sources", "interpretation", "insight", "advice"}
+    # Neither the palace nor a fact of the chart.
+    whole = json.dumps(asked, ensure_ascii=False)
+    assert "Quan Lộc" not in whole and "quan_loc" not in whole
+
+
+def test_what_a_reader_found_names_the_claim() -> None:
+    assert faults(said(), 3) == ()
+    found = faults(said((0, "them", "thêm chức vị"), (2, "nguoc", "“khó” thành dễ")), 3)
+    assert found == (
+        Problem("reread_added", "summary", f"“thêm chức vị”: {CODES['reread_added']}"),
+        Problem("reread_opposite", "claims.1", f"““khó” thành dễ”: {CODES['reread_opposite']}"),
+    )
+    long = faults(said((1, "them", "dài " * 500)), 3)
+    assert long is not None and len(long[0].detail) < 400
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "",
+        "Bài này hay.",
+        "[]",
+        "{}",
+        '{"checks": 5}',
+        '{"checks": [5]}',
+        # One left out, one too many, one twice.
+        said(last=2),
+        said(last=4),
+        json.dumps({"checks": json.loads(said())["checks"] + json.loads(said())["checks"][:1]}),
+        said((1, "hay", "")),
+        said().replace('"n": 1', '"n": true'),
+        said().replace('"n": 1', '"n": "1"'),
+        said().replace('"why": ""', '"why": null'),
+        said((1, "nguoc", "X")).replace("X", "\\ud800"),
+        "[" * 100_000,
+    ],
+)
+def test_an_answer_that_leaves_a_doubt_is_no_answer(answer: str) -> None:
+    assert faults(answer, 3) is None
+
+
+def test_a_faulty_claim_goes_and_the_rest_is_checked_again() -> None:
+    def left(*at: str, least: int = 2, draft: dict[str, Any] = GOOD) -> list[list[str]] | None:
+        found = [Problem("reread_added", place, "") for place in at]
+        article = without(json.dumps(draft), PACK, found, least)
+        return None if article is None else [claim["source_ids"] for claim in article["claims"]]
+
+    assert left("claims.0") == [["s-tuong"], ["s-hoa"]]
+    assert left("claims.1") == [["s-trong"], ["s-hoa"]]
+    assert left("claims.0", least=3) is None
+    assert left("claims.0", "claims.1") is None
+    # The whole article hangs on its summary.
+    assert left("summary") is None
+    # What is left must still say something about this person.
+    general = GOOD | {"claims": [GOOD["claims"][0], GOOD["claims"][0], GOOD["claims"][1]]}
+    assert left("claims.2", draft=general) is None
+
+
+def test_the_shape_asked_of_a_reader_is_the_one_that_is_read() -> None:
+    fields = VERDICTS["properties"]["checks"]["items"]["properties"]
+    for fault in fields["fault"]["enum"]:
+        assert faults(said((1, fault, "vì sao")), 3) is not None

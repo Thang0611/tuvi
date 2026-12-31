@@ -2,10 +2,10 @@
 
 import {useCallback,useState} from "react";
 import {number,when,type Staff} from "../lib/admin";
-import {aiApi,budgetState,cents,dollars,gateText,problemNames,reasonNames,type AiBoard,type AiModel,type AiSettings,
+import {aiApi,budgetState,cents,dollars,fitsReader,gateText,problemNames,reasonNames,type AiBoard,type AiModel,type AiSettings,
   type AiTrial} from "../lib/ai";
 import {places} from "../lib/knowledge";
-import {palaces,stateNames,type PalaceId} from "../lib/readings";
+import {allStatements,palaces,stateNames,type PalaceId} from "../lib/readings";
 import {AccountError,useAccountOperation} from "./account-access";
 import {LoadState,Notice,Refresh,refreshing,useLoaded,type Guarded} from "./loaded";
 
@@ -15,6 +15,13 @@ type Change=Shared & {data:AiBoard;onDone:(value:AiBoard)=>void};
 const follow=({queue}:AiBoard)=>queue.waiting+queue.running===0?0:2000;
 const price=({name,input_cents,output_cents}:AiModel)=>
   `${name}, ${number(input_cents/100)} USD vào và ${number(output_cents/100)} USD ra mỗi triệu token`;
+const unfit="Mô hình viết và mô hình đọc lại phải cùng là thật hoặc cùng là giả lập.";
+/** Tells the form about a pair the server would refuse, before anything is sent. */
+function checkPair(form:HTMLFormElement,models:AiModel[]) {
+  const reader=form.elements.namedItem("reader") as HTMLSelectElement;
+  const model=(form.elements.namedItem("model") as HTMLSelectElement).value;
+  reader.setCustomValidity(fitsReader(models,model,reader.value)?"":unfit);
+}
 const tally=(items:{code:string;count:number}[],names:Record<string,string>)=>
   items.map(({code,count})=>`${names[code]??code}: ${number(count)}`);
 
@@ -54,11 +61,12 @@ export function AiArea({staff,sessionLost,guarded}:Shared & {staff:Staff}) {
 function Status({data}:{data:AiBoard}) {
   const {settings,month,queue,week}=data;
   const {share,level}=budgetState(data);
-  const model=data.models.find(item=>item.id===settings.model);
+  const [model,reader]=[settings.model,settings.reader].map(id=>data.models.find(item=>item.id===id));
   const reasons=tally(week.reasons,reasonNames);
   const problems=tally(week.problems,problemNames);
   const facts:[string,string][]=[
-    ["Mô hình",model?.name??`${settings.model}, bản này không có`],
+    ["Mô hình viết",model?.name??`${settings.model}, bản này không có`],
+    ["Mô hình đọc lại",reader?.name??`${settings.reader}, bản này không có`],
     ["Chi tháng này",`${dollars(month.spent_micro)} đã dùng, ${dollars(month.reserved_micro)} đang giữ cho bài chờ, trên
       ${dollars(settings.monthly_budget_cents*10000)}. ${number(month.calls)} lần gọi`],
     ["Hàng chờ",queue.waiting+queue.running===0?"Trống":`${number(queue.waiting)} bài chờ, ${number(queue.running)} bài đang viết.
@@ -106,14 +114,17 @@ function Settings({data,sessionLost,guarded,onSend,onDone}:Change & {onSend:()=>
         setBegun(null);
       }}>Bỏ phần đang nhập, lấy giá trị mới</button>
     </div>}
-    <form key={settings.revision} method="post" onChange={()=>setBegun(settings)} onSubmit={event=>{
+    <form key={settings.revision} method="post" onChange={event=>{
+      setBegun(settings);
+      checkPair(event.currentTarget,models);
+    }} onSubmit={event=>{
       event.preventDefault();
       onSend();
       const fields=new FormData(event.currentTarget);
       const whole=(name:string)=>Number(fields.get(name));
       const values={
-        enabled:fields.get("enabled")==="on",model:String(fields.get("model")),prompt:String(fields.get("prompt")),
-        max_tokens:whole("max_tokens"),timeout_seconds:whole("timeout_seconds"),daily_turns:whole("daily_turns"),
+        enabled:fields.get("enabled")==="on",model:String(fields.get("model")),reader:String(fields.get("reader")),
+        prompt:String(fields.get("prompt")),max_tokens:whole("max_tokens"),timeout_seconds:whole("timeout_seconds"),daily_turns:whole("daily_turns"),
         monthly_budget_cents:cents(String(fields.get("budget")))??0,
       };
       void operation.run(signal=>
@@ -123,7 +134,10 @@ function Settings({data,sessionLost,guarded,onSend,onDone}:Change & {onSend:()=>
         <legend>Công tắc</legend>
         <label><input type="checkbox" name="enabled" defaultChecked={settings.enabled}/><span>Nhận bài mới từ khách</span></label>
       </fieldset>
-      <label>Mô hình<select name="model" defaultValue={settings.model}>
+      <label>Mô hình viết<select name="model" defaultValue={settings.model}>
+        {models.map(model=><option key={model.id} value={model.id}>{price(model)}</option>)}
+      </select></label>
+      <label>Mô hình đọc lại<select name="reader" defaultValue={settings.reader}>
         {models.map(model=><option key={model.id} value={model.id}>{price(model)}</option>)}
       </select></label>
       <label>Lời nhắc<select name="prompt" defaultValue={settings.prompt}>
@@ -147,15 +161,19 @@ function Settings({data,sessionLost,guarded,onSend,onDone}:Change & {onSend:()=>
 
 function Try({data,sessionLost,guarded,onDone}:Change) {
   const operation=useAccountOperation(sessionLost);
-  return <form method="post" data-ai-try="" onSubmit={event=>{
+  return <form method="post" data-ai-try="" onChange={event=>checkPair(event.currentTarget,data.models)} onSubmit={event=>{
     event.preventDefault();
     const fields=new FormData(event.currentTarget);
-    void operation.run(signal=>guarded(aiApi.trial(Number(fields.get("sample")),String(fields.get("palace")) as PalaceId,
-      String(fields.get("model")),String(fields.get("prompt")),signal)),onDone);
+    const word=(name:string)=>String(fields.get(name));
+    void operation.run(signal=>guarded(aiApi.trial({sample:Number(fields.get("sample")),palace:word("palace") as PalaceId,
+      model:word("model"),reader:word("reader"),prompt:word("prompt")},signal)),onDone);
   }}>
     <label>Lá số mẫu, từ 1 đến 240<input name="sample" type="number" required min={1} max={240} defaultValue={1}/></label>
     <label>Cung<select name="palace">{palaces.map(id=><option key={id} value={id}>{places[id]}</option>)}</select></label>
-    <label>Mô hình thử<select name="model" defaultValue={data.settings.model}>
+    <label>Mô hình viết thử<select name="model" defaultValue={data.settings.model}>
+      {data.models.map(model=><option key={model.id} value={model.id}>{model.name}</option>)}
+    </select></label>
+    <label>Mô hình đọc lại thử<select name="reader" defaultValue={data.settings.reader}>
       {data.models.map(model=><option key={model.id} value={model.id}>{model.name}</option>)}
     </select></label>
     <label>Lời nhắc thử<select name="prompt" defaultValue={data.settings.prompt}>
@@ -167,18 +185,20 @@ function Try({data,sessionLost,guarded,onDone}:Change) {
 }
 
 function Trial({trial}:{trial:AiTrial}) {
-  const {state,reason,problems,article,draft,evidence}=trial;
+  const {state,reason,problems,article,draft}=trial;
+  const quotes=allStatements(trial.evidence);
   return <li data-ai-trial={state}>
     <p><strong>Mẫu {trial.sample}, cung {trial.palace_name}, {trial.model}: {stateNames[state]}</strong></p>
-    <p>{when(trial.created_at)}, {trial.prompt}. {number(trial.calls)} lần gọi,
+    <p>{when(trial.created_at)}, {trial.prompt}{trial.reader && `, ${trial.reader} đọc lại`}. {number(trial.calls)} lần gọi,
       {" "}{number(trial.input_tokens)} token vào, {number(trial.output_tokens)} token ra, {dollars(trial.cost_micro)},
       {" "}{number(trial.milliseconds)} mili giây.{reason && ` ${reasonNames[reason]}.`}</p>
     {problems.length>0 && <ul className="admin-lines">{problems.map(({code,at,detail},index)=>
       <li key={index} data-ai-problem={code}><strong>{problemNames[code]??code}</strong>{at && ` (${at})`}. {detail}</li>)}</ul>}
+    {article?.summary && <p>{article.summary.text}</p>}
     {article && <ol className="admin-lines">{article.claims.map((claim,index)=>
-      <li key={index}>{claim.interpretation}</li>)}</ol>}
-    <details><summary>Câu sách mô hình nhận được: {evidence.statements.length}</summary>
-      <ul className="admin-lines">{evidence.statements.map(item=><li key={item.id}>{item.quote}</li>)}</ul></details>
+      <li key={index}><strong>{claim.title}.</strong> {claim.interpretation} {claim.insight} {claim.advice}</li>)}</ol>}
+    <details><summary>Câu sách của lần thử: {quotes.length}</summary>
+      <ul className="admin-lines">{quotes.map(item=><li key={item.id}>{item.quote}</li>)}</ul></details>
     {draft && <details><summary>Nguyên văn trả lời cuối</summary><pre className="ai-draft">{draft}</pre></details>}
   </li>;
 }

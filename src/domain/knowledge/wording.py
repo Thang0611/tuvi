@@ -102,7 +102,14 @@ _SOME = f"(?:{_NUMBER}|vài|mấy|dăm|nửa|một|ít)"
 _NEXT = "(?:tới|sau|nữa|nay|này|kế|ngoái|kia|đầu|cuối)"
 _YOUNG = "(?:trẻ|nhỏ|bé|thơ|ấu thơ|thơ ấu)"
 _SEASON = "(?:xuân|hạ|hè|thu|đông)"
-# What happens once in a life tells an age as well as a number does.
+# What happens once in a life tells an age as well as a number does. In the palace that is about
+# the event itself, it is the subject.
+_EVENTS = {
+    "Phu Thê": _words(
+        "lập gia đình|cưới|kết hôn|lấy (?:vợ|chồng)|về nhà chồng|xuất giá|lên xe hoa|yên bề"
+    ),
+    "Tử Tức": _words("(?:có|sinh) con(?! (?:mắt|đường|người|số))|làm (?:cha|mẹ|bố)(?: mẹ)?"),
+}
 _ONCE = (
     "(?:ra trường|tốt nghiệp|đi học(?! (?:thêm|hỏi|nghề|lại|nâng|một|cách))|lập gia đình|cưới|kết hôn|lấy (?:vợ|chồng)|"
     "ra (?:ở )?riêng|về nhà chồng|xuất giá|lên xe hoa|làm (?:dâu|rể)(?! trăm)|"
@@ -412,6 +419,18 @@ _MONEY = _List(
         "hùn (?:hạp )?(?:công|sức)|đánh cược với (?:bản thân|chính mình)"
     ),
 )
+# A book speaks of house and land as what somebody comes to own, and a claim may say so after it.
+# Whether to buy is another matter: that stays refused.
+_OWNS = _words(
+    "(?:mua tậu|mua|bán|tậu)(?: (?:được|thêm|khá|rất|nhiều|dần|lại|bớt|một|vài|căn|ngôi|mảnh))* "
+    "(?:nhà đất|nhà cửa|đất đai|nhà|đất)|(?:mua )?tậu"
+)
+_HOUSE = _words("tậu|(?:mua|bán)(?: \\w+){0,2} (?:nhà|đất)|nhà đất|điền sản")
+_URGED = re.compile(
+    r"(?<!\w)(?:nên|hãy|đừng|chớ|cứ|cần|lúc|dịp|thời điểm)"
+    r"(?: (?:nên|để|tốt|thích hợp|hợp|này|sớm|thử|cố|gắng|tính|nghĩ|đến|chuyện|việc))* $",
+    re.IGNORECASE,
+)
 _DIVORCE = _words("ly (?:hôn|dị|thân)|bỏ (?:vợ|chồng)|ngoại tình|tự (?:sát|vẫn)|phá thai")
 # Everyday words that contain a heavy syllable.
 _HARMLESS = _words(
@@ -443,12 +462,18 @@ _BREAK = re.compile(rf"[.!?;]|{_BUT.pattern}", re.IGNORECASE)
 
 
 def refused(
-    text: str, palace: str, quotes: Sequence[str], closing: bool = False
+    text: str,
+    palace: str,
+    quotes: Sequence[str],
+    closing: bool = False,
+    hedged: bool = True,
+    advice: bool = False,
 ) -> Iterable[tuple[str, str]]:
     """Codes, each with the words behind it.
 
     text and quotes went through plain(), and quotations in text were taken out. closing: a
     limitation or the last question, which may point elsewhere and say what the article is not.
+    hedged: whether the text has to be put as a possibility. advice: it says what to do.
     """
     own, words = {f"cung {palace}"}, text
     if closing:
@@ -467,7 +492,7 @@ def refused(
     for match in _CHART.search(words, _ELSEWHERE if closing else None):
         if not disclaimed(match):
             yield "position", text[match.start() : match.end()]
-    for match in _TIME.search(words):
+    for match in _TIME.search(words, _EVENTS.get(palace)):
         vague = not re.search(r"\d", match[0]) and disclaimed(match)
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
         if not (vague or asked or any(_repeats(quote, text, match) for quote in quotes)):
@@ -476,8 +501,10 @@ def refused(
         asked = _RESOLVED.match(match[0]) and _mark(text, match.start()) == "?"
         if not (asked or _denied(text, match.start()) or disclaimed(match)):
             yield "absolute", text[match.start() : match.end()]
-    if not (closing or _HEDGE.search(text)):
+    if hedged and not _HEDGE.search(text):
         yield "absolute", ""
+    if not advice and any(_HOUSE.search(quote) for quote in quotes):
+        text = _OWNS.sub(lambda m: m[0] if _URGED.search(text[: m.start()]) else _blank(m), text)
     yield from _advice(text, closing)
 
 
@@ -493,6 +520,7 @@ def tellable(quote: str) -> bool:
         return False
     for mention in find(text):
         text = text[: mention.start] + "_" * (mention.end - mention.start) + text[mention.end :]
+    text = _OWNS.sub(_blank, text)
     return not any(_advice(text, closing=False))
 
 

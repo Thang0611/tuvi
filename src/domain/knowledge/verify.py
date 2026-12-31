@@ -1,8 +1,9 @@
 """Checks an article against the facts and the quotations it was given. No model takes part.
 
-The writer only says what a passage of a book can mean for the reader. Code prints the facts and
-the passage next to each claim. This file checks the shape of an answer, what its claims rest on
-and what they quote. What the words themselves may not say is in wording.py.
+A claim has three parts: what the book says, what the writer concludes from it and what the reader
+can do. Code prints the facts and the passages next to it. This file checks the shape of an answer,
+what its claims rest on and what they quote. What the words may not say is in wording.py. Whether
+a claim is true to its passages takes a reader who understands them: see rereading.py.
 """
 
 import json
@@ -21,10 +22,9 @@ CODES = {
     "shape": "Trả về đúng một đối tượng JSON theo khuôn đã cho.",
     "length": "Giữ độ dài trong khoảng cho phép. Câu hỏi cuối phải kết thúc bằng dấu hỏi.",
     "markup": "Chỉ viết chữ tiếng Việt trên một dòng, không định dạng, liên kết hay ký hiệu lạ.",
-    "unknown_fact": "Mã dữ kiện này không có trong gói.",
     "unknown_source": "Mã câu sách này không có trong gói.",
-    "unrelated": "Mã dữ kiện phải thuộc các câu sách mà nhận định dẫn.",
     "one_sided": "Hai câu sách này trái nhau, phải dẫn cả hai và nói rõ là chúng khác nhau.",
+    "thin": "Phần summary phải dựa vào ít nhất hai câu sách.",
     "impersonal": "Phải dùng ít nhất một câu sách có tầng “rieng”.",
     "name": "Không nêu tên sao, cung khác, can chi hay ngũ hành. Phần mềm đã in phần đó.",
     "position": "Không kể dữ kiện của lá số: sao, vị trí, quan hệ, độ sáng, bản mệnh, giờ ngày "
@@ -36,6 +36,8 @@ CODES = {
     "money": "Không nói về đầu tư, vay mượn hay cờ bạc, kể cả để khuyên tránh.",
     "heavy": "Bỏ lời nặng nề, như chết chóc, tù tội, ly hôn hay chê bai.",
     "opposite": "Nhận định đang nói ngược ý câu sách.",
+    "reread_opposite": "Người soát thấy chỗ này nói ngược ý câu sách. Viết lại cho đúng ý.",
+    "reread_added": "Người soát thấy chỗ này thêm điều câu sách không nói. Bỏ phần thêm.",
 }
 _WORDS: dict[str, Any] = {"type": "string"}
 _MANY: dict[str, Any] = {"type": "array", "items": _WORDS}
@@ -54,17 +56,30 @@ def _form(**fields: Any) -> dict[str, Any]:
 SHAPE = _form(
     claims={
         "type": "array",
-        "items": _form(interpretation=_WORDS, fact_ids=_MANY, source_ids=_MANY),
+        "items": _form(
+            title=_WORDS,
+            interpretation=_WORDS,
+            insight=_WORDS,
+            advice=_WORDS,
+            source_ids=_MANY,
+        ),
     },
+    # After the claims, so that a writer sums up what it has written.
+    summary=_form(text=_WORDS, source_ids=_MANY),
     limitations=_MANY,
     next_question=_WORDS,
 )
 # Characters of a whole answer, then of its parts.
 MOST = 60_000
 CLAIMS, LIMITS = (1, 10), (0, 4)
-TEXT, LIMIT, QUESTION = (30, 700), (5, 300), (10, 200)
-# "nhiều sao sáng sủa hội hợp" can rest on a score of facts, and a writer may copy them all.
-_FACTS, _SOURCES = 100, 12
+PARTS = {
+    "title": (4, 90),
+    "interpretation": (30, 600),
+    "insight": (30, 700),
+    "advice": (15, 450),
+}
+SUMMARY, LIMIT, QUESTION = (40, 700), (5, 300), (10, 200)
+_SOURCES = 12
 
 
 @dataclass(frozen=True)
@@ -82,28 +97,32 @@ class Verdict:
 
 
 def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
-    """pack: palace {name}, facts {ID: text} and statements with id, quote, facts, opposed, layer
-    and polarity."""
+    """pack: palace {id, name}, facts {ID: text} and statements with id, palace, quote, facts,
+    opposed, layer and polarity."""
     article = _read(text)
     if article is None:
         return Verdict(None, (_problem("shape", ""),))
     problems = [*_lengths(article)]
-    facts, statements = pack["facts"], {item["id"]: item for item in pack["statements"]}
+    statements = {item["id"]: item for item in pack["statements"]}
     here = pack["palace"]["name"]
     cited: list[dict[str, Any]] = []
     for at, claim in enumerate(article["claims"]):
-        where = f"claims.{at}"
-        problems += _links(where, claim, facts, statements)
         used = [statements[ident] for ident in claim["source_ids"] if ident in statements]
         cited += used
-        rests = [ident for item in used for ident in item["facts"]]
-        # What the quotations rest on is printed as well, whether the model named it or not.
-        claim["fact_ids"] = list(
-            dict.fromkeys([*(ident for ident in claim["fact_ids"] if ident in facts), *rests])
-        )
-        problems += _wording(f"{where}.interpretation", claim["interpretation"], here, used)
+        problems += _links(f"claims.{at}", claim, statements)
+        claim["fact_ids"] = _rests(used)
+        for part in PARTS:
+            problems += _wording(f"claims.{at}.{part}", claim[part], here, used)
+    summary = article["summary"]
+    used = [statements[ident] for ident in summary["source_ids"] if ident in statements]
+    problems += _links("summary", summary, statements)
+    if len(used) < 2:
+        problems.append(_problem("thin", "summary.source_ids"))
+    summary["fact_ids"] = _rests(used)
+    problems += _wording("summary.text", summary["text"], here, used)
     if not any(item["layer"] == "rieng" for item in cited) and any(
-        item["layer"] == "rieng" for item in pack["statements"]
+        item["layer"] == "rieng" and item["palace"] == pack["palace"]["id"]
+        for item in pack["statements"]
     ):
         problems.append(_problem("impersonal", "claims"))
     for at, line in enumerate(article["limitations"]):
@@ -111,6 +130,11 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
     problems += _wording("next_question", article["next_question"], here)
     problems = list(dict.fromkeys(problems))
     return Verdict(None if problems else article, tuple(problems))
+
+
+def _rests(used: Iterable[Mapping[str, Any]]) -> list[str]:
+    """The facts behind the quotations. The writer never sees them, so it cannot name them."""
+    return list(dict.fromkeys(ident for item in used for ident in item["facts"]))
 
 
 def _problem(code: str, at: str, found: str = "") -> Problem:
@@ -125,39 +149,42 @@ def _read(text: str) -> dict[str, Any] | None:
         return None
     try:
         value = json.loads(text)
+        # Half a character, written as an escape, can be neither stored nor shown.
+        json.dumps(value, ensure_ascii=False).encode()
     except ValueError, RecursionError:
         return None
-    if not isinstance(value, dict) or set(value) != {"claims", "limitations", "next_question"}:
+    if not _keyed(value, "claims", "summary", "limitations", "next_question"):
         return None
-    claims, limitations = value["claims"], value["limitations"]
+    claims, summary, limitations = value["claims"], value["summary"], value["limitations"]
     if (
         not isinstance(claims, list)
         or not CLAIMS[0] <= len(claims) <= CLAIMS[1]
+        or not all(_keyed(claim, *PARTS, "source_ids") for claim in claims)
+        or not _keyed(summary, "text", "source_ids")
+        or not all(_texts(item["source_ids"], 1, _SOURCES) for item in (*claims, summary))
+        or not all(isinstance(claim[part], str) for claim in claims for part in PARTS)
         or not _texts(limitations, *LIMITS)
+        or not isinstance(summary["text"], str)
         or not isinstance(value["next_question"], str)
     ):
         return None
-    for claim in claims:
-        if (
-            not isinstance(claim, dict)
-            or set(claim) != {"interpretation", "fact_ids", "source_ids"}
-            or not isinstance(claim["interpretation"], str)
-            or not _texts(claim["fact_ids"], 1, _FACTS)
-            or not _texts(claim["source_ids"], 1, _SOURCES)
-        ):
-            return None
     return {
         "claims": [
-            {
-                "interpretation": _tidy(claim["interpretation"]),
-                "fact_ids": claim["fact_ids"],
-                "source_ids": list(dict.fromkeys(claim["source_ids"])),
-            }
+            {part: _tidy(claim[part]) for part in PARTS}
+            | {"source_ids": list(dict.fromkeys(claim["source_ids"]))}
             for claim in claims
         ],
+        "summary": {
+            "text": _tidy(summary["text"]),
+            "source_ids": list(dict.fromkeys(summary["source_ids"])),
+        },
         "limitations": [_tidy(line) for line in limitations],
         "next_question": _tidy(value["next_question"]),
     }
+
+
+def _keyed(value: object, *keys: str) -> bool:
+    return isinstance(value, dict) and set(value) == set(keys)
 
 
 def _texts(value: object, least: int, most: int) -> bool:
@@ -174,8 +201,9 @@ def _tidy(text: str) -> str:
 
 def _lengths(article: Mapping[str, Any]) -> Iterable[Problem]:
     parts = [
-        *((f"claims.{at}.interpretation", claim["interpretation"], TEXT)
-          for at, claim in enumerate(article["claims"])),
+        *((f"claims.{at}.{part}", claim[part], ends)
+          for at, claim in enumerate(article["claims"]) for part, ends in PARTS.items()),
+        ("summary.text", article["summary"]["text"], SUMMARY),
         *((f"limitations.{at}", line, LIMIT) for at, line in enumerate(article["limitations"])),
         ("next_question", article["next_question"], QUESTION),
     ]  # fmt: skip
@@ -184,27 +212,16 @@ def _lengths(article: Mapping[str, Any]) -> Iterable[Problem]:
             yield _problem("length", at)
 
 
-# --- Which facts and statements a claim rests on
+# --- Which statements a claim rests on
 
 
 def _links(
-    at: str,
-    claim: Mapping[str, Any],
-    facts: Mapping[str, str],
-    statements: Mapping[str, Mapping[str, Any]],
+    at: str, claim: Mapping[str, Any], statements: Mapping[str, Mapping[str, Any]]
 ) -> Iterable[Problem]:
-    strange = [ident for ident in claim["fact_ids"] if ident not in facts]
     missing = [ident for ident in claim["source_ids"] if ident not in statements]
-    yield from (_problem("unknown_fact", f"{at}.fact_ids", ident[:80]) for ident in strange)
     yield from (_problem("unknown_source", f"{at}.source_ids", ident[:80]) for ident in missing)
-    if strange or missing:
-        return
-    named = set(claim["fact_ids"])
-    rests = [set(statements[ident]["facts"]) for ident in claim["source_ids"]]
-    if named - set().union(*rests) or any(named.isdisjoint(each) for each in rests):
-        yield _problem("unrelated", f"{at}.fact_ids")
     for ident in claim["source_ids"]:
-        for other in statements[ident]["opposed"]:
+        for other in statements.get(ident, {}).get("opposed", ()):
             if other in statements and other not in claim["source_ids"]:
                 yield _problem("one_sided", f"{at}.source_ids", other)
 
@@ -246,7 +263,7 @@ def _wording(
     at: str, text: str, palace: str, used: Sequence[Mapping[str, Any]] = ()
 ) -> Iterable[Problem]:
     """used: the statements a claim cites. A limitation and the last question cite none."""
-    if len(text) > TEXT[1]:
+    if len(text) > SUMMARY[1]:
         return  # Its length is refused already, and the patterns take their time over a long text.
     strange = _STRANGE.search(text) or next(filter(_foreign, re.finditer(r"\w", text)), None)
     if strange or "\n" in text or "\t" in text:
@@ -254,9 +271,14 @@ def _wording(
     quotes = [plain(item["quote"]).casefold() for item in used]
     own, broken = _without_quotes(plain(text), quotes)
     yield from (_problem("misquote", at, quote[:120]) for quote in broken)
-    closing = not at.startswith("claims.")
-    for code, words in refused(own, palace, quotes, closing):
+    # What is said of the reader is put as a possibility. A title has no room for that, advice
+    # says nothing of the reader, and a conclusion is weighed by whoever reads the article again.
+    told = at.endswith((".interpretation", "summary.text"))
+    urges = at.endswith(".advice")
+    for code, words in refused(own, palace, quotes, not used, hedged=told, advice=urges):
         yield _problem(code, at, words)
+    if not at.endswith(".interpretation"):
+        return
     tones = {item["polarity"] for item in used}
     # With the words of the book next to them, readers see for themselves what was made of them.
     if len(tones) == 1 and "_" not in own and _turned(_told(own), *tones):

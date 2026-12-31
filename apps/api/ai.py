@@ -11,7 +11,7 @@ from apps.api.readings import evidence, place
 from apps.api.settings import Settings
 from src.adapters.knowledge import Shelf
 from src.adapters.readings import Readings
-from src.adapters.writers import available
+from src.adapters.writers import available, pairs
 from src.application.reading import PROMPTS, reading_key
 from src.application.staff import reason
 from src.domain.chart import build_chart
@@ -31,11 +31,11 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
     routes, member, record = area.routes(), area.member, area.record
     key, models = reading_key(profile_key), available(settings.environment, settings.writer_enabled)
 
-    def chosen(data: dict[str, Any]) -> tuple[str, str]:
-        model, prompt = words(data["model"]), words(data["prompt"])
-        if model not in models or prompt not in PROMPTS:
-            raise ValueError("Unknown model or prompt")
-        return model, prompt
+    def chosen(data: dict[str, Any]) -> tuple[str, str, str]:
+        model, reader, prompt = (words(data[name]) for name in ("model", "reader", "prompt"))
+        if not pairs(models.get(model), models.get(reader)) or prompt not in PROMPTS:
+            raise ValueError("Unknown models or prompt")
+        return model, reader, prompt
 
     @routes.get(AI, operation_id="readAi")
     async def read(request: Request) -> JSONResponse:
@@ -44,12 +44,14 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
 
     @routes.put(AI, operation_id="setAi")
     async def change(request: Request) -> JSONResponse:
-        data = await fields(request, {"enabled", "model", "prompt", "revision", "reason", *_LIMITS})
-        model, prompt = chosen(data)
+        names = {"enabled", "model", "reader", "prompt", "revision", "reason", *_LIMITS}
+        data = await fields(request, names)
+        model, reader, prompt = chosen(data)
         if type(data["enabled"]) is not bool:
             raise ValueError("Expected a switch")
         limits = {name: whole(data[name], *ends) for name, ends in _LIMITS.items()}
-        values = limits | {"enabled": data["enabled"], "model": model, "prompt": prompt}
+        values: dict[str, Any] = {**limits, "enabled": data["enabled"]}
+        values |= {"model": model, "reader": reader, "prompt": prompt}
         revision, why = whole(data["revision"], 1, 2**31 - 1), reason(data["reason"])
         async with member(request, "ai:manage") as (db, person):
             readings = Readings(db, key, models)
@@ -60,8 +62,8 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
 
     @routes.post(AI + "/trial", operation_id="tryAi")
     async def trial(request: Request) -> JSONResponse:
-        data = await fields(request, {"sample", "palace", "model", "prompt"})
-        model, prompt = chosen(data)
+        data = await fields(request, {"sample", "palace", "model", "reader", "prompt"})
+        model, reader, prompt = chosen(data)
         sample, palace = whole(data["sample"], 1, len(GENERATED)), place(data["palace"])
         chart = {
             "chart_version_id": f"sample-{sample}",
@@ -70,8 +72,8 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         async with member(request, "ai:manage") as (db, person):
             readings = Readings(db, key, models)
             pack = await evidence(db, shelf, chart, palace) | {"sample": sample}
-            await readings.trial(person.id, uuid4(), pack, model, prompt)
-            target = f"{model} {prompt} sample={sample} {palace}"
+            await readings.trial(person.id, uuid4(), pack, model, reader, prompt)
+            target = f"{model} {reader} {prompt} sample={sample} {palace}"
             await record(db, request, person, "ai.trial", target, "")
             return JSONResponse(await readings.board(), 202)
 
