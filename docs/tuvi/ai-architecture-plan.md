@@ -461,7 +461,18 @@ Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành
 - Khách phải đồng ý riêng trước khi gửi. Lời xin đồng ý nói rõ là có thể dò ngược ra gần đúng ngày giờ sinh.
 - Mỗi lời gọi chỉ có một cung, cùng vài câu của các cung mà sách dặn xem cùng, và không kèm mã khách, để nhà cung cấp khó ghép các bài của một người lại với nhau.
 - Phần dữ kiện đã bỏ hẳn khỏi gói từ `cung-2`. Hàng "bỏ hết dữ kiện" ở bảng trên là số của cách này khi chưa có câu của cung xem cùng.
-- **Chưa đo:** câu của cung xem cùng làm gói khớp với ít người hơn, gói chuyên đề và gói câu hỏi cũng vậy. Tới khi đo lại, coi mỗi gói đều đủ để dò ra gần đúng một người.
+- **Đo lại ngày 01/01/2027** với đủ mười hai cung, kể cả câu của cung xem cùng, trên cả 8.760 ngày, giờ và giới tính của năm 1990:
+
+| Nội dung gửi | Còn lại trong năm 1990, trung vị | Chỉ khớp đúng một người |
+|---|---|---|
+| Quan Lộc, Tài Bạch, Tử Tức, Phu Thê | 2 | 17% đến 26% |
+| Chuyên đề công việc, quan hệ, quản lý tiền | 3 đến 4 | 5% đến 16% |
+| Mệnh | 8 | 1% |
+| Nô Bộc, Huynh Đệ, Phụ Mẫu, Điền Trạch | 10 đến 18 | 0% đến 4% |
+| Thiên Di, Phúc Đức | 20 đến 71 | 0% đến 2% |
+| Mọi cung của một người ghép lại | 1 | ít nhất một nửa |
+
+- Vậy phải coi mỗi gói đều đủ để dò ra gần đúng một người. Ai biết thêm năm sinh thì gần như biết ngày giờ sinh.
 - Giai đoạn 5 phải xét chế độ không lưu dữ liệu khi chọn mô hình. Theo tài liệu Claude API, Opus 5.6 bắt buộc lưu 30 ngày; các mô hình khác cần kiểm lại lúc chọn.
 - Chuyển dữ liệu cá nhân ra nước ngoài phải lập hồ sơ đánh giá tác động [2]. Theo số đo trên thì nên coi gói này thuộc diện đó, và hỏi luật sư trước giai đoạn 5.
 

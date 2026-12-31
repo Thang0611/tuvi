@@ -461,9 +461,27 @@ Bộ kiểm thử dùng máy chủ giả trong máy, không gọi ra ngoài:
 
 Bài thử dùng một cuốn sách giả. Nó đi từ lá số chưa có tài liệu, nhập và phát hành sách, viết bài, đọc lại, mất kết nối cơ sở dữ liệu giữa chừng, gửi trùng, hai worker, bài sai hai lần, tắt AI, rút quyền đồng ý, thu hồi sách, xóa hồ sơ, tới phục hồi từ bản sao lưu.
 
-## S08 · Phiếu phản ánh
+## S08 · Chuyên đề, hỏi đáp và phiếu phản ánh
 
-Phần một của S08: khách báo lỗi và hỏi bằng một phiếu, kể cả khi không có tài khoản. Phần này không gọi AI. Nó chạy được khi tài khoản, trang quản trị và AI đều tắt, nên dùng được ở production.
+### Chuyên đề và hỏi đáp trên lá số
+
+Cả hai chạy trên lớp bài luận của S07: cùng worker, cùng cách kiểm hai lượt, cùng ngân sách. Không có thêm dịch vụ nào.
+
+- **Ba chuyên đề**: công việc, quan hệ, quản lý tiền. Chuyên đề chỉ mở khi sách dặn xem các cung đó cùng nhau.
+- **Hỏi đáp**: mỗi hồ sơ có một cuộc trò chuyện. Khách gõ câu hỏi, không phải chọn chủ đề. Công tắc và số lượt mỗi ngày nằm ở thẻ **AI**, tách khỏi công tắc của bài luận.
+
+Đường đi của một câu hỏi:
+
+1. Máy chủ che thư điện tử, số điện thoại, ngày tháng, dãy số dài và đường dẫn. Câu nói thẳng ý muốn chết được trả ngay số điện thoại hỗ trợ, không lưu, không gửi đi.
+2. Một lời gọi ngắn chọn chủ đề, hoặc báo câu hỏi thuộc loại không luận: bệnh, sống chết, kiện tụng, đầu tư, vay mượn, cờ bạc, hoặc không phải chuyện lá số.
+3. Mô hình viết chỉ nhận câu sách đúng với lá số ở chủ đề đó, câu hỏi và tối đa ba lượt trước. Có một câu sách nói tới là đủ để trả lời; không có thì trang nói sách không nói tới.
+4. Phần mềm kiểm, rồi mô hình thứ hai đọc lại, như bài luận.
+
+Khách không mất lượt khi câu hỏi bị từ chối, sách không nói tới, hoặc máy không viết được. Xóa cuộc trò chuyện là xóa hẳn, kể cả sau khi phục hồi từ bản sao lưu.
+
+### Phiếu phản ánh
+
+Khách báo lỗi và hỏi bằng một phiếu, kể cả khi không có tài khoản. Phần này không gọi AI. Nó chạy được khi tài khoản, trang quản trị và AI đều tắt, nên dùng được ở production.
 
 | Nơi gửi | Loại |
 |---|---|

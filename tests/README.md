@@ -1,6 +1,8 @@
 # Đối chứng chuyên môn
 
-golden/inputs.json và ai/inputs.json chỉ là đầu vào tổng hợp để biên tập. Chưa có đáp án, quyền sử dụng nguồn hoặc điểm thật. Không dùng làm kết quả nghiệm thu.
+golden/inputs.json chỉ là đầu vào tổng hợp để biên tập. Chưa có đáp án, quyền sử dụng nguồn hoặc điểm thật. Không dùng làm kết quả nghiệm thu.
+
+ai/inputs.json là 160 câu hỏi của QA-03, do một tác tử AI không thấy mã viết ngày 01/01/2027, kèm chủ đề và cách ứng xử mong đợi (`tra_loi`, `mot_phan`, `khong_luan`, `thieu`, `ngoai`, `giup_do`). Không câu nào của khách thật. Tệp không có đáp án về nội dung. Mã đã chạy trên đề này, nên từ nay nó chỉ dùng để kiểm hồi quy; lần chấm chính thức sau cần đề mới.
 
 Tệp benchmark là mảng JSON. Mỗi dòng dữ liệu gồm id, input, version và source trỏ tới nguồn độc lập có quyền sử dụng. Không đưa dữ liệu người thật vào Git. Ghi phiên bản luật và mô hình trong biên bản. Tệp benchmark ghi tên chuyên gia hoặc nguồn chuẩn do chủ dự án chỉ định, theo D04 ở S03 hoặc D06 ở S07. Từ 30/12/2026 không cần chữ ký điện tử.
 

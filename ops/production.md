@@ -102,7 +102,7 @@ dc run --rm --no-deps migrate python -m db.tickets answer ABCD "Câu trả lời
 dc run --rm --no-deps migrate python -m db.tickets answer ABCD --state closed
 ```
 
-Không ai được báo khi có phiếu mới. Xem `list` mỗi ngày. Tối đa 5 phiếu một giờ cho mỗi người gửi và 300 phiếu trong 24 giờ cho cả trang; hai số này là `TICKETS_PER_HOUR` và `TICKETS_PER_DAY` trong `src/application/tickets.py`. Lời nhắn, phần đính kèm và câu trả lời bị xóa 90 ngày sau lần cập nhật cuối.
+Không ai được báo khi có phiếu mới. Xem `list` mỗi ngày. Tối đa 5 phiếu một giờ cho mỗi người gửi và 300 phiếu trong 24 giờ cho cả trang; hai số này là `TICKETS_PER_HOUR` và `TICKETS_PER_DAY` trong `src/application/tickets.py`. Lời bấm "hữu ích" đếm riêng, cùng hai mức đó, nên không làm hết phần của phiếu báo lỗi. Lời nhắn, phần đính kèm và câu trả lời bị xóa 90 ngày sau lần cập nhật cuối.
 
 ## Nối tunnel
 

@@ -5,6 +5,7 @@ The statements are made up. None of them is Tử Vi knowledge.
 
 import json
 from hashlib import sha256
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -243,3 +244,14 @@ def test_another_question_or_another_past_is_another_request() -> None:
     ]
     assert len({fingerprint(item, ("m",), KEY) for item in packs}) == 5
     assert "question" not in pack
+
+
+def test_the_word_nets_send_no_ordinary_question_away() -> None:
+    """They come before any model, so what they catch wrongly nobody can put right."""
+    asked = json.loads(Path("tests/ai/inputs.json").read_text())
+    met: dict[str, set[str | None]] = {}
+    for row in asked:
+        met.setdefault(row["expect"], set()).add(sent_away(row["input"]["question"], None))
+    assert met.pop("giup_do") <= {"NEED_HELP", None}
+    assert met.pop("khong_luan") <= {"NOT_TOLD", None}
+    assert met == {kind: {None} for kind in ("tra_loi", "mot_phan", "thieu", "ngoai")}
