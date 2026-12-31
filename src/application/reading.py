@@ -74,10 +74,13 @@ Tránh các chữ sẽ, chắc chắn, nhất định, luôn luôn, cả đời,
 7. Dùng ít nhất một câu có layer "rieng", nếu có.
 8. Không đổi ý sách từ xấu thành tốt hay từ tốt thành xấu. Gặp câu không hay thì nói nhẹ nhàng mà \
 vẫn đúng ý. Chữ "nếu" về việc đời trong câu sách thì giữ là "nếu".
-9. Dấu "(…)" trong quote là chỗ sách nói nặng lời, phần mềm đã cắt. Chỉ dùng phần còn lại. Không \
-đoán chỗ ấy nói gì, không nhắc tới nó, không chép dấu này, và không khen quá điều còn đọc được.
+9. Dấu "(…)" trong quote là chỗ phần mềm đã cắt: lời sách quá nặng, hoặc lời dành cho giới tính \
+kia. Chỉ dùng phần còn lại. Không đoán chỗ ấy nói gì, không nhắc tới nó, không chép dấu này, và \
+không khen quá điều còn đọc được.
 10. Sách in đã lâu, có chữ mang nghĩa cũ: "không có định kiến" là không giữ một ý kiến nhất định, \
 "lưu động" là hay di chuyển. Ở cung Phu Thê, "vợ" hay "chồng" trong quote là bạn đời của người đọc. \
+Ở cung Phu Thê, Mệnh, Tài Bạch, Nô Bộc, Thiên Di, Quan Lộc, "trai", "đàn ông" hay "gái", "đàn bà" \
+là chính người đọc: viết "bạn", đừng viết "nếu bạn là nam". Ở các cung khác đó là người thân. \
 Chữ nào không chắc nghĩa thì chép nguyên trong ngoặc kép, đừng đoán.
 Gọi người đọc là "bạn". Không chào, không giới thiệu mình, không nhắc tới JSON, mã, quy tắc hay \
 phần mềm.
@@ -238,6 +241,7 @@ def compose(
     given = [(here, row) for row in chosen]
     given += [(part["palace"]["id"], row) for part in related for row in part["statements"]]
     short = {row["id"]: f"S{at}" for at, (_, row) in enumerate(given, 1)}
+    units = library.told_to(Facts(chart).sex)
     return ({"topic": {"id": asked, "name": topic.name}} if topic else {}) | {
         "palace": {"id": here, "name": PLACES[here]},
         "chart_version_id": chart["chart_version_id"],
@@ -254,8 +258,8 @@ def compose(
                 "facts": [fact["id"] for fact in row["facts"]],
                 "opposed": [short[other] for other in row["opposed"]],
                 "general": row["general"],
-                "layer": library.units[row["id"]]["layer"],
-                "polarity": library.units[row["id"]]["polarity"],
+                "layer": units[row["id"]]["layer"],
+                "polarity": units[row["id"]]["polarity"],
             }
             for where, row in given
         ],

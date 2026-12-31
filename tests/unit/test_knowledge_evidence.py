@@ -145,6 +145,38 @@ def test_what_is_left_of_a_statement_is_judged_by_itself() -> None:
     assert left("Tử sáng sủa tốt đẹp đồng cung: giảm thọ. Hay gặp trắc trở.") == "xau"
 
 
+def test_each_sex_gets_its_half_of_a_statement() -> None:
+    both = "Trai lấy vợ khéo tay, gái lấy chồng nghiện rượu."
+    units = [
+        unit("hai", star("Tử Vi"), quote=both, scope=["phu_the"], care=["suc_khoe"]),
+        unit("mot", star("Tử Vi"), quote="Gái lấy chồng xa.", scope=["phu_the"]),
+        # In this palace "gái" are the relatives.
+        unit("ho", star("Tử Vi"), quote="Gái lấy chồng xa.", scope=["phuc_duc"]),
+        # The reason of this label is no word of the text, so it stays with both.
+        unit("che", star("Tử Vi"), quote=both, scope=["phu_the"], care=["suc_khoe", "khac"]),
+    ]
+    library = Library([SOURCE], units)
+    seen = {}
+    for sex, here in (("male", "phu_the"), ("female", "phu_the"), ("male", "phuc_duc")):
+        facts = next(
+            item for item in charts(400) if item.sex == sex and "Tử Vi" in item.palace(here).stars
+        )
+        found = library.palace(facts, here).matched
+        seen[sex, here] = {
+            item.unit["id"]: (item.unit["quote"], item.unit["care"]) for item in found
+        }
+    assert seen["male", "phu_the"] == {
+        "hai": ("Trai lấy vợ khéo tay, (…).", []),
+        "che": ("Trai lấy vợ khéo tay, (…).", ["khac"]),
+    }
+    assert seen["female", "phu_the"] == {
+        "hai": ("(…), gái lấy chồng nghiện rượu.", ["suc_khoe"]),
+        "mot": ("Gái lấy chồng xa.", []),
+        "che": ("(…), gái lấy chồng nghiện rượu.", ["suc_khoe", "khac"]),
+    }
+    assert seen["male", "phuc_duc"] == {"ho": ("Gái lấy chồng xa.", [])}
+
+
 def test_a_palace_without_a_major_star_borrows_and_says_so(library: Library) -> None:
     facts = facts_of(EMPTY_CAREER)
     evidence = library.palace(facts, "quan_loc")

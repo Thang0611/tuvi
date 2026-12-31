@@ -70,7 +70,7 @@ function Reading({overview}:{overview:Overview}) {
 
 /** Once for all the quotations of a list, above them: the mark is met before the end of the page. */
 export function CutNote({items}:{items:{quote:string}[]}) {
-  return isCut(items) && <p className="overview-small" data-cut-note="">Dấu {cut} là chỗ sách nói nặng lời, trang không in.</p>;
+  return isCut(items) && <p className="overview-small" data-cut-note="">Dấu {cut} là chỗ trang không in: lời sách quá nặng, hoặc lời chỉ dành cho giới tính kia.</p>;
 }
 
 /** The words of a book. Read aloud, the mark would be silence, so there it has a name. */

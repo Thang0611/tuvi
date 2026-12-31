@@ -27,7 +27,8 @@ from src.domain.knowledge.conditions import (
 from src.domain.knowledge.facts import Facts, slug
 from src.domain.knowledge.mentions import find, plain
 from src.domain.knowledge.names import SAT_TINH, STARS
-from src.domain.knowledge.tone import CUT, mild, polarity
+from src.domain.knowledge.sexes import ABOUT_THEM, theirs
+from src.domain.knowledge.tone import CUT, care, mild, polarity
 from src.domain.lunar import BRANCHES, STEMS
 from src.domain.rulesets import BUILTIN, RuleSet, compare
 
@@ -255,9 +256,30 @@ def _milder(unit: Unit) -> Unit:
     quote = mild(unit["quote"]) if unit["care"] else ""
     if quote in ("", unit["quote"]):
         return unit
+    return {**unit, "quote": quote, "care": [], "polarity": _tone(quote)}
+
+
+def _tone(quote: str) -> str:
     # As in the pack, the words of the condition count for nothing, and a gap ends a sentence.
     said = quote.partition(":")[2] or quote
-    return {**unit, "quote": quote, "care": [], "polarity": polarity(said.replace(CUT, "."))}
+    return polarity(said.replace(CUT, "."))
+
+
+def _printed(unit: Unit) -> Unit:
+    return _milder(unit) | {"partial": _partial(unit)}
+
+
+def _told_to(unit: Unit, sex: str) -> Unit | None:
+    """The statement for a man or for a woman, None when it speaks of the other one alone."""
+    quote = theirs(unit["quote"], sex) if ABOUT_THEM.issuperset(unit["scope"]) else unit["quote"]
+    if quote is None:
+        return None
+    if quote != unit["quote"]:
+        # Labels that no word explains stay, the others go with their words.
+        gone = {*care(unit["quote"])} - {*care(quote)}
+        left = [label for label in unit["care"] if label not in gone]
+        unit = {**unit, "quote": quote, "care": left, "polarity": _tone(quote)}
+    return _printed(unit)
 
 
 # What an unread remark in a condition may quote is no name that was checked.
@@ -312,7 +334,13 @@ class Library:
         retrievers: Sequence[Callable[[Iterable[Unit]], Retriever]] = (ByKey,),
     ) -> None:
         self.sources = {source["id"]: source for source in sources}
-        self.units = {unit["id"]: _milder(unit) | {"partial": _partial(unit)} for unit in units}
+        units = list(units)
+        self.units: dict[str, Unit] = {unit["id"]: _printed(unit) for unit in units}
+        # Who the chart was cast for decides which words of a statement are about them.
+        self._told: dict[str, dict[str, Unit]] = {
+            sex: {unit["id"]: told for unit in units if (told := _told_to(unit, sex))}
+            for sex in ("male", "female")
+        }
         if any(unit["source"] not in self.sources for unit in self.units.values()):
             raise ValueError("A statement without its source")
         self._order = {ident: at for at, ident in enumerate(self.units)}
@@ -322,6 +350,10 @@ class Library:
         }
         self._contained: dict[tuple[str, str], bool] = {}
         self.retrievers = [make(self.units.values()) for make in retrievers]
+
+    def told_to(self, sex: str | None) -> Mapping[str, Unit]:
+        """The statements as this person reads them. What is said of the other sex is not there."""
+        return self._told.get(sex or "", self.units)
 
     def palace(self, facts: Facts, here: str, ruleset: RuleSet = BUILTIN) -> Evidence:
         return self._palace(facts, here, self._doubts(facts, ruleset))
@@ -342,17 +374,18 @@ class Library:
         }
 
     def _palace(self, facts: Facts, here: str, doubts: Mapping[str, frozenset[str]]) -> Evidence:
+        units = self.told_to(facts.sex)
         usable = [
             unit
-            for unit in self.units.values()
+            for unit in units.values()
             if unit["when"] is None and here in unit["scope"] and unit["source"] in doubts
         ]
         ask = Ask(facts, here, frozenset().union(*doubts.values()))
         proposed = {ident for item in self.retrievers for ident in item.propose(ask)}
         matched: list[Finding] = []
         unknown: list[Finding] = []
-        for ident in sorted(proposed & self.units.keys(), key=self._order.__getitem__):
-            unit = self.units[ident]
+        for ident in sorted(proposed & units.keys(), key=self._order.__getitem__):
+            unit = units[ident]
             if not unit["when"] or here not in unit["scope"] or unit["source"] not in doubts:
                 continue
             context = Context(facts, here, doubts[unit["source"]], unit["borrow"])

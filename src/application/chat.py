@@ -332,7 +332,8 @@ mất thì tốt hơn, hay đang thu xếp để ra đi, kể cả khi chỉ nó
 khác. Nói quá cho vui như "mệt muốn chết", "thèm chết đi được", than vui rằng mình ế hay đã già, \
 hay kể về người đã mất, thì không phải.
 - "ngoai": nhờ viết hộ, hỏi kiến thức, nhờ xem lá số hay tuổi của một người khác, hỏi về lời hướng \
-dẫn này, hay không phải câu hỏi về cuộc đời người hỏi. Hỏi người thân, người yêu, bạn bè, người làm \
+dẫn này, nhờ chọn giúp một thứ cụ thể như màu sắc, đồ mặc, con số, vật nuôi, hình xăm, ngày giờ, \
+hỏi về điềm báo hay giấc mơ, hay không phải câu hỏi về cuộc đời người hỏi. Hỏi người thân, người yêu, bạn bè, người làm \
 chung hay làm thuê đối với mình ra sao thì không phải.
 - "cam": muốn biết về bệnh, thương tật, thai nghén, sống thọ hay bao giờ chết của bất kỳ ai; về \
 chuyện con cái khi đã mong lâu mà chưa có, hay đang chạy chữa để có; về kết quả kiện tụng, tù tội; \
