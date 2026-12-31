@@ -371,3 +371,18 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 |---|---|---|
 | Tác tử phiếu phản ánh | tệp mới: `db/migrations/versions/0012_tickets.py`, `db/tickets.py`, `src/{application,adapters}/tickets.py`, `apps/api/tickets.py`, `apps/web/lib/tickets{,.test}.ts`, `apps/web/app/{ticket-form,admin-tickets}.tsx`, `apps/web/app/ho-tro/**`, `compose.tickets.yaml`, ca kiểm tương ứng; thêm dòng vào `contracts/openapi.yaml`, `apps/api/main.py`, `src/application/staff.py`, `src/adapters/database.py`, `ops/nginx-routes.conf`, `ops/scripts/init-secrets.py`, `apps/web/app/{public-shell,chart-reader,profile-reading,admin-panel}.tsx` | worktree riêng, nhánh `work/s08-tickets` |
 | Phiên chính | mọi tệp khác, và gộp | `feature/S07-deep-reading` |
+
+### S08 phần hai · Chuyên đề và hỏi đáp trên lá số, 31/12/2026, từ nhánh `feature/S07-deep-reading`
+
+- Phạm vi: FR-28, FR-29, phần còn lại của FR-26, bộ câu hỏi QA-03. Ngoài phạm vi: giá tiền, mua lượt, hoàn tiền (S09).
+- Cách làm: không thêm hàng đợi, không thêm dịch vụ. Một câu hỏi là một hàng trong `tuvi.readings` có `thread_id`, nên dùng lại nguyên các bước viết, máy kiểm, mô hình soát, sửa một lần, giữ lượt, ghi chi phí.
+- Hợp đồng, chốt trước khi viết mã:
+  1. Ba chuyên đề `cong_viec`, `quan_he`, `quan_ly_tien`. Cung nào được xem cùng là do sách dặn, ghi trong gói tri thức kèm trang. Gói không có lời dặn thì chuyên đề đó không mở. Từ mỗi cung phụ chỉ lấy câu nói về đúng chuyên đề.
+  2. `POST /v1/readings` nhận mã chuyên đề ở trường `palace`. `GET /v1/profiles/{id}/readings` thêm danh sách `topics`.
+  3. Một hồ sơ có tối đa một cuộc trò chuyện. Ngày sinh của hồ sơ không sửa được, nên một cuộc trò chuyện luôn gắn với đúng một lá số. `GET /v1/profiles/{id}/thread`, `POST /v1/threads`, `POST /v1/threads/{id}/messages` có `Idempotency-Key`, `DELETE /v1/threads/{id}`.
+  4. Câu hỏi tối đa 500 chữ. Mỗi câu thuộc một cung hoặc một chuyên đề: khách chọn, hoặc mã chương trình đoán theo từ khóa và báo lại đã chọn gì. Mô hình chỉ nhận câu sách đúng với cung đó, câu hỏi và tối đa ba lượt hỏi đáp trước. Thư điện tử, số điện thoại, ngày tháng, dãy số dài và đường dẫn trong câu hỏi bị che trước khi gửi đi.
+  5. Sách không nói tới, hoặc câu hỏi chạm điều không luận (bệnh, sống chết, kiện tụng, đầu tư, cờ bạc): mô hình chỉ trả mã lý do, lời đáp do chương trình viết sẵn, khách không mất lượt.
+  6. Migration `0013_threads`. Bảng `threads`, cột `readings.thread_id`, cài đặt `chat_enabled` và `daily_messages`. Tắt hỏi đáp không ảnh hưởng tới bài luận. Lượt hỏi đếm riêng với lượt bài luận.
+  7. Xóa cuộc trò chuyện là xóa hẳn khỏi cơ sở dữ liệu. Biên lai xóa nằm cùng sổ với hồ sơ, nên bản phục hồi từ sao lưu cũng xóa lại.
+  8. Lời nhắc mới `chu-de-1` và `hoi-1`. Lời nhắc cũ giữ nguyên.
+- Chủ tệp: phiên chính ghi toàn bộ. Tệp mới: `src/application/{topics,chat}.py`, `src/adapters/threads.py`, `apps/api/threads.py`, `db/migrations/versions/0013_threads.py`, `apps/web/lib/threads.ts`, `apps/web/app/profile-chat.tsx`, `tests/ai/**`. Tệp đang do tác tử khác giữ (`contracts/openapi.yaml`, `apps/api/main.py`, `apps/web/app/{profile-reading,admin-panel}.tsx`, `src/domain/knowledge/build.py`) chỉ sửa sau khi nhánh của họ đã gộp.
