@@ -37,7 +37,7 @@ const refusals:Record<string,string>={
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
   NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về chuyện này ở lá số của bạn nên máy không trả lời. Hãy chọn chuyện khác.",
   QUESTION_RUNNING:"Câu trước còn đang được trả lời. Hãy chờ xong rồi gửi câu này.",
-  NOT_TOLD:"Chúng tôi không luận về bệnh tật, sống chết hay tuổi thọ. Nếu bạn lo về sức khỏe, hãy hỏi bác sĩ. "+
+  NOT_TOLD:"Chúng tôi không luận về bệnh tật, thai nghén, sống chết hay kiện tụng. Nếu bạn lo về sức khỏe, hãy hỏi bác sĩ. "+
     "Câu này không được lưu lại và bạn không mất lượt.",
   INVALID_QUESTION:"Câu hỏi cần có từ 3 đến 500 ký tự.",
   NOT_FOUND:"Cuộc hỏi đáp này vừa bị xóa ở nơi khác. Hãy gửi lại để mở cuộc mới.",

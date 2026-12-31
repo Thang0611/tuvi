@@ -60,6 +60,11 @@ test("FR-29 takes a question nobody has read yet, but no answer about nothing",a
     await assert.rejects(client(wrong).ask(thread.id,"Câu nào?",null,"key-1"),refused(502));
 });
 
+test("FR-29 takes an answer whose summary the second reader turned down",async()=>{
+  const bare={...turn,article:{...turn.article!,summary:null}};
+  assert.equal((await client({...desk,messages:[bare]}).board(profile)).messages[0]!.article!.summary,null);
+});
+
 test("FR-29 names a refusal, so the page can offer a way on",async()=>{
   const failure=async(status:number,code:string)=>{
     try {

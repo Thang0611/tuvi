@@ -8,7 +8,7 @@ import {aboutText,closedText,isWaiting,longest,questionTurns,shortest,suggestion
 import {tidy} from "../lib/tickets";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,goTo,Quotations} from "./chart-overview";
+import {Books,CutNote,goTo,Quotations} from "./chart-overview";
 import {LoadState,Notice,useLoaded} from "./loaded";
 import {ClaimText,WrittenWith} from "./profile-reading";
 import {ReadingFeedback} from "./ticket-form";
@@ -239,9 +239,10 @@ function Quoted({turn,sessionLost}:{turn:Question;sessionLost:()=>void}) {
   if (!data) return <LoadState ready={false} error={error} reload={reload}/>;
   const {article,evidence,sources}=data;
   const cited=new Set([...article?.claims??[],...article?.summary?[article.summary]:[]].flatMap(part=>part.statements));
+  const statements=allStatements(evidence).filter(item=>cited.has(item.id));
   return <div className="overview-quotes">
-    <Quotations statements={allStatements(evidence).filter(item=>cited.has(item.id))}
-      titles={new Map(sources.map(book=>[book.id,book.title]))}/>
+    <Quotations statements={statements} titles={new Map(sources.map(book=>[book.id,book.title]))}/>
+    <CutNote items={statements}/>
     <Books items={sources}/>
     <WrittenWith reading={data}/>
   </div>;

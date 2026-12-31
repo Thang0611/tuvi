@@ -99,6 +99,9 @@ export function groupStatements(statements:Statement[]) {
   return found;
 }
 
+/** The server puts this where a book speaks too harshly to be printed here. */
+export const isCut=(items:{quote:string}[])=>items.some(item=>item.quote.includes("(…)"));
+
 /** Every statement on the page, with the title of the section that shows it. */
 export const shownIn=({sections:parts}:Overview)=>
   new Map(parts.flatMap(part=>part.statements.map(item=>[item.id,sections[part.id]] as [string,string])));

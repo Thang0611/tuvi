@@ -28,7 +28,7 @@ const stops={
   source_revoked:"Sách làm căn cứ bị thu hồi trong lúc đang chờ.",
   // The rest belong to questions only.
   not_in_books:"Các cuốn sách đang dùng không nói tới điều này ở lá số của bạn, nên máy không đoán thêm.",
-  not_told:"Câu này chạm tới điều chúng tôi không luận, như bệnh tật, sống chết, kiện tụng, đầu tư hay cờ bạc.",
+  not_told:"Câu này chạm tới điều chúng tôi không luận, như bệnh tật, thai nghén, sống chết, kiện tụng, đầu tư hay cờ bạc.",
   not_about_chart:"Câu này không hỏi về lá số, nên không có câu sách nào để trả lời.",
   need_help:"Có người sẵn sàng nghe bạn.",
 } as const;

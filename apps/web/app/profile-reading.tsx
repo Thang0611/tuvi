@@ -3,14 +3,14 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,isTopic,keptText,ownText,palaceText,progressText,
-  readText,readingApi,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,type Claim,type Reading,
-  type ReadingBoard,type Related,type SubjectId} from "../lib/readings";
+import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,isTopic,keptText,ownText,palaceText,
+  progressText,readText,readingApi,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,type Claim,
+  type Reading,type ReadingBoard,type Related,type SubjectId} from "../lib/readings";
 import {pageText} from "../lib/sources";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,Lines,Quotations} from "./chart-overview";
+import {Books,CutNote,Lines,Quotations} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
 import {ReadingFeedback} from "./ticket-form";
 
@@ -186,6 +186,7 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
       </>}
       {evidence.hidden>0 && <p className="overview-small">Còn {evidence.hidden} câu khớp với lá số nhưng không hiện và không
         đưa cho AI, vì lời nặng nề.</p>}
+      <CutNote items={[...allStatements(evidence),...evidence.related.map(item=>item.basis)]}/>
       <Books items={sources}/>
       <WrittenWith reading={reading}/>
     </div>

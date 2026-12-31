@@ -3,7 +3,7 @@ import test from "node:test";
 import example from "../../../contracts/examples/chart.json" with {type:"json"};
 import sample from "../../../contracts/examples/overview.json" with {type:"json"};
 import type {Chart} from "./chart.ts";
-import {coverageText,emptyText,gapText,groupStatements,loadOverview,oppositeText,reasonText,shownIn,type Overview,
+import {coverageText,emptyText,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,shownIn,type Overview,
   type Statement} from "./overview.ts";
 
 const chart=example as unknown as Chart;
@@ -86,6 +86,12 @@ test("FR-25 never hides that another sentence says the opposite",()=>{
   assert.match(oppositeText(list[2]!,list,elsewhere)!,/ở mục Cung Mệnh/);
   assert.doesNotMatch(oppositeText(list[2]!,list,elsewhere)!,/không hiện/);
   assert.match(oppositeText({...statement,opposed:["x","y"]},list,elsewhere)!,/ở mục Cung Mệnh.*không hiện/);
+});
+
+test("FR-25 tells a shortened quotation from a whole one",()=>{
+  assert.equal(isCut([]),false);
+  assert.equal(isCut([statement,{quote:"Người (nam) thường được giúp…"}]),false);
+  assert.equal(isCut([statement,{quote:"Tử Vi ở đây (…) thì được quý nhân giúp."}]),true);
 });
 
 test("FR-25 knows in which section every statement is shown",()=>{
