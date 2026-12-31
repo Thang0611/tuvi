@@ -21,7 +21,7 @@ Bản sao lưu bỏ qua bảng `account_test_mail` vì bảng này chứa mã x�
 
 - **Chưa có kho ngoài thật.** Khi chưa ghép `compose.offsite.yaml`, volume nằm cùng máy với cơ sở dữ liệu, hỏng cả máy thì mất cả hai. Làm theo mục Bản sao ngoài máy chủ.
 - Khóa `backup_key`, `profile_key` và `ticket_key` phải được giữ ở một nơi khác máy chủ và khác nơi chứa bản sao lưu. Mất `backup_key` thì mọi bản sao lưu vô dụng. Mất `profile_key` thì không đọc được hồ sơ. Mất `ticket_key` thì không đọc được phiếu phản ánh, và mã khách đang giữ không tra được nữa.
-- Chính sách riêng tư phải ghi: hồ sơ khách đã xóa còn nằm trong bản sao lưu mã hóa tối đa khoảng 12 tháng, và bị xóa lại nếu phục hồi. Nội dung phiếu phản ánh quá 90 ngày cũng vậy: API xóa lại trong phút đầu sau khi phục hồi.
+- Chính sách riêng tư phải ghi: hồ sơ khách đã xóa còn nằm trong bản sao lưu mã hóa tối đa khoảng 12 tháng, và bị xóa lại nếu phục hồi. Nội dung phiếu phản ánh quá 90 ngày cũng vậy: API xóa lại trong phút đầu sau khi phục hồi. Phiếu đã xóa bằng lệnh `erase` theo yêu cầu của khách thì phải chạy lại `erase` cho phiếu đó, vì bản cũ hơn vẫn còn nội dung.
 - Cảnh báo chỉ hiện ở trang quản trị và trạng thái `unhealthy` của container. Production không có trang quản trị, nên chỉ còn `dc ps`. Chưa có kênh gửi tin.
 
 ## Bản sao ngoài máy chủ

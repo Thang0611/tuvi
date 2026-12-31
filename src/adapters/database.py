@@ -87,6 +87,10 @@ class Database:
 
     async def delete_preview(self, secret: str, ident: UUID) -> str:
         async with self.sessions.begin() as session:
+            await session.execute(
+                text("SELECT tuvi.delete_draft_shares(:secret,:ident)"),
+                {"secret": secret, "ident": ident},
+            )
             result = await session.scalar(
                 text("SELECT tuvi.delete_preview(:secret,:ident)"),
                 {"secret": secret, "ident": ident},

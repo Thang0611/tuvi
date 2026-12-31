@@ -262,6 +262,7 @@ export const actionNames:Record<string,string>={
   "ai.trial":"Thử mô hình AI",
   "ticket.read":"Mở phiếu phản ánh",
   "ticket.change":"Trả lời hoặc đổi phiếu",
+  "ticket.erase":"Xóa nội dung phiếu",
   "audit.read":"Xem nhật ký",
   "deletion.read":"Tra yêu cầu xóa",
 };

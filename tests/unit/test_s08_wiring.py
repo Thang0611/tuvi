@@ -85,11 +85,12 @@ def test_one_address_cannot_use_up_the_tickets_of_everybody() -> None:
 
 
 def test_somebody_in_danger_gets_the_same_numbers_everywhere() -> None:
-    numbers = [
-        re.findall(r'href="(tel:\d+)"', (ROOT / "apps/web/app" / name).read_text(encoding="utf-8"))
-        for name in ("profile-chat.tsx", "ticket-form.tsx")
-    ]
-    assert numbers[0] and numbers[0] == numbers[1]
+    pages = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in (ROOT / "apps/web/app").rglob("*.tsx")
+    }
+    assert [name for name, text in pages.items() if "tel:" in text] == ["help.tsx"]
+    assert all("<Help " in pages[name] for name in ("profile-chat.tsx", "ticket-form.tsx"))
 
 
 def test_the_edge_forwards_the_two_filters_of_the_desk() -> None:

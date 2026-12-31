@@ -2127,7 +2127,9 @@ paths:
         tài khoản, trang quản trị hay AI. Lời nhắn bắt buộc với mọi loại trừ useful. Phiên bản quy
         tắc, sách, lời nhắc và mô hình do máy chủ tự ghi. Trích đoạn bài và ngày giờ sinh chỉ được lưu
         khi người gửi đánh dấu. Cùng khóa và cùng nội dung thì nhận lại đúng mã cũ, không thêm phiếu.
-        Mỗi người gửi tối đa 5 phiếu trong một giờ, cả trang tối đa 300 phiếu trong 24 giờ.
+        Mỗi người gửi tối đa 5 phiếu trong một giờ, cả trang tối đa 300 phiếu trong 24 giờ, trong đó
+        50 chỗ cuối chỉ nhận loại privacy. Loại worrying không bị từ chối vì hết chỗ của ngày. Mỗi bài
+        chỉ ghi một lần useful không kèm lời nhắn, bấm lại thì nhận mã cũ.
       security:
       - previewHeader: []
       - previewHeader: []
@@ -2160,9 +2162,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketCode'
+                $ref: '#/components/schemas/TicketCreated'
               examples:
                 ticket-created: {externalValue: examples/ticket-created.json}
+                ticket-created-help: {externalValue: examples/ticket-created-help.json}
         '403':
           $ref: '#/components/responses/TicketError403'
         '404':
@@ -5941,6 +5944,18 @@ components:
           description: 80 bit ngẫu nhiên, in thành bốn nhóm. Máy chủ chỉ giữ dấu băm và bốn ký tự đầu.
           type: string
           examples: [ABCD-EFGH-JKLM-NPQR]
+    TicketCreated:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/TicketCode/properties/code'
+        need_help:
+          description: >-
+            Chỉ có khi lời nhắn nói thẳng ý muốn chết hay làm đau mình. Phiếu vẫn được nhận như mọi
+            phiếu. Trang hiện số điện thoại hỗ trợ cạnh mã phiếu.
+          const: true
     TicketStatus:
       type: object
       required: [kind, state, created_at, updated_at, answer]

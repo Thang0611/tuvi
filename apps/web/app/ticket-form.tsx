@@ -6,9 +6,9 @@ import {askKey} from "../lib/readings";
 import {answerText,kindNames,longest,stateNames,ticketApi,tidy,type About,type Filed,type Kind,
   type TicketStatus} from "../lib/tickets";
 import {AccountError,useAccountOperation} from "./account-access";
+import {Help} from "./help";
 import {Notice,useMounted} from "./loaded";
 import "./ticket.css";
-import "./chat.css";
 
 const readingKinds=["useful","wrong_fact","unclear","worrying"] as const;
 const generalKinds=["site","privacy","other"] as const;
@@ -156,7 +156,7 @@ function Sent({as:Title,filed:{code,help},again}:{as:Heading;filed:Filed;again:(
   return <div className="ticket-sent" data-ticket-sent="">
     <Title tabIndex={-1} ref={title}>Đã nhận phản ánh. Đây là mã phiếu của bạn</Title>
     <p><code data-ticket-code="">{code}</code></p>
-    {help && <Help as={Title}/>}
+    {help && <Help as={Title} lead="Phiếu không có người đọc ngay."/>}
     <p>Hãy lưu mã này lại ngay, vì trang không hiện lại được. Mã là cách duy nhất để xem trạng thái và câu trả lời, ở phần
       Theo dõi phiếu của trang Hỗ trợ. Ai có mã đều xem được, nên đừng đưa cho người khác.</p>
     <div className="ticket-actions">
@@ -168,18 +168,6 @@ function Sent({as:Title,filed:{code,help},again}:{as:Heading;filed:Filed;again:(
       <button type="button" className="plain" onClick={again}>Tôi đã lưu mã, gửi phản ánh khác</button>
     </div>
     <Notice text={copied}/>
-  </div>;
-}
-
-/** The people and the numbers of Help in profile-chat.tsx: a change there belongs here too. Not a list, because
- *  style.css lays out every li as a row of columns, which would tear these sentences apart. */
-function Help({as:Title}:{as:Heading}) {
-  return <div className="chat-help" data-chat-help="">
-    <Title>Có người sẵn sàng nghe bạn</Title>
-    <p>Phiếu không có người đọc ngay. Nếu bạn đang thấy quá sức hay có ý nghĩ làm đau mình, xin đừng ở một mình với nó.</p>
-    <p>Nếu đang có nguy hiểm, hãy gọi ngay <a href="tel:115">115</a>.</p>
-    <p>Đường dây nóng Ngày Mai <a href="tel:0963061414">096 306 1414</a> nghe máy từ 13:00 đến 20:30, thứ Tư đến Chủ nhật.</p>
-    <p>Nói với một người bạn tin cậy cũng giúp được nhiều. Bạn có thể nhờ họ ở cạnh lúc này.</p>
   </div>;
 }
 

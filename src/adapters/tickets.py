@@ -34,6 +34,7 @@ class Source(NamedTuple):
     shared: str
     profile: UUID | None = None
     reading: UUID | None = None
+    chart: UUID | None = None
 
 
 class Tickets:
@@ -113,14 +114,16 @@ class Tickets:
         if source and report.share:
             await self.db.execute(
                 text("""
-                    INSERT INTO tuvi.ticket_shares(ticket_id,kind,reading_id,profile_id,encrypted_data)
-                    VALUES (:id,:kind,:reading,:profile,tuvi.profile_encrypt(:data,:key))
+                    INSERT INTO tuvi.ticket_shares(ticket_id,kind,reading_id,profile_id,chart_mark,encrypted_data)
+                    VALUES (:id,:kind,:reading,:profile,
+                        sha256(uuid_send(cast(:chart AS uuid))),tuvi.profile_encrypt(:data,:key))
                 """),
                 {
                     "id": ident,
                     "kind": "excerpt" if source.reading else "birth",
                     "reading": source.reading,
                     "profile": source.profile,
+                    "chart": source.chart,
                     "data": source.shared,
                     "key": self.key,
                 },

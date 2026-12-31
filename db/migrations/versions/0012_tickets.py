@@ -43,12 +43,26 @@ def upgrade() -> None:
             kind text NOT NULL CHECK (kind IN ('excerpt','birth')),
             reading_id uuid REFERENCES tuvi.readings(id) ON DELETE CASCADE,
             profile_id uuid REFERENCES tuvi.profiles(id) ON DELETE CASCADE,
+            -- No reference: a draft that merely expires leaves its report whole, one that is deleted
+            -- takes the birth data along.
+            chart_mark bytea CHECK (octet_length(chart_mark) = 32),
             encrypted_data bytea NOT NULL,
             CHECK (kind = 'birth' OR (reading_id IS NOT NULL AND profile_id IS NOT NULL))
         )
     """)
     op.execute("CREATE INDEX ON tuvi.ticket_shares(reading_id)")
     op.execute("CREATE INDEX ON tuvi.ticket_shares(profile_id)")
+    op.execute("CREATE INDEX ON tuvi.ticket_shares(chart_mark)")
+    op.execute("""
+        CREATE FUNCTION tuvi.delete_draft_shares(secret text, target uuid) RETURNS void
+        LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+            DELETE FROM tuvi.ticket_shares s USING tuvi.chart_versions c
+            WHERE c.preview_id = target AND c.session_hash = sha256(decode(secret,'hex'))
+                AND s.chart_mark = sha256(uuid_send(c.chart_version_id))
+        $$
+    """)
+    op.execute("REVOKE ALL ON FUNCTION tuvi.delete_draft_shares(text,uuid) FROM PUBLIC")
+    op.execute("GRANT EXECUTE ON FUNCTION tuvi.delete_draft_shares(text,uuid) TO tuvi_api")
     # The API may not delete, so a function with one purpose does it. It keeps the date of the last
     # update: that is when somebody last worked on the ticket. Lookups are counted in a table that
     # is otherwise swept only where accounts are on.
@@ -90,4 +104,5 @@ def downgrade() -> None:
         $$
     """)
     op.execute("DROP FUNCTION tuvi.purge_tickets()")
+    op.execute("DROP FUNCTION tuvi.delete_draft_shares(text,uuid)")
     op.execute("DROP TABLE tuvi.ticket_shares, tuvi.tickets")

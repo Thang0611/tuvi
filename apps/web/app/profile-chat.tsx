@@ -6,9 +6,10 @@ import {allStatements,askKey,isLate,isPending,readingApi,readText,RefusedError,s
 import {aboutText,closedText,emptied,hasOwnWords,isWaiting,longest,questionTurns,shortest,suggestions,threadApi,unheard,
   waitingText,withQuestion,type Question,type ThreadBoard} from "../lib/threads";
 import {tidy} from "../lib/tickets";
-import {AccountError,emergency,hotline,Listeners,useAccountOperation} from "./account-access";
+import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
 import {Books,CutNote,goTo,Quotations} from "./chart-overview";
+import {Help,Listeners} from "./help";
 import {LoadState,Notice,useLoaded} from "./loaded";
 import {ClaimText,WrittenWith} from "./profile-reading";
 import {ReadingFeedback} from "./ticket-form";
@@ -113,12 +114,13 @@ export function ProfileChat({profile,agreement,sessionLost}:{
     {allowed && thread && messages.length>0 && <Conversation key={thread.id} board={board} asked={asked} sessionLost={sessionLost}
       remove={()=>setRemoving(true)}/>}
     {allowed && closed && <p data-chat-closed="">{closed}</p>}
-    {allowed && !closed && (help?<Help focus>
+    {allowed && !closed && (help?<Help focus lead={unanswered}>
       <p>Câu vừa rồi không được lưu lại và không gửi cho AI.</p>
       <button type="button" className="plain" onClick={()=>{
         back.current=true;
         setHelp(false);
       }}>Quay lại ô câu hỏi</button>
+      {otherwise}
     </Help>:<>
       <Ask board={board} draft={draft} busy={operation.busy} error={operation.error} back={back} change={setDraft}
         send={send}/>
@@ -226,9 +228,10 @@ function Turn({turn,focus,sessionLost,remove}:{turn:Question;focus:boolean;sessi
       help?"Có lời nhắn cho bạn.":reason?stopText(reason):"Đã có lời đáp."}</p>}
     {waiting && isLate(turn.created_at) && <p>Câu này đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại
       và bạn không mất lượt.</p>}
-    {help?<Help focus={watched}>
+    {help?<Help focus={watched} lead={unanswered}>
       <p>Câu này đang nằm trong cuộc hỏi đáp. Nếu không muốn giữ, bạn có thể xóa cả cuộc hỏi đáp.</p>
       <button type="button" className="plain" onClick={remove}>Xóa cuộc hỏi đáp</button>
+      {otherwise}
     </Help>:reason && !watched && <p>{stopText(reason)}</p>}
     {reason==="not_told" && <Listeners className="overview-small"/>}
     {article && <div className="chat-answer">
@@ -269,26 +272,8 @@ function Quoted({turn,sessionLost}:{turn:Question;sessionLost:()=>void}) {
   </div>;
 }
 
-/** For somebody who may be in danger, or who only wrote something that reads like it. So it says "if", gives no advice
- *  from a machine, and names people who listen. */
-function Help({focus,children}:{focus:boolean;children:React.ReactNode}) {
-  const title=useRef<HTMLHeadingElement>(null);
-  useEffect(()=>{
-    // Whoever is already writing something else keeps the box.
-    if (focus && document.activeElement?.tagName!=="TEXTAREA") title.current?.focus();
-  },[focus]);
-  return <div className="chat-help" data-chat-help="">
-    <h3 tabIndex={-1} ref={title}>Có người sẵn sàng nghe bạn</h3>
-    <p>Trang không trả lời được câu này. Nếu bạn đang thấy quá sức hay có ý nghĩ làm đau mình, xin đừng ở một mình với nó.</p>
-    <ul>
-      <li>Nếu đang có nguy hiểm, hãy gọi ngay {emergency}.</li>
-      <li>Đường dây nóng {hotline.name} {hotline.call} nghe máy từ {hotline.hours}.</li>
-      <li>Nói với một người bạn tin cậy cũng giúp được nhiều. Bạn có thể nhờ họ ở cạnh lúc này.</li>
-    </ul>
-    {children}
-    <p className="overview-small">Nếu bạn muốn nói ý khác, hãy hỏi lại bằng lời khác.</p>
-  </div>;
-}
+const unanswered="Trang không trả lời được câu này.";
+const otherwise=<p className="overview-small">Nếu bạn muốn nói ý khác, hãy hỏi lại bằng lời khác.</p>;
 
 function Remove({thread,open,setOpen,sessionLost,onDone}:{
   thread:string;open:boolean;setOpen:(open:boolean)=>void;sessionLost:()=>void;onDone:()=>void;

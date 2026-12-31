@@ -85,7 +85,7 @@ def router(settings: Settings, key: str, profile_key: str | None) -> APIRouter:
         store: Database = request.app.state.health.db
         if token := preview.guest(request):
             try:
-                return _birth(await store.read_chart_in(db, token, ident))
+                return _birth(await store.read_chart_in(db, token, ident))._replace(chart=ident)
             except ChartError, ValueError:
                 pass
         raise TicketError(404, "ABOUT_NOT_FOUND")

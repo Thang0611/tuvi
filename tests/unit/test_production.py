@@ -61,6 +61,10 @@ def test_every_supported_combination_renders(tmp_path: Path, files: tuple[str, .
         "WRITER_URL": "https://writer.example/v1",
         "COMPOSE_PROFILES": "workers,recovery",
     }
+    if "compose.readings.yaml" in files:
+        # A worker that spends money does not start where nobody said which site this is.
+        assert "APP_ENV" in render(*files, **env).stderr
+        env["APP_ENV"] = "local"
     found = json.loads(render(*files, **env).stdout)
     # The database of the running site is found by this name and by nothing else.
     for name, volume in found["volumes"].items():

@@ -105,10 +105,9 @@ dc run --rm --no-deps migrate python -m db.tickets erase ABCD
 
 **Trả lời.** Chạy lệnh `answer` trước, rồi mới gõ câu trả lời khách sẽ đọc, xuống dòng và bấm Ctrl+D. Đừng viết câu trả lời vào dòng lệnh, kể cả bằng `echo` hay `<<`: dòng lệnh nằm lại trong lịch sử của shell, và người khác trên máy chủ dùng chung thấy được nó trong danh sách tiến trình. Câu trả lời đã viết sẵn trong một tệp thì thêm `-T` ngay trước `migrate` và `< TEP.txt` ở cuối. Với `--state closed` hoặc `--state in_progress`, bấm Ctrl+D ngay để chỉ đổi trạng thái.
 
-**Xóa theo yêu cầu.** Khi khách muốn xóa, hãy hỏi khách mã phiếu, chạy `show` để chắc là đúng phiếu, rồi chạy `erase`. Không lấy lại được. Lệnh xóa hẳn lời nhắn, câu trả lời và phần khách gửi kèm, in ra đã xóa những gì, và chạy lại lần nữa cũng không sao. Loại, trạng thái, thời điểm và các phiên bản đã dùng được giữ lại. Muốn báo cho khách thì chạy `answer` sau `erase`. Cần nhớ hai điều:
+**Xóa theo yêu cầu.** Khi khách muốn xóa, hãy hỏi khách mã phiếu, chạy `show` để chắc là đúng phiếu, rồi chạy `erase`. Không lấy lại được. Lệnh xóa hẳn lời nhắn, câu trả lời và phần khách gửi kèm, in ra đã xóa những gì, và chạy lại lần nữa cũng không sao. Loại, trạng thái, thời điểm và các phiên bản đã dùng được giữ lại. Muốn báo cho khách thì chạy `answer` sau `erase`. Khách tự xóa lá số nháp thì ngày giờ sinh đã gửi kèm phiếu mất theo ngay.
 
-- Khách xóa lá số nháp thì ngày giờ sinh đã gửi kèm phiếu chưa mất theo. Phải chạy `erase`, hoặc chờ đủ 90 ngày.
-- Bản sao lưu tạo trước lúc xóa vẫn còn các phần đó, ở dạng mã hóa. Hãy ghi số dài của phiếu ra một nơi ngoài máy chủ. Nếu phục hồi từ một bản như vậy thì chạy lại `erase` cho số đó.
+Bản sao lưu tạo trước lúc xóa vẫn còn các phần đó, ở dạng mã hóa. Hãy ghi số dài của phiếu ra một nơi ngoài máy chủ. Nếu phục hồi từ một bản như vậy thì chạy lại `erase` cho số đó.
 
 Không ai được báo khi có phiếu mới. Xem `list` mỗi ngày. Phiếu có lời nói thẳng ý muốn chết vẫn được nhận như mọi phiếu, và trang hiện ngay số điện thoại hỗ trợ cạnh mã phiếu.
 

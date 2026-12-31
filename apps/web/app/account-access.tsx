@@ -75,18 +75,6 @@ export function AccountError({message}:{message:string}) {
   return message?<p role="alert" className="error" tabIndex={-1} ref={element}>{message}</p>:null;
 }
 
-/** People who listen. The numbers and the hours are written down here and nowhere else. */
-export const emergency=<a href="tel:115">115</a>;
-export const hotline={name:"Ngày Mai",call:<a href="tel:0963061414">096 306 1414</a>,
-  hours:"13:00 đến 20:30, thứ Tư đến Chủ nhật"};
-
-/** One quiet line for wherever somebody may have asked for help and no machine noticed. Most readers did not, so it
- *  says "if" and is never announced. */
-export function Listeners({className}:{className?:string}) {
-  return <p className={className} data-listeners="">Nếu bạn đang thấy quá sức: gọi {emergency} khi có nguy hiểm, hoặc đường
-    dây {hotline.name} {hotline.call} ({hotline.hours}).</p>;
-}
-
 /** ended: somebody was signed in on this page and did not sign out here. */
 export function AccountAccess({ended,onLogin,onReset}:{
   ended:boolean;onLogin:(account:Account)=>void;onReset:()=>void;

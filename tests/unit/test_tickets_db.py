@@ -6,7 +6,6 @@ import re
 import secrets
 import subprocess
 import time
-import unittest
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
@@ -558,6 +557,29 @@ class GuestTest(Desk):
             ],
         )
 
+    def test_birth_goes_with_the_draft_that_somebody_deletes(self) -> None:
+        client, stranger = self.guest(), self.guest()
+        self.send(client, on_chart(self.chart(client), share_birth=True))
+        self.send(client, on_chart(self.chart(client), share_birth=True))
+        (first,), (second,) = self.admin.execute(
+            "SELECT preview_id FROM tuvi.previews ORDER BY created_at"
+        ).fetchall()
+
+        def delete(who: TestClient) -> int:
+            body = {"preview_id": str(first)}
+            return who.post("/v1/charts/preview/delete", headers=GUEST, json=body).status_code
+
+        self.chart(stranger)
+        self.assertEqual(delete(stranger), 404)
+        self.assertEqual([row["shared"] for row in self.rows()], ["birth", "birth"])
+        self.assertEqual(delete(client), 200)
+        self.assertEqual([row["shared"] for row in self.rows()], [None, "birth"])
+        self.assertIsNotNone(self.rows()[0]["encrypted_message"])
+        # A draft that expires by itself leaves the report whole until somebody has read it.
+        self.admin.execute("UPDATE tuvi.previews SET expires_at=clock_timestamp()")
+        self.admin.execute("SELECT tuvi.purge_previews()")
+        self.assertEqual([row["shared"] for row in self.rows()], [None, "birth"])
+
     def test_the_key_of_tickets_stays_out_of_the_log_of_the_database(self) -> None:
         marker = secrets.token_hex(32)
         with self.connect("tuvi_migrator") as db, self.assertRaises(psycopg.errors.DivisionByZero):
@@ -591,7 +613,6 @@ class GuestTest(Desk):
 
     # Waits for need_help in contracts/openapi.yaml. It fails as soon as the field is there: take
     # the mark away then.
-    @unittest.expectedFailure
     def test_the_offer_of_help_is_in_the_contract(self) -> None:
         self.send(self.guest(), SITE | {"message": "Tôi không muốn sống nữa."})
 

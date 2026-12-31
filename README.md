@@ -416,6 +416,13 @@ ALTER ROLE tuvi_worker SET log_parameter_max_length = 0;
 ALTER ROLE tuvi_worker SET log_parameter_max_length_on_error = 0;
 ```
 
+Cơ sở dữ liệu dựng trước S08 cần thêm hai lệnh cùng loại cho `tuvi_migrator`, vì lệnh `db.tickets` dùng vai trò này:
+
+```sql
+ALTER ROLE tuvi_migrator SET log_parameter_max_length = 0;
+ALTER ROLE tuvi_migrator SET log_parameter_max_length_on_error = 0;
+```
+
 ### Nhập và phát hành một cuốn sách
 
 Sách và hồ sơ nguồn không nằm trong Git. Hồ sơ mẫu là `tests/fixtures/knowledge/sach-gia.toml`.
@@ -499,7 +506,8 @@ python3 ops/scripts/init-secrets.py --add-s08      # tạo ticket_key
 - Mã phiếu có 80 bit ngẫu nhiên. Cơ sở dữ liệu chỉ giữ dấu băm và bốn ký tự đầu, nên khách làm mất mã thì không ai tìm lại được. Mã chỉ đi trong thân yêu cầu, không nằm trong địa chỉ và nhật ký.
 - Máy chủ tự ghi phiên bản quy tắc, sách, lời nhắc và hai mô hình. Trích đoạn bài và ngày giờ sinh chỉ được lưu khi khách tự đánh dấu, và mất khi hồ sơ hay bài đó bị xóa.
 - Mọi lời viết được mã hóa bằng `ticket_key`, và bị xóa 90 ngày sau lần cập nhật cuối. Dấu người gửi chỉ giữ một giờ, để đếm.
-- Trả lời ở trang quản trị, tab Phản ánh, hoặc bằng `python -m db.tickets` trên máy chủ. Xem [production.md](ops/production.md#phiếu-phản-ánh).
+- Phiếu có lời nói thẳng ý muốn chết vẫn được nhận, và trang hiện số điện thoại hỗ trợ cạnh mã phiếu. Câu hỏi AI có lời như vậy thì khác: không lưu, không gửi đi.
+- Trả lời ở trang quản trị, tab Phản ánh, hoặc bằng `python -m db.tickets` trên máy chủ. Lệnh này cũng xóa được nội dung một phiếu khi khách yêu cầu. Xem [production.md](ops/production.md#phiếu-phản-ánh).
 
 Bộ thử Docker và Chromium:
 
