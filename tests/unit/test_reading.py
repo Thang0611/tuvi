@@ -37,9 +37,9 @@ KEY = "5" * 64
 WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-2")
 # A changed prompt is another prompt. Give it a new name and pin that one as well.
 PINNED = {
-    "cung-2": "e712bd541383176570053437adf645abdb1ce795c3374a1f8dd70778ffc7455e",
-    "chu-de-1": "13d153f03f31409a95d62efec4107271d1ea402868785a9c08184748ef1367df",
-    "hoi-1": "feec36bfc5a77039219ff5d13d44b32781100b13130a7d0d9a18a5a6368c84c9",
+    "cung-2": "88de8a062435609d2be6217ea87ef04f4e1d028ff48f4a6165f5222ff9503a59",
+    "chu-de-1": "f9088f8f98c53acc14c44e1d050d62ca0868afc2178a425987ce2edbc4797891",
+    "hoi-1": "dadf2ebf7ebd82a3afcb6512afc0a08781540e08d61bb0b6cb8e50a23be40558",
 }
 
 

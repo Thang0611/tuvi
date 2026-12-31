@@ -40,6 +40,8 @@ chậm thành nhanh, hoặc ngược lại.
 khác, một tài năng khác, một nét tính cách khác hẳn, một sự kiện, của cải hay danh vị lớn hơn hẳn mức \
 của sách, hoặc một nguyên do mà sách không nêu.
 - "khong": còn lại.
+Sách in đã lâu, có chữ mang nghĩa cũ: "không có định kiến" là không giữ một ý kiến nhất định, "lưu \
+động" là hay di chuyển. Ở cung Phu Thê, "vợ" hay "chồng" trong quotes là bạn đời của người đọc.
 Không phải lỗi: dùng lời hiện đại; nói nhẹ đi; bỏ bớt chi tiết; nêu hệ quả đời thường gần gũi của \
 điều sách nói, như nóng nảy thì dễ làm người khác mệt; nêu vài ví dụ cho điều sách nói chung; lời \
 khuyên cách ứng xử, kể cả khi sách không khuyên; nói rõ đây chỉ là khả năng.

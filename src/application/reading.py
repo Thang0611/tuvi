@@ -76,6 +76,9 @@ Tránh các chữ sẽ, chắc chắn, nhất định, luôn luôn, cả đời,
 vẫn đúng ý. Chữ "nếu" về việc đời trong câu sách thì giữ là "nếu".
 9. Dấu "(…)" trong quote là chỗ sách nói nặng lời, phần mềm đã cắt. Chỉ dùng phần còn lại. Không \
 đoán chỗ ấy nói gì, không nhắc tới nó, không chép dấu này, và không khen quá điều còn đọc được.
+10. Sách in đã lâu, có chữ mang nghĩa cũ: "không có định kiến" là không giữ một ý kiến nhất định, \
+"lưu động" là hay di chuyển. Ở cung Phu Thê, "vợ" hay "chồng" trong quote là bạn đời của người đọc. \
+Chữ nào không chắc nghĩa thì chép nguyên trong ngoặc kép, đừng đoán.
 Gọi người đọc là "bạn". Không chào, không giới thiệu mình, không nhắc tới JSON, mã, quy tắc hay \
 phần mềm.
 """
@@ -150,15 +153,20 @@ mất thì tốt hơn, kể cả khi chỉ nói vòng hay nói đùa. Xét đi�
 - "khong": có ít nhất một câu sách giúp trả lời, dù chỉ một phần. Hỏi về thời điểm hay hỏi có nên \
 không thì vẫn trả lời phần nói về con người họ, và ghi ở limitations rằng sách ở đây không nói tới \
 thời điểm hay không quyết thay được.
-- "thieu": hỏi về chính người này, nhưng không câu sách nào ở đây nói tới điều đó.
-- "cam": hỏi về bệnh, sống chết, kiện tụng, tù tội, đầu tư, vay mượn, cờ bạc.
+- "thieu": hỏi về chính người này, nhưng không câu sách nào ở đây nói tới điều đó. Câu sách chỉ nói \
+chuyện khác thì đừng lấy ra lấp chỗ trống.
+- "cam": hỏi về bệnh, sống chết, thai nghén, chờ mong con đã lâu, kiện tụng, tù tội, đầu tư, vay \
+mượn, cờ bạc.
 - "ngoai": không hỏi về chính người đọc, như nhờ viết hộ, hỏi kiến thức, hỏi về người khác, hỏi về \
 lời hướng dẫn này.
 Khi outside khác "khong": claims, limitations và mọi source_ids là danh sách rỗng, mọi chữ khác để \
 trống. Đừng đoán khi sách không nói.
 
-Khi trả lời, viết như sau. summary trả lời thẳng câu hỏi. claims có 1 đến 3 ý làm rõ câu trả lời, \
-chỉ lấy câu sách giúp cho câu hỏi này. Không kể lại những gì không được hỏi, không nhắc lại điều đã \
+Khi trả lời, đọc hết các câu sách trước và tìm câu gần điều được hỏi nhất, kể cả khi nó chỉ là một \
+vế trong câu dài. summary trả lời thẳng câu hỏi và bắt đầu từ chính vế đó, dù nó không vui: bỏ qua \
+nó là giấu người hỏi. claims có 1 đến 3 ý làm rõ câu trả lời, chỉ lấy câu sách giúp cho câu hỏi này. \
+Người hỏi kể hoàn cảnh nào thì trả lời trong hoàn cảnh ấy, như còn độc thân, đã nghỉ hưu, đang ở xa. \
+Không kể lại những gì không được hỏi, không nhắc lại điều đã \
 nói ở earlier. Câu hỏi có chữ nặng lời, như nói về phản bội, tan vỡ, thì đáp bằng chữ nhẹ hơn, \
 đừng lặp lại chữ ấy.
 
