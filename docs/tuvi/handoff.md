@@ -354,3 +354,20 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 |---|---|---|
 | Tác tử bộ đọc sách, chưa từng thấy đề thứ năm | `src/domain/knowledge/{passages,conditions,phrases,names,words,mentions,facts,evidence,build,tone}.py`, dòng `CHECKER` trong `pack.py`, `docs/tuvi/knowledge-register.md`, ca kiểm `tests/unit/test_knowledge_*.py` trừ `test_knowledge_pack.py` và `test_knowledge_db.py` | worktree riêng, nhánh `work/s07-parser` |
 | Phiên chính | phần còn lại của bảng trên, thêm `src/application/rereading.py`, `src/domain/knowledge/{verify,wording,pack}.py` | worktree riêng, nhánh `feature/S07-deep-reading` |
+
+### S08 phần một · Báo lỗi và phiếu phản ánh, 31/12/2026, từ nhánh `feature/S07-deep-reading`
+
+- Phạm vi: FR-32, FR-72. Ngoài phạm vi: chuyên đề (FR-28), chat (FR-29), đơn hàng và hoàn tiền (S09). Phần này không gọi AI và phải chạy được khi AI, tài khoản và trang quản trị đều tắt.
+- Hợp đồng, chốt trước khi viết mã:
+  1. `POST /v1/tickets` cho cả khách vãng lai, có `Idempotency-Key`. Thân: `kind`, `message` tối đa 1.000 chữ, `about` là một lá số hoặc một bài luận của chính người gửi, `share_excerpt`, `share_birth`. Trả `code` ngẫu nhiên. `POST /v1/tickets/lookup` nhận `code` trong thân, không trong đường dẫn, và chỉ trả loại, trạng thái, thời điểm, lời đáp.
+  2. Loại: `useful` (chỉ ghi nhận, không cần theo dõi), `wrong_fact`, `unclear`, `worrying` cho bài luận; `chart_wrong` cho lá số; `site`, `privacy`, `other`. Trạng thái: `open`, `in_progress`, `answered`, `closed`.
+  3. Máy tự ghi phiên bản quy tắc, sách, lời nhắc và hai mô hình của bài. Trích đoạn bài và ngày giờ sinh chỉ gửi khi người gửi tự đánh dấu.
+  4. Migration `0012_tickets`. Lời nhắn, trích đoạn, ngày sinh mã hóa bằng khóa riêng `ticket_key`. Mã phiếu chỉ lưu dạng băm. Xóa hồ sơ thì trích đoạn mất theo. Nội dung phiếu tự xóa 90 ngày sau lần cập nhật cuối.
+  5. Quyền `tickets:read` cho biên tập, hỗ trợ, quản trị; `tickets:manage` cho hỗ trợ và quản trị. Production không mở `/quan-tri`, nên có thêm lệnh `python -m db.tickets` trên máy chủ.
+  6. Công tắc `TICKETS_ENABLED` và lớp `compose.tickets.yaml`, độc lập với AI.
+- Chủ tệp:
+
+| Ai | Được ghi | Nơi làm |
+|---|---|---|
+| Tác tử phiếu phản ánh | tệp mới: `db/migrations/versions/0012_tickets.py`, `db/tickets.py`, `src/{application,adapters}/tickets.py`, `apps/api/tickets.py`, `apps/web/lib/tickets{,.test}.ts`, `apps/web/app/{ticket-form,admin-tickets}.tsx`, `apps/web/app/ho-tro/**`, `compose.tickets.yaml`, ca kiểm tương ứng; thêm dòng vào `contracts/openapi.yaml`, `apps/api/main.py`, `src/application/staff.py`, `src/adapters/database.py`, `ops/nginx-routes.conf`, `ops/scripts/init-secrets.py`, `apps/web/app/{public-shell,chart-reader,profile-reading,admin-panel}.tsx` | worktree riêng, nhánh `work/s08-tickets` |
+| Phiên chính | mọi tệp khác, và gộp | `feature/S07-deep-reading` |
