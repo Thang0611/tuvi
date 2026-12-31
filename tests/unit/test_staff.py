@@ -31,8 +31,14 @@ def test_malformed_codes(code: object) -> None:
 
 def test_permissions_keep_duties_apart() -> None:
     of = {role: set(staff.granted(frozenset({role}))) for role in staff.ROLES}
-    assert of["editor"] == {"releases:read", "releases:draft", "knowledge:read", "ai:read"}
-    assert of["support"] == {"deletions:read", "orders:read"}
+    assert of["editor"] == {
+        "releases:read",
+        "releases:draft",
+        "knowledge:read",
+        "ai:read",
+        "tickets:read",
+    }
+    assert of["support"] == {"deletions:read", "orders:read", "tickets:read", "tickets:manage"}
     assert of["finance"] == {"metrics:read", "orders:read", "orders:refund", "ai:read"}
     # Spending money on a model is one duty, seeing what was spent is another.
     assert [role for role in staff.ROLES if "ai:manage" in of[role]] == ["admin"]

@@ -24,6 +24,7 @@ from src.application.accounts import AccountError
 from src.application.accounts import email as valid_email
 from src.application.profiles import ProfileError
 from src.application.reading import ReadingError
+from src.application.tickets import TicketError
 from src.domain import rulesets
 from src.domain.rulesets import BUILTIN, RuleError
 
@@ -46,7 +47,7 @@ class AdminRoute(APIRoute):
                 return await handle(request)
             except AccountError as exc:
                 return accounts.reply_error(request, exc)
-            except (AdminError, ReadingError, ReleaseError) as exc:
+            except (AdminError, ReadingError, ReleaseError, TicketError) as exc:
                 response = failure(request, exc.status, exc.code)
                 if isinstance(exc, AdminError) and exc.field:
                     return JSONResponse(

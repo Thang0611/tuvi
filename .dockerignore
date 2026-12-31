@@ -23,6 +23,7 @@
 !db/migrate.py
 !db/staff.py
 !db/knowledge.py
+!db/tickets.py
 !db/migrations/env.py
 !db/migrations/versions/*.py
 !apps/api/*.py

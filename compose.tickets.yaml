@@ -1,0 +1,13 @@
+# S08 opt-in: reports and tickets. Needs no other layer and may be used in production.
+# Needs the secret file ticket_key: ops/scripts/init-secrets.py --add-s08.
+services:
+  api:
+    environment:
+      TICKETS_ENABLED: "1"
+    secrets: [ticket_key]
+  # Where python -m db.tickets runs, for a site without the staff area.
+  migrate:
+    secrets: [ticket_key]
+secrets:
+  ticket_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/ticket_key

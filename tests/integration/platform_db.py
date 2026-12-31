@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from uuid import uuid4
 
-REVISION = "0011_second_reader"
+REVISION = "0012_tickets"
 
 
 def exercise_database(compose: Callable[..., str], check: Callable[[str, int], bytes]) -> None:

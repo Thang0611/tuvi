@@ -125,15 +125,23 @@ def test_status_contract(
     spec = yaml.safe_load(Path("contracts/openapi.yaml").read_text())
     app = create_app(config)
     assert app.openapi() == spec
-    # The contract documents the account and staff routes, registered only on opt-in.
+    # The contract documents the routes of accounts, staff and tickets, registered only on opt-in.
     account = {
         path
         for path in spec["paths"]
         if path.startswith(
-            ("/v1/auth/", "/v1/sessions", "/v1/me", "/v1/profiles", "/v1/readings", "/v1/admin/")
+            (
+                "/v1/auth/",
+                "/v1/sessions",
+                "/v1/me",
+                "/v1/profiles",
+                "/v1/readings",
+                "/v1/admin/",
+                "/v1/tickets",
+            )
         )
     }
-    assert len(account) == 38
+    assert len(account) == 42
     assert routes(app) == set(spec["paths"]) - account
     calls = [
         (method.upper(), path.replace("{id}", str(uuid4())))
@@ -141,15 +149,18 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 45
+    assert len(calls) == 50
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
-    (Path(os.environ["SECRETS_DIR"]) / "profile_key").write_text(secrets.token_hex(32) + "\n")
+    for name in ("profile_key", "ticket_key"):
+        (Path(os.environ["SECRETS_DIR"]) / name).write_text(secrets.token_hex(32) + "\n")
+    monkeypatch.setenv("TICKETS_ENABLED", "1")
     monkeypatch.setenv("ACCOUNTS_ENABLED", "1")
     monkeypatch.setenv("ADMIN_ENABLED", "1")
     with (
         patch("apps.api.main.connect", return_value=AsyncMock()),
         patch("apps.api.accounts.cleanup", new=AsyncMock()),
+        patch("apps.api.tickets.cleanup", new=AsyncMock()),
         patch("apps.api.main.Usage.flush", new=AsyncMock()),
         TestClient(create_app(config)) as enabled,
     ):

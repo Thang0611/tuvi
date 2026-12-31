@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S07, tổng quan, kho tri thức và bài luận
-  version: 1.11.0
+  title: Tử Vi AI · S08, tổng quan, kho tri thức, bài luận và phiếu phản ánh
+  version: 1.12.0
 paths:
   /health/live:
     get:
@@ -1936,6 +1936,105 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/tickets:
+    post:
+      operationId: createTicket
+      description: >-
+        Gửi một phản ánh. Khách không cần tài khoản. Chỉ có khi TICKETS_ENABLED bật, không phụ thuộc
+        tài khoản, trang quản trị hay AI. Lời nhắn bắt buộc với mọi loại trừ useful. Phiên bản quy
+        tắc, sách, lời nhắc và mô hình do máy chủ tự ghi. Trích đoạn bài và ngày giờ sinh chỉ được lưu
+        khi người gửi đánh dấu. Cùng khóa và cùng nội dung thì nhận lại đúng mã cũ, không thêm phiếu.
+        Mỗi người gửi tối đa 5 phiếu trong một giờ, cả trang tối đa 300 phiếu trong 24 giờ.
+      security:
+      - previewHeader: []
+      - previewHeader: []
+        guestSession: []
+      - previewHeader: []
+        accountSession: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketReport'
+            examples:
+              ticket-create: {externalValue: examples/ticket-create.json}
+      responses:
+        '201':
+          description: Đã nhận, hoặc nhận lại kết quả lần trước
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCode'
+              examples:
+                ticket-created: {externalValue: examples/ticket-created.json}
+        '403':
+          $ref: '#/components/responses/TicketError403'
+        '404':
+          $ref: '#/components/responses/TicketError404'
+        '409':
+          $ref: '#/components/responses/TicketError409'
+        '422':
+          $ref: '#/components/responses/TicketError422'
+        '429':
+          $ref: '#/components/responses/TicketError429'
+        '503':
+          $ref: '#/components/responses/TicketError503'
+  /v1/tickets/lookup:
+    post:
+      operationId: lookUpTicket
+      description: >-
+        Xem phiếu bằng mã. Mã nằm trong thân, không trong địa chỉ. Chữ thường, dấu cách và dấu gạch
+        ngang không ảnh hưởng. Mã sai và mã không đúng dạng cùng nhận 404. Lời đáp bị xóa 90 ngày sau
+        lần cập nhật cuối.
+      security:
+      - previewHeader: []
+      - previewHeader: []
+        guestSession: []
+      - previewHeader: []
+        accountSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCode'
+      responses:
+        '200':
+          description: Tình trạng phiếu
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketStatus'
+              examples:
+                ticket-status: {externalValue: examples/ticket-status.json}
+        '403':
+          $ref: '#/components/responses/TicketError403'
+        '404':
+          $ref: '#/components/responses/TicketError404'
+        '422':
+          $ref: '#/components/responses/TicketError422'
+        '429':
+          $ref: '#/components/responses/TicketError429'
+        '503':
+          $ref: '#/components/responses/TicketError503'
   /v1/admin/me:
     get:
       operationId: readStaff
@@ -2632,6 +2731,133 @@ paths:
           $ref: '#/components/responses/StaffError422'
         '503':
           $ref: '#/components/responses/StaffError503'
+  /v1/admin/tickets:
+    get:
+      operationId: listTickets
+      description: >-
+        100 phiếu mới nhất. Lọc theo trạng thái và bốn ký tự đầu của mã. Không bao giờ gửi cả mã
+        trong địa chỉ. Không trả người gửi.
+      security:
+      - accountSession: []
+      parameters:
+      - name: state
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/TicketState'
+      - name: code
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/TicketCodeStart'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketList'
+              examples:
+                tickets: {externalValue: examples/tickets.json}
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/tickets/{id}:
+    get:
+      operationId: readTicket
+      description: >-
+        Nội dung một phiếu. Mỗi lần mở được ghi nhật ký. Ngày giờ sinh chỉ có khi người gửi đính kèm
+        và người đọc có quyền tickets:manage.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+              examples:
+                ticket: {externalValue: examples/ticket.json}
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+    put:
+      operationId: answerTicket
+      description: >-
+        Đổi trạng thái, kèm câu trả lời mà người gửi sẽ đọc. answer bằng null thì giữ câu đã có. Trạng
+        thái answered cần một câu trả lời.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketChange'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+              examples:
+                ticket: {externalValue: examples/ticket.json}
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
   /v1/admin/metrics:
     get:
       operationId: readMetrics
@@ -3158,6 +3384,8 @@ components:
           - TRIAL_RUNNING
           - NOT_ENOUGH_EVIDENCE
           - AI_BUDGET_REACHED
+          - TICKET_CHANGED
+          - ANSWER_REQUIRED
           - RULE_INVALID
           - FORBIDDEN
           - NOT_FOUND
@@ -5249,6 +5477,183 @@ components:
           items:
             type: string
           description: Chỉ số chưa có nguồn dữ liệu. Không được hiểu là bằng 0.
+    TicketState:
+      type: string
+      enum: [open, in_progress, answered, closed]
+    TicketKind:
+      description: >-
+        useful, wrong_fact, unclear, worrying nói về một bài luận; chart_wrong về một lá số; site,
+        privacy, other không gắn với đối tượng nào.
+      type: string
+      enum: [useful, wrong_fact, unclear, worrying, chart_wrong, site, privacy, other]
+    TicketCodeStart:
+      type: string
+      pattern: ^[2-9A-HJ-NP-Z]{4}$
+    TicketReport:
+      description: Chữ in được và xuống dòng. Bài luận hoặc lá số phải là của người gửi.
+      oneOf:
+      - type: object
+        required: [kind, message, about, share_excerpt, share_birth]
+        additionalProperties: false
+        properties:
+          kind: {type: string, enum: [useful, wrong_fact, unclear, worrying]}
+          message: {type: string, maxLength: 1000}
+          about:
+            type: object
+            required: [reading_id]
+            additionalProperties: false
+            properties:
+              reading_id: {type: string, format: uuid}
+          share_excerpt: {type: boolean}
+          share_birth: {const: false}
+      - type: object
+        required: [kind, message, about, share_excerpt, share_birth]
+        additionalProperties: false
+        properties:
+          kind: {const: chart_wrong}
+          message: {type: string, minLength: 1, maxLength: 1000}
+          about:
+            type: object
+            required: [chart_version_id]
+            additionalProperties: false
+            properties:
+              chart_version_id: {type: string, format: uuid}
+          share_excerpt: {const: false}
+          share_birth: {type: boolean}
+      - type: object
+        required: [kind, message, about, share_excerpt, share_birth]
+        additionalProperties: false
+        properties:
+          kind: {type: string, enum: [site, privacy, other]}
+          message: {type: string, minLength: 1, maxLength: 1000}
+          about: {type: 'null'}
+          share_excerpt: {const: false}
+          share_birth: {const: false}
+    TicketCode:
+      type: object
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          description: 80 bit ngẫu nhiên, in thành bốn nhóm. Máy chủ chỉ giữ dấu băm và bốn ký tự đầu.
+          type: string
+          examples: [ABCD-EFGH-JKLM-NPQR]
+    TicketStatus:
+      type: object
+      required: [kind, state, created_at, updated_at, answer]
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/TicketKind'
+        state:
+          $ref: '#/components/schemas/TicketState'
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        answer:
+          type: [string, 'null']
+    TicketRefusal:
+      type: object
+      required: [code, request_id]
+      additionalProperties: false
+      properties:
+        code:
+          description: NOT_FOUND nghĩa là kênh phản ánh đang tắt.
+          type: string
+          enum:
+          - FORBIDDEN
+          - NOT_FOUND
+          - ABOUT_NOT_FOUND
+          - TICKET_NOT_FOUND
+          - IDEMPOTENCY_CONFLICT
+          - VALIDATION_ERROR
+          - TOO_MANY_TICKETS
+          - TICKETS_FULL_TODAY
+          - TOO_MANY_LOOKUPS
+          - DEPENDENCY_UNAVAILABLE
+        request_id:
+          type: string
+          format: uuid
+    TicketSummary:
+      type: object
+      required: [id, code_start, kind, state, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        code_start:
+          $ref: '#/components/schemas/TicketCodeStart'
+        kind:
+          $ref: '#/components/schemas/TicketKind'
+        state:
+          $ref: '#/components/schemas/TicketState'
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    TicketList:
+      type: object
+      required: [items, total]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TicketSummary'
+        total:
+          description: Tổng số phiếu khớp bộ lọc, kể cả phiếu không nằm trong items.
+          type: integer
+          minimum: 0
+    Ticket:
+      type: object
+      required: [id, code_start, kind, state, created_at, updated_at, revision, made_with, message,
+        answer, shared, excerpt, birth]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        code_start:
+          $ref: '#/components/schemas/TicketCodeStart'
+        kind:
+          $ref: '#/components/schemas/TicketKind'
+        state:
+          $ref: '#/components/schemas/TicketState'
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        revision: {type: integer, minimum: 1}
+        made_with:
+          description: Máy chủ tự ghi lúc nhận phiếu. Còn lại sau khi nội dung bị xóa.
+          type: object
+          required: [rules_version, palace, knowledge_version, prompt, model, reader]
+          additionalProperties: false
+          properties:
+            rules_version: {type: [string, 'null']}
+            palace: {type: [string, 'null']}
+            knowledge_version: {type: [string, 'null']}
+            prompt: {type: [string, 'null']}
+            model: {type: [string, 'null']}
+            reader: {type: [string, 'null']}
+        message:
+          description: null khi không có lời nhắn hoặc đã xóa sau 90 ngày.
+          type: [string, 'null']
+        answer: {type: [string, 'null']}
+        shared:
+          description: Người gửi đính kèm gì. Mất khi hồ sơ hoặc bài luận bị xóa, hoặc sau 90 ngày.
+          enum: [excerpt, birth, null]
+        excerpt: {type: [string, 'null']}
+        birth:
+          description: null khi shared bằng birth nhưng người đọc không có quyền tickets:manage.
+          type: [object, 'null']
+    TicketChange:
+      type: object
+      required: [state, answer, revision]
+      additionalProperties: false
+      properties:
+        state:
+          $ref: '#/components/schemas/TicketState'
+        answer:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 1000
+        revision:
+          type: integer
+          minimum: 1
     AuditTrail:
       type: object
       required:
@@ -5409,6 +5814,80 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/AccountError'
+    TicketError403:
+      description: Không qua HTTPS hoặc thiếu tiêu đề bắt buộc
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TicketRefusal'
+    TicketError404:
+      description: Kênh đang tắt, không có phiếu này, hoặc bài hay lá số không phải của người gửi
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TicketRefusal'
+    TicketError409:
+      description: Khóa đã dùng cho một phản ánh khác
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TicketRefusal'
+    TicketError422:
+      description: Dữ liệu không hợp lệ
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TicketRefusal'
+    TicketError429:
+      description: Quá số phiếu hoặc số lần xem
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TicketRefusal'
+    TicketError503:
+      description: Phụ thuộc chưa sẵn sàng
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TicketRefusal'
     StaffError401:
       description: Chưa đăng nhập hoặc hết phiên
       headers:
