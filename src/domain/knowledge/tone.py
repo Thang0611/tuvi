@@ -98,7 +98,7 @@ CARE = {
     "khon_cung": (
         "cùng khổ|cùng khốn|cùng cực|khốn (?:cùng|khổ)|bần cùng|ăn xin|ăn mày|"
         "suốt đời (?:nghèo|khổ|lao khổ|túng thiếu|thiếu thốn)|sầu khổ|"
-        "việc gì cũng thất bại"
+        "việc gì cũng thất bại|hung họa|chỉ có tu hành mới"
     ),
 }
 

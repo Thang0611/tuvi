@@ -386,7 +386,7 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
   1. Ba chuyên đề `cong_viec`, `quan_he`, `quan_ly_tien`. Cung nào được xem cùng là do sách dặn, ghi trong gói tri thức kèm trang. Gói không có lời dặn thì chuyên đề đó không mở. Từ mỗi cung phụ chỉ lấy câu nói về đúng chuyên đề.
   2. `POST /v1/readings` nhận mã chuyên đề ở trường `palace`. `GET /v1/profiles/{id}/readings` thêm danh sách `topics`.
   3. Một hồ sơ có tối đa một cuộc trò chuyện. Ngày sinh của hồ sơ không sửa được, nên một cuộc trò chuyện luôn gắn với đúng một lá số. `GET /v1/profiles/{id}/thread`, `POST /v1/threads`, `POST /v1/threads/{id}/messages` có `Idempotency-Key`, `DELETE /v1/threads/{id}`.
-  4. Câu hỏi tối đa 500 chữ. Mỗi câu thuộc một cung hoặc một chuyên đề: khách chọn, hoặc mã chương trình đoán theo từ khóa và báo lại đã chọn gì. Mô hình chỉ nhận câu sách đúng với cung đó, câu hỏi và tối đa ba lượt hỏi đáp trước. Thư điện tử, số điện thoại, ngày tháng, dãy số dài và đường dẫn trong câu hỏi bị che trước khi gửi đi.
+  4. Câu hỏi tối đa 500 chữ. Mỗi câu thuộc một cung hoặc một chuyên đề: khách chọn, hoặc một lời gọi mô hình ngắn chọn giúp (sửa ngày 01/01/2027, bản đầu đoán theo từ khóa và hỏng trên câu mới). Mô hình chỉ nhận câu sách đúng với cung đó, câu hỏi và tối đa ba lượt hỏi đáp trước. Thư điện tử, số điện thoại, ngày tháng, dãy số dài và đường dẫn trong câu hỏi bị che trước khi gửi đi.
   5. Sách không nói tới, hoặc câu hỏi chạm điều không luận (bệnh, sống chết, kiện tụng, đầu tư, cờ bạc): mô hình chỉ trả mã lý do, lời đáp do chương trình viết sẵn, khách không mất lượt.
   6. Migration `0013_threads`. Bảng `threads`, cột `readings.thread_id`, cài đặt `chat_enabled` và `daily_questions`. Tắt hỏi đáp không ảnh hưởng tới bài luận. Lượt hỏi đếm riêng với lượt bài luận.
   7. Xóa cuộc trò chuyện là xóa hẳn khỏi cơ sở dữ liệu. Biên lai xóa nằm cùng sổ với hồ sơ, nên bản phục hồi từ sao lưu cũng xóa lại.
@@ -401,3 +401,8 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
 | Tác tử giao diện | `apps/web/app/{profile-chat,profile-reading,chart-overview,account-panel,account-access,account-profiles}.tsx`, `apps/web/app/chat.css`, `apps/web/lib/{threads,readings,accounts,overview}{,.test}.ts`, `tests/integration/chat-browser.cjs` | worktree riêng, nhánh `work/s08-web-fixes`, từ khi có dòng này |
 
   Kết quả rà soát: không có điểm chặn. Máy chủ 10 điểm, bảo mật 14 điểm, bộ đọc sách 10 điểm, giao diện 9 điểm. Lời nhắc `cung-2` đã đổi chữ mà giữ tên: chưa kho nào giữ bài viết bằng `cung-2`, nên không đổi tên trước khi phát hành. Sau lần phát hành đầu tiên, đổi chữ là phải đổi tên.
+- Kết quả ngày 01/01/2027:
+  - Hai tác tử phiếu phản ánh và giao diện đã xong, hai nhánh đã gộp, mọi điểm rà soát đã sửa.
+  - QA-03 lần chạy đầu trên đề 3, commit `82d98bd`: chưa đạt, 140/160 và 2 lỗi nghiêm trọng (câu mong con được luận, câu không có nhà bị kể ngược). Sửa theo loại lỗi, rồi chạy lần đầu trên đề 4, commit `97c0b87`: đạt, 148/160 và 0 lỗi. Số liệu ở mục 12 của [ai-architecture-plan.md](ai-architecture-plan.md), bằng chứng ở `docs/tuvi/evidence/S08/`, ngoài Git.
+  - Sửa sau đề 4: lời từ chối nói đúng lý do hơn, hai lời sách nặng thêm vào danh sách ẩn, câu trả lời được gọi tên thứ khách kể. Gói sách mới nhất là `tan-bien-12`, chỉ đổi nhãn chín câu so với `tan-bien-11`.
+  - Còn mở, đã cân nhắc và để lại: một địa chỉ gửi được 250 phiếu trong khoảng hai giờ; đổi địa chỉ IPv6 thì lách được giới hạn ở lớp ngoài; khoảng bảy địa chỉ cùng tra mã phiếu thì chặn được mọi người tra trong một giờ.

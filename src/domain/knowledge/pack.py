@@ -24,7 +24,7 @@ from src.domain.knowledge.tone import CARE, polarity
 FORMAT = 1
 HEADING = "đề mục"
 # Raise when the reading or the checks change, so an old verdict is not mistaken for a new one.
-CHECKER = "2027.01.01.3"
+CHECKER = "2027.01.01.4"
 KINDS = ("luat", "ban_cau_truc", "doan_van")
 LAYERS = ("khung", "rieng", "nen")
 POLARITY = ("tot", "xau", "lan", "khong_ro")

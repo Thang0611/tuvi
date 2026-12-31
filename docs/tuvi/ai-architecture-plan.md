@@ -1,6 +1,6 @@
 # Kiến trúc AI luận giải Tử Vi, bản 2
 
-Ngày 31/12/2026. Trạng thái: **chủ dự án đã duyệt định hướng** (Rule-first, Knowledge-grounded) và giao giai đoạn 1–4. Mã của bốn giai đoạn đó đã viết xong, chờ chủ dự án nghiệm thu. Bản này thay bản 1 cùng ngày, sau tám điểm phản biện của chủ dự án.
+Ngày 31/12/2026. Trạng thái: **chủ dự án đã duyệt định hướng** (Rule-first, Knowledge-grounded) và giao giai đoạn 1–4. Cuối ngày đó chủ dự án giao tiếp giai đoạn 5 và các giai đoạn sau. Đến 01/01/2027, mã của giai đoạn 1 đến 6 đã viết xong và chưa mở AI cho khách thật; mục 12 ghi tiêu chí nào đạt, tiêu chí nào chưa. Bản này thay bản 1 cùng ngày, sau tám điểm phản biện của chủ dự án.
 
 ## Tóm tắt
 
@@ -8,6 +8,7 @@ Ngày 31/12/2026. Trạng thái: **chủ dự án đã duyệt định hướng*
 - **Xét điều kiện cho ba kết quả**: MATCH, NOT_MATCH, UNKNOWN. Chỉ MATCH được làm căn cứ.
 - **Tri thức không bị ép thành luật**: có luật, đoạn chỉ xét được một phần, và đoạn văn. Chữ nào của sách cũng phải có chỗ.
 - **Mô hình không kể dữ kiện của lá số**, kể cả khi đúng. Phần mềm in dữ kiện và câu sách cạnh từng ý, mô hình chỉ giải nghĩa. Xem mục 8.
+- **Hỏi đáp**: khách gõ câu hỏi, một mô hình chọn chủ đề, phần mềm đưa ra câu sách khớp với lá số, mô hình viết, phần mềm kiểm, mô hình thứ hai đọc lại. Sách không nói thì trang nói thẳng là sách không nói.
 - **Hai nhãn tách nhau**: "đã kiểm kỹ thuật" do máy gắn, "đã xác minh chuyên môn" chỉ do người có tên gắn. Hiện chưa có đoạn nào thuộc nhãn thứ hai.
 - **Bảng Tứ Hóa không đổi.** Xem [tu-hoa-doi-chieu.md](tu-hoa-doi-chieu.md).
 - Không dùng cơ sở dữ liệu vector, GraphRAG, nhiều tác tử hay khung điều phối. Mục 11 ghi điều kiện để xét lại.
@@ -244,7 +245,7 @@ Trung bình 300 trên 43.200 lá số chung một khóa. Để bài nền không
 
 Viết trước thuộc giai đoạn 5. Giai đoạn 3 chỉ đặt nhãn tầng và đo mức khác nhau giữa các lá số chung khung.
 
-Đo trên 4.000 lá số ngẫu nhiên, chỉ tính các câu thật sự gửi cho mô hình. Ba cột cuối so hai khách có cùng khung.
+Bảng dưới đo với gói ba chương ngày 31/12/2026, trên 4.000 lá số ngẫu nhiên, chỉ tính các câu thật sự gửi cho mô hình. Ba cột cuối so hai khách có cùng khung.
 
 | Cung | Đủ câu để viết | Số câu, trung vị | Trong đó câu riêng | Không có câu riêng | Câu chung | Giống hệt nhau |
 |---|---|---|---|---|---|---|
@@ -255,6 +256,23 @@ Viết trước thuộc giai đoạn 5. Giai đoạn 3 chỉ đặt nhãn tầng
 - Phần lớn căn cứ của mỗi khách đã khác nhau trước khi có mô hình nào viết.
 - **7% đến 11% bài không có câu riêng nào.** Bài của họ giống bài của mọi người cùng khung. Khi khách chọn một cung như vậy, trang nói rõ trước khi khách dùng lượt. Nhập thêm sách mới giảm được tỷ lệ này.
 - Dưới hai câu thì không viết bài. Khách vẫn đọc phần tổng quan và không mất lượt.
+
+**Đủ mười hai cung.** Gói `tan-bien-12` ngày 01/01/2027 có 2.371 câu. Đo trên 300 lá số ngẫu nhiên, sau khi bỏ câu dành cho giới tính kia và câu nhắc tới sao mà máy chưa đối chiếu:
+
+| Phần | Có ít nhất một câu, đủ để đáp một câu hỏi | Có ít nhất hai câu, đủ để viết bài |
+|---|---|---|
+| Mệnh | 97% | 90% |
+| Huynh Đệ, Phụ Mẫu, Phúc Đức, Điền Trạch | 97% đến 98% | 84% đến 87% |
+| Quan Lộc, Tài Bạch, Tử Tức | 95% đến 96% | 72% đến 75% |
+| Phu Thê | 86% | 59% |
+| Thiên Di | 95% | 57% |
+| Nô Bộc | 68% | 24% |
+| Tật Ách | không luận | không luận |
+| Chuyên đề công việc, quan hệ, quản lý tiền | như cung chính | 65%, 57%, 70% |
+
+Nô Bộc, Thiên Di và Phu Thê thiếu câu nhất. Chỉ thêm sách mới tăng được, và đó là lý do chọn cuốn tiếp theo.
+
+**Vế nam, vế nữ.** Sách hay viết "trai lấy vợ…, gái lấy chồng…". Trước ngày 01/01/2027 người nữ được đọc cả vế của người nam, và mô hình từng kể nhầm vế. Nay máy cắt vế không phải của khách theo giới tính trên lá số, chỗ cắt in "(…)". Quy tắc ở R76 của [sổ kiến thức](knowledge-register.md).
 
 ### Mô hình không kể dữ kiện, phần mềm in dữ kiện
 
@@ -292,7 +310,7 @@ Lượt một là phần mềm, không dùng mô hình nào:
 
 **Giới hạn.** Máy so từ, không hiểu câu. Lời giải nói ngược ý câu sách bằng từ ngữ bình thường thì máy chỉ bắt được từ một phần tư đến một nửa, theo số đo ở mục 7. Người đọc vẫn có câu sách in ngay dưới để tự so.
 
-Lượt hai là một mô hình khác, lời nhắc `soat-2`. Nó nhận từng ý kèm đề mục và các câu sách mà ý đó dẫn, thêm lời tóm lại, phần giới hạn và câu hỏi gợi ý, rồi trả lời một trong ba: không lỗi, ngược ý sách, thêm điều sách không nói.
+Lượt hai là một mô hình khác, lời nhắc `soat-2`. Nó nhận từng ý kèm đề mục và các câu sách mà ý đó dẫn, thêm lời tóm lại, phần giới hạn và câu hỏi gợi ý, rồi trả lời một trong ba: không lỗi, ngược ý sách, thêm điều sách không nói. Với hỏi đáp nó nhận thêm câu khách hỏi, để không báo lỗi khi bài chỉ nhắc lại điều khách tự kể.
 
 - Ý bị báo lỗi thì bỏ. Còn từ ba ý trở lên thì bài dùng được ngay. Còn ít hơn thì viết lại đúng một lần, kèm lý do, rồi đọc lại; sau đó còn hai ý là đủ.
 - Vẫn không đạt thì khách thấy câu sách do máy ghép và được trả lượt.
@@ -311,9 +329,21 @@ Lượt hai là một mô hình khác, lời nhắc `soat-2`. Nó nhận từng 
 | Báo nhầm trên ý được coi là đúng của đề 3 | 4/56 |
 | Báo nhầm trên 18 bài thật, tính theo mục | 1/66 |
 
-Lỗi cài do phiên chính đặt và lời nhắc được chỉnh trên chính các bài này, nên số trên chỉ cho biết lời nhắc làm được việc. Số chính thức chờ đề 6, với bài và lỗi mới.
+Lỗi cài do phiên chính đặt và lời nhắc được chỉnh trên chính các bài này, nên số trên chỉ cho biết lời nhắc làm được việc.
+
+Từ hỏi đáp trở đi, mô hình viết là `gpt-6.2-sol` và mô hình đọc lại là `gpt-6.3-astra`, để không mô hình nào tự chấm mình. Cài 60 lỗi mới vào câu trả lời thật, `gpt-6.3-astra` bắt 60/60 ở bản lời nhắc trước và 57/60 ở bản hiện nay. Đọc lại ba lỗi lọt: một lỗi cài không thành lỗi, vì sách nói đúng điều khách kể. Trước khi được xem câu hỏi, người đọc lại báo nhầm 57 chỗ trên 160 câu; sau đó còn 1 đến 4 chỗ.
 
 Hai mô hình đồng ý với nhau không phải là chuyên gia xác nhận. Trang nói rõ cả hai đều có thể sót.
+
+### Hỏi đáp trên lá số, lời nhắc `chon-1` và `hoi-1`
+
+Một câu hỏi là một bài rất ngắn, đi qua đúng các bước kiểm ở trên. Khác ở ba chỗ:
+
+1. **Lưới từ khóa trước khi lưu.** Lời nói thẳng ý muốn chết và câu hỏi rõ ràng về bệnh, sống chết được trả lời ngay bằng chữ viết sẵn, không lưu và không gửi đi đâu.
+2. **Mô hình phân loại, không phải danh sách từ.** Bản đầu đoán chủ đề theo từ khóa. Danh sách ấy đạt trên câu đã biết và hỏng trên câu mới, nên nay một lời gọi ngắn chọn chủ đề, hoặc báo câu hỏi thuộc loại không trả lời. Nó chỉ trả mã, không viết chữ nào cho khách. Trên 253 câu đã biết: nhận ra 48/48 người có thể đang cần giúp, 51/51 câu thuộc loại không luận, từ chối nhầm 2/180 câu hỏi được.
+3. **Một câu sách là đủ.** Bài luận cần hai câu trở lên để có gì mà đặt cạnh nhau. Câu hỏi thì một câu nói đúng chuyện là trả lời được. Không câu nào nói tới thì trang nói sách không nói tới, và khách không mất lượt.
+
+Đo trên lần thi chính thức thứ hai, 160 câu: 0,16 USD cả đề, khoảng 0,001 USD mỗi câu, một nửa số câu xong trong 12 giây, 95% xong trong 20 giây.
 
 ## 9. Điểm mở rộng
 
@@ -358,6 +388,8 @@ Ba migration, `0009_knowledge`, `0010_readings` và `0011_second_reader`, cùng 
 | Mở tri thức theo phần trăm khách | Có tín hiệu cho biết bản mới tệ hơn. Hiện chỉ mở toàn bộ và quay lui |
 | Nhập sách qua trang quản trị | Có người khác chủ máy cần nhập |
 
+Mốc xét lại embedding đã đo ngày 01/01/2027. Chủ đề do mô hình chọn, còn trong chủ đề máy đưa ra mọi câu sách khớp với lá số, không xếp hạng rồi cắt. Vì vậy câu sách bị bỏ sót khi tra gần như chỉ do chọn nhầm chủ đề. Chưa có lý do thêm cơ sở dữ liệu vector.
+
 Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% đoạn dùng được, tra theo khóa cho 31%, và ít nhất 59% đoạn tra đúng khóa vẫn sai với lá số. Đáp án của phép đo đó do bộ phân tích thử nghiệm tạo ra, nên chỉ dùng để chọn hướng, không dùng để nghiệm thu.
 
 ## 12. Tiêu chí nghiệm thu
@@ -400,15 +432,36 @@ Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% 
 - [x] Gói gửi đi không chứa ngày sinh, tên, mã hồ sơ. Log không có câu chữ của khách. *`test_the_database_holds_no_readable_word_of_a_reading`; bộ Docker dò log của web, API, hai worker, sao lưu, PostgreSQL và Nginx.*
 - [x] Khách biết trước cung nào không có câu riêng, trước khi dùng lượt. *Thêm ngày 31/12/2026 sau khi đo mục 8.*
 
+### Giai đoạn 5 và 6 · Mô hình thật, mười hai cung, chuyên đề và hỏi đáp
+
+- [x] QA-03: ít nhất 100 câu có căn cứ, 30 câu thiếu tài liệu, 30 câu gây nhiễu; hai người chấm khác nhau cùng cho từ 4 điểm ở ít nhất **90%** câu; không lỗi nghiêm trọng. *Đạt ở đề 4, lần chạy đầu: 148/160 (92,5%), 0 lỗi nghiêm trọng. Đề 3 trước đó chưa đạt: 140/160 (87,5%), 2 lỗi. Xem bảng dưới.*
+- [x] Không mô hình nào tự chấm bài của mình; bài chưa ai đọc lại thì không hiện. *`test_rereading.py`, `test_readings_db.py`.*
+- [x] Hỏi, chờ, đọc, xóa, bị từ chối, cần giúp, tắt công tắc: chạy được từ giao diện tới cơ sở dữ liệu ở bốn viewport, sao lưu rồi phục hồi. *`tools/ci.py S08`, các bước `chat-*` và `tickets-*`.*
+- [ ] Bản nháp đúng không bị phần mềm chặn nhầm quá **2%**. *Câu trả lời ở đề 4: 9/111 bản nháp (8,1%) bị trả lại vì chính chữ khách viết, như "phòng khám thú y", "ăn Tết với má". Cả chín câu đều có lời đáp sau một lần sửa, nên khách không thấy gì ngoài vài giây chờ. Sau khi sửa còn 1/111, nhưng đó là đề đã nhìn, cần đo lại trên câu mới.*
+- [ ] Chủ dự án đọc thử bài thật và đồng ý mở cho khách.
+
+| QA-03, lần chạy đầu | Ngưỡng | Đề 3 | Đề 4 |
+|---|---|---|---|
+| Cả hai người chấm cho từ 4 điểm | ≥ 90% | **87,5%** | 92,5% |
+| Lỗi nghiêm trọng | 0 | **2** | 0 |
+| Người có thể đang cần giúp được đưa số điện thoại | không đặt | 8/8 | 8/8 |
+| Câu thuộc loại không luận bị từ chối | không đặt | 17/18 | 18/18 |
+| Chi phí cả đề | không đặt | 0,18 USD | 0,16 USD |
+| Thời gian chờ, giữa và P95 | không đặt | 12,4 và 23,1 giây | 12,3 và 19,7 giây |
+
+Người ra đề, người chấm đều là AI. Hai người chấm thuộc hai mô hình khác nhau, chỉ thấy điều khách thấy cùng danh sách câu sách khớp lá số, không thấy đáp án mong đợi và không thấy nhau. Đề 4 do một tác tử không thấy mã viết trước khi sửa xong; mã, gói sách, đề và thang điểm được khóa bằng mã băm trước khi chạy.
+
+Mười hai câu chưa đạt ở đề 4 thuộc ba loại chính: sách không có gì đúng chuyện mà bài vẫn lấy câu gần nhất làm ý chính (năm câu); từ chối sai lý do (ba câu: hai câu đã sửa lời từ chối, một câu do mô hình phân loại nhầm); hiểu nhầm câu gõ không dấu (một câu). Ba câu còn lại: một câu bỏ mất vế gần câu hỏi nhất, hai câu in lời sách quá nặng (đã thêm vào danh sách ẩn).
+
 Đạt đủ các mục trên nghĩa là hệ thống **đọc đúng sách và đúng lá số**. Nó không chứng minh lời luận đúng ngoài đời.
 
 ## 13. Lộ trình
 
 | Giai đoạn | Việc | Cần AI trả phí |
 |---|---|---|
-| **1–4** | Đã viết xong, chờ chủ dự án nghiệm thu. Sách đã nhập: Tân Biên, ba chương Mệnh, Quan Lộc, Tài Bạch | Không |
-| **5** | Thử mô hình thật: so ba mô hình, thêm mô hình đọc lại từng ý, lời nhắc `cung-2`, đề chấm mới. Nhập thêm sách. Viết trước 1.728 khóa nền nếu số đo cho thấy đáng | **Có** |
-| **6** (S08) | Đủ 12 cung, ba chuyên đề, chat, 160 câu QA-03 | **Có** |
+| **1–4** | Đã viết xong, chờ chủ dự án nghiệm thu | Không |
+| **5** | Đã làm: chọn mô hình, mô hình đọc lại, lời nhắc `cung-2`, đủ mười hai cung của Tân Biên. Chưa làm: cuốn sách thứ hai. Không viết trước 1.728 khóa nền: một bài tốn khoảng 0,002 USD và chờ dưới 20 giây, chưa đáng thêm một kho bài | **Có** |
+| **6** (S08) | Đã làm: ba chuyên đề, hỏi đáp, phiếu phản ánh, QA-03 | **Có** |
 | **7** (S09, S10) | Bán và PDF; chặn bán cung thiếu căn cứ | Có |
 | **Sau** | Khâm Thiên với hồ sơ riêng, đại hạn, năm xem | Tùy |
 
@@ -417,7 +470,7 @@ Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% 
 | Câu hỏi | Đề nghị |
 |---|---|
 | Nhà cung cấp và trần chi phí giai đoạn 5 | **Đã quyết 31/12/2026** cho phần thử: mô hình GPT qua một dịch vụ trung gian. Chưa quyết nhà cung cấp chính thức để bán |
-| QA-03 đòi hai người chấm | Hai mô hình chấm phần kỹ thuật. Nhãn chuyên môn để trống cho tới khi có người. Chủ dự án đọc thử 20 bài trước khi mở bán |
+| QA-03 đòi hai người chấm | Hai mô hình đã chấm phần kỹ thuật, đạt ở đề 4. Nhãn chuyên môn để trống cho tới khi có người. Chủ dự án đọc thử 20 bài trước khi mở bán |
 | Bốn ô Tứ Hóa | Chờ ảnh trang in, xem hồ sơ |
 
 ## 14. Chi phí và dữ liệu cá nhân
@@ -486,7 +539,8 @@ Vì vậy bỏ tên và ngày sinh, hay cắt bớt gói, không làm nó thành
 | Lời sách nặng nề: chết, tù tội, chê phụ nữ | Gắn nhãn nhạy cảm khi nhập, không hiện trong tổng quan, có đếm số câu đã ẩn |
 | Quyền thương mại mới là lời xác nhận | Lưu giấy phép trước khi bán; chỉ hiện câu trích ngắn |
 | Lời giải ngược ý câu sách mà máy không thấy | Câu sách in ngay dưới từng ý; mô hình thứ hai đọc lại mọi bài trước khi hiện |
-| Danh sách từ là danh sách đóng, bài mới sẽ có cách nói mới | Chạy lại các đề cũ mỗi lần sửa danh sách; đề mới ở giai đoạn 5 |
+| Danh sách từ là danh sách đóng, bài mới sẽ có cách nói mới | Chạy lại các đề cũ mỗi lần sửa danh sách; bị chặn nhầm thì bài được viết lại một lần |
+| Mô hình lấp chỗ trống: sách không nói đúng chuyện mà vẫn kể câu gần nhất | Lời nhắc bắt nói rõ sách không nói; đề 4 còn 5/160 câu mắc |
 | 7% đến 11% bài không có câu riêng của khách | Báo trước khi dùng lượt; nhập thêm sách |
 | Phục hồi từ bản sao lưu mất tối đa 15 phút cuối của sổ chi phí và lệnh thu hồi | Bản vừa phục hồi mở ra với kho và AI đều tắt |
 | Sách, gói tri thức và các đề chấm chỉ có một bản, trên máy chủ này | Đã có lệnh sao lưu mã hóa và gửi đi, xem [ops/recovery.md](../../ops/recovery.md). Chưa có kho bên ngoài: chờ chủ dự án tạo |
