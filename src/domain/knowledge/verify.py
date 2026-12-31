@@ -72,7 +72,13 @@ _ARTICLE: dict[str, Any] = {
 SHAPE = _form(**_ARTICLE)
 # Why a question gets no answer, as a model says it and as it is stored. The model writes no words
 # of its own then: code has them ready.
-OUTSIDE = {"khong": None, "thieu": "not_in_books", "cam": "not_told", "ngoai": "not_about_chart"}
+OUTSIDE = {
+    "khong": None,
+    "giup": "need_help",
+    "thieu": "not_in_books",
+    "cam": "not_told",
+    "ngoai": "not_about_chart",
+}
 # First, so that a model decides before it writes.
 ANSWER = _form(outside=_WORDS | {"enum": list(OUTSIDE)}, **_ARTICLE)
 # Characters of a whole answer, then of its parts.

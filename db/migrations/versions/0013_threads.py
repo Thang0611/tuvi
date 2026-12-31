@@ -10,8 +10,8 @@ REASONS = (
     "'failed_check','refused','cut','unavailable','budget','off','consent','source_revoked',"
     "'overdue'"
 )
-# The question was answered by code: the books say nothing about it, or nobody should.
-OUTSIDE = "'not_in_books','not_told','not_about_chart'"
+# The question was answered by code: the books say nothing about it, nobody should, or people have to.
+OUTSIDE = "'not_in_books','not_told','not_about_chart','need_help'"
 ENDING = """
     CREATE OR REPLACE FUNCTION tuvi.end_waiting_readings() RETURNS integer
     LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$

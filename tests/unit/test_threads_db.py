@@ -206,6 +206,7 @@ class QuestionTest(ThreadCase):
             ("thieu", "not_in_books"),
             ("cam", "not_told"),
             ("ngoai", "not_about_chart"),
+            ("giup", "need_help"),
         ):
             with self.subTest(word):
                 ident = self.say(client, thread)["id"]

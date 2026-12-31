@@ -4537,10 +4537,11 @@ components:
     ReadingReason:
       description: >-
         Vì sao bài dừng. Null khi đang chờ, đang viết hoặc đã xong. overdue là chờ quá 30 phút mà
-        không worker nào nhận. Ba mã cuối chỉ có ở câu hỏi: sách không nói tới, điều không luận, và
-        câu không hỏi về lá số. Trang tự viết lời đáp cho ba mã đó, người hỏi không mất lượt.
+        không worker nào nhận. Bốn mã cuối chỉ có ở câu hỏi: sách không nói tới, điều không luận, và
+        câu không hỏi về lá số. need_help là câu cho thấy người hỏi có thể tự hại mình: trang phải
+        hiện nơi giúp đỡ. Trang tự viết lời đáp cho bốn mã đó, người hỏi không mất lượt.
       enum: [failed_check, refused, cut, unavailable, budget, 'off', consent, source_revoked,
-        overdue, not_in_books, not_told, not_about_chart, null]
+        overdue, not_in_books, not_told, not_about_chart, need_help, null]
     ReadingRequest:
       type: object
       required: [profile_id, palace]

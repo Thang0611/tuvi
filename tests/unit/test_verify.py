@@ -1222,4 +1222,4 @@ def test_the_form_a_provider_is_held_to_has_the_way_out_only_for_a_question() ->
     assert "outside" not in form(PACK)["properties"]
     asked = form(ASKED)
     assert set(asked["required"]) == set(answer())
-    assert asked["properties"]["outside"]["enum"] == ["khong", "thieu", "cam", "ngoai"]
+    assert asked["properties"]["outside"]["enum"] == ["khong", "giup", "thieu", "cam", "ngoai"]

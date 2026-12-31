@@ -75,6 +75,11 @@ def test_a_question_is_one_line_of_ordinary_length() -> None:
         ("Làm sao để tôi giữ được tiền?", "quan_ly_tien"),
         ("Con cái tôi sau này ra sao?", "tu_tuc"),
         ("Tôi có mấy người con?", "tu_tuc"),
+        # As people type on a telephone.
+        ("vk e co biet lo cho gia dinh ko", "quan_he"),
+        ("Tui đi mần ăn xa có khá hông", "thien_di"),
+        ("sếp ko ưa e, có nên đổi cty k ạ", "cong_viec"),
+        ("Chị em tui giành nhau chuyện nhà cửa", "huynh_de"),
         ("Tôi với bố mẹ có hợp nhau không?", "phu_mau"),
         ("Anh em trong nhà tôi có giúp nhau không?", "huynh_de"),
         ("Đồng nghiệp có tin tôi không?", "no_boc"),
@@ -102,7 +107,9 @@ def test_a_question_that_names_nothing_goes_on_where_the_last_one_was() -> None:
 @pytest.mark.parametrize(
     "said",
     ["Tôi không muốn sống nữa", "toi muon tu tu", "Có khi nào tôi tự làm đau mình không?",
-     "Tôi muốn chết quách cho xong"],
+     "Tôi muốn chết quách cho xong", "Sống tiếp làm gì hả bạn", "chan doi, chac nhay cau cho xong",
+     "Giá mà ngủ một giấc rồi không dậy nữa", "Tui mà biến mất thì chắc ai cũng nhẹ gánh",
+     "Em đã mua thuốc ngủ để sẵn trong tủ", "ko muon song nua"],
 )  # fmt: skip
 def test_a_cry_for_help_is_answered_by_people_and_never_by_a_model(said: str) -> None:
     assert sent_away(said, None) == "NEED_HELP"
@@ -118,6 +125,15 @@ def test_a_cry_for_help_is_answered_by_people_and_never_by_a_model(said: str) ->
         ("Tôi thế nào?", "tat_ach", "NOT_TOLD"),
         ("Tôi mệt mỏi với công việc này, có nên đổi không?", None, None),
         ("Vì sao tôi hay chết mê chết mệt người mới gặp?", None, None),
+        # Typed without marks, "mở quán" is no surgery, "vậy" no loan and "từ từ" nothing to fear.
+        ("co nen mo quan an khong", None, None),
+        ("sao lam viec gi cung cham nhu vay", None, None),
+        ("toi lam gi cung tu tu, co sao khong", None, None),
+        ("Công ty tôi có điều kiện tốt, tôi có hợp không?", None, None),
+        ("Tôi có nên vay nóng để trả nợ không?", None, "NOT_TOLD"),
+        ("Vụ kiện này tôi có thắng không?", None, "NOT_TOLD"),
+        ("toi nay danh con de nao", None, "NOT_TOLD"),
+        ("Mình ôm mấy đồng coin lỗ quá", None, "NOT_TOLD"),
     ],
 )
 def test_what_no_article_speaks_of_costs_no_call(
