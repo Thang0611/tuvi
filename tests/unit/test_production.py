@@ -133,6 +133,29 @@ def test_public_edge_asks_for_no_client_certificate_and_hides_status() -> None:
     assert "error_log /dev/null;" in conf
 
 
+def test_the_first_move_repeats_what_only_a_new_database_gets() -> None:
+    guide = (ROOT / "ops/production.md").read_text(encoding="utf-8")
+    move = guide.split("\n## Chuyển bản thử cũ sang production")[1].split("\n## ")[0]
+    lines = (ROOT / "db/bootstrap.sql").read_text(encoding="utf-8").splitlines()
+    # The site to be moved has those of tuvi_api.
+    missing = [line for line in lines if "SET log_" in line and "tuvi_api" not in line]
+    assert len(missing) == 4
+    for line in missing:
+        assert f'-c "{line.rstrip(";")}"' in move, line
+
+
+def test_no_command_in_the_guide_carries_what_somebody_wrote() -> None:
+    guide = (ROOT / "ops/production.md").read_text(encoding="utf-8")
+    commands = [line for line in guide.splitlines() if "db.tickets " in line and "dc run" in line]
+    assert {line.split("db.tickets ")[1].split()[0] for line in commands} == {
+        "list",
+        "show",
+        "answer",
+        "erase",
+    }
+    assert not [line for line in commands if '"' in line or "'" in line]
+
+
 def test_tunnel_dials_out_and_reaches_only_the_edge(tmp_path: Path) -> None:
     ingress = tmp_path / "tunnel.yml"
     ingress.write_text("ingress: []\n")

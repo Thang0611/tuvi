@@ -34,7 +34,7 @@ async function refused(request:Promise<unknown>) {
 
 test("FR-72 sends exactly what the contract names, under a key",async()=>{
   const {sent,api}=wired(created,201);
-  assert.equal(await api.send(report,"key-1"),created.code);
+  assert.deepEqual(await api.send(report,"key-1"),{code:created.code,help:false});
   const [path,options]=sent[0]!;
   assert.equal(path,"/v1/tickets");
   assert.equal(options?.method,"POST");
@@ -56,6 +56,12 @@ test("FR-32 ties a report on an article to that article, and shares nothing unas
     {kind:"unclear",message:"x",about:{reading_id:chart},...none,share_excerpt:true},
     {kind:"privacy",message:"x",about:null,...none},
   ]);
+});
+
+test("FR-72 offers help beside the code when the server says so",async()=>{
+  assert.deepEqual(await wired({...created,need_help:true},201).api.send(report,"k"),{code:created.code,help:true});
+  // Whatever is odd about the offer, the code is shown: it is there only once.
+  assert.deepEqual(await wired({...created,need_help:"x"},201).api.send(report,"k"),{code:created.code,help:false});
 });
 
 test("FR-72 looks a ticket up with the code in the body, never in the address",async()=>{
@@ -86,6 +92,29 @@ test("FR-72 says calmly why a report was not taken",async()=>{
   assert.doesNotMatch(await why(400,"<script>"),/script/);
 });
 
+test("FR-32 somebody who only pressed Hữu ích is not told about tickets",async()=>{
+  const thanks:Report={kind:"useful",message:"",about:{reading:chart},share:false};
+  for (const code of ["TOO_MANY_TICKETS","TICKETS_FULL_TODAY"]) {
+    const why=await refused(wired({code,request_id:chart},429).api.send(thanks,"k"));
+    assert.match(why,/Hữu ích/);
+    assert.doesNotMatch(why,/phiếu/);
+  }
+  // Everything else is said as for a report.
+  assert.match(await refused(wired({code:"NOT_FOUND"},404).api.send(thanks,"k")),/đang tắt/);
+});
+
+test("FR-72 says that a message of spaces is empty, before anything is sent",async()=>{
+  const {sent,api}=wired(created,201);
+  for (const message of [""," \n\t "]) {
+    const why=await refused(api.send({...report,message},"k"));
+    assert.match(why,/trống/);
+    assert.doesNotMatch(why,/1\.000/);
+  }
+  assert.equal(sent.length,0);
+  await api.send({kind:"useful",message:"",about:{reading:chart},share:false},"k");
+  assert.equal(sent.length,1);
+});
+
 test("FR-72 cleans pasted text so that the server can take it",()=>{
   assert.equal(tidy(" Dòng\u00a0một\r\nDòng\thai\u200b \n"),"Dòng một\nDòng hai");
   assert.equal(tidy("Tiếng Việt đủ dấu: ngã, hỏi, nặng"),"Tiếng Việt đủ dấu: ngã, hỏi, nặng");
@@ -97,8 +126,8 @@ test("FR-72 tells the sender where a ticket stands",()=>{
   assert.equal(at("answered","Đã sửa."),null);
   assert.match(at("open")!,/Chưa có/);
   assert.match(at("in_progress")!,/Chưa có/);
-  // Answered and nothing there: it was erased.
-  assert.match(at("answered")!,/90 ngày/);
+  // Answered and nothing there: it was erased, after 90 days or because somebody asked.
+  assert.match(at("answered")!,/90 ngày.*yêu cầu/);
   assert.match(at("closed")!,/không có câu trả lời/);
   assert.equal(Object.keys(kindNames).length,8);
 });

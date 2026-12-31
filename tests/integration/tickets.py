@@ -139,7 +139,7 @@ def exercise_tickets(
     assert code[:4] in listed and code not in listed
     answer = "Trả lời từ máy chủ."
     private.append(answer)
-    compose(*COMMAND, "answer", line["id"], answer)
+    compose(*COMMAND, "answer", line["id"], given=answer)
     found = look(Client(edge), code)
     assert found["answer"] == answer
     trail = [item["action"] for item in boss.request("GET", ADMIN + "/audit", 200)["items"]]
@@ -175,6 +175,14 @@ def exercise_tickets(
     assert look(Client(edge), code) == found
     assert sql(excerpts) == "0"
     assert sql("SELECT count(*) FROM tuvi.tickets") == "11"
+
+    # The sender asks for the birth data to go. The ticket stays, without a word in it.
+    for _ in range(2):
+        compose(*COMMAND, "erase", line["id"])
+    assert look(Client(edge), code)["answer"] is None
+    left = "(encrypted_message IS NOT NULL OR encrypted_answer IS NOT NULL)"
+    assert sql(f"SELECT count(*) FROM tuvi.tickets WHERE id='{line['id']}' AND {left}") == "0"
+    assert sql(f"SELECT count(*) FROM tuvi.ticket_shares WHERE ticket_id='{line['id']}'") == "0"
     conversation()
 
 

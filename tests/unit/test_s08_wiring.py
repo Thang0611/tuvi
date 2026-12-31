@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+from src.application.tickets import LOOKUPS, TICKETS_PER_HOUR
+
 ROOT = Path(__file__).resolve().parents[2]
 GUEST, SESSION = "tuvi_guest=" + "a" * 64, "tuvi_session=" + "b" * 64
 
@@ -52,6 +54,42 @@ def test_the_edge_hands_over_what_a_ticket_needs() -> None:
         assert line in body, line
     maps = (ROOT / "ops/nginx-http.conf").read_text(encoding="utf-8")
     assert "    /ho-tro /ho-tro;\n" in maps
+
+
+def test_one_address_cannot_use_up_the_tickets_of_everybody() -> None:
+    """The API counts by a cookie, which a sender can drop. The edge counts by address."""
+    maps = (ROOT / "ops/nginx-http.conf").read_text(encoding="utf-8")
+    routes = (ROOT / "ops/nginx-routes.conf").read_text(encoding="utf-8")
+    (body,) = re.findall(r"location ~ \^/v1/tickets\S+ \{(.*?)\n    \}", routes, re.DOTALL)
+    bursts = dict(re.findall(r"limit_req zone=(\w+) burst=(\d+) nodelay;", body))
+    zones = re.findall(r"\nlimit_req_zone \$(\w+) zone=(\w+):1m rate=(\d+)r/m;", maps)
+    assert {zone for _, zone, _ in zones} == bursts.keys()
+    allowed = {}
+    for key, zone, rate in zones:
+        block = maps.split(f"map $uri ${key} {{")[1].split("\n}")[0]
+        assert 'default "";' in block
+        # What the tunnel sets, as for the limit of the whole site. Without it nobody is limited.
+        (uri,) = re.findall(r"(\S+) \$http_cf_connecting_ip;", block)
+        allowed[uri] = int(rate), int(bursts[zone]) + 1
+    assert allowed.keys() == {"/v1/tickets", "/v1/tickets/lookup"}
+    rate, at_once = allowed["/v1/tickets"]
+    assert at_once == TICKETS_PER_HOUR and rate <= 3
+    # A small part of what everybody has together in a quarter of an hour.
+    rate, at_once = allowed["/v1/tickets/lookup"]
+    assert at_once + 15 * rate <= LOOKUPS / 4
+    assert "\nlimit_req_status 429;" in maps
+    for name in ("nginx.conf", "nginx.dev.conf", "nginx.production.conf"):
+        conf = (ROOT / "ops" / name).read_text(encoding="utf-8")
+        for part in ("tuvi-http.conf", "tuvi-routes.conf"):
+            assert f"include /etc/nginx/{part};" in conf, name
+
+
+def test_somebody_in_danger_gets_the_same_numbers_everywhere() -> None:
+    numbers = [
+        re.findall(r'href="(tel:\d+)"', (ROOT / "apps/web/app" / name).read_text(encoding="utf-8"))
+        for name in ("profile-chat.tsx", "ticket-form.tsx")
+    ]
+    assert numbers[0] and numbers[0] == numbers[1]
 
 
 def test_the_edge_forwards_the_two_filters_of_the_desk() -> None:

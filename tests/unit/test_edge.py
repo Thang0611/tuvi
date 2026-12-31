@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -175,8 +176,29 @@ def test_chart_edge_boundary() -> None:
     assert config.count("proxy_set_header Cookie $guest_cookie;") == 3
     # Three guest chart locations, two S05 account locations, the S06 staff location and tickets.
     assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 7
-    assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 3
+    # Three of those, and the export of a profile inside one of them.
+    assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 4
     assert "CHART_ENABLED: ${CHART_ENABLED:-1}" in (ROOT / "compose.yaml").read_text()
+
+
+def test_only_the_export_of_a_profile_may_take_long() -> None:
+    routes = (ROOT / "ops/nginx-routes.conf").read_text()
+    assert routes.count("proxy_read_timeout 30s;") == 1
+    (outer,) = re.findall(r"    location ~ \^/v1/\(auth\S+ \{\n(.*?)\n    \}\n", routes, re.DOTALL)
+    ((path, body),) = re.findall(
+        r"        location ~ (\S+) \{\n(.*?)\n        \}\n", outer, re.DOTALL
+    )
+    ident = "00000000-0000-4000-8000-000000000003"
+    assert re.search(path, f"/v1/profiles/{ident}/export")
+    for other in ("", "/deletion", "/readings", "/export/x"):
+        assert not re.search(path, f"/v1/profiles/{ident}{other}")
+    # Inside the location of the profiles it keeps the headers and the size of the body. Nginx hands
+    # down neither these conditions nor where to pass the request.
+    assert [line.strip() for line in body.splitlines()] == [
+        'if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }',
+        "proxy_read_timeout 30s;",
+        "proxy_pass http://$api$uri;",
+    ]
 
 
 def test_edge_redirects_plain_http_only_to_a_loopback_origin() -> None:

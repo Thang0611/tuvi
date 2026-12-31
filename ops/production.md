@@ -17,7 +17,7 @@ Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng
 | Ai gọi được | Máy có `client.crt` | Tunnel trong mạng `frontend` và loopback của máy chủ |
 | HTTP thường | Bật được bằng `compose.dev-http.yaml` | API từ chối khởi động nếu có `DEV_HTTP_ENABLED=1` |
 | `/internal/status`, `/v1/internal/status` | Basic Auth sau mTLS | Cổng vào trả 404, API trả 403. Dùng `dc ps` và `/health/ready` |
-| Giới hạn tần suất | Không | 20 yêu cầu/giây mỗi địa chỉ, dồn tối đa 60 |
+| Giới hạn tần suất | Không | 20 yêu cầu/giây mỗi địa chỉ, dồn tối đa 60. Gửi phiếu: 5 lần liền, rồi 2 lần/phút. Tra mã phiếu: 6 lần liền, rồi 6 lần/phút |
 | Khởi động lại | Thủ công | `restart: unless-stopped` |
 | Sao lưu | Khi ghép lớp `compose.backup.yaml` | Luôn ghép `compose.backup.yaml` |
 
@@ -98,11 +98,23 @@ Trang quản trị đang đóng, nên đọc và trả lời phiếu bằng lệ
 ```sh
 dc run --rm --no-deps migrate python -m db.tickets list --state open
 dc run --rm --no-deps migrate python -m db.tickets show ABCD
-dc run --rm --no-deps migrate python -m db.tickets answer ABCD "Câu trả lời khách sẽ đọc"
+dc run --rm --no-deps migrate python -m db.tickets answer ABCD
 dc run --rm --no-deps migrate python -m db.tickets answer ABCD --state closed
+dc run --rm --no-deps migrate python -m db.tickets erase ABCD
 ```
 
-Không ai được báo khi có phiếu mới. Xem `list` mỗi ngày. Tối đa 5 phiếu một giờ cho mỗi người gửi và 300 phiếu trong 24 giờ cho cả trang; hai số này là `TICKETS_PER_HOUR` và `TICKETS_PER_DAY` trong `src/application/tickets.py`. Lời bấm "hữu ích" đếm riêng, cùng hai mức đó, nên không làm hết phần của phiếu báo lỗi. Lời nhắn, phần đính kèm và câu trả lời bị xóa 90 ngày sau lần cập nhật cuối.
+**Trả lời.** Chạy lệnh `answer` trước, rồi mới gõ câu trả lời khách sẽ đọc, xuống dòng và bấm Ctrl+D. Đừng viết câu trả lời vào dòng lệnh, kể cả bằng `echo` hay `<<`: dòng lệnh nằm lại trong lịch sử của shell, và người khác trên máy chủ dùng chung thấy được nó trong danh sách tiến trình. Câu trả lời đã viết sẵn trong một tệp thì thêm `-T` ngay trước `migrate` và `< TEP.txt` ở cuối. Với `--state closed` hoặc `--state in_progress`, bấm Ctrl+D ngay để chỉ đổi trạng thái.
+
+**Xóa theo yêu cầu.** Khi khách muốn xóa, hãy hỏi khách mã phiếu, chạy `show` để chắc là đúng phiếu, rồi chạy `erase`. Không lấy lại được. Lệnh xóa hẳn lời nhắn, câu trả lời và phần khách gửi kèm, in ra đã xóa những gì, và chạy lại lần nữa cũng không sao. Loại, trạng thái, thời điểm và các phiên bản đã dùng được giữ lại. Muốn báo cho khách thì chạy `answer` sau `erase`. Cần nhớ hai điều:
+
+- Khách xóa lá số nháp thì ngày giờ sinh đã gửi kèm phiếu chưa mất theo. Phải chạy `erase`, hoặc chờ đủ 90 ngày.
+- Bản sao lưu tạo trước lúc xóa vẫn còn các phần đó, ở dạng mã hóa. Hãy ghi số dài của phiếu ra một nơi ngoài máy chủ. Nếu phục hồi từ một bản như vậy thì chạy lại `erase` cho số đó.
+
+Không ai được báo khi có phiếu mới. Xem `list` mỗi ngày. Phiếu có lời nói thẳng ý muốn chết vẫn được nhận như mọi phiếu, và trang hiện ngay số điện thoại hỗ trợ cạnh mã phiếu.
+
+Tối đa 5 phiếu một giờ cho mỗi người gửi và 300 phiếu trong 24 giờ cho cả trang. Khi đã có 250 phiếu, 50 chỗ còn lại chỉ nhận loại `privacy`. Loại `worrying` không tính vào số của cả trang và không bao giờ bị từ chối vì hết chỗ, vì chỉ người có tài khoản mới gửi được. Ba số này là `TICKETS_PER_HOUR`, `TICKETS_PER_DAY` và `PLACES_FOR_PRIVACY` trong `src/application/tickets.py`. Lời bấm "hữu ích" đếm riêng, cùng hai mức đầu, nên không làm hết phần của phiếu báo lỗi; bấm lại cho cùng một bài thì không đếm thêm. Người gửi được nhận ra bằng cookie, mà cookie thì bỏ được, nên cổng vào còn đếm theo địa chỉ: `ticket_send` và `ticket_look` trong `ops/nginx-http.conf`.
+
+Lời nhắn, phần đính kèm và câu trả lời bị xóa 90 ngày sau lần cập nhật cuối. Dấu người gửi bị xóa sau một giờ. API vẫn làm hai việc này khi đã gỡ lớp `compose.tickets.yaml`.
 
 ## Nối tunnel
 
@@ -244,11 +256,13 @@ Dành cho trang được dựng trước `0008_admin`. Mã cũ không có lớp 
    docker run --rm --network none -v tuvitest_pgdata_truoc:/giu:ro --entrypoint du postgres:17-bookworm -sh /giu
    ```
 
-4. **Nâng schema.** `db/bootstrap.sql` chỉ chạy lúc tạo cơ sở dữ liệu, nên hai dòng mới của tệp đó phải làm bằng tay.
+4. **Nâng schema.** `db/bootstrap.sql` chỉ chạy lúc tạo cơ sở dữ liệu, nên bốn dòng mới của tệp đó phải làm bằng tay. Nhờ chúng, khóa và lời khách viết không lọt vào nhật ký của PostgreSQL khi một câu lệnh lỗi.
 
    ```sh
    dc up -d --wait --no-deps postgres && dc run --rm --no-deps migrate
    dc exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d tuvi \
+     -c "ALTER ROLE tuvi_migrator SET log_parameter_max_length = 0" \
+     -c "ALTER ROLE tuvi_migrator SET log_parameter_max_length_on_error = 0" \
      -c "ALTER ROLE tuvi_worker SET log_parameter_max_length = 0" \
      -c "ALTER ROLE tuvi_worker SET log_parameter_max_length_on_error = 0"
    ```

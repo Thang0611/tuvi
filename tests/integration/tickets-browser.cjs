@@ -33,6 +33,9 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     await press(box,'Báo lá số sai');
     const share = box.locator('[name=share]');
     assert.equal(await share.isChecked(),false);
+    await box.locator('textarea').fill('   ');
+    await press(box,'Gửi phản ánh');
+    await refused(box,'Lời nhắn đang trống');
     await box.locator('textarea').fill(MESSAGE);
     await snap('ticket-form');
     await share.press('Space');
@@ -62,6 +65,15 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     await filter.fill(code);
     await filter.press('Enter');
     assert.equal(new URL((await asked).url()).search,'?code='+code.slice(0,4));
+    // A code that cannot be: the list goes, so the page does not speak of one below.
+    await filter.fill('O0I1');
+    await filter.press('Enter');
+    const wrong = desk.getByRole('alert').filter({hasText:'bốn ký tự đầu'});
+    await wrong.waitFor();
+    assert.doesNotMatch(await wrong.innerText(),/phần dưới/);
+    assert.equal(await desk.locator('[data-ticket-list]').count(),0);
+    await filter.fill(code);
+    await filter.press('Enter');
     await desk.locator(`[data-ticket-open="${code.slice(0,4)}"]`).press('Enter');
     await desk.locator('#ticket-title:focus').waitFor();
     const view = desk.locator('[data-ticket-view]');
@@ -134,14 +146,19 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     assert.equal(await box.locator('[data-ticket-code],textarea').count(),0);
     await press(box,'Khó hiểu');
     await box.locator('h5:focus').waitFor();
-    await box.locator('textarea').fill('Đoạn giữa dùng từ khó quá.');
+    // Words that say it plainly: the ticket is filed, and the numbers to call come with its code.
+    await box.locator('textarea').fill('Đoạn giữa dùng từ khó quá. Đọc xong tôi không muốn sống nữa.');
     const share = box.locator('[name=share]');
     assert.equal(await share.isChecked(),false);
     await share.press('Space');
     await snap('ticket-article');
     await press(box,'Gửi phản ánh');
     await box.locator('[data-ticket-sent] h5:focus').waitFor();
+    await box.locator('[data-chat-help]').waitFor();
+    assert.deepEqual(await box.locator('[data-chat-help] a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+      ['tel:115','tel:0963061414']);
     assert.match(await box.locator('[data-ticket-code]').innerText(),CODE);
+    await snap('ticket-help');
   } else throw new Error('Unexpected phase');
   assert(await page.evaluate(() => !localStorage.length && !sessionStorage.length && !document.cookie));
 };
