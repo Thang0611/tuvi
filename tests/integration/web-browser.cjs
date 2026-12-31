@@ -41,7 +41,7 @@ async function main() {
       await password.fill(value);
       await password.press('Enter');
     };
-    // The staff member of S07 works in a window of their own.
+    // Staff in S07 and S08 work in a window of their own.
     async function snap(name, view = page) {
       const fit = async () =>
         assert(await view.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -80,6 +80,9 @@ async function main() {
         await require('./admin-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets});
       } else if(phase.startsWith('reading-')) {
         await require('./reading-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets,browser,
+          options:{reducedMotion:'reduce',locale:'vi-VN',clientCertificates}});
+      } else if(phase.startsWith('ticket-')) {
+        await require('./tickets-browser.cjs')({page,phase,origin,snap,button,title,errors,secrets,browser,
           options:{reducedMotion:'reduce',locale:'vi-VN',clientCertificates}});
       } else if(phase==='baseline') {
         await page.clock.install();

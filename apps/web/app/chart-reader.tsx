@@ -9,6 +9,7 @@ import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} f
 import {ChartExport} from "./chart-export";
 import {ChartOverview,goTo} from "./chart-overview";
 import {Icon} from "./symbols";
+import {ChartReport} from "./ticket-form";
 import "./chart.css";
 
 const periodsFeature=process.env.NEXT_PUBLIC_CHART_PERIODS_ENABLED!=="0";
@@ -205,6 +206,7 @@ export function ChartReader({chart:base,children,reading,identity,profile=null}:
     </div>
     <ChartOverview chart={base} profile={profile}/>
     {reading}
+    <ChartReport chart={base.chart_version_id}/>
     <ChartExport chart={chart} locked={exportLocked} identity={identity} layers={exportLayers}/>
     <p className="chart-version">Quy tắc {chart.rules_version} · Lịch {chart.calendar_version}
       {period && <> · Lớp vận {period.version}</>}

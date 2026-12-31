@@ -11,6 +11,7 @@ import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
 import {Books,Lines,Quotations} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
+import {ReadingFeedback} from "./ticket-form";
 
 const followBoard=(board:ReadingBoard)=>board.items.some(item=>isPending(item.state))?3000:0;
 const followReading=(reading:Reading)=>isPending(reading.state)?1500:0;
@@ -165,6 +166,7 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
         {reading.reader && ` mô hình đọc lại ${reading.reader},`} lời nhắc {reading.prompt}
         {reading.finished_at && `, xong lúc ${when(reading.finished_at)}`}.</p>
     </div>
+    {article && <ReadingFeedback reading={reading.id}/>}
   </section>;
 }
 
