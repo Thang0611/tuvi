@@ -170,6 +170,52 @@ def care(text: str) -> list[str]:
     return [name for name, words in _CARE_RE.items() if words.search(text)]
 
 
+CUT = "(…)"
+# The sentence rests on the one before, or takes it back.
+_LEANS = re.compile(
+    r"(?:nhưng|song|tuy|nếu|may ra|vì|bởi|nên|cho nên|do đó|vậy|như|trái lại|nhờ|cũng|lại|trừ|"
+    r"ngoại trừ|còn|có thế|được vậy|khi (?:đó|ấy))\b",
+    re.IGNORECASE,
+)
+_TAKES_BACK = re.compile(
+    r"(?:nhưng|song|tuy (?:nhiên|vậy|thế)|trái lại|nếu không|trừ|ngoại trừ|còn nếu)\b",
+    re.IGNORECASE,
+)
+# A condition or a star in the middle: the sentences hang together, or explain how to read a chart.
+_DEPENDS = _words(
+    "nếu|trường hợp|cách (?:này|ấy|trên)|gặp thêm|tuổi|những sao|tọa thủ|hội hợp|án ngữ|hãm địa|"
+    "cung mệnh|đặc tính|người nghiên cứu|nhận định|nên xem"
+)
+_FEWEST = 3
+
+
+def mild(text: str) -> str:
+    """A statement without its heavy sentences, each gap marked, or nothing when what is left would
+    say something else than the book. The words before the colon name stars and stay."""
+    if not care(text):
+        return text
+    head, colon, said = text.partition(":")
+    if not colon or care(head):
+        head, colon, said = "", "", text
+    sentences = re.split(r"(?<=[.;])\s+", said.strip())
+    kept: list[bool] = []
+    for sentence in sentences:
+        alone = kept and not kept[-1] and (_LEANS.match(sentence) or sentence[0].islower())
+        kept.append(not (care(sentence) or alone))
+    for at in range(len(sentences) - 2, -1, -1):
+        if not kept[at + 1] and _TAKES_BACK.match(sentences[at + 1]):
+            kept[at] = False
+    left = [sentence for sentence, stays in zip(sentences, kept, strict=True) if stays]
+    whole = " ".join(left)
+    if len(re.findall(r"\w+", whole)) < _FEWEST or _DEPENDS.search(whole.lower()) or care(whole):
+        return ""
+    parts: list[str] = [head + colon] if colon else []
+    for sentence, stays in zip(sentences, kept, strict=True):
+        if stays or parts[-1:] != [CUT]:
+            parts.append(sentence if stays else CUT)
+    return " ".join(parts)
+
+
 def heavy(text: str) -> str:
     """The first word that asks for care, or nothing."""
     text = _plain(text)

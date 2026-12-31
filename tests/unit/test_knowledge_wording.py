@@ -81,3 +81,11 @@ def test_each_palace_may_name_the_event_it_is_about() -> None:
     assert within("Tử Tức", wed, []) == within("Phu Thê", child, []) == {"time"}
     for text in ("Bạn thường kết hôn sau ba mươi tuổi.", "Có thể sang năm bạn lấy vợ."):
         assert "time" in within("Phu Thê", text, []), text
+
+
+def test_a_sentence_on_how_to_read_a_chart_is_not_told() -> None:
+    lesson = "Coi Chính diệu xung chiếu như Chính diệu tọa thủ."
+    assert not tellable(lesson)
+    assert not tellable("Nhận định nghịch đảo ảnh hưởng của những sao tọa thủ, tốt hóa xấu.")
+    # With a word about the person next to it there is something to tell.
+    assert tellable(lesson + " Đường công danh chậm mà bền.")

@@ -16,6 +16,7 @@ from src.domain.knowledge.conditions import Context, Leaf, Result, Truth, evalua
 from src.domain.knowledge.evidence import Ask, ByKey, Evidence, Library, implies, moved
 from src.domain.knowledge.facts import BRANCHES, Facts
 from src.domain.knowledge.phrases import read_heading
+from src.domain.knowledge.tone import polarity
 from src.domain.tuvi_engine import Basis, cast
 from tests.unit.test_knowledge_conditions import tree
 
@@ -421,3 +422,26 @@ def test_text_without_a_condition_is_background_only() -> None:
 def test_an_unknown_source_is_refused() -> None:
     with pytest.raises(ValueError):
         Library([SOURCE], [unit("a", star("Tử Vi"), "nguon-la")])
+
+
+def test_a_reader_gets_the_sentences_of_a_statement_that_are_not_heavy() -> None:
+    said = {
+        "nhe": "Hay được giúp đỡ khi ra ngoài.",
+        "mot_phan": "Hay được giúp đỡ khi ra ngoài. Sau này chết ở xa nhà.",
+        "ca_cau": "Sau này chết ở xa nhà.",
+        # Labelled by hand, for a reason the lists do not know.
+        "tay": "Hay được giúp đỡ khi ra ngoài.",
+    }
+    units = [
+        unit(ident, star("Tử Vi"))
+        | {"quote": quote, "care": [] if ident == "nhe" else ["cai_chet"]}
+        for ident, quote in said.items()
+    ]
+    found = Library([SOURCE], units).units
+    assert {ident: (item["quote"], bool(item["care"])) for ident, item in found.items()} == {
+        "nhe": (said["nhe"], False),
+        "mot_phan": ("Hay được giúp đỡ khi ra ngoài. (…)", False),
+        "ca_cau": (said["ca_cau"], True),
+        "tay": (said["tay"], True),
+    }
+    assert found["mot_phan"]["polarity"] == polarity(said["nhe"])

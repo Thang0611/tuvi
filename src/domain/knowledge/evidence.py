@@ -24,6 +24,7 @@ from src.domain.knowledge.conditions import (
 )
 from src.domain.knowledge.facts import Facts, slug
 from src.domain.knowledge.names import STARS
+from src.domain.knowledge.tone import mild, polarity
 from src.domain.rulesets import BUILTIN, RuleSet, compare
 
 Unit = Mapping[str, Any]
@@ -244,6 +245,15 @@ def compatible(source: Source, options: Mapping[str, str]) -> bool:
 # --- The library
 
 
+def _milder(unit: Unit) -> Unit:
+    """Only the heavy sentences of a statement are kept from a reader, not all of it. A label whose
+    reason no word shows covers the whole."""
+    quote = mild(unit["quote"]) if unit["care"] else ""
+    if quote in ("", unit["quote"]):
+        return unit
+    return {**unit, "quote": quote, "care": [], "polarity": polarity(quote)}
+
+
 class Library:
     """The statements of one release. Built once, then asked for many charts."""
 
@@ -254,7 +264,7 @@ class Library:
         retrievers: Sequence[Callable[[Iterable[Unit]], Retriever]] = (ByKey,),
     ) -> None:
         self.sources = {source["id"]: source for source in sources}
-        self.units = {unit["id"]: unit for unit in units}
+        self.units = {unit["id"]: _milder(unit) for unit in units}
         if any(unit["source"] not in self.sources for unit in self.units.values()):
             raise ValueError("A statement without its source")
         self._order = {ident: at for at, ident in enumerate(self.units)}
