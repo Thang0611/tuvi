@@ -2015,9 +2015,10 @@ paths:
       operationId: askQuestion
       description: >-
         Hỏi một câu về lá số. Trả 202 khi đã xếp việc, 200 khi khóa này đã dùng cho đúng câu đó và
-        câu trả lời đã xong. Trạng thái và lời đáp đọc ở /v1/readings/{id}. Ngày tháng, số dài, địa
-        chỉ thư và đường dẫn trong câu hỏi bị che trước khi lưu. Lỗi 422 NEED_HELP là câu hỏi có ý
-        muốn tự hại mình: trang phải hiện nơi giúp đỡ, câu đó không lưu và không gửi đi.
+        câu trả lời đã xong. Trạng thái và lời đáp đọc ở /v1/readings/{id}. Phần lớn ngày tháng, giờ
+        sinh, số dài, địa chỉ thư và đường dẫn trong câu hỏi bị che trước khi lưu; cách viết lạ,
+        viết bằng chữ và tên người thì máy không nhận ra. Lỗi 422 NEED_HELP là câu hỏi có ý muốn
+        tự hại mình: trang phải hiện nơi giúp đỡ, câu đó không lưu và không gửi đi.
         NOT_TOLD là điều không luận, như bệnh và tuổi thọ. Hai lỗi này không mất lượt. Người hỏi
         không chọn chủ đề thì mô hình đọc câu hỏi và chọn, nên palace là null cho tới lúc đó.
       security:

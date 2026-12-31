@@ -739,7 +739,7 @@ class Reader:
         return unread(spell(self.tokens[start : self.i]).rstrip(","), "threshold")
 
     def one_of_each(self) -> Node | None:
-        """hai Chính diệu, một là Nam Đẩu tinh và một là Bắc Đẩu tinh tọa thủ đồng cung"""
+        """hai Chính diệu, một thuộc Nam Đẩu và một thuộc Bắc Đẩu"""
         groups: list[Node] = []
         self.take("two")
         while self.kind() in ("and", "each"):

@@ -83,7 +83,7 @@ test("FR-75 has a name for every code the board can carry",()=>{
   for (const trial of board.trials) for (const problem of trial.problems) assert.ok(problemNames[problem.code]);
   for (const {code} of [...board.week.problems]) assert.ok(problemNames[code]);
   for (const code of ["thin","reread_opposite","reread_added"]) assert.ok(problemNames[code]);
-  assert.equal(Object.keys(reasonNames).length,13);
+  assert.equal(Object.keys(reasonNames).length,12);
   const settings:AiSettings=board.settings;
   assert.ok(board.models.some(model=>model.id===settings.model));
 });

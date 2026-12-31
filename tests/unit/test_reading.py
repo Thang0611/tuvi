@@ -299,8 +299,8 @@ def test_a_statement_that_only_weighs_the_chart_is_shown_but_not_told() -> None:
     units = [
         unit("mot", star("Tử Vi")),
         unit("hai", star("Tử Vi")),
-        unit("tang", star("Tử Vi"), quote="Như vậy là thuận lý độ số gia tăng."),
-        unit("giam", star("Tử Vi"), quote="Rất xấu, độ số cũng bị chiết giảm một phần."),
+        unit("tang", star("Tử Vi"), quote="Thuận lý, độ số gia tăng."),
+        unit("giam", star("Tử Vi"), quote="Rất xấu, độ số cũng bị giảm một phần."),
         unit("cuc", {"is": "menh_cuc", "in": [facts.menh_cuc]}, quote="Cũng được tốt đẹp."),
         unit("giau", star("Tử Vi"), quote="Độ số gia tăng, được giàu có."),
     ]

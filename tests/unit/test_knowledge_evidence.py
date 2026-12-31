@@ -139,7 +139,7 @@ def test_what_is_left_of_a_statement_is_judged_by_itself() -> None:
         return str(library.units["a"]["polarity"])
 
     # The word after the gap opens a sentence, it is no name of a star.
-    assert left("Phủ đồng cung: giảm thọ. Khó tránh được tai họa.") == "xau"
+    assert left("Phủ đồng cung: giảm thọ. Hay mắc tai họa.") == "xau"
     assert left("Phủ đồng cung: giảm thọ. Giàu có và được kính nể.") == "tot"
     # Nor do the words of the condition praise or warn.
     assert left("Tử sáng sủa tốt đẹp đồng cung: giảm thọ. Hay gặp trắc trở.") == "xau"

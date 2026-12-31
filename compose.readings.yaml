@@ -13,7 +13,8 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      APP_ENV: ${APP_ENV:-local}
+      # A worker that spends money never guesses where it runs.
+      APP_ENV: ${APP_ENV:?set APP_ENV}
       BUILD_SHA: ${BUILD_SHA:-}
     secrets: [worker, reading_key]
     command: ["python", "-m", "apps.worker.readings"]

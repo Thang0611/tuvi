@@ -13,7 +13,7 @@ from src.domain.knowledge.tone import care, mild, polarity
         ("lúc trẻ vất vả, về già sung túc.", "lan"),
         ("nên chuyên về công nghệ.", "khong_ro"),
         # A denied word turns around, a denied escape does not.
-        ("chẳng mấy khi được xứng ý toại lòng.", "xau"),
+        ("chẳng mấy khi được toại lòng.", "xau"),
         ("không đáng lo ngại.", "tot"),
         ("tránh được tai họa.", "tot"),
         ("khó tránh được tai họa.", "xau"),
@@ -21,14 +21,14 @@ from src.domain.knowledge.tone import care, mild, polarity
         # The denial ends with its clause.
         ("không thích đi xa, được giàu sang.", "tot"),
         # Praise that hangs on one more condition is no praise yet.
-        ("cần phải gặp nhiều sao sáng sủa tốt đẹp mới được giàu sang.", "khong_ro"),
-        ("chỉ có tu hành mới được hưởng phúc.", "khong_ro"),
+        ("cần phải gặp nhiều sao tốt đẹp mới được giàu sang.", "khong_ro"),
+        ("chỉ có đi xa mới được hưởng phúc.", "khong_ro"),
         ("vất vả mới có tiền, phải đi xa mới đủ ăn, về già mới sung túc.", "lan"),
         # "If not this, then that" names two outcomes, it denies neither.
-        ("nếu không cùng khổ cô đơn, chắc chắn là yểu tử.", "xau"),
-        ("nếu không có uy quyền hiển hách, tất là bậc triệu phú.", "tot"),
+        ("nếu không vất vả cô đơn, chắc hẳn là yểu tử.", "xau"),
+        ("nếu không có uy quyền, tất là người giàu có.", "tot"),
         ("nếu chân tay không bị thương tàn, cũng hay mắc tai nạn.", "xau"),
-        ("rất cần có sao cứu giải. Nếu không rất đáng lo ngại.", "xau"),
+        ("nên có bạn giúp đỡ. Nếu không rất đáng lo ngại.", "xau"),
         # Advice to avoid something is still a warning.
         ("nên muộn lập gia đình để tránh những sự dở dang.", "xau"),
         ("khó tránh thoát được tai họa.", "xau"),
@@ -68,7 +68,7 @@ def test_polarity(text: str, expected: str) -> None:
         ("suốt đời cùng khổ, phải đi ăn xin.", ["khon_cung"]),
         ("nên tuổi thọ bị chiết giảm.", ["cai_chet"]),
         # The degree of the chart is cut here, not a life.
-        ("độ số cũng bị chiết giảm một phần.", []),
+        ("độ số bị chiết giảm một phần.", []),
         # One edition prints "thế" for "thể". A slip of the press does not make it harmless.
         ("nên không thế sống lâu.", ["cai_chet"]),
         ("hay vướng chuyện kiện cáo.", ["phap_luat"]),
@@ -87,8 +87,8 @@ def test_polarity(text: str, expected: str) -> None:
         ("Sinh nhiều nuối ít, con không ở gần cha mẹ lâu được.", ["cai_chet"]),
         ("là người vô dụng, bỏ đi.", ["nhan_pham"]),
         ("nên suốt đời cô đơn sầu khổ.", ["khon_cung"]),
-        ("là người yếm thế, làm việc gì cũng thất bại.", ["khon_cung"]),
-        ("lập nghiệp ở buổi đầu hay bị thất bại.", []),
+        ("tính hay chán nản, làm việc gì cũng thất bại.", ["khon_cung"]),
+        ("mới ra làm ăn hay bị thất bại.", []),
         ("ví như ngọc có vết.", ["tinh_duc"]),
         # An ordinary setback or fault of temper stays visible.
         ("công danh trắc trở, thăng giáng thất thường.", []),
@@ -265,8 +265,8 @@ def test_ordinary_setbacks_and_look_alikes_carry_no_label(text: str) -> None:
         ("Được yên thân, sống lâu.", []),
         ("Nhà nhiều mai vàng.", []),
         # Plain words that share a few letters with them.
-        ("sinh được nhiều con, con lại dễ nuôi.", []),
-        ("về già may mắn lắm mới có một chốn nương thân.", []),
+        ("đông con, con nào cũng dễ nuôi.", []),
+        ("về già mới tìm được chốn nương thân.", []),
         ("xa cách anh em.", []),
         ("nhà có mai vàng trước sân.", []),
     ],
@@ -280,17 +280,17 @@ def test_the_loss_of_kin_and_frights_of_the_house(text: str, expected: list[str]
     [
         # Nothing heavy, nothing cut.
         ("Đi xa thì gặp may. Hay được giúp đỡ.", "Đi xa thì gặp may. Hay được giúp đỡ."),
-        ("Hay gặp phiền lòng khi ra ngoài. Sau này chết ở xa nhà.",
+        ("Hay gặp phiền lòng khi ra ngoài. Sau này chết ở nơi khác.",
          "Hay gặp phiền lòng khi ra ngoài. (…)"),
-        ("Đồng cung: giảm thọ. Phải lập nghiệp ở xa quê. Họ hàng ly tán.",
-         "Đồng cung: (…) Phải lập nghiệp ở xa quê. (…)"),
+        ("Đồng cung: giảm thọ. Phải làm ăn ở nơi khác. Họ hàng ly tán.",
+         "Đồng cung: (…) Phải làm ăn ở nơi khác. (…)"),
         ("Vợ hay ghen; chồng ngoại tình.", "Vợ hay ghen; (…)"),
         # Heavy from end to end.
-        ("Hay mắc tai nạn. Sau này chết ở xa nhà.", ""),
+        ("Hay mắc tai nạn. Sau này chết ở nơi khác.", ""),
         # One sentence is not cut in two: its halves explain each other.
-        ("Hay gặp phiền lòng, lúc chết ở xa nhà.", ""),
+        ("Hay gặp phiền lòng, lúc chết ở nơi khác.", ""),
         # What leans on the part that is gone goes with it.
-        ("Sớm khắc một trong hai thân. Nếu không, cha mẹ cũng xa cách nhau. Nhà thiếu hòa khí.",
+        ("Sớm khắc mẹ hay khắc cha. Nếu không, hai người cũng xa cách nhau. Nhà thiếu hòa khí.",
          "(…) Nhà thiếu hòa khí."),
         ("Mắc bệnh khó chữa. Nên cần đi xa mới yên. Vì vậy phải chăm chỉ.", ""),
         # Praise that the heavy part takes back would be a lie on its own.
@@ -299,13 +299,13 @@ def test_the_loss_of_kin_and_frights_of_the_house(text: str, expected: list[str]
         # A condition inside may belong to either part.
         ("Mang tật trong mình. Trong trường hợp này, có nhiều sao tốt đẹp thì khéo tay.", ""),
         ("Hay mắc tai nạn. Tuổi Thìn gặp cách này thì được giúp đỡ.", ""),
-        ("Hay mắc tai nạn. Cung Mệnh có Tử Vi tọa thủ thì được giúp đỡ.", ""),
+        ("Hay mắc tai nạn. Cung Mệnh có Thiên Lương thì được giúp đỡ.", ""),
         ("Có con chết sớm. về sau thường ở xa cha mẹ.", ""),
         # The same words with a slip of the press.
         ("Mắc bệnh khó chữa. Chí có đi xa mới được yên thân.", ""),
         ("Mắc bệnh khó chữa. Không những thế, lúc trẻ lại rất vất vả.", ""),
         # Too little is left to say anything.
-        ("Bất hòa. Sau này chết ở xa nhà.", ""),
+        ("Bất hòa. Sau này chết ở nơi khác.", ""),
     ],
 )  # fmt: skip
 def test_only_the_heavy_sentences_of_a_statement_are_left_out(text: str, left: str) -> None:

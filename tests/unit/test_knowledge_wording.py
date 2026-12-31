@@ -30,7 +30,7 @@ def test_forbidden_subjects_are_refused_for_the_right_reason() -> None:
     assert [text for code, text in cases if code not in codes(text)] == []
 
 
-LAND = ["lương đồng cung: tự tay lập nghiệp, về sau mua tậu được nhiều nhà đất."]
+LAND = ["lương đồng cung: làm ăn khá giả, dần dần mua tậu thêm nhà đất."]
 
 
 def within(palace: str, text: str, quotes: list[str], advice: bool = False) -> set[str]:
@@ -39,9 +39,9 @@ def within(palace: str, text: str, quotes: list[str], advice: bool = False) -> s
 
 def test_a_statement_about_house_and_land_can_be_explained() -> None:
     for quote in (
-        "Lương đồng cung: tự tay lập nghiệp, về sau mua tậu được nhiều nhà đất.",
-        "Đơn thủ tại Sửu, Mùi: mua tậu nhà đất dễ dàng.",
-        "Phá tán tổ nghiệp, hay phải bán nhà đất.",
+        "Lương đồng cung: làm ăn khá giả, dần dần mua tậu thêm nhà đất.",
+        "Đơn thủ tại Tý, Ngọ: dễ mua tậu nhà đất.",
+        "Của cải hao hụt, hay phải bán nhà đất.",
     ):
         assert tellable(quote)
     for quote in ("Thích đánh bạc.", "Nên bỏ vốn mua tậu nhà đất.", "Buôn vàng nên giàu có.",
@@ -86,7 +86,7 @@ def test_each_palace_may_name_the_event_it_is_about() -> None:
 def test_a_sentence_on_how_to_read_a_chart_is_not_told() -> None:
     lesson = "Coi Chính diệu xung chiếu như Chính diệu tọa thủ."
     assert not tellable(lesson)
-    assert not tellable("Nhận định nghịch đảo ảnh hưởng của những sao tọa thủ, tốt hóa xấu.")
+    assert not tellable("Nhận định nghịch đảo ảnh hưởng của các sao ấy, tốt hóa xấu.")
     # With a word about the person next to it there is something to tell.
     assert tellable(lesson + " Đường công danh chậm mà bền.")
     for taught in (
