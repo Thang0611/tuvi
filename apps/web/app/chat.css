@@ -38,6 +38,7 @@
 .chat-help p { margin-top: 10px; color: var(--ink) }
 .chat .chat-help li { margin-top: 6px }
 .public .chat-help a { font-size: 1.15rem; font-weight: 700; text-decoration: underline }
+.chat [data-listeners] a { text-decoration: underline }
 .chat-help .plain { margin-top: 10px; padding-inline: 14px; background: #fffefa; border: 1px solid var(--teal) }
 .overview > .chat-remove { margin-top: 28px }
 .chat-remove .account-impact { margin-top: 12px }

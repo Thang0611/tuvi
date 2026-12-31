@@ -3,8 +3,8 @@ import test from "node:test";
 import example from "../../../contracts/examples/chart.json" with {type:"json"};
 import sample from "../../../contracts/examples/overview.json" with {type:"json"};
 import type {Chart} from "./chart.ts";
-import {coverageText,emptyText,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,shownIn,type Overview,
-  type Statement} from "./overview.ts";
+import {coverageText,emptyText,exceptCut,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,shownIn,
+  type Overview,type Statement} from "./overview.ts";
 
 const chart=example as unknown as Chart;
 const overview=sample as unknown as Overview;
@@ -39,6 +39,7 @@ test("FR-25 refuses an overview of another chart, of other rules or with a missi
     {...overview,sections:[...overview.sections].reverse()},
     withStatement({facts:[]}),withStatement({pages:[4]}),withStatement({source:"unknown"}),withStatement({quote:" "}),
     withStatement({expert:undefined}),withStatement({expert:{verdict:"verified"}}),withStatement({general:"no"}),
+    withStatement({partial:undefined}),
     {...overview,sections:[{...menh!,coverage:[{group:"chinh_tinh",facts:1,cited:1,label:"99%"}]},...rest]},
     {...overview,sections:[{...menh!,facts:[{text:"Cung Mệnh ở Sửu",facts:[]}]},...rest]}]) {
     const result=await answer(wrong);
@@ -92,6 +93,8 @@ test("FR-25 tells a shortened quotation from a whole one",()=>{
   assert.equal(isCut([]),false);
   assert.equal(isCut([statement,{quote:"Người (nam) thường được giúp…"}]),false);
   assert.equal(isCut([statement,{quote:"Tử Vi ở đây (…) thì được quý nhân giúp."}]),true);
+  assert.equal(exceptCut([statement]),"");
+  assert.equal(exceptCut([statement,{quote:"Hay được giúp đỡ. (…)"}]),", trừ chỗ có dấu (…)");
 });
 
 test("FR-25 knows in which section every statement is shown",()=>{

@@ -10,7 +10,7 @@ import {pageText} from "../lib/sources";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,CutNote,Lines,Quotations} from "./chart-overview";
+import {Books,CutNote,Lines,Quotations,Quote} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
 import {ReadingFeedback} from "./ticket-form";
 
@@ -143,6 +143,7 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
   }
   const titles=new Map(sources.map(book=>[book.id,book.title]));
   const here=isTopic(reading.palace)?"chuyên đề này":"cung này";
+  const cutNote=<CutNote items={[...allStatements(evidence),...evidence.related.map(item=>item.basis)]}/>;
   return <section className="overview-section reading-view" aria-labelledby="reading-heading" data-reading={state}>
     {heading}
     <div className="reading-state">
@@ -165,6 +166,7 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
         <h4>Có thể hiểu thế nào</h4>
         {article.withdrawn>0 && <p className="overview-note" data-reading-withdrawn={article.withdrawn}>
           {article.withdrawn} ý đã được gỡ vì câu sách làm căn cứ không còn được dùng.</p>}
+        {cutNote}
         <ol className="reading-claims">{article.claims.map((claim,index)=>
           <ClaimView key={index} reading={reading} claim={claim}/>)}</ol>
         {article.limitations.length>0 && <>
@@ -181,12 +183,12 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
       </details>:<>
         <h4>Sách nói gì</h4>
         <p>Các câu sách khớp với {here}, do máy ghép, không dùng AI. {keptText}</p>
+        {cutNote}
         <Quotations statements={evidence.statements} titles={titles}/>
         <Along items={evidence.related} titles={titles}/>
       </>}
       {evidence.hidden>0 && <p className="overview-small">Còn {evidence.hidden} câu khớp với lá số nhưng không hiện và không
         đưa cho AI, vì lời nặng nề.</p>}
-      <CutNote items={[...allStatements(evidence),...evidence.related.map(item=>item.basis)]}/>
       <Books items={sources}/>
       <WrittenWith reading={reading}/>
     </div>
@@ -206,7 +208,7 @@ export function WrittenWith({reading}:{
 function Along({items,titles}:{items:Related[];titles:Map<string,string>}) {
   return items.map(({palace,basis,statements})=><div key={palace.id} data-reading-related={palace.id}>
     <h5>Sách dặn xem cùng cung {palace.name}</h5>
-    <blockquote>{basis.quote}</blockquote>
+    <Quote text={basis.quote}/>
     <p className="overview-small">{titles.get(basis.source)}, {pageText([basis.page,basis.page])}</p>
     <Quotations statements={statements} titles={titles}/>
   </div>);
@@ -234,7 +236,7 @@ function ClaimView({reading,claim}:{reading:Reading;claim:Claim}) {
         <dd><ul>{claim.facts.map(fact=><li key={fact.id} data-fact={fact.id}>{fact.text}</li>)}</ul></dd>
         <dt>Sách viết</dt>
         {quotes.map(quote=><dd key={quote.id} data-quote={quote.id}>
-          <blockquote>{quote.quote}</blockquote>
+          <Quote text={quote.quote}/>
           <p className="overview-small">{quote.title}, {pageText(quote.pages)}</p>
         </dd>)}
       </dl>

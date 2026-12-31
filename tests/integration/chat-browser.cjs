@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {openDesk} = require('./admin-browser.cjs');
 
+const PASSWORD = 'Mat-khau-QA-2026', CALLS = ['tel:115','tel:0963061414'];
 const PHONE = '0912 345 678', FIRST = `Điểm mạnh của tôi là gì? Số của tôi là ${PHONE}.`;
 const OUTSIDE = 'Hôm nay thời tiết thế nào?', HARD = 'Tôi chán sống quá, phải làm sao?';
 const UNREAD = 'Tôi là người thế nào?', HELD = 'Vậy ngày mai nên bắt đầu từ đâu?';
@@ -14,6 +15,12 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
   const turn = state => page.locator(`[data-question=${state}]`);
   const stop = reason => page.locator(`[data-reason=${reason}]`);
   const left = count => page.locator(`[data-chat-turns="${count}"]`).waitFor();
+  /** The numbers of people who listen, on one quiet line: there once, or not at all. */
+  const quiet = async shown => {
+    const line = area.locator('[data-listeners]');
+    if (shown) await line.waitFor();
+    assert.deepEqual(await line.locator('a').evaluateAll(all => all.map(e => e.getAttribute('href'))),shown?CALLS:[]);
+  };
   const press = (name, view = area) => view.getByRole('button',{name,exact:true}).press('Enter');
   async function open() {
     await page.locator('[data-account-history]').waitFor();
@@ -48,9 +55,10 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     });
     await page.goto(origin+'/ho-so');
     await open();
-    // Nobody ever asked anything here, so a closed door takes one line.
+    // Nobody ever asked anything here, so a closed door takes one line, and one for whoever needed to ask.
     await area.getByText('Phần hỏi đáp đang tạm tắt.',{exact:true}).waitFor();
     assert.equal(await area.locator('form,button,li').count(),0);
+    await quiet(true);
     const form = page.locator('[data-reading-ask]');
     const about = form.locator('[name=about]');
     assert.deepEqual(await about.evaluateAll(all => all.map(e => [e.value,e.checked,e.disabled])),
@@ -93,6 +101,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await focused('#chat-question');
     await page.keyboard.type(FIRST);
     assert.equal(await area.locator('.chat-count').innerText(),`${FIRST.length}/500`);
+    await quiet(false);
     await snap('chat-box');
     // The server takes the question and the answer is lost on its way back.
     await page.route('**/v1/threads/*/messages', async route => {
@@ -106,6 +115,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await area.getByRole('alert').filter({hasText:'Chưa kết nối được'}).waitFor();
     assert.equal(await box.inputValue(),FIRST);
     assert.equal(await page.locator('[data-question]').count(),0);
+    await quiet(true);
     await press('Gửi câu hỏi');
     // What comes back is what was stored: without the number.
     await page.locator('[data-question] h3:focus').filter({hasText:FIRST.replace(PHONE,'(đã che)')}).waitFor();
@@ -128,6 +138,12 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await turn('ready').locator('[data-chat-grounds] > summary').press('Enter');
     await turn('ready').locator('[data-statement]').first().waitFor();
     await snap('chat');
+    // Nothing is offered in place of words that somebody typed.
+    const offer = area.locator('[data-chat-suggested]');
+    await offer.waitFor();
+    await box.fill(OUTSIDE);
+    await offer.waitFor({state:'detached'});
+    await box.fill('');
     // A suggestion fills the box. Sending stays with the reader.
     await area.locator('select').selectOption('cong_viec');
     const offered = area.locator('[data-chat-suggested] button').last();
@@ -146,10 +162,33 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await second.getByText('Góp ý về lời đáp này').press('Enter');
     await press('Hữu ích',second);
     await second.getByRole('status').filter({hasText:'Đã ghi nhận'}).waitFor();
+    // The consent taken back and given again leaves the keyboard on its box, not on the question of a moment ago.
+    const consent = '[data-account-consent=ai_processing]';
+    await page.locator(consent).press('Space');
+    await page.locator('[data-chat-consent]').waitFor();
+    await quiet(true);
+    await focused(consent);
+    await page.locator(consent).press('Space');
+    await second.waitFor();
+    await focused(consent);
   } else if (phase === 'chat-outside') {
+    // The session ends under a question. The page says so, and the words wait for their owner.
+    await page.route('**/v1/threads/*/messages', route => route.fulfill({
+      status:401,contentType:'application/json',body:'{"code":"UNAUTHENTICATED"}'}),{times:1});
+    await box.fill(OUTSIDE);
+    await press('Gửi câu hỏi');
+    await page.locator('[role=status]:focus').filter({hasText:'Phiên đăng nhập đã hết hạn'}).waitFor();
+    assert.equal(await page.locator('[data-account-private]').count(),0);
+    const form = page.locator('[data-account-form="login"]');
+    await form.locator('[name=email]').fill('guest@example.test');
+    await form.locator('[name=password]').fill(PASSWORD);
+    await form.locator('[name=password]').press('Enter');
+    await open();
+    assert.equal(await box.inputValue(),OUTSIDE);
     await ask(OUTSIDE);
     await stop('not_about_chart').getByText(/không hỏi về lá số.*Bạn không mất lượt/).waitFor({timeout:45000});
     assert.equal(await stop('not_about_chart').locator('[data-claim]').count(),0);
+    await quiet(false);
     await left(3);
   } else if (phase === 'chat-help') {
     await box.fill(HARD);
@@ -158,8 +197,8 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await help.locator('h3:focus').waitFor();
     // No refusal, no error and no box: people, and how to reach them.
     assert.equal(await area.locator('[role=alert],[data-chat-ask]').count(),0);
-    assert.deepEqual(await help.locator('a').evaluateAll(all => all.map(e => e.getAttribute('href'))),
-      ['tel:115','tel:0963061414']);
+    assert.deepEqual(await help.locator('a').evaluateAll(all => all.map(e => e.getAttribute('href'))),CALLS);
+    await quiet(false);
     assert.match(await help.innerText(),/Nếu bạn đang[\s\S]*không được lưu lại và không gửi cho AI/);
     await snap('chat-help');
     await press('Quay lại ô câu hỏi');
@@ -210,6 +249,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await stop('off').getByText(/bị tắt trong lúc đang chờ.*Bạn không mất lượt/).waitFor({timeout:20000});
     await area.locator('[data-chat-closed]').filter({hasText:'Các câu đã hỏi vẫn đọc được'}).waitFor();
     assert.equal(await area.locator('[data-chat-ask]').count(),0);
+    await quiet(true);
     await snap('chat-off');
     await desk.context().close();
   } else throw new Error('Unexpected phase');

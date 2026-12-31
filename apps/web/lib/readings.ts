@@ -103,7 +103,8 @@ const isReading:Guard<Reading>=(value):value is Reading=>{
 const refusals:Record<string,string>={
   AI_OFF:"Phần viết bài đang tạm tắt. Bài đã viết vẫn đọc được.",
   AI_BUDGET_REACHED:"Đã chạm mức chi cho AI của tháng này nên chưa nhận bài mới. Bạn không mất lượt.",
-  NO_TURNS_LEFT:"Bạn đã dùng hết lượt của 24 giờ. Bài đã viết vẫn đọc được.",
+  NO_TURNS_LEFT:"Trang tạm ngừng nhận bài mới của bạn, vì bạn đã hết lượt của 24 giờ hoặc đã xin rất nhiều lần. "+
+    "Bài đã viết vẫn đọc được.",
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
   NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về phần này nên máy không viết bài. Hãy chọn phần khác.",
 };
@@ -161,8 +162,8 @@ export const ownText=({statements,own}:Pick<PalaceChoice,"statements"|"own">)=>o
   ?`Trong ${statements} câu có ${own} câu dựa vào nét riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
   :"Không câu nào dựa vào nét riêng của bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
 /** Why the list of statements may be longer than what an article was written from. */
-export const keptText="Câu chỉ nói về tuổi, giới tính hay Mệnh và Cục, câu chỉ xét thuận nghịch, câu về sức khỏe và câu về "+
-  "đầu tư, vay mượn, cờ bạc thì chỉ hiện ở đây cho bạn đọc, máy không gửi cho AI.";
+export const keptText="Câu chỉ nói về tuổi, giới tính hay Mệnh và Cục, câu chỉ xét thuận nghịch, câu còn nhắc tới điều máy "+
+  "chưa đối chiếu, câu về sức khỏe và câu về đầu tư, vay mượn, cờ bạc thì chỉ hiện ở đây cho bạn đọc, máy không gửi cho AI.";
 export const isPending=(state:ReadingState)=>state==="queued" || state==="running";
 export const progressText=(state:ReadingState)=>state==="queued"?"Bài đang chờ tới lượt…":
   "Mô hình đang viết. Máy kiểm câu dẫn và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
@@ -183,10 +184,12 @@ export const stateNames:Record<ReadingState,string>={
   queued:"Đang chờ",running:"Đang viết",ready:"Đã xong",needs_review:"Không hiện được",canceled:"Đã dừng",
 };
 
+/** The server also limits how often somebody asks, whatever comes of it, and does not say which limit it was. */
 export function turnsText({per_day,left,next_at}:Turns) {
   if (!per_day) return "Hiện chưa mở lượt viết bài nào.";
   if (left) return `Còn ${left} trong ${per_day} lượt của 24 giờ. Bài không hoàn thành thì không tính lượt.`;
-  return `Đã dùng hết ${per_day} lượt của 24 giờ.${next_at?` Có lượt mới lúc ${when(next_at)}.`:""}`;
+  return `Trang tạm ngừng nhận bài mới của bạn, vì bạn đã hết ${per_day} lượt của 24 giờ hoặc đã xin rất nhiều lần.${
+    next_at?` Bạn xin tiếp được từ ${when(next_at)}.`:""}`;
 }
 
 /** Why nothing can be asked for now, or null when it can. */

@@ -3,10 +3,10 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
 import {allStatements,askKey,isLate,isPending,readingApi,readText,RefusedError,stopText,type SubjectId} from "../lib/readings";
-import {aboutText,closedText,isWaiting,longest,questionTurns,shortest,suggestions,threadApi,waitingText,withQuestion,
-  type Question,type ThreadBoard} from "../lib/threads";
+import {aboutText,closedText,emptied,hasOwnWords,isWaiting,longest,questionTurns,shortest,suggestions,threadApi,unheard,
+  waitingText,withQuestion,type Question,type ThreadBoard} from "../lib/threads";
 import {tidy} from "../lib/tickets";
-import {AccountError,useAccountOperation} from "./account-access";
+import {AccountError,emergency,hotline,Listeners,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
 import {Books,CutNote,goTo,Quotations} from "./chart-overview";
 import {LoadState,Notice,useLoaded} from "./loaded";
@@ -19,8 +19,11 @@ const empty:Draft={text:"",about:null};
 const follow=(board:ThreadBoard)=>isWaiting(board)?2000:0;
 /** How many questions show at first. The rest is one key away. */
 const recent=3;
+/** The question whose sending ended the session. It waits in memory alone, never in storage. Nobody but the owner of
+ *  this profile can open it again, and the next conversation on the page empties this, whoever it belongs to. */
+let kept:{profile:string;draft:Draft}|null=null;
 
-/** Questions about the chart of a saved profile, under its articles. What is typed lives in this component alone. */
+/** Questions about the chart of a saved profile, under its articles. What is typed lives in this component, and in kept. */
 export function ProfileChat({profile,agreement,sessionLost}:{
   profile:string;agreement:Agreement;sessionLost:()=>void;
 }) {
@@ -29,7 +32,10 @@ export function ProfileChat({profile,agreement,sessionLost}:{
   // agreed is here because a changed consent changes what the board may show.
   const load=useCallback((signal:AbortSignal)=>threadApi.board(profile,signal),[profile,agreed]);
   const {data:board,setData,error,reload,refresh}=useLoaded(load,sessionLost,follow);
-  const [draft,setDraft]=useState(empty);
+  const [draft,setDraft]=useState(()=>kept?.profile===profile?kept.draft:empty);
+  useEffect(()=>{
+    kept=null;
+  },[]);
   /** Whether the words that were sent last came back with the numbers of people who listen. */
   const [help,setHelp]=useState(false);
   /** Whether the box takes the keyboard when it returns. */
@@ -38,22 +44,33 @@ export function ProfileChat({profile,agreement,sessionLost}:{
   const [removing,setRemoving]=useState(false);
   const [notice,setNotice]=useState("");
   const [keys]=useState(()=>askKey());
-  const operation=useAccountOperation(sessionLost);
+  const operation=useAccountOperation(()=>{
+    kept={profile,draft};
+    sessionLost();
+  });
   const heading=<h2 id="chat-title" tabIndex={-1}>Hỏi về lá số</h2>;
 
   if (!board) return <section className="overview chat" aria-labelledby="chat-title" data-chat="loading">
     {heading}
     <LoadState ready={false} error={error} reload={reload}/>
+    {error && <Listeners className="overview-small"/>}
   </section>;
   const {state,thread,total,messages,turns}=board;
   const closed=closedText(board);
-  // Nobody has asked anything here and nobody can. One line is all there is to say.
+  // Nobody has asked anything here and nobody can. That is all there is to say.
   if (state!=="on" && !total) return <section className="overview chat" aria-labelledby="chat-title" data-chat={state}>
     {heading}
     <p data-chat-closed="">{closed}</p>
+    <Listeners className="overview-small"/>
   </section>;
 
   const allowed=board.consent && agreed!==false;
+  // Withdrawing the consent closes all of this. Agreeing again must not bring back something that takes the focus.
+  if (!allowed && (asked || help || operation.error)) {
+    setAsked("");
+    setHelp(false);
+    operation.clearError();
+  }
   const send=(typed:string,about:SubjectId|null)=>{
     const text=tidy(typed);
     // Unchanged words keep their key, so sending again after a lost answer is still one question.
@@ -67,6 +84,7 @@ export function ProfileChat({profile,agreement,sessionLost}:{
         if (!(failure instanceof RefusedError)) throw failure;
         if (failure.code==="NEED_HELP") return "help";
         if (failure.code==="CONSENT_REQUIRED") askConsents();
+        if (failure.code==="NOT_FOUND") setData(emptied(board));
         // Whatever refused it may have changed the turns, the switch or the conversation.
         refresh();
         throw failure;
@@ -105,16 +123,17 @@ export function ProfileChat({profile,agreement,sessionLost}:{
       <Ask board={board} draft={draft} busy={operation.busy} error={operation.error} back={back} change={setDraft}
         send={send}/>
       <p data-chat-turns={turns.left}>{questionTurns(turns)}</p>
-      <Suggested board={board} about={draft.about} busy={operation.busy} pick={next=>{
+      {!hasOwnWords(board,draft.text) && <Suggested board={board} about={draft.about} busy={operation.busy} pick={next=>{
         setDraft(next);
         document.getElementById("chat-question")?.focus();
-      }}/>
+      }}/>}
     </>)}
+    {(!help || closed) && unheard(board,allowed,operation.error!=="") && <Listeners className="overview-small"/>}
     {thread && total>0 && <Remove thread={thread.id} open={removing} setOpen={setRemoving} sessionLost={sessionLost}
       onDone={()=>{
         setAsked("");
         setNotice("Đã xóa cuộc hỏi đáp.");
-        setData({...board,thread:null,total:0,messages:[]});
+        setData(emptied(board));
         refresh();
       }}/>}
   </section>;
@@ -136,8 +155,9 @@ function Ask({board,draft,busy,error,back,change,send}:{
     send(text,about);
   }}>
     <label htmlFor="chat-question">Câu hỏi của bạn</label>
-    <p id="chat-hint" className="overview-small">Đừng viết tên, số điện thoại hay địa chỉ của bạn hoặc của người khác. Ngày tháng,
-      số dài, địa chỉ thư và đường dẫn được che trước khi lưu. Tối đa {longest} ký tự.</p>
+    <p id="chat-hint" className="overview-small">Đừng viết tên, số điện thoại hay địa chỉ của bạn hoặc của người khác. Máy
+      không nhận ra tên người. Trước khi lưu, máy che phần lớn ngày tháng, số dài, địa chỉ thư và đường dẫn, nhưng có thể
+      sót. Tối đa {longest} ký tự.</p>
     <textarea id="chat-question" name="question" rows={3} required minLength={shortest} maxLength={longest} ref={box}
       aria-describedby="chat-hint" readOnly={busy} value={text} onChange={event=>change({text:event.currentTarget.value,about})}/>
     {/* For the eye alone. Read out on every key it would drown what is typed. */}
@@ -210,6 +230,7 @@ function Turn({turn,focus,sessionLost,remove}:{turn:Question;focus:boolean;sessi
       <p>Câu này đang nằm trong cuộc hỏi đáp. Nếu không muốn giữ, bạn có thể xóa cả cuộc hỏi đáp.</p>
       <button type="button" className="plain" onClick={remove}>Xóa cuộc hỏi đáp</button>
     </Help>:reason && !watched && <p>{stopText(reason)}</p>}
+    {reason==="not_told" && <Listeners className="overview-small"/>}
     {article && <div className="chat-answer">
       {article.withdrawn>0 && <p className="overview-note">{article.withdrawn} ý đã được gỡ vì câu sách làm căn cứ không còn
         được dùng.</p>}
@@ -241,8 +262,8 @@ function Quoted({turn,sessionLost}:{turn:Question;sessionLost:()=>void}) {
   const cited=new Set([...article?.claims??[],...article?.summary?[article.summary]:[]].flatMap(part=>part.statements));
   const statements=allStatements(evidence).filter(item=>cited.has(item.id));
   return <div className="overview-quotes">
-    <Quotations statements={statements} titles={new Map(sources.map(book=>[book.id,book.title]))}/>
     <CutNote items={statements}/>
+    <Quotations statements={statements} titles={new Map(sources.map(book=>[book.id,book.title]))}/>
     <Books items={sources}/>
     <WrittenWith reading={data}/>
   </div>;
@@ -260,9 +281,8 @@ function Help({focus,children}:{focus:boolean;children:React.ReactNode}) {
     <h3 tabIndex={-1} ref={title}>Có người sẵn sàng nghe bạn</h3>
     <p>Trang không trả lời được câu này. Nếu bạn đang thấy quá sức hay có ý nghĩ làm đau mình, xin đừng ở một mình với nó.</p>
     <ul>
-      <li>Nếu đang có nguy hiểm, hãy gọi ngay <a href="tel:115">115</a>.</li>
-      <li>Đường dây nóng Ngày Mai <a href="tel:0963061414">096 306 1414</a> nghe máy từ 13:00 đến 20:30, thứ Tư đến Chủ
-        nhật.</li>
+      <li>Nếu đang có nguy hiểm, hãy gọi ngay {emergency}.</li>
+      <li>Đường dây nóng {hotline.name} {hotline.call} nghe máy từ {hotline.hours}.</li>
       <li>Nói với một người bạn tin cậy cũng giúp được nhiều. Bạn có thể nhờ họ ở cạnh lúc này.</li>
     </ul>
     {children}
