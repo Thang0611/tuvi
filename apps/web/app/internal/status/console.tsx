@@ -11,7 +11,7 @@ const labels: Record<ServiceStatus, string> = {
 };
 const services = { api: "API", database: "PostgreSQL", redis: "Redis", worker: "Celery Worker" };
 const keys = Object.keys(services) as (keyof typeof services)[];
-const environments = { local: "Cục bộ", test: "Kiểm thử", staging: "Tiền triển khai" };
+const environments = { local: "Cục bộ", test: "Kiểm thử", production: "Chính thức" };
 const schema = { compatible: "Tương thích", incompatible: "Không tương thích", unknown: "Chưa xác định" };
 const time = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh", timeStyle: "medium", dateStyle: "short"

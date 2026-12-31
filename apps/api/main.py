@@ -81,9 +81,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         health = connect(settings)
         app.state.health = health
-        sweepers = []
-        if settings.environment in {"local", "test"}:
-            sweepers.append(asyncio.create_task(preview.cleanup(health.db, settings.timeout)))
+        sweepers = [asyncio.create_task(preview.cleanup(health.db, settings.timeout))]
         if accounts_enabled:
             sweepers.append(asyncio.create_task(accounts.cleanup(health.db, settings.timeout)))
         if usage:

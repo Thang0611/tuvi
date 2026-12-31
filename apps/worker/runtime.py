@@ -1,4 +1,4 @@
-"""Local/test configuration shared by the worker, monitor and healthcheck."""
+"""Configuration shared by the worker, monitor and healthcheck."""
 
 import json
 import os
@@ -44,7 +44,7 @@ class Settings:
             "CONFIG_MODULE",
         )
         if (
-            environment not in {"local", "test"}
+            environment not in {"local", "test", "production"}
             or not re.fullmatch("[a-f0-9]{40}", build)
             or not re.fullmatch("[a-zA-Z0-9.-]+", host)
             or not 1 <= port <= 65535

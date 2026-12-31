@@ -29,7 +29,7 @@ test("accepts the internal report and rejects other endpoint and error bodies", 
 
 test("preserves the OpenAPI fields including a UTC timestamp with microseconds", () => {
   const report = healthy();
-  for (const environment of ["local", "test", "staging"]) {
+  for (const environment of ["local", "test", "production"]) {
     const input = { ...report, build: { commit: "abcdef0123".repeat(4), environment } };
     assert.deepEqual(parseStatus(input), input);
   }
@@ -69,7 +69,7 @@ test("rejects malformed builds, service shapes and enum values", () => {
   for (const commit of ["a".repeat(39), "A".repeat(40), "a".repeat(41), [report.build.commit]]) {
     assert.equal(parseStatus({ ...report, build: { ...report.build, commit } }), null);
   }
-  for (const build of [null, [], { ...report.build, environment: "production" }]) {
+  for (const build of [null, [], { ...report.build, environment: "staging" }]) {
     assert.equal(parseStatus({ ...report, build }), null);
   }
   assert.equal(parseStatus({ ...report, status: "ok" }), null);

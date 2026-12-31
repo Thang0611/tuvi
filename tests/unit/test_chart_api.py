@@ -133,17 +133,21 @@ def test_chart_failure_and_logs(client: TestClient, caplog: pytest.LogCaptureFix
         assert str(marker) not in "".join(logs)
 
 
-def test_staging_blocks_guest_charts_even_with_flag(config: Settings) -> None:
+def test_production_serves_guest_charts_over_https_only(config: Settings) -> None:
     from unittest.mock import AsyncMock, patch
 
-    settings = config.model_copy(update={"environment": "staging", "chart_enabled": True})
+    settings = config.model_copy(update={"environment": "production"})
+    path = CHARTS + "/" + str(uuid4())
     with (
         patch("apps.api.main.connect", return_value=AsyncMock()),
         TestClient(create_app(settings), base_url="https://testserver") as guest,
     ):
-        assert guest.post(CHARTS + "/preview", headers=POST, json=SOLAR).status_code == 403
-        assert guest.post(CHARTS, headers=POST, json=CREATE).status_code == 403
-        assert guest.get(CHARTS + "/" + str(uuid4())).status_code == 403
+        # Past the gate, a visitor without a session is told that nothing is there.
+        for scheme, status in (("https", 404), ("http", 403)):
+            guest.base_url = f"{scheme}://testserver"
+            assert guest.post(CHARTS, headers=POST, json=CREATE).status_code == status
+            for part in ("", "/periods?year=2026", "/overview"):
+                assert guest.get(path + part).status_code == status, (scheme, part)
 
 
 def test_upgrade_expires_s02_cookie(client: TestClient) -> None:
@@ -167,7 +171,7 @@ def test_local_http_is_opt_in_and_issues_a_dev_cookie(config: Settings) -> None:
         ("local", False, 403),
         ("local", True, 200),
         ("test", True, 403),
-        ("staging", True, 403),
+        ("production", True, 403),
     ):
         settings = config.model_copy(update={"environment": environment, "dev_http_enabled": flag})
         with (

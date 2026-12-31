@@ -111,7 +111,7 @@ def test_local_certificates_and_no_replacement(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("case", ["shared", "link", "staging"])
+@pytest.mark.parametrize("case", ["shared", "link", "production"])
 def test_refuse_non_local_or_unsafe_tls_directory(tmp_path: Path, case: str) -> None:
     folder = tmp_path / "secrets"
     folder.mkdir(mode=0o700)
@@ -120,7 +120,7 @@ def test_refuse_non_local_or_unsafe_tls_directory(tmp_path: Path, case: str) -> 
         folder.symlink_to(tmp_path / "secrets")
     elif case == "shared":
         folder.chmod(0o755)
-    result = issue(folder, "staging" if case == "staging" else "local")
+    result = issue(folder, "production" if case == "production" else "local")
     assert result.returncode != 0 and "init-tls:" in result.stderr
     assert not (folder / "tls").exists()
 
@@ -202,7 +202,7 @@ def test_dev_overlay_exposes_only_http_loopback() -> None:
         check=True,
         capture_output=True,
         timeout=20,
-        env={**os.environ, "APP_ENV": "staging"},
+        env={**os.environ, "APP_ENV": "production"},
     )
     services = json.loads(result.stdout)["services"]
     edge = services.pop("edge")

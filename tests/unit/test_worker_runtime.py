@@ -45,7 +45,7 @@ def test_import_is_inert(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "key,value",
     [
-        ("APP_ENV", "production"),
+        ("APP_ENV", "staging"),
         ("BUILD_SHA", "bad"),
         ("REDIS_HOST", "bad/1"),
         ("CELERY_BROKER_URL", "memory://"),
@@ -58,6 +58,15 @@ def test_reject_unsafe_config(
     monkeypatch.setenv(key, value)
     with pytest.raises(ValueError):
         celery_app.create_app()
+
+
+def test_worker_and_api_share_the_key_of_production(
+    config: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    with Settings.load().store() as store:
+        # The API looks for the signs of life of its own environment only.
+        assert store.key == "tuvi:production:monitor:v1"
 
 
 def test_secret_is_private(config: Settings, tmp_path: Path) -> None:

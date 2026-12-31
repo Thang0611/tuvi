@@ -1,4 +1,4 @@
-"""Local-only S02 guest endpoints. Parse bounded JSON without reflecting inputs."""
+"""S02 guest endpoints. Parse bounded JSON without reflecting inputs."""
 
 import asyncio
 import json
@@ -59,8 +59,7 @@ def via_https(request: Request) -> bool:
 
 
 def allowed(request: Request, settings: Settings) -> bool:
-    if settings.environment not in {"local", "test"}:
-        return False
+    """HTTPS in every environment. Only a developer's own machine may opt out of it."""
     headers = request.headers
     if not via_https(request) and not (
         settings.environment == "local"

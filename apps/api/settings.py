@@ -13,7 +13,9 @@ from src.adapters.writers import real_enabled
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
-    environment: Literal["local", "test", "staging"]
+    # production is the public site. It serves guests as test does, but over HTTPS only, and
+    # accounts, models and the plain HTTP of a developer's machine stay out of it.
+    environment: Literal["local", "test", "production"]
     build: str = Field(pattern="^[a-f0-9]{40}$")
     db_host: str = Field(min_length=1)
     redis_host: str = Field(min_length=1)
@@ -69,4 +71,6 @@ class Settings(BaseModel):
         )
         if len({cfg.api, cfg.redis, cfg.status_admin, cfg.status_viewer}) != 4:
             raise ValueError("Secrets must be distinct")
+        if cfg.environment == "production" and cfg.dev_http_enabled:
+            raise ValueError("DEV_HTTP_ENABLED is for local development")
         return cfg

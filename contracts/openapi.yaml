@@ -141,7 +141,7 @@ paths:
                         enum:
                         - local
                         - test
-                        - staging
+                        - production
                   checked_at:
                     type: string
                     format: date-time

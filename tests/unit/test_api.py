@@ -191,8 +191,8 @@ def basic(name: str, password: str) -> str:
     return "Basic " + b64encode(f"{name}:{password}".encode()).decode()
 
 
-def test_staging_requires_https(config: Settings) -> None:
-    app = create_app(config.model_copy(update={"environment": "staging"}))
+def test_production_requires_https(config: Settings) -> None:
+    app = create_app(config.model_copy(update={"environment": "production"}))
     with patch("apps.api.main.connect", return_value=AsyncMock()), TestClient(app) as session:
         headers = {
             "Authorization": basic("admin", config.status_admin.get_secret_value()),
@@ -433,8 +433,53 @@ def test_preview_content_and_expiry(client: TestClient, caplog: pytest.LogCaptur
     assert r.json()["code"] == "PREVIEW_UNAVAILABLE" and "QA_PRIVATE" not in r.text
 
 
-def test_preview_disabled_in_staging(config: Settings) -> None:
-    app = create_app(config.model_copy(update={"environment": "staging"}))
-    with patch("apps.api.main.connect", return_value=AsyncMock()), TestClient(app) as session:
-        for url in (PREVIEW, PREVIEW + "/delete"):
-            assert session.post(url, headers=HEADERS, json=SOLAR).status_code == 403
+def test_production_serves_guests_over_https_only(config: Settings) -> None:
+    """The public site: previews work behind the TLS edge, nothing made for development does."""
+    from datetime import UTC, datetime
+
+    health = AsyncMock()
+    health.db.save_preview.return_value = (uuid4(), datetime(2030, 1, 1, tzinfo=UTC), True)
+    app = create_app(config.model_copy(update={"environment": "production"}))
+    with patch("apps.api.main.connect", return_value=health), TestClient(app) as session:
+        r = session.post(PREVIEW, headers=HEADERS, json=SOLAR)
+        assert r.status_code == 200 and r.json()["can_create"] is True
+        assert "Secure" in r.headers["set-cookie"]
+        for scheme in ({}, {"X-Forwarded-Proto": "http"}):
+            headers = {"X-Tuvi-Preview": "1", **scheme}
+            for url in (PREVIEW, PREVIEW + "/delete"):
+                assert session.post(url, headers=headers, json=SOLAR).status_code == 403
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            assert session.get(path).status_code == 404
+        # Nobody else removes the drafts of guests once they expire.
+        health.db.purge_previews.assert_awaited()
+
+
+@pytest.mark.parametrize(
+    ("flag", "message"),
+    [("ACCOUNTS_ENABLED", "local/test"), ("DEV_HTTP_ENABLED", "DEV_HTTP_ENABLED")],
+)
+def test_production_refuses_what_is_only_for_trying_out(
+    config: Settings, monkeypatch: pytest.MonkeyPatch, flag: str, message: str
+) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    create_app()
+    monkeypatch.setenv(flag, "1")
+    with pytest.raises(ValueError, match=message):
+        create_app()
+
+
+def test_the_contract_names_the_same_environments(
+    config: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import yaml
+
+    spec = yaml.safe_load(Path("contracts/openapi.yaml").read_text())
+    report = spec["paths"][STATUS]["get"]["responses"]["200"]["content"]["application/json"]
+    names = report["schema"]["properties"]["build"]["properties"]["environment"]["enum"]
+    assert names == ["local", "test", "production"]
+    for name in names:
+        monkeypatch.setenv("APP_ENV", name)
+        assert Settings.load().environment == name
+    monkeypatch.setenv("APP_ENV", "staging")
+    with pytest.raises(ValueError):
+        Settings.load()

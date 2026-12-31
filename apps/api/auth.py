@@ -9,7 +9,9 @@ from apps.api.settings import Settings
 
 
 def require_admin(request: Request, config: Settings) -> None:
-    if config.environment == "staging" and request.scope["scheme"] != "https":
+    # The edge hands requests over in plain HTTP, so this report is closed in production. Its
+    # accounts never cross the public network: use the health of the containers instead.
+    if config.environment == "production" and request.scope["scheme"] != "https":
         raise HTTPException(403)
     values = request.headers.getlist("authorization")
     scheme, _, token = (values[0] if len(values) == 1 else "").partition(" ")

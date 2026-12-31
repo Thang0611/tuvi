@@ -3,7 +3,7 @@ export type ServiceStatus = typeof statuses[number];
 
 export interface SystemStatus {
   status: ServiceStatus;
-  build: { commit: string; environment: "local" | "test" | "staging" };
+  build: { commit: string; environment: "local" | "test" | "production" };
   checked_at: string;
   services: {
     api: { status: ServiceStatus };
@@ -51,7 +51,7 @@ export function parseStatus(input: unknown): SystemStatus | null {
   if (!isStatus(status) || !isUtc(checked_at) || !exact(build, "commit", "environment")) return null;
   const { commit, environment } = build;
   if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit) ||
-      (environment !== "local" && environment !== "test" && environment !== "staging")) return null;
+      (environment !== "local" && environment !== "test" && environment !== "production")) return null;
 
   if (!exact(services, "api", "database", "redis", "worker")) return null;
   const { api, database, redis, worker } = services;
