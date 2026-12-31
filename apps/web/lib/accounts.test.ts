@@ -57,6 +57,8 @@ test("S07 names every personal fact a model receives before anyone agrees", () =
     /cung mà sách dặn phải xem cùng/,/mô hình AI thứ hai đọc lại/,/câu hỏi và nhiều nhất ba câu bạn hỏi trước đó cùng lời đáp/,
     /không nhận ra tên người/])
     assert.match(aiNotice,sent);
+  // Rules find dates and numbers in most shapes, not in all.
+  assert.match(aiNotice,/phần lớn ngày tháng.*có thể sót/);
   // Measured on 31/12/2026: one palace leaves a few dozen possible births in sixty years.
   assert.match(aiNotice,/có thể dò ngược ra gần đúng ngày giờ sinh của bạn/);
   assert.doesNotMatch(aiNotice,/một phần/);

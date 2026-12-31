@@ -165,7 +165,7 @@ test("FR-75 says why a request was refused, and that nothing was lost",async()=>
   };
   assert.match((await failure(503,"AI_OFF"))[1],/tạm tắt.*Bài đã viết vẫn đọc được/);
   assert.match((await failure(503,"AI_BUDGET_REACHED"))[1],/mức chi.*không mất lượt/);
-  assert.match((await failure(429,"NO_TURNS_LEFT"))[1],/hết lượt/);
+  assert.match((await failure(429,"NO_TURNS_LEFT"))[1],/hết lượt.*hoặc/);
   assert.match((await failure(403,"CONSENT_REQUIRED"))[1],/đồng ý/);
   assert.match((await failure(409,"NOT_ENOUGH_EVIDENCE"))[1],/câu sách/);
   // An unknown code falls back on the status. The reply never chooses the words.
@@ -187,6 +187,8 @@ test("FR-75 tells every stop apart and returns the turn",()=>{
 test("FR-75 counts turns and says when the next one comes",()=>{
   assert.match(turnsText({per_day:3,left:2,next_at:null}),/Còn 2 trong 3 lượt/);
   assert.match(turnsText({per_day:3,left:0,next_at:"2026-12-31T05:00:00Z"}),/hết 3 lượt.*12:00/);
+  // The server also limits how often somebody asks, whatever comes of it, and does not say which limit it was.
+  assert.match(turnsText({per_day:3,left:0,next_at:null}),/hoặc đã xin rất nhiều lần/);
   assert.match(turnsText({per_day:0,left:0,next_at:null}),/chưa mở/);
   assert.equal(unavailableText(desk),null);
   assert.match(unavailableText({...desk,state:"off"})!,/tạm tắt/);

@@ -100,7 +100,10 @@ export function groupStatements(statements:Statement[]) {
 }
 
 /** The server puts this where a book speaks too harshly to be printed here. */
-export const isCut=(items:{quote:string}[])=>items.some(item=>item.quote.includes("(…)"));
+export const cut="(…)";
+export const isCut=(items:{quote:string}[])=>items.some(item=>item.quote.includes(cut));
+/** Goes on after the words that promise a quotation is whole. */
+export const exceptCut=(items:{quote:string}[])=>isCut(items)?`, trừ chỗ có dấu ${cut}`:"";
 
 /** Every statement on the page, with the title of the section that shows it. */
 export const shownIn=({sections:parts}:Overview)=>

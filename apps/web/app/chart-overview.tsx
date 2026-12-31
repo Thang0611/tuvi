@@ -1,9 +1,9 @@
 "use client";
 
-import {useEffect,useState} from "react";
+import {Fragment,useEffect,useState} from "react";
 import type {Chart} from "../lib/chart";
-import {coverageText,emptyText,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,sections,shownIn,type Book,
-  type Line,type Overview,type OverviewResult,type Section,type Statement} from "../lib/overview";
+import {coverageText,cut,emptyText,exceptCut,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,sections,
+  shownIn,type Book,type Line,type Overview,type OverviewResult,type Section,type Statement} from "../lib/overview";
 import {authorships,editions,pageText,verdicts} from "../lib/sources";
 import "./chart-overview.css";
 
@@ -49,26 +49,35 @@ function Reading({overview}:{overview:Overview}) {
   const gap=gapText(overview);
   const titles:Titles=new Map(overview.sources.map(book=>[book.id,book.title]));
   const everywhere=shownIn(overview);
+  const quoted=overview.sections.flatMap(({statements,open})=>[...statements,...open]);
   const verified=overview.sections.flatMap(section=>section.statements)
     .filter(item=>item.expert?.verdict==="verified").length;
   return <>
     {gap?<p data-overview-gap="">{gap}</p>:<>
       <p>Máy ghép phần này từ lá số và câu trích trong sách, không dùng AI. Bấm vào dòng “Căn cứ” để xem vì sao một câu
         khớp với lá số.</p>
-      <p className="overview-status" data-overview-verified={verified}>Câu trích giữ nguyên lời sách. {verified?
-        `${verified} câu đã được người có chuyên môn xác minh.`:"Chưa có câu nào được người có chuyên môn xác minh."}</p>
+      <p className="overview-status" data-overview-verified={verified}>
+        Câu trích giữ nguyên lời sách{exceptCut(quoted)}. {verified?
+          `${verified} câu đã được người có chuyên môn xác minh.`:"Chưa có câu nào được người có chuyên môn xác minh."}</p>
+      <CutNote items={quoted}/>
     </>}
     {overview.sections.map(section=>
       <SectionView key={section.id} section={section} titles={titles} everywhere={everywhere}/>)}
-    <CutNote items={overview.sections.flatMap(({statements,open})=>[...statements,...open])}/>
     <Books items={overview.sources}/>
     {overview.knowledge_version && <p className="overview-small">Bản tri thức {overview.knowledge_version}</p>}
   </>;
 }
 
-/** Once for all the quotations of a list, under them. */
+/** Once for all the quotations of a list, above them: the mark is met before the end of the page. */
 export function CutNote({items}:{items:{quote:string}[]}) {
-  return isCut(items) && <p className="overview-small" data-cut-note="">Dấu (…) là chỗ sách nói nặng lời, trang không in.</p>;
+  return isCut(items) && <p className="overview-small" data-cut-note="">Dấu {cut} là chỗ sách nói nặng lời, trang không in.</p>;
+}
+
+/** The words of a book. Read aloud, the mark would be silence, so there it has a name. */
+export function Quote({text}:{text:string}) {
+  return <blockquote>{text.split(cut).map((part,index)=><Fragment key={index}>
+    {index>0 && <span role="img" aria-label="chỗ này trang không in">{cut}</span>}{part}
+  </Fragment>)}</blockquote>;
 }
 
 export function Books({items}:{items:Book[]}) {
@@ -103,7 +112,7 @@ function SectionView({section,titles,everywhere}:{section:Section;titles:Titles;
         <p>Đây không phải nhận định về lá số. Máy thiếu dữ kiện hoặc chưa hiểu hết câu, nên để riêng và ghi lý do.
           {section.open_hidden>0 && ` ${section.open_hidden} câu trong số này không hiện vì lời nặng nề.`}</p>
         <ul>{open.map(item=><li key={item.id}>
-          <blockquote>{item.quote}</blockquote>
+          <Quote text={item.quote}/>
           <p className="overview-small">{titles.get(item.source)}, {pageText(item.pages)}.
             {" "}{item.reasons.map(reasonText).join(". ")}.</p>
         </li>)}</ul>
@@ -135,7 +144,7 @@ function StatementView({statement,opposite,titles}:{statement:Statement;opposite
     opposite,
   ].filter(Boolean);
   return <li data-statement={statement.id}>
-    <blockquote>{statement.quote}</blockquote>
+    <Quote text={statement.quote}/>
     {notes.length>0 && <p className="overview-note">{notes.join(" ")}</p>}
     <details>
       <summary>Căn cứ: {titles.get(statement.source)}, {pageText(statement.pages)}
@@ -150,7 +159,8 @@ function StatementView({statement,opposite,titles}:{statement:Statement;opposite
           <dd>Trường hợp chung. Có câu cụ thể hơn cũng khớp với lá số này.</dd>
         </>}
         <dt>Máy đã kiểm</dt>
-        <dd>Trích đúng nguyên văn. Điều kiện của câu, theo cách máy đọc, khớp với các dữ kiện trên.</dd>
+        <dd>Trích đúng nguyên văn{exceptCut([statement])}. Điều kiện của câu, theo cách máy đọc, khớp với các dữ kiện
+          trên.</dd>
         <dt>Chuyên môn</dt>
         <dd data-expert={expert?.verdict??""}>{expert?
           `${verdicts[expert.verdict]}. ${expert.reviewer}, ${expert.reference}, ${expert.reviewed_on}`:"Chưa ai xác minh"}</dd>

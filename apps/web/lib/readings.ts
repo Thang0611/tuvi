@@ -103,7 +103,8 @@ const isReading:Guard<Reading>=(value):value is Reading=>{
 const refusals:Record<string,string>={
   AI_OFF:"Phần viết bài đang tạm tắt. Bài đã viết vẫn đọc được.",
   AI_BUDGET_REACHED:"Đã chạm mức chi cho AI của tháng này nên chưa nhận bài mới. Bạn không mất lượt.",
-  NO_TURNS_LEFT:"Bạn đã dùng hết lượt của 24 giờ. Bài đã viết vẫn đọc được.",
+  NO_TURNS_LEFT:"Trang tạm ngừng nhận bài mới của bạn, vì bạn đã hết lượt của 24 giờ hoặc đã xin rất nhiều lần. "+
+    "Bài đã viết vẫn đọc được.",
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
   NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về phần này nên máy không viết bài. Hãy chọn phần khác.",
 };
@@ -183,10 +184,12 @@ export const stateNames:Record<ReadingState,string>={
   queued:"Đang chờ",running:"Đang viết",ready:"Đã xong",needs_review:"Không hiện được",canceled:"Đã dừng",
 };
 
+/** The server also limits how often somebody asks, whatever comes of it, and does not say which limit it was. */
 export function turnsText({per_day,left,next_at}:Turns) {
   if (!per_day) return "Hiện chưa mở lượt viết bài nào.";
   if (left) return `Còn ${left} trong ${per_day} lượt của 24 giờ. Bài không hoàn thành thì không tính lượt.`;
-  return `Đã dùng hết ${per_day} lượt của 24 giờ.${next_at?` Có lượt mới lúc ${when(next_at)}.`:""}`;
+  return `Trang tạm ngừng nhận bài mới của bạn, vì bạn đã hết ${per_day} lượt của 24 giờ hoặc đã xin rất nhiều lần.${
+    next_at?` Bạn xin tiếp được từ ${when(next_at)}.`:""}`;
 }
 
 /** Why nothing can be asked for now, or null when it can. */

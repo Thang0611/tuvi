@@ -14,6 +14,8 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
   // The private area of this account stays while the session is checked, out of sight. Coming back from another tab
   // closes nothing that was open and loses nothing that was typed.
   const [account,setAccount]=useState<Account|null>(null);
+  /** Somebody was signed in here and has not signed out here. Without an account, the session ended by itself or elsewhere. */
+  const [entered,setEntered]=useState(false);
   const check=useRef<AbortController|null>(null);
   const signingOut=useRef<AbortController|null>(null);
   const signOutRequired=useRef(false);
@@ -31,6 +33,7 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
 
   const settle=useCallback((user:Account|null)=>{
     setAccount(user);
+    if (user) setEntered(true);
     setSession(user?"signed-in":"signed-out");
   },[]);
 
@@ -108,6 +111,7 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     signOutRequired.current=true;
     check.current?.abort();
     setAccount(null);
+    setEntered(false);
     setSession("signing-out");
     try {
       await accountApi.logout(controller.signal);
@@ -141,7 +145,7 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
       <AccountError message="Chưa kiểm tra được phiên. Hãy thử lại."/>
       <button className="plain" type="button" onClick={()=>void refresh()}>Kiểm tra lại phiên</button>
     </>}
-    {session==="signed-out" && <AccountAccess onLogin={signedIn}
+    {session==="signed-out" && <AccountAccess ended={entered} onLogin={signedIn}
       onReset={()=>channel.current?.postMessage("changed")}/>}
     {account && <div key={account.id} ref={privateArea} data-account-private="">
       <div className="account-actions account-session">
