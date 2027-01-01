@@ -2,6 +2,7 @@
 # One made-up visitor walks through a running site: home page, preview, chart, years, overview.
 # What must stay closed is tried as well. The chart expires by itself.
 #   bash ops/scripts/smoke-site.sh https://host[:port]     CURL_CA_BUNDLE names a private CA
+# SMOKE_ACCOUNTS=1 where compose.invited.yaml is layered.
 set -euo pipefail
 origin=${1:?Usage: smoke-site.sh https://host[:port]}
 cd "$(dirname "$0")/../.."
@@ -29,7 +30,14 @@ chart=$(field chart_version_id)
 ask 200 "/v1/charts/$chart"
 ask 200 "/v1/charts/$chart/periods?year=2027"
 ask 200 "/v1/charts/$chart/overview"
-for path in /docs /openapi.json /internal/status /v1/internal/status /quan-tri /v1/admin/me /v1/me; do
+for path in /docs /openapi.json /internal/status /v1/internal/status /quan-tri /v1/admin/me; do
     ask 404 "$path"
 done
+if [[ ${SMOKE_ACCOUNTS:-0} == 1 ]]; then # Where people have accounts, and nobody is signed in here.
+    ask 401 /v1/me
+    ask 200 /v1/products
+    ask 404 /v1/payments/webhook -H 'Content-Type: application/json' -d '{}'
+else
+    ask 404 /v1/me
+fi
 echo "The site answers as it should"
