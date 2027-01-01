@@ -1,8 +1,9 @@
 "use client";
 
-import {useCallback,useEffect} from "react";
+import {useCallback,useEffect,useState} from "react";
 import {when} from "../lib/format";
-import {contentGroups,followBoard,outlookOf,reportApi,reportPath,stateText,toWrite,type ReportBoard} from "../lib/reports";
+import {contentGroups,firstTemplate,followBoard,outlookOf,reportApi,reportPath,stateText,templateNames,toWrite,type ReportBoard,
+  type TemplateId} from "../lib/reports";
 import {RefusedError} from "../lib/readings";
 import {buyPath} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
@@ -14,6 +15,7 @@ import {ContentGroups,loadReports} from "./report-parts";
 import {loadShop} from "./shop-parts";
 
 const nobody=()=>{};
+const loadTemplates=async(signal:AbortSignal)=>({list:await reportApi.templates(signal)});
 const follow=({board}:{board:ReportBoard|null})=>followBoard(board);
 
 /** The PDF of a saved chart, under its articles. Says nothing where no reports are made. found tells the page above that
@@ -38,8 +40,8 @@ export function ProfileReports({profile,agreement,sessionLost,found}:{
     {board && (!board.available?<Offer board={board} profile={profile}/>:!allowed?<div data-report-consent="">
       <p>Báo cáo có bài luận do AI viết, nên bạn cần đồng ý cho xử lý dữ liệu bằng AI trước khi làm.</p>
       <button type="button" className="plain" onClick={()=>goTo("reading-title")}>Đọc và đồng ý ở phần Bài luận</button>
-    </div>:<Make board={board} busy={operation.busy} error={operation.error} make={year=>void operation.run(signal=>
-      reportApi.create(profile,year,signal).catch(failure=>{
+    </div>:<Make board={board} busy={operation.busy} error={operation.error} make={(year,template)=>void operation.run(signal=>
+      reportApi.create(profile,year,signal,template).catch(failure=>{
         // Whatever refused it may have changed what the button would do.
         if (failure instanceof RefusedError) refresh();
         throw failure;
@@ -48,8 +50,9 @@ export function ProfileReports({profile,agreement,sessionLost,found}:{
       <h3>Báo cáo đã làm</h3>
       <ul className="report-rows">{board.items.map(item=><li key={item.id} data-report-item={item.state}>
         <div>
-          <PublicLink href={reportPath(item.id)} aria-label={`Mở báo cáo năm ${item.year}, làm lúc ${when(item.created_at)}`}>
+          <PublicLink href={reportPath(item.id)} aria-label={`Mở báo cáo năm ${item.year}, mẫu ${templateNames[item.template]}, làm lúc ${when(item.created_at)}`}>
             Năm {item.year}</PublicLink>
+          <p>Mẫu {templateNames[item.template]}</p>
           <p>Làm lúc {when(item.created_at)}, mã {item.code}</p>
         </div>
         <span>{stateText(item)}</span>
@@ -66,8 +69,12 @@ function Offer({board:{sections,state},profile}:{board:ReportBoard;profile:strin
     {buying && <> <PublicLink href={buyPath({product:"tron_la_so",profile})}>Xem báo giá trọn lá số</PublicLink></>}</p>;
 }
 
-function Make({board,busy,error,make}:{board:ReportBoard;busy:boolean;error:string;make:(year:number)=>void}) {
+function Make({board,busy,error,make}:{board:ReportBoard;busy:boolean;error:string;make:(year:number,template:TemplateId)=>void}) {
   const {years,sections}=board;
+  // Without the list the first template is still there to be asked for.
+  const {data:templates}=useLoaded(loadTemplates,nobody);
+  const [template,setTemplate]=useState<TemplateId>(firstTemplate);
+  const chosen=templates?.list?.find(item=>item.id===template);
   const outlook=outlookOf(board);
   const missing=toWrite(board).length;
   return <>
@@ -80,8 +87,17 @@ function Make({board,busy,error,make}:{board:ReportBoard;busy:boolean;error:stri
       Phần đã mở vẫn giữ nguyên.</p>}
     {(outlook==="ready" || outlook==="writes") && <form method="post" data-report-ask="" onSubmit={event=>{
       event.preventDefault();
-      make(Number(new FormData(event.currentTarget).get("year")));
+      make(Number(new FormData(event.currentTarget).get("year")),template);
     }}>
+      {templates?.list && <>
+        <label>Mẫu báo cáo
+          <select name="template" value={template} aria-describedby="report-template"
+            onChange={event=>setTemplate(event.currentTarget.value as TemplateId)}>
+            {templates.list.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
+        <p id="report-template" className="overview-small">{chosen?.summary} <a href="/mau-bao-cao">So các mẫu</a></p>
+      </>}
       <label>Năm muốn xem
         <select name="year" defaultValue={years.default} aria-describedby="report-year">
           {Array.from({length:years.last-years.first+1},(_,at)=>years.first+at).map(year=><option key={year}>{year}</option>)}

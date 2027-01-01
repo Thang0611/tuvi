@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
 from apps.api.readings import evidence
-from src.application.report import PRODUCT, Content, mail_key, report_key
+from src.application.report import PRODUCT, Content, ReportError, mail_key, report_key
 from tests.unit.test_profiles_db import AUTH, PASSWORD, PROFILES
 from tests.unit.test_readings_db import PALACE, checked
 from tests.unit.test_shop_api import SaleCase
@@ -209,6 +209,67 @@ class ReportTest(ReportCase):
         self.make(client, profile, year=2028)
         self.assertEqual(self.look(client, second["id"])["state"], "waiting")
         self.assertEqual(self.count("readings"), report["total"])
+
+    def test_the_templates_are_for_everybody(self) -> None:
+        with TestClient(create_app()) as client:
+            reply = client.get("/v1/report-templates")
+            listed = checked(reply, "/v1/report-templates", "get")["templates"]
+            self.assertEqual([one["id"] for one in listed], ["bao-cao-1", "song-he-1"])
+            self.assertEqual(client.get("/v1/report-templates?x=1").status_code, 422)
+        with patch.dict(os.environ, {"REPORTS_ENABLED": "0", "MAIL_ENABLED": "0"}):
+            with TestClient(create_app()) as client:
+                self.assertEqual(client.get("/v1/report-templates").status_code, 404)
+
+    def asked(self, client: TestClient, profile: str, template: Any, status: int = 202) -> Any:
+        wanted = {"profile_id": profile, "year": 2027, "template": template}
+        reply = client.post(REPORTS, headers=AUTH, json=wanted)
+        self.assertEqual(reply.status_code, status, reply.text)
+        return checked(reply, REPORTS, "post")
+
+    def test_another_template_is_another_report(self) -> None:
+        client, profile = self.customer()
+        self.topped_up(client)
+        self.assertEqual(self.asked(client, profile, "song-he-1", 402)["code"], "PAYMENT_REQUIRED")
+        self.buy(client, profile=profile, pay="xu")
+        for wrong in ("song-he-2", "", None, 1, ["bao-cao-1"]):
+            with self.subTest(wrong):
+                got = self.asked(client, profile, wrong, 422)
+                self.assertEqual(got["code"], "VALIDATION_ERROR")
+        money = self.wallet(client)["balance"]
+        first = self.make(client, profile)
+        self.assertEqual(
+            (first["template"], first["versions"]["template"]), ("bao-cao-1", "bao-cao-1")
+        )
+        self.assertEqual(self.asked(client, profile, "bao-cao-1", 200)["id"], first["id"])
+        second = self.asked(client, profile, "song-he-1")
+        self.assertEqual(second["template"], "song-he-1")
+        self.assertNotEqual(second["id"], first["id"])
+        self.assertEqual(self.asked(client, profile, "song-he-1", 200)["id"], second["id"])
+        # The unfinished report of the other template is left alone, and nothing is paid twice.
+        self.assertEqual(self.look(client, first["id"])["state"], "waiting")
+        self.assertEqual(self.wallet(client)["balance"], money)
+        self.assertEqual(self.count("readings"), first["total"])
+        frozen = [
+            Content.opened(row[0])
+            for row in self.admin.execute(
+                "SELECT tuvi.profile_decrypt(encrypted_content,%s) FROM tuvi.reports"
+                " ORDER BY created_at",
+                (self.key,),
+            ).fetchall()
+        ]
+        self.assertEqual([one.template for one in frozen], ["bao-cao-1", "song-he-1"])
+        self.assertIsNone(frozen[0].bat_tu)
+        assert frozen[1].bat_tu
+        self.assertEqual(frozen[1].bat_tu["annual"]["year"], 2027)
+
+    def test_a_birth_too_rough_for_its_pillars_keeps_the_first_template(self) -> None:
+        client, profile = self.owner()
+        refusal = ReportError("TERM_BOUNDARY")
+        with patch("apps.api.reports.four_pillars", side_effect=refusal):
+            self.assertEqual(self.asked(client, profile, "song-he-1", 409)["code"], "TERM_BOUNDARY")
+        self.assertEqual(self.count("reports"), 0)
+        self.assertEqual(self.count("readings"), 0)
+        self.make(client, profile)
 
     def test_two_clicks_are_one_report(self) -> None:
         client, profile = self.owner()

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.17.0
+  version: 1.19.0
 paths:
   /health/live:
     get:
@@ -2602,10 +2602,12 @@ paths:
       description: >-
         Làm báo cáo PDF của một lá số đã mua trọn hoặc mua lẻ đủ mọi phần, không tính thêm tiền. Máy chủ chốt ngay nội dung,
         mẫu và danh sách phần, rồi xin bài cho các phần chưa có. Bài đã có thì dùng lại. Xin lại cùng
-        một nội dung thì nhận đúng báo cáo đang có, kèm mã 200. Báo cáo cũ của cùng năm chưa xong thì
+        một nội dung thì nhận đúng báo cáo đang có, kèm mã 200. Báo cáo cũ của cùng năm và cùng mẫu chưa xong thì
         bị thay. Lỗi riêng: PAYMENT_REQUIRED là lá số còn phần chưa mở, CONSENT_REQUIRED,
         YEAR_OUT_OF_RANGE, AI_OFF, AI_BUDGET_REACHED, NO_TURNS_LEFT, NOT_ENOUGH_EVIDENCE,
-        TOO_MANY_REPORTS.
+        TOO_MANY_REPORTS. Mẫu song-he-1 cần cùng quyền, thêm TERM_BOUNDARY (giờ sinh chưa đủ chính xác
+        ở ranh tiết khí) và BAT_TU_UNSUPPORTED (ngày sinh trước 02/1900). Khi đó mẫu bao-cao-1 vẫn
+        dùng được. Đổi mẫu hoặc năm xem là một báo cáo khác. Mẫu không có trong sổ thì 422.
       security:
       - accountSession: []
         accountHeader: []
@@ -4335,6 +4337,32 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/report-templates:
+    get:
+      operationId: listReportTemplates
+      description: Các mẫu báo cáo và lược đồ đầu vào của từng mẫu. Không cần đăng nhập. Chỉ có khi REPORTS_ENABLED bật.
+      security: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportTemplateList'
+              examples:
+                report-templates:
+                  externalValue: examples/report-templates.json
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
 components:
   securitySchemes:
     previewHeader:
@@ -4379,6 +4407,76 @@ components:
         type: string
         const: no-store
   schemas:
+    ReportTemplateList:
+      type: object
+      required:
+      - templates
+      additionalProperties: false
+      properties:
+        templates:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - id
+            - version
+            - name
+            - summary
+            - contents
+            - charts
+            - systems
+            - conditions
+            - input
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                enum:
+                - bao-cao-1
+                - song-he-1
+              version:
+                type: integer
+                minimum: 1
+              name:
+                type: string
+                minLength: 1
+              summary:
+                type: string
+                minLength: 1
+              contents:
+                type: array
+                minItems: 1
+                items:
+                  type: string
+                  minLength: 1
+              charts:
+                type: integer
+                minimum: 1
+              systems:
+                type: array
+                minItems: 1
+                items:
+                  type: string
+                  enum:
+                  - tu_vi
+                  - bat_tu
+              conditions:
+                type: string
+                minLength: 1
+              input:
+                type: object
+                required:
+                - type
+                - required
+                - additionalProperties
+                - properties
+    ReportTemplateId:
+      description: bao-cao-1 là trọn lá số, song-he-1 là Tử Vi và Bát Tự.
+      type: string
+      enum:
+      - bao-cao-1
+      - song-he-1
     ProfilePlace:
       type: object
       required:
@@ -4662,7 +4760,8 @@ components:
             NOT_TOLD, QUESTION_RUNNING. Khi có bán hàng: PAYMENT_REQUIRED, QUESTIONS_USED_UP,
             SHOP_CLOSED, QUOTE_EXPIRED, XU_SHORT, ALREADY_OPEN, ALREADY_PAID, TOO_MANY_ORDERS,
             DELIVERED, READING_RUNNING, QUESTIONS_USED. Với báo cáo: YEAR_OUT_OF_RANGE,
-            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS.
+            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS,
+            TERM_BOUNDARY, BAT_TU_UNSUPPORTED.
           type: string
         request_id:
           type: string
@@ -7787,6 +7886,9 @@ components:
           type: integer
           minimum: 1900
           maximum: 2100
+        template:
+          description: Bỏ trống là bao-cao-1.
+          $ref: '#/components/schemas/ReportTemplateId'
     ReportContents:
       description: >-
         Một phần của báo cáo. article là có bài luận, thin là sách chưa nói đủ nên không luận, silent
@@ -7843,13 +7945,15 @@ components:
             $ref: '#/components/schemas/ReportSummary'
     ReportSummary:
       type: object
-      required: [id, code, year, state, reason, late, done, total, created_at, finished_at]
+      required: [id, code, year, template, state, reason, late, done, total, created_at, finished_at]
       additionalProperties: false
       properties: &reportSummary
         id: {type: string, format: uuid}
         code:
           $ref: '#/components/schemas/ReportCode'
         year: {type: integer, minimum: 1900, maximum: 2100}
+        template:
+          $ref: '#/components/schemas/ReportTemplateId'
         state:
           description: >-
             waiting là chờ tới lượt, writing là đang viết, checking là đủ bài và đang dựng, đang kiểm
@@ -7874,8 +7978,8 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
     Report:
       type: object
-      required: [id, code, year, state, reason, late, done, total, created_at, finished_at, profile,
-        sections, seconds_left, file, mail, versions]
+      required: [id, code, year, template, state, reason, late, done, total, created_at, finished_at,
+        profile, sections, seconds_left, file, mail, versions]
       additionalProperties: false
       properties:
         <<: *reportSummary

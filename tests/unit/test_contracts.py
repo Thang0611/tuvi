@@ -103,7 +103,11 @@ def test_openapi() -> None:
     }
     tickets = {"/v1/tickets", "/v1/tickets/lookup"}
     # Neither needs an account. What the gateway sends is known by its signature.
-    shop = {"/v1/products": ("get", []), "/v1/payments/webhook": ("post", ["gatewaySignature"])}
+    shop = {
+        "/v1/products": ("get", []),
+        "/v1/report-templates": ("get", []),
+        "/v1/payments/webhook": ("post", ["gatewaySignature"]),
+    }
     assert set(spec["paths"]) == (
         expected.keys()
         | account_methods.keys()

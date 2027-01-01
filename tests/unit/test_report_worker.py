@@ -23,7 +23,9 @@ from apps.worker.reports import ATTEMPTS, FAULTS, LATEST, SOON, TRIES, WAITS, Ha
 from src.adapters import typeset as adapter
 from src.adapters.writers import MODELS
 from src.application.reading import compose, reading_key, sealed
-from src.application.report import TEMPLATE, report_key
+from src.application.report import report_key
+from src.application.report_bat_tu import four_pillars
+from src.application.report_templates import BOTH
 from tests.unit.test_report_pages import LIBRARY, NAME, frozen, written
 from tests.unit.test_reports_db import ReportCase
 
@@ -73,17 +75,24 @@ class WorkerTest(ReportCase):
         return ident
 
     def started(
-        self, states: dict[str, str] | None = None, mark: str = "a", name: str = NAME
+        self,
+        states: dict[str, str] | None = None,
+        mark: str = "a",
+        name: str = NAME,
+        both: bool = False,
     ) -> UUID:
         """states: of each section, or the reason it ended without an article."""
         states = states or dict.fromkeys(FOUR, "ready")
         whole = frozen(name=name, opened=list(states))
+        if both:
+            four = four_pillars(whole.chart["birth"]["input"], 2027)
+            whole = whole._replace(template=BOTH, bat_tu=four)
         row = self.api.execute(
             """
             INSERT INTO tuvi.reports(owner_id,profile_id,mark,year,template,encrypted_content)
             VALUES (%s,%s,%s,2027,%s,tuvi.profile_encrypt(%s,%s)) RETURNING id
             """,
-            (self.owner, self.chart, mark * 64, TEMPLATE, whole.sealed(), report_key(KEY)),
+            (self.owner, self.chart, mark * 64, whole.template, whole.sealed(), report_key(KEY)),
         ).fetchone()
         assert row
         ident: UUID = row[0]
@@ -197,6 +206,12 @@ class WorkerTest(ReportCase):
         )
         self.assertNotIn(b"%PDF".hex(), row)
         self.assertNotIn(units[0].encode().hex(), row)
+
+    def test_a_report_of_both_systems(self) -> None:
+        report = self.started(both=True)
+        self.assertEqual(self.step(), "ready")
+        made, _ = self.opened(report)
+        self.assertTrue(made.startswith(b"%PDF-"))
 
     def test_a_worker_stopped_at_section_four_goes_on_from_there(self) -> None:
         report = self.started(dict.fromkeys(FOUR, "queued"))

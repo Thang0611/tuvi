@@ -1,0 +1,90 @@
+{
+  "templates": [
+    {
+      "id": "bao-cao-1",
+      "version": 1,
+      "name": "Trọn lá số",
+      "summary": "Báo cáo Tử Vi của một lá số: bảng lá số, câu sách, bài luận và dữ kiện năm xem.",
+      "contents": [
+        "Lá số",
+        "Tổng quan",
+        "Bài luận từng cung và chuyên đề",
+        "Phần không có bài luận",
+        "Năm xem",
+        "Giới hạn và nguồn"
+      ],
+      "charts": 1,
+      "systems": [
+        "tu_vi"
+      ],
+      "conditions": "Lá số đã mua trọn hoặc mua lẻ đủ mọi phần, và đã đồng ý cho xử lý dữ liệu bằng AI. Không tính thêm tiền.",
+      "input": {
+        "type": "object",
+        "required": [
+          "profile_id",
+          "year"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1900,
+            "maximum": 2100
+          },
+          "template": {
+            "const": "bao-cao-1"
+          }
+        }
+      }
+    },
+    {
+      "id": "song-he-1",
+      "version": 1,
+      "name": "Tử Vi và Bát Tự",
+      "summary": "Như báo cáo trọn lá số, thêm bốn trụ, đại vận Bát Tự và phần đặt hai hệ cạnh nhau. Phần Bát Tự chỉ có dữ kiện do máy tính, không có lời luận.",
+      "contents": [
+        "Lá số",
+        "Tổng quan",
+        "Bài luận từng cung và chuyên đề",
+        "Phần không có bài luận",
+        "Năm xem",
+        "Bát Tự: bốn trụ",
+        "Bát Tự: đại vận và năm xem",
+        "Điểm chung và khác biệt",
+        "Giới hạn và nguồn"
+      ],
+      "charts": 1,
+      "systems": [
+        "tu_vi",
+        "bat_tu"
+      ],
+      "conditions": "Lá số đã mua trọn hoặc mua lẻ đủ mọi phần, và đã đồng ý cho xử lý dữ liệu bằng AI. Không tính thêm tiền. Giờ sinh phải đủ chính xác để biết trụ khi sát ngày đổi tiết khí.",
+      "input": {
+        "type": "object",
+        "required": [
+          "profile_id",
+          "year"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1900,
+            "maximum": 2100
+          },
+          "template": {
+            "const": "song-he-1"
+          }
+        }
+      }
+    }
+  ]
+}

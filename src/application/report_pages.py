@@ -13,6 +13,8 @@ from unicodedata import normalize
 
 from src.application.reading import evidence_view, reader_article, subject, units_of
 from src.application.report import Content
+from src.application.report_bat_tu import bat_tu_pages, compare_pages
+from src.application.report_templates import BOTH
 from src.application.topics import TOPICS
 from src.domain.knowledge.tone import CUT
 
@@ -116,7 +118,7 @@ def pages(whole: Content, code: str, found: Sequence[Written], gone: Collection[
     }
     chart, period = whole.chart, whole.period
     names = {palace["id"]: palace["name"] for palace in chart["palaces"]}
-    data = {
+    data: dict[str, Any] = {
         "code": code,
         "made_on": _day(whole.made_on),
         "name": name,
@@ -133,9 +135,15 @@ def pages(whole: Content, code: str, found: Sequence[Written], gone: Collection[
         "books": [_book(shelf[ident]) for ident in shelf if ident in printed],
     }
     data["cut"] = _any_cut(told, read)
-    data = {name: _printable(value) for name, value in data.items()}
     chapters = ["la_so", "tong_quan", *(one.section for one in found)]
     chapters += [*(["khong_luan"] if unread else []), "nam_xem", "gioi_han"]
+    if whole.template == BOTH:
+        if whole.bat_tu is None:
+            raise Misfit("bat_tu")
+        data["bat_tu"], data["compare"] = bat_tu_pages(whole), compare_pages(whole)
+        data["versions"].append(_row("Bộ tính Bát Tự", whole.bat_tu["version"]))
+        chapters[-1:] = ["bat_tu", "bat_tu_van", "doi_chieu", "gioi_han"]
+    data = {name: _printable(value) for name, value in data.items()}
     return Pages(data, chapters, units)
 
 
