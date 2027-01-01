@@ -7,6 +7,14 @@ const [origin, secrets, evidence, sha] = process.argv.slice(2);
 const secret = user => fs.readFileSync(secrets + '/status_' + user, 'utf8').trim();
 const viewports = [360,390,768,1440];
 
+// Chromium on a busy machine sometimes does not answer a close. Every check is over by then, so the wait has an end.
+async function shut(name, closing) {
+  let timer;
+  const late = new Promise(resolve => { timer = setTimeout(resolve, 5000, true) });
+  if (await Promise.race([closing, late]) === true) console.error(name + ' did not close within 5 s');
+  clearTimeout(timer);
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || '/usr/bin/chromium'});
   try {
@@ -224,7 +232,8 @@ async function main() {
       await page.screenshot({path:evidence+'/failure.png',fullPage:true}).catch(()=>{});
       throw error;
     }
-    await context.close();
-  } finally { await browser.close() }
+    await shut('context', context.close());
+  } finally { await shut('browser', browser.close()) }
 }
-main().catch(e=>{console.error((String(e.stack).match(/integration\/[\w-]+\.cjs:\d+/g)||[]).join(' < '));console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});
+// The exit ends whatever is still open. Playwright stops its Chromium with the process.
+main().then(()=>process.exit(0), e=>{console.error((String(e.stack).match(/integration\/[\w-]+\.cjs:\d+/g)||[]).join(' < '));console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});

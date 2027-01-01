@@ -418,7 +418,7 @@ def exercise(project: str, *, https: bool, stage: str) -> None:
             finally:
                 assert browser.stdin
                 browser.stdin.close()
-            assert browser.wait(timeout=10) == 0
+            assert browser.wait(timeout=20) == 0
         check_logs()
     finally:
         compose("stop", timeout=120)
