@@ -7,7 +7,7 @@ import {notice} from "../lib/chart-facts";
 import type {ExportIdentity} from "../lib/chart-export";
 import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
 import {ChartExport} from "./chart-export";
-import {ChartOverview,goTo} from "./chart-overview";
+import {ChartOverview} from "./chart-overview";
 import {Icon} from "./symbols";
 import {ChartReport} from "./ticket-form";
 import "./chart.css";
@@ -20,14 +20,21 @@ const chartLayers=[
   ["flights","Phi hóa"],["rings","Vòng Thái Tuế · Bác Sĩ"],
 ] as const;
 
+const paneNames={reading:"Bài luận",chart:"Lá số",overview:"Tổng quan",chat:"Hỏi đáp",more:"Thêm"} as const;
+type Pane=keyof typeof paneNames;
+const paneOrder=Object.keys(paneNames) as Pane[];
+
 /**
- * children are more buttons beside the title. reading follows the overview.
+ * One part of the page at a time. The others stay in the page out of sight, so nothing that was typed or is on its way is lost.
+ * children are more buttons beside the title of a chart of this visit. more comes before what every chart has there.
  * profile is the ID of a saved profile, or null for the chart of this visit.
  */
-export function ChartReader({chart:base,children,reading,identity,profile=null}:{
-  chart:Chart;children?:React.ReactNode;reading?:React.ReactNode;identity?:ExportIdentity;profile?:string|null;
+export function ChartReader({chart:base,children,claim,reading,chat,more,identity,profile=null}:{
+  chart:Chart;children?:React.ReactNode;claim?:React.ReactNode;reading:React.ReactNode;chat?:React.ReactNode;more?:React.ReactNode;
+  identity?:ExportIdentity;profile?:string|null;
 }) {
   const saved=profile!==null;
+  const [pane,setPane]=useState<Pane>(saved?"reading":"chart");
   const periodsEnabled=periodsFeature && !saved;
   const [grid,setGrid]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
   const [zoom,setZoom]=useState(false);
@@ -37,7 +44,8 @@ export function ChartReader({chart:base,children,reading,identity,profile=null}:
   const [period,setPeriod]=useState<Period|null>(null);
   const [request,setRequest]=useState<PeriodResult|"loading"|null>(periodsEnabled?"loading":null);
   const [layers,setLayers]=useState({major:periodsEnabled,minor:periodsEnabled,transit:periodsEnabled});
-  const [shown,setShown]=useState({flights:true,rings:true});
+  // A small screen starts with the stars alone. The rest is one tap away.
+  const [shown,setShown]=useState({flights:grid,rings:grid});
   const loader=useMemo(()=>periodRequest(base),[base]);
   const view=useMemo(()=>presentPeriod(base,period,layers),[base,period,layers]);
   const exportLayers=useMemo(()=>({...view,...shown}),[view,shown]);
@@ -92,22 +100,27 @@ export function ChartReader({chart:base,children,reading,identity,profile=null}:
     if (viewport.current) viewport.current.scrollLeft=0;
   }
 
+  const of=(name:Pane)=>({"data-pane":name,hidden:pane!==name});
   return <article data-chart="" onKeyDown={event=>{
-    if (event.key==="Escape" && active) {
+    if (event.key==="Escape" && active && pane==="chart") {
       event.preventDefault();
       close();
     }
   }}>
-    <div className="chart-heading">
+    {!saved && <div className="chart-heading">
       <div>
-        {saved?<h2 tabIndex={-1} ref={heading}>Lá số đã lưu</h2>:<h1 tabIndex={-1} ref={heading}>Lá số</h1>}
-        <p>Lá số 12 cung an theo ngày giờ sinh đã đối chiếu. Chỉ để tham khảo.</p>
+        <h1 tabIndex={-1} ref={heading}>Lá số</h1>
+        {identity && <p>{identity.nickname && `${identity.nickname}, `}{identity.birth}</p>}
       </div>
-      <div className="chart-actions">
-        <button type="button" className="plain" data-to-overview="" onClick={()=>goTo("overview-title")}>Đọc tổng quan</button>
-        {children}
-      </div>
+      <div className="chart-actions">{children}</div>
+    </div>}
+    {claim}
+    <div className="chart-tabs" role="group" aria-label="Các phần của lá số">
+      {paneOrder.filter(name=>name!=="chat" || chat).map(name=><button key={name} type="button" data-tab={name}
+        aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>setPane(name)}>{paneNames[name]}</button>)}
     </div>
+    <div {...of("reading")}>{reading}</div>
+    <div {...of("chart")}>
     {base.status==="unverified" && <p className="chart-notice" role="note" data-chart-status={base.status}>
       <Icon name="alert"/>{notice}
     </p>}
@@ -204,12 +217,16 @@ export function ChartReader({chart:base,children,reading,identity,profile=null}:
         </section>
       </div>
     </div>
-    <ChartOverview chart={base} profile={profile}/>
-    {reading}
-    <ChartReport chart={base.chart_version_id}/>
-    <ChartExport chart={chart} locked={exportLocked} identity={identity} layers={exportLayers}/>
     <p className="chart-version">Quy tắc {chart.rules_version} · Lịch {chart.calendar_version}
       {period && <> · Lớp vận {period.version}</>}
     </p>
+    </div>
+    <div {...of("overview")}><ChartOverview chart={base} profile={profile}/></div>
+    {chat && <div {...of("chat")}>{chat}</div>}
+    <div {...of("more")}>
+      {more}
+      <ChartExport chart={chart} locked={exportLocked} identity={identity} layers={exportLayers}/>
+      <ChartReport chart={base.chart_version_id}/>
+    </div>
   </article>;
 }

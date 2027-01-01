@@ -21,7 +21,18 @@
 }
 .chart-heading, .chart-tools { justify-content: space-between }
 .chart-heading { padding-bottom: 20px; border-bottom: 1px solid var(--hairline) }
-.chart-heading .plain:first-child { border: 1px solid var(--teal); padding-inline: 16px }
+[data-pane][hidden] { display: none }
+.chart-tabs {
+  display: flex; flex-wrap: wrap; gap: 0 clamp(2px,1.5vw,16px); margin-block: 16px 20px; border-bottom: 1px solid var(--hairline)
+}
+.chart-tabs button {
+  min-height: 48px; padding: 8px clamp(7px,2vw,16px); color: var(--muted); font-weight: 600; font-size: clamp(.95rem,2.6vw,1.06rem)
+}
+.chart-tabs button[aria-pressed=true] { color: var(--jade); box-shadow: inset 0 -3px var(--teal) }
+.chart-tabs button:hover { color: var(--jade) }
+.chart-tabs button:focus-visible { outline-offset: -3px }
+/* Each part starts under the tabs. The line above it is theirs. */
+[data-pane] > .overview:first-child, [data-pane] > .tool:first-child { margin-top: 0; padding-top: 0; border-top: 0 }
 .chart-actions .plain { max-width: 100% }
 [data-chart] .chart-notice {
   display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 12px 16px;

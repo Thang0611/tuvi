@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {accountApi,aiNotice,purposes,type Consents,type Impact,
   type Profile,type ProfileDetail,type Purpose,type Receipt,type Sort} from "../lib/accounts";
 import {readSavedChart} from "../lib/chart";
-import {readChart} from "../lib/shop";
+import {chartPath,readChart} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
@@ -28,19 +28,27 @@ const purposeLabels:Record<Purpose,string>={
 /** What the parts below the choices need from them. consents is null until they are loaded. agree gives the consent to
  *  AI from further down the page. */
 export type Agreement={consents:Consents|null;agree:()=>void;busy:boolean;error:string;refresh:()=>void};
+const boxTitle="Quyền dữ liệu và AI";
 
-/** Both ways to answer live here, so closing a profile never loses an answer that is on its way. */
-export function AccountConsents({sessionLost,children}:{sessionLost:SessionLost;
+/** Both ways to answer live here, so closing a profile never loses an answer that is on its way. What somebody came for
+ *  stands first. The box opens by itself while nothing may be saved, unless quiet says that the page asks for that itself. */
+export function AccountConsents({sessionLost,quiet=false,children}:{sessionLost:SessionLost;quiet?:boolean;
   children:(agreement:Agreement)=>React.ReactNode}) {
   const {data:consents,setData,error,reload,refresh}=useLoaded(accountApi.consents,sessionLost,onReturn);
   const choice=useAccountOperation(sessionLost);
   const agreement=useAccountOperation(sessionLost);
+  const [opened,setOpened]=useState<boolean|null>(null);
+  const open=opened ?? (!quiet && (error!=="" || consents?.choices.profile_storage===false));
   const save=(operation:typeof choice,purpose:Purpose,granted:boolean)=>
     void operation.run(signal=>accountApi.saveConsent(purpose,granted,signal),setData);
 
   return <>
+    {children({consents,agree:()=>save(agreement,"ai_processing",true),busy:agreement.busy,error:agreement.error,
+      refresh})}
     <section className="account-card" aria-label="Quyền sử dụng dữ liệu">
-      <h2>Quyền sử dụng dữ liệu</h2>
+      {/* What opened by itself stays open once somebody answers in it. */}
+      <details data-account-rights="" open={open} onToggle={event=>setOpened(event.currentTarget.open)}>
+      <summary><h2>{boxTitle}</h2></summary>
       <p>Bạn chọn riêng từng mục đích. Tắt quyền lưu sẽ chặn việc lưu thêm. Hồ sơ đã lưu được giữ đến khi bạn xóa.</p>
       <LoadState ready={consents!==null} error={error} reload={reload}/>
       {consents && <>
@@ -61,36 +69,47 @@ export function AccountConsents({sessionLost,children}:{sessionLost:SessionLost;
         {choice.busy && <p role="status">Đang lưu lựa chọn…</p>}
         <AccountError message={choice.error}/>
       </>}
+      </details>
     </section>
-    {children({consents,agree:()=>save(agreement,"ai_processing",true),busy:agreement.busy,error:agreement.error,
-      refresh})}
   </>;
 }
 
-export function DraftClaim({previewId,suggestedName,sessionLost,canSave}:{
-  previewId:string;suggestedName:string;sessionLost:SessionLost;canSave:boolean;
+/** canSave is false until somebody has agreed to be stored. Then the button says both, and does both. */
+export function DraftClaim({previewId,suggestedName,sessionLost,canSave,agreed}:{
+  previewId:string;suggestedName:string;sessionLost:SessionLost;canSave:boolean;agreed:()=>void;
 }) {
-  const [saved,setSaved]=useState(false);
+  const [saved,setSaved]=useState("");
   const operation=useAccountOperation(sessionLost);
   return <section className="account-card" aria-label="Lưu hồ sơ này">
-    <h2>Lưu hồ sơ này</h2>
-    {saved?<p role="status">Đã lưu hồ sơ. Bạn có thể tiếp tục ở đây hoặc <a href="/ho-so">mở thư viện cá nhân</a>.</p>:
-      canSave?<form method="post" data-account-claim="" onSubmit={event=>{
+    <h2>Lưu lá số này</h2>
+    {saved?<>
+      <p role="status">Đã lưu lá số.</p>
+      <p><PublicLink className="primary" href={chartPath(saved)}>Mở lá số đã lưu</PublicLink></p>
+    </>:<form method="post" data-account-claim="" onSubmit={event=>{
         event.preventDefault();
         const name=String(new FormData(event.currentTarget).get("name")??"").trim();
-        void operation.run(signal=>accountApi.claim(previewId,name,signal),()=>setSaved(true));
+        void operation.run(async signal=>{
+          if (!canSave) await accountApi.saveConsent("profile_storage",true,signal);
+          return accountApi.claim(previewId,name,signal);
+        },profile=>{
+          setSaved(profile.id);
+          if (!canSave) agreed();
+        });
       }}>
-        <label>Tên hồ sơ
-          <input name="name" required maxLength={60} defaultValue={suggestedName || "Hồ sơ của tôi"}/>
+        <label>Tên lá số
+          <input name="name" required maxLength={60} defaultValue={suggestedName || "Lá số của tôi"}/>
         </label>
-        <button type="submit" className="primary" disabled={operation.busy}>Lưu vào thư viện</button>
-        {operation.busy && <p role="status">Đang lưu hồ sơ…</p>}
+        {!canSave && <p>Lưu nghĩa là bạn đồng ý cho trang giữ ngày giờ sinh và lá số này trong tài khoản, đến khi bạn xóa.
+          Bạn đổi lựa chọn được ở mục “{boxTitle}”.</p>}
+        <button type="submit" className="primary" disabled={operation.busy}>{canSave?"Lưu lá số":"Đồng ý và lưu lá số"}</button>
+        {operation.busy && <p role="status">Đang lưu lá số…</p>}
         <AccountError message={operation.error}/>
-      </form>:<p>Chọn “Lưu hồ sơ” ở phần quyền sử dụng dữ liệu để tiếp tục.</p>}
+      </form>}
   </section>;
 }
 
 type Filter={search:string;sort:Sort;page:number;group:string};
+const fewCharts=3;
 const firstPage:Filter={search:"",sort:"newest",page:1,group:""};
 
 export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;agreement:Agreement}) {
@@ -100,25 +119,31 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
   const {data,current,error,reload,refresh}=useLoaded(load,sessionLost,onReturn);
   // The profiles of an earlier search are no answer to this one.
   const view=current?data:null;
+  // Nobody searches among a few.
+  const filtering=filters!==firstPage || view?.has_more===true || (view?.items.length??0)>fewCharts || (data?.groups.length??0)>0;
   const [detail,setDetail]=useState<ProfileDetail|null>(null);
   const [receipt,setReceipt]=useState<Receipt|null>(null);
   const open=useAccountOperation(sessionLost);
   /** The chart an order leads back to. The address holds its ID alone, and only until it is closed. */
   const [named,setNamed]=useState(()=>readChart(location.search));
-  const arrived=useRef(false);
+  const shown=detail!==null || named!=="";
+  const left=useRef(false);
   const closeDetail=useCallback(()=>{
+    left.current=true;
     setDetail(null);
+    setNamed("");
     if (location.search) history.replaceState(null,"",location.pathname);
   },[]);
   const arrive=useCallback((found:ProfileDetail)=>{
-    arrived.current=true;
     setDetail(found);
     setNamed("");
   },[]);
+  const seen=detail?.id;
   useEffect(()=>{
-    if (detail && arrived.current) goTo("profile-title");
-    arrived.current=false;
-  },[detail]);
+    if (seen) goTo("profile-title");
+    else if (left.current) goTo("library-title");
+    left.current=false;
+  },[seen,named]);
 
   function changeFilters(next:Filter) {
     setDetail(null);
@@ -126,11 +151,13 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
   }
 
   return <div className="account-library">
-    <ShopDoor/>
-    <section className="account-card" aria-label="Thư viện cá nhân">
-      <h2>Thư viện cá nhân</h2>
-      <p><a href="/so-sanh">So sánh hai người hoặc nhóm</a></p>
-      <form method="post" className="account-filters" onSubmit={event=>{
+    {/* One chart or the list of them, never both on top of each other. */}
+    <section className="account-card" aria-label="Thư viện cá nhân" hidden={shown}>
+      <div className="account-actions account-session">
+        <h2 id="library-title" tabIndex={-1}>Lá số đã lưu</h2>
+        <PublicLink className="primary" href="/">Lập lá số mới</PublicLink>
+      </div>
+      <form method="post" className="account-filters" hidden={!filtering} onSubmit={event=>{
         event.preventDefault();
         const fields=new FormData(event.currentTarget);
         changeFilters({search:String(fields.get("search")??"").trim(),sort:fields.get("sort") as Sort,page:1,
@@ -157,18 +184,18 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
       </form>
       <LoadState ready={view!==null} error={error} reload={reload}/>
       {view && (view.items.length===0?
-        <p>{filters.search || filters.group?"Không tìm thấy hồ sơ phù hợp.":"Bạn chưa lưu hồ sơ nào."} <PublicLink href="/">Đối chiếu ngày sinh</PublicLink></p>:
+        <p>{filters.search || filters.group?"Không tìm thấy lá số phù hợp.":"Bạn chưa lưu lá số nào. Hãy lập lá số rồi bấm “Lưu lá số”."}</p>:
         <ul className="account-profile-list" data-account-history="">
           {view.items.map(profile=><li key={profile.id}>
             <div><strong>{profile.name}</strong>{profile.pinned && <span className="account-tag" data-pinned="">Đang ghim</span>}
               {profile.group && <span className="account-tag">{profile.group}</span>}<p>Ngày sinh {profile.birth_date}</p></div>
-            <button className="plain" type="button" disabled={open.busy}
+            <button className="plain account-open" type="button" disabled={open.busy}
               data-account-open="" aria-label={`Mở hồ sơ ${profile.name}`}
               onClick={()=>{
                 setDetail(null);
                 setNamed("");
                 void open.run(signal=>accountApi.profile(profile.id,signal),setDetail);
-              }}>Mở hồ sơ</button>
+              }}>Mở</button>
           </li>)}
         </ul>)}
       {open.busy && <p role="status">Đang mở hồ sơ…</p>}
@@ -180,8 +207,10 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
         <button className="plain" type="button" disabled={!view.has_more || open.busy}
           onClick={()=>changeFilters({...filters,page:view.page+1})}>Trang sau</button>
       </div>}
+      <p><a href="/so-sanh">So sánh hai người hoặc nhóm</a></p>
+      <ShopDoor/>
     </section>
-    {named && <NamedChart id={named} found={arrive} sessionLost={sessionLost}/>}
+    {named && <NamedChart id={named} found={arrive} close={closeDetail} sessionLost={sessionLost}/>}
     {detail && <ProfilePanel key={detail.id} initial={detail} sessionLost={sessionLost} close={closeDetail}
       agreement={agreement}
       onRename={profile=>{setDetail({...detail,...profile});refresh();}}
@@ -190,18 +219,26 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
         setDetail(null);
         changeFilters({...filters,page:1});
       }}/>}
-    <GoogleLink sessionLost={sessionLost}/>
+    {!shown && <GoogleLink sessionLost={sessionLost}/>}
     {receipt && <DeletionReceipt initial={receipt} key={receipt.id} sessionLost={sessionLost}/>}
   </div>;
 }
 
-function NamedChart({id,found,sessionLost}:{id:string;found:(profile:ProfileDetail)=>void;sessionLost:SessionLost}) {
+function NamedChart({id,found,close,sessionLost}:{id:string;found:(profile:ProfileDetail)=>void;close:()=>void;sessionLost:SessionLost}) {
   const load=useCallback((signal:AbortSignal)=>accountApi.profile(id,signal),[id]);
   const {data,error,reload}=useLoaded(load,sessionLost);
   useEffect(()=>{
     if (data) found(data);
   },[data,found]);
-  return <section className="account-card" aria-label="Lá số vừa chọn"><LoadState ready={false} error={error} reload={reload}/></section>;
+  return <section className="account-card" aria-label="Lá số vừa chọn">
+    <LoadState ready={false} error={error} reload={reload}/>
+    {error && <div><BackToList close={close}/></div>}
+  </section>;
+}
+
+function BackToList({close}:{close:()=>void}) {
+  return <button className="plain" type="button" data-account-close="" onClick={close}>
+    <span aria-hidden="true">‹</span> Về danh sách lá số</button>;
 }
 
 function DeletionReceipt({initial,sessionLost}:{initial:Receipt;sessionLost:SessionLost}) {
@@ -223,7 +260,6 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
   const [action,setAction]=useState<"rename"|"group"|"share"|"export"|"delete"|null>(null);
   const [impact,setImpact]=useState<Impact|null>(null);
   const [notice,setNotice]=useState("");
-  const [reports,setReports]=useState(false);
   const [offer,setOffer]=useState<Draft|null>(null);
   const operation=useAccountOperation(sessionLost);
   const chart=readSavedChart(initial.chart);
@@ -267,10 +303,14 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
   }
 
   return <section className="account-card" aria-label="Chi tiết hồ sơ" data-account-detail="">
-    <h2 id="profile-title" tabIndex={-1}>{initial.name}</h2>
-    <p>Ngày sinh {initial.birth_date}</p>
+    <div><BackToList close={close}/></div>
+    <div>
+      <h2 id="profile-title" tabIndex={-1}>{initial.name}</h2>
+      <p>Ngày sinh {initial.birth_date}</p>
+    </div>
+    <details className="account-manage" data-account-manage="">
+    <summary>Quản lý lá số</summary>
     <div className="account-actions">
-      <button className="plain" type="button" onClick={close}>Đóng hồ sơ</button>
       <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin("rename")}>Đổi tên</button>
       <button className="plain" type="button" disabled={operation.busy} data-pin="" onClick={()=>
         place(!initial.pinned,initial.group,initial.pinned?"Đã bỏ ghim.":"Đã ghim. Đây là lá số của bạn, lá ghim trước đó được bỏ ghim.")}>
@@ -280,7 +320,6 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin("export")}>Xuất dữ liệu</button>
       <button className="plain account-danger" type="button" disabled={operation.busy} onClick={()=>begin("delete")}>Xóa hồ sơ</button>
     </div>
-    {notice && <p role="status">{notice}</p>}
     {action==="rename" && <form method="post" data-account-rename="" onSubmit={event=>{
       event.preventDefault();
       const name=String(new FormData(event.currentTarget).get("name")??"").trim();
@@ -319,20 +358,17 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       </button>
     </form>}
     {action && <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin(null)}>{action==="share"?"Đóng phần chia sẻ":"Hủy thao tác"}</button>}
+    </details>
+    {notice && <p role="status">{notice}</p>}
     {operation.busy && <p role="status">Đang xử lý hồ sơ…</p>}
     <AccountError message={operation.error}/>
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
       identity={{nickname:initial.name,birth:initial.birth_date}}
       reading={<>
         <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
-        <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement} found={setReports}/>
-        <ProfileTools profile={initial.id} sessionLost={sessionLost} ask={next=>{setOffer(next);goTo("chat-title");}}/>
-        <ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement} offer={offer}/>
-      </>}>
-      <button type="button" className="plain" data-to-reading="" onClick={()=>goTo("reading-title")}>Bài luận</button>
-      {reports && <button type="button" className="plain" data-to-reports="" onClick={()=>goTo("report-title")}>Báo cáo PDF</button>}
-      <button type="button" className="plain" data-to-tools="" onClick={()=>goTo("tools-title")}>Ngày, vận hạn, Bát Tự</button>
-      <button type="button" className="plain" data-to-chat="" onClick={()=>goTo("chat-title")}>Hỏi về lá số</button>
-    </ChartReader>}
+        <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
+      </>}
+      chat={<ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement} offer={offer}/>}
+      more={<ProfileTools profile={initial.id} sessionLost={sessionLost} ask={next=>{setOffer(next);goTo("chat-title");}}/>}/>}
   </section>;
 }

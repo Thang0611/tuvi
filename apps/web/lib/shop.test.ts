@@ -141,8 +141,8 @@ test("FR-58 gives every refusal a sentence of its own",async()=>{
 });
 
 test("FR-57 writes every price with its unit",()=>{
-  assert.equal(price(27),"27 xu (27.000 đồng)");
-  assert.equal(price(1300),"1.300 xu (1.300.000 đồng)");
+  assert.equal(price(27),"27.000 đồng (27 xu)");
+  assert.equal(price(1300),"1.300.000 đồng (1.300 xu)");
   // What is asked for comes first: dong for a transfer, xu from the purse.
   assert.equal(sumText(waiting),"27.000 đồng (27 xu)");
   assert.equal(sumText({...waiting,pay:"xu"}),"27 xu");

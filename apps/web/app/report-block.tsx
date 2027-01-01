@@ -1,6 +1,6 @@
 "use client";
 
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useState} from "react";
 import {when} from "../lib/format";
 import {contentGroups,firstTemplate,followBoard,outlookOf,reportApi,reportPath,stateText,templateNames,toWrite,type ReportBoard,
   type TemplateId} from "../lib/reports";
@@ -18,25 +18,20 @@ const nobody=()=>{};
 const loadTemplates=async(signal:AbortSignal)=>({list:await reportApi.templates(signal)});
 const follow=({board}:{board:ReportBoard|null})=>followBoard(board);
 
-/** The PDF of a saved chart, under its articles. Says nothing where no reports are made. found tells the page above that
- *  there is something to go to. */
-export function ProfileReports({profile,agreement,sessionLost,found}:{
-  profile:string;agreement:Agreement;sessionLost:()=>void;found:(there:boolean)=>void;
-}) {
+/** The PDF of a saved chart, under its articles. Says nothing where no reports are made. */
+export function ProfileReports({profile,agreement,sessionLost}:{profile:string;agreement:Agreement;sessionLost:()=>void}) {
   const agreed=agreement.consents?.choices.ai_processing;
   // agreed is here because a changed consent changes what the board may show.
   const load=useCallback((signal:AbortSignal)=>loadReports(profile,signal),[profile,agreed]);
   const {data,error,reload,refresh}=useLoaded(load,sessionLost,follow);
   const operation=useAccountOperation(sessionLost);
   const board=data?.board;
-  const there=board!=null;
-  useEffect(()=>found(there),[there,found]);
 
   if (!board && (data || !error)) return null;
   const allowed=agreed??board?.consent;
   return <section className="overview report-block" aria-labelledby="report-title" data-reports={board?board.available?"open":"locked":"loading"}>
     <h2 id="report-title" tabIndex={-1}>Báo cáo PDF</h2>
-    <LoadState ready={there} error={error} reload={reload}/>
+    <LoadState ready={board!=null} error={error} reload={reload}/>
     {board && (!board.available?<Offer board={board} profile={profile}/>:!allowed?<div data-report-consent="">
       <p>Báo cáo có bài luận do AI viết, nên bạn cần đồng ý cho xử lý dữ liệu bằng AI trước khi làm.</p>
       <button type="button" className="plain" onClick={()=>goTo("reading-title")}>Đọc và đồng ý ở phần Bài luận</button>
@@ -66,7 +61,7 @@ function Offer({board:{sections,state},profile}:{board:ReportBoard;profile:strin
   const {data}=useLoaded(loadShop,nobody);
   const buying=data?.shop?.mode==="open" && state==="on" && sections.some(item=>item.kind==="closed");
   return <p>Mua trọn lá số, hoặc mua lẻ cho đến khi đủ mọi phần, thì có kèm báo cáo PDF để tải về, không tính thêm tiền.
-    {buying && <> <PublicLink href={buyPath({product:"tron_la_so",profile})}>Xem báo giá trọn lá số</PublicLink></>}</p>;
+    {buying && <> <PublicLink href={buyPath({product:"tron_la_so",profile})}>Mở trọn lá số</PublicLink></>}</p>;
 }
 
 function Make({board,busy,error,make}:{board:ReportBoard;busy:boolean;error:string;make:(year:number,template:TemplateId)=>void}) {
