@@ -1,6 +1,6 @@
 # Tử Vi AI
 
-Mã đã có từ S00 đến S09. Tài khoản, AI và cửa hàng mới chạy ở Development, production để tắt. Việc tiếp theo nằm ở [docs/tuvi/roadmap.md](docs/tuvi/roadmap.md).
+Mã đã có từ S00 đến S10. Tài khoản, AI, cửa hàng và báo cáo mới chạy ở Development, production để tắt. Việc tiếp theo nằm ở [docs/tuvi/roadmap.md](docs/tuvi/roadmap.md).
 
 Từ ngày 30/12/2026, lịch và lá số được tính thật cho mọi ngày sinh 1900–2100 ở dạng bản phát triển chưa đối chứng. Mục [E01](#e01--lịch-âm-và-bộ-lập-lá-số-thật-bản-phát-triển) mô tả hành vi hiện hành. Các mục S02–S04 bên dưới ghi lại giai đoạn lá số mẫu và chỉ còn đúng ở phần không bị E01 thay.
 
@@ -579,6 +579,53 @@ Bộ thử Docker và Chromium dùng một ngân hàng giả nằm trong mạng 
 
 ```sh
 .venv/bin/python tools/ci.py S09
+```
+
+## S10 · Báo cáo PDF và thư báo
+
+Ai mua trọn lá số thì tải được một tệp PDF, không trả thêm tiền. Tệp gồm lá số, phần đọc tổng quan, dữ kiện của năm muốn xem, các bài luận và câu sách kèm số trang. **Chưa gửi thư thật cho ai.** Tài khoản, AI, cửa hàng, báo cáo và thư chỉ bật được ở `local` và `test`.
+
+### Một báo cáo đi đường nào
+
+1. Khách bấm **Làm báo cáo**. API chụp lại mọi thứ do code tính hoặc khách gõ vào, mã hóa rồi cất. Lá số hay sách đổi sau đó cũng không làm tệp đổi theo. Bấm hai lần với cùng nội dung vẫn là một báo cáo.
+2. Phần nào chưa có bài thì vào hàng đợi của worker viết bài, sau câu hỏi và bài lẻ của các khách khác. Phần đã có bài thì dùng lại, không viết lại.
+3. Đủ bài thì `worker-reports` dàn trang bằng Typst, kiểm tệp, mã hóa rồi cất. Tệp giữ 30 ngày. Hết hạn thì dựng lại không mất tiền.
+4. Tệp có rồi thì `worker-mail` gửi một thư báo. Thư chỉ có đường dẫn, không có tên, ngày sinh hay tệp đính kèm. Thư hỏng thì tệp vẫn nằm trong tài khoản.
+
+Mỗi lần tải, API kiểm lại độ dài và mã SHA-256 của tệp. Sai thì không giao, và báo khách bấm làm lại.
+
+| Chuyện xảy ra | Kết quả |
+|---|---|
+| Worker chết giữa chừng | Worker khác làm tiếp từ bài dang dở, không viết lại bài đã xong |
+| Một bài viết không đạt hai lần | Báo cáo dừng, khách bấm làm tiếp hoặc trả phần đó lấy lại xu |
+| Khách rút đồng ý, trả lại phần đã mua hoặc xóa hồ sơ | Không giao tệp, không gửi thư |
+| Sách trong tệp bị thu hồi | Tệp cũ đóng lại, khách dựng tệp mới |
+| Quá 30 phút chưa xong | Trang nói rõ là trễ và đưa mã báo cáo để hỏi hỗ trợ |
+
+### Bật ở máy phát triển
+
+```sh
+python3 ops/scripts/init-secrets.py --add-s10       # suy ra report_key và mail_key
+# rồi thêm -f compose.reports.yaml sau compose.shop.yaml và compose.readings.yaml
+```
+
+Muốn có thư thì thêm lớp thứ hai. Thiếu lớp này, báo cáo vẫn chạy và trang không nhắc tới thư:
+
+```sh
+python3 ops/scripts/init-secrets.py --add-mail      # dán mật khẩu máy chủ thư, rồi Enter
+export MAIL_HOST=... MAIL_FROM='Tên trang <bao@ten-mien>' SITE_URL=https://ten-mien
+# MAIL_PORT mặc định 587, MAIL_TLS mặc định starttls, MAIL_USER để trống nếu máy chủ không hỏi
+# rồi thêm -f compose.mail.yaml sau compose.reports.yaml
+```
+
+`worker-reports` không có đường ra Internet, và phải giữ như vậy: Typst tự tải gói về nếu có mạng. `worker-mail` có đường ra, nên nó không giữ khóa nào mở được lá số hay bài luận.
+
+Lúc này `worker-mail` chỉ gửi tới địa chỉ `example.test`. Mở cho người thật phải đổi cùng lúc ba chỗ: tên miền trong `src/adapters/mail.py`, ràng buộc địa chỉ của bảng tài khoản và phép kiểm `APP_ENV`.
+
+Bộ thử Docker và Chromium dùng ngân hàng, mô hình và hộp thư giả nằm trong mạng kín của bài thử:
+
+```sh
+.venv/bin/python tools/ci.py S10
 ```
 
 ## E01 · Lịch âm và bộ lập lá số thật, bản phát triển

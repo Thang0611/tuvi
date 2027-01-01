@@ -156,8 +156,8 @@ def test_images_hold_every_module_the_api_imports() -> None:
         [
             ".venv/bin/python",
             "-c",
-            "import sys, apps.api.main, apps.worker.celery_app, apps.worker.readings,"
-            "apps.worker.shop, db.knowledge, db.migrate, db.tickets;"
+            "import sys, apps.api.main, apps.worker.celery_app, apps.worker.mail,"
+            "apps.worker.readings, apps.worker.reports, apps.worker.shop, db.knowledge, db.migrate, db.tickets;"
             "print(*{m.__file__ for m in sys.modules.values() if getattr(m, '__file__', None)}, sep='\\n')",
         ],
         cwd=ROOT,
