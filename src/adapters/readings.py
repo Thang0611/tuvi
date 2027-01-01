@@ -140,6 +140,20 @@ class Readings:
         )
         return [_summary(row) for row in rows]
 
+    async def latest(self, profile: UUID) -> dict[str, tuple[UUID, bool]]:
+        """The article a reader has for each section, or the one on its way, and whether it is
+        there."""
+        rows = await self.db.execute(
+            text(f"""
+                SELECT DISTINCT ON (palace) palace, id, state='ready' AS ready FROM tuvi.readings
+                WHERE profile_id=:profile AND thread_id IS NULL
+                    AND (state='ready' OR state IN {ACTIVE})
+                ORDER BY palace, state='ready' DESC, created_at DESC, id
+            """),
+            {"profile": profile},
+        )
+        return {row.palace: (row.id, row.ready) for row in rows}
+
     async def counts(self, profile: UUID) -> tuple[int, int]:
         """Articles, and questions about the chart."""
         row = (
@@ -240,8 +254,10 @@ class Readings:
         request_key: UUID,
         pack: Mapping[str, Any],
         shop: Shop | None = None,
+        batch: bool = False,
     ) -> UUID:
-        """The reading that answers this request: one that is there already, or a new job."""
+        """The reading that answers this request: one that is there already, or a new job. batch: for
+        a report, so nobody waits in front of it."""
         await self.db.execute(text(LOCK))
         config, about = await self.settings(), subject(pack)
         assert about
@@ -263,7 +279,7 @@ class Readings:
         existing = existing or await self._given_up(profile, palace, mark)
         if existing is not None:
             return existing
-        return await self.taken(owner, profile, request_key, pack, config, None, shop)
+        return await self.taken(owner, profile, request_key, pack, config, None, shop, batch)
 
     async def taken(
         self,
@@ -274,6 +290,7 @@ class Readings:
         config: Row[Any],
         thread: UUID | None,
         shop: Shop | None = None,
+        batch: bool = False,
     ) -> UUID:
         """A new job for one turn, when there is one left and money for it. Needs LOCK."""
         kind = "question" if thread else "reading"
@@ -283,7 +300,7 @@ class Readings:
         if not (await self.turns(owner, config, kind, shop is not None))["left"]:
             raise ReadingError(429, "NO_TURNS_LEFT")
         chosen = config.model, config.reader, prompt_of(pack, config.prompt)
-        ident = await self._queue(owner, profile, request_key, pack, config, *chosen, thread)
+        ident = await self._queue(owner, profile, request_key, pack, config, *chosen, thread, batch)
         await self.db.execute(
             text("""
                 INSERT INTO tuvi.turns(owner_id,kind,reading_id,grant_id)
@@ -327,6 +344,7 @@ class Readings:
         reader: str,
         prompt: str,
         thread: UUID | None = None,
+        batch: bool = False,
     ) -> UUID:
         whole = self._worst(pack, config, model, reader, prompt)
         about = subject(pack)
@@ -336,9 +354,10 @@ class Readings:
             text("""
                 INSERT INTO tuvi.readings(owner_id,profile_id,thread_id,request_key,palace,
                     fingerprint,knowledge_version,model,reader,simulated,prompt,max_tokens,
-                    timeout_seconds,encrypted_pack,reserved)
+                    timeout_seconds,encrypted_pack,reserved,batch)
                 VALUES (:owner,:profile,:thread,:request_key,:palace,:mark,:version,:model,:reader,
-                    :simulated,:prompt,:max_tokens,:timeout,tuvi.profile_encrypt(:pack,:key),:reserved)
+                    :simulated,:prompt,:max_tokens,:timeout,tuvi.profile_encrypt(:pack,:key),:reserved,
+                    :batch)
                 RETURNING id
             """),
             {
@@ -358,6 +377,7 @@ class Readings:
                 "pack": sealed(pack),
                 "key": self.key,
                 "reserved": whole,
+                "batch": batch,
             },
         )
         assert ident is not None

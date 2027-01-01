@@ -136,8 +136,9 @@ def _claim(hand: Hand) -> dict[str, Any] | None:
             WHERE id=(SELECT id FROM tuvi.readings
                 WHERE state='queued' OR (state='retry_wait' AND retry_at<=clock_timestamp())
                     OR (state IN ('running','validating') AND lease_until<clock_timestamp())
-                -- Somebody is waiting in front of a question. An article may be fetched later.
-                ORDER BY thread_id IS NULL, created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+                -- Somebody is waiting in front of a question. An article may be fetched later, and
+                -- one for a report goes into a file nobody looks at before all of it is there.
+                ORDER BY thread_id IS NULL, batch, created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING id, profile_id IS NULL AS trial, thread_id IS NOT NULL AS question, model,
                 reader, prompt, max_tokens, timeout_seconds AS timeout, attempt, answers,
                 lease_token

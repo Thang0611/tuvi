@@ -27,6 +27,8 @@ class Settings(BaseModel):
     dev_http_enabled: bool = False
     writer_enabled: bool = False
     shop_enabled: bool = False
+    reports_enabled: bool = False
+    mail_enabled: bool = False
     api: SecretStr
     redis: SecretStr
     status_admin: SecretStr
@@ -57,6 +59,12 @@ class Settings(BaseModel):
         shop_flag = os.getenv("SHOP_ENABLED", "0")
         if shop_flag not in {"0", "1"}:
             raise ValueError("Invalid SHOP_ENABLED")
+        switches = {}
+        for name in ("REPORTS_ENABLED", "MAIL_ENABLED"):
+            flag = os.getenv(name, "0")
+            if flag not in {"0", "1"}:
+                raise ValueError(f"Invalid {name}")
+            switches[name.lower()] = flag == "1"
         cfg = cls.model_validate(
             {
                 "environment": os.getenv("APP_ENV", "local"),
@@ -71,6 +79,7 @@ class Settings(BaseModel):
                 "dev_http_enabled": dev_http == "1",
                 "writer_enabled": real_enabled(),
                 "shop_enabled": shop_flag == "1",
+                **switches,
                 **{k: secret(k) for k in ("api", "redis", "status_admin", "status_viewer")},
             }
         )

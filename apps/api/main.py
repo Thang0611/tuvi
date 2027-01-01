@@ -24,6 +24,7 @@ from apps.api import (
     preview,
     profiles,
     readings,
+    reports,
     sales,
     shop,
     threads,
@@ -104,6 +105,11 @@ def create_app(config: Settings | None = None) -> FastAPI:
         raise ValueError("S05 requires the local/test TLS overlay")
     if settings.shop_enabled and not accounts_enabled:
         raise ValueError("The shop needs accounts")
+    # A report comes along with a chart that was bought, and prints the facts of a year.
+    if settings.reports_enabled and not (settings.shop_enabled and periods_flag == "1"):
+        raise ValueError("Reports need the shop and the layer of periods")
+    if settings.mail_enabled and not settings.reports_enabled:
+        raise ValueError("There is no mail without reports")
     admin_flag = os.getenv("ADMIN_ENABLED", "0")
     if admin_flag not in {"0", "1"} or (admin_flag == "1" and not accounts_enabled):
         raise ValueError("Invalid ADMIN_ENABLED")
@@ -162,6 +168,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
             app.include_router(shop.router(settings, profile_key, webhook_key, shelf, bank))
             if usage:
                 app.include_router(sales.router(settings, shop_key(profile_key), bank))
+            if settings.reports_enabled:
+                app.include_router(reports.router(settings, profile_key, shelf))
     if tickets_enabled:
         ticket_key = own_key(settings, "ticket_key")
         if ticket_key == profile_key:

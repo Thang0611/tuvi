@@ -19,6 +19,7 @@ from src.adapters.database import Database
 from src.adapters.knowledge import Shelf
 from src.adapters.profiles import Profiles
 from src.adapters.readings import Readings
+from src.adapters.reports import Reports
 from src.adapters.shop import Shop
 from src.adapters.writers import available
 from src.application.accounts import AccountError
@@ -213,8 +214,9 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                 raise ProfileError(404, NOT_FOUND)
             articles, questions = await Readings(profiles.session, key, models).counts(ident)
             paid = await Shop(profiles.session, "").paid(ident)
+            files = len(await Reports(profiles.session, profiles.owner, "", None).listed(ident))
             return JSONResponse(
-                {"readings": articles, "chat": questions, "pairs": 0, "pdfs": 0, "paid": paid}
+                {"readings": articles, "chat": questions, "pairs": 0, "pdfs": files, "paid": paid}
             )
 
     @routes.post(PROFILES + "/{id}/export", operation_id="exportProfile")

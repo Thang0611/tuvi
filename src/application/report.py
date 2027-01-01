@@ -11,6 +11,7 @@ from datetime import date
 from hashlib import sha256
 from typing import Any, Literal, NamedTuple, TypedDict
 
+from src.application.profiles import ProfileError
 from src.application.reading import LEAST, SILENT, Count
 from src.application.shop import SECTIONS
 
@@ -26,6 +27,16 @@ RESENDS_PER_DAY = 3
 _BLOCK = 65_536
 
 Kind = Literal["article", "thin", "silent", "closed"]
+# The rest is 409: the request is fine, things stand in its way.
+_STATUS = {"YEAR_OUT_OF_RANGE": 422, "TOO_MANY_REPORTS": 429, "TOO_MANY_MAILS": 429}
+_STATUS |= {"NOT_FOUND": 404, "CONSENT_REQUIRED": 403, "PAYMENT_REQUIRED": 402}
+
+
+class ReportError(ProfileError):
+    """Answered like the refusals about profiles."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(_STATUS.get(code, 409), code)
 
 
 class Section(TypedDict):
