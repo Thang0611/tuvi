@@ -21,7 +21,7 @@ from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-3": "1decb934a115399d"}
+PINNED = {"soat-4": "7e46f8302b50bc7a"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -77,6 +77,12 @@ def test_what_a_reader_found_names_the_claim() -> None:
         Problem("reread_added", "summary", f"“thêm chức vị”: {CODES['reread_added']}"),
         Problem("reread_opposite", "claims.1", f"““khó” thành dễ”: {CODES['reread_opposite']}"),
     )
+    # Advice comes from no book. What holds it back is named like the rule it breaks.
+    for rule in ("time", "absolute", "health", "money", "heavy"):
+        assert f'- "{rule}": ' in READER_PROMPT
+        assert faults(said((3, rule, "sai")), 3) == (
+            Problem(rule, "claims.2", f"“sai”: {CODES[rule]}"),
+        )
     long = faults(said((1, "them", "dài " * 500)), 3)
     assert long is not None and len(long[0].detail) < 400
 

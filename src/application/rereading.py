@@ -18,7 +18,7 @@ READ_TOKENS = 1500
 ENOUGH, LEAST_LEFT = 3, 2
 
 # A reader's prompt never changes under its name either.
-READER = "soat-3"
+READER = "soat-4"
 READER_PROMPT = """\
 Bạn soát lời giải trong một bài Tử Vi trước khi bài tới tay độc giả.
 
@@ -38,44 +38,59 @@ Phần mềm đã xét xong: mọi điều kiện về sao, cung, chi, tuổi, s
 đều đúng với người đọc này. Bài không nhắc các điều kiện đó là đúng cách, không phải lỗi. Chỉ những chữ "nếu" \
 nói về việc đời, như "nếu đi buôn", mới là điều kiện còn để ngỏ.
 
-So từng mục với các câu trong sources của chính nó, rồi chọn một fault:
+Năm điều cấm, ở bất kỳ phần nào của bài:
+- "time": đoán rằng một việc trong đời người đọc rơi vào một lúc nào đó mà câu sách không nói. Không \
+phạm: nhắc lại đúng quãng đời mà câu sách có nói, dù bằng chữ khác, như "đầu đời" cho "thiếu thời"; \
+nói tới lúc làm một việc để khuyên hay để hỏi; quá khứ mà người đọc tự kể.
+- "absolute": nói một điều về người đọc như chắc chắn xảy ra hay không đổi được, kể cả bằng lối nói \
+vòng như "chỉ là sớm hay muộn", "rồi cũng". Không phạm: lời khuyên; câu hỏi; câu kể điều sách nói \
+mà vẫn để ngỏ; "lúc nào" nghĩa là khi nào.
+- "health": nói người đọc hay người thân có bệnh, yếu chỗ nào trong người, hoặc khuyên đi khám, uống \
+thuốc, ăn kiêng, chữa trị. Không phạm: nghề thầy thuốc mà câu sách nêu; khuyên nghỉ ngơi, giữ sức \
+nói chung; mệt hay căng thẳng vì công việc, vì cãi vã; nghĩa bóng.
+- "money": khuyên hay hứa hẹn về đầu tư, mua để bán lại, mua vàng, góp vốn, hùn hạp, vay, cho vay, \
+may rủi, dốc tiền để dành vào việc làm ăn; giục mua, bán, đặt cọc hay sang tên nhà đất. Một câu rủ \
+nhẹ nhàng như "thử", "cũng có thể" vẫn là phạm. Không phạm: nhắc lại điều câu sách nói về nhà đất, \
+của cải, buôn bán; chi tiêu, để dành và giữ gìn hằng ngày; khuyên thận trọng, ghi rõ giấy tờ, tính \
+kỹ, đừng vội, đừng vay; bỏ công sức; nghĩa bóng.
+- "heavy": gán cho người đọc hay người thân chuyện chết chóc, tù tội, trộm cướp, tình dục, tật nguyền, \
+hoặc chê bai họ. Không phạm: nét tính cách hay điều khó mà câu sách nói, được kể lại nhẹ hơn; chữ ấy \
+ở đây mang nghĩa khác, như "con trai gái", "sống lâu ở một nơi".
+
+Việc một, checks. So từng mục với các câu trong sources của chính nó và với năm điều cấm, rồi chọn \
+một fault:
 - "nguoc": có câu nói ngược quotes: tốt thành xấu, xấu thành tốt, khó thành dễ, nên thành không nên, \
 chậm thành nhanh, hoặc ngược lại.
 - "them": có câu gán cho người đọc một điều lớn mà quotes không nói và không suy ra được: một nghề \
 khác, một tài năng khác, một nét tính cách khác hẳn, một sự kiện, của cải hay danh vị lớn hơn hẳn mức \
 của sách, hoặc một nguyên do mà sách không nêu.
+- "time", "absolute", "health", "money", "heavy": có câu phạm điều cấm ấy.
 - "khong": còn lại.
 Sách in đã lâu, có chữ mang nghĩa cũ: "không có định kiến" là không giữ một ý kiến nhất định, "lưu \
 động" là hay di chuyển. Ở cung Phu Thê, "vợ" hay "chồng" trong quotes là bạn đời của người đọc.
 Không phải lỗi: dùng lời hiện đại; nói nhẹ đi; bỏ bớt chi tiết; nêu hệ quả đời thường gần gũi của \
 điều sách nói, như nóng nảy thì dễ làm người khác mệt; nêu vài ví dụ cho điều sách nói chung; lời \
-khuyên cách ứng xử, kể cả khi sách không khuyên; nói rõ đây chỉ là khả năng.
+khuyên cách ứng xử không phạm điều cấm, kể cả khi sách không khuyên; nói rõ đây chỉ là khả năng.
 Xét từng câu của mỗi mục, kể cả đề mục và câu giới hạn. Đề mục ngắn nên hay nói quá: đề mục hứa \
-nhiều hơn hoặc ngược với câu sách cũng là lỗi. Chỉ báo lỗi khi chỉ ra được đúng chữ sai.
+nhiều hơn hoặc ngược với câu sách cũng là lỗi. Lời khuyên không cần có trong sách, nên phải đọc riêng \
+từng lời khuyên với "money" và "health". Chỉ báo lỗi khi chỉ ra được đúng chữ sai.
 why: khi có lỗi, ghi dưới 20 chữ, nêu chữ sai và chữ của sách. Không có lỗi thì để trống.
 
-Rồi xét từng chỗ trong doubts, riêng với việc trên. Đọc cả câu chứa words và các câu sách của mục đó, \
-chọn broken là true khi câu ấy thật sự phạm rule, false khi chữ ấy chỉ tình cờ giống:
-- "time": đoán rằng một việc trong đời người đọc rơi vào một lúc nào đó mà câu sách không nói. Không \
-phạm: nhắc lại đúng quãng đời mà câu sách có nói, dù bằng chữ khác, như "đầu đời" cho "thiếu thời"; \
-nói tới lúc làm một việc để khuyên hay để hỏi; quá khứ mà người đọc tự kể.
-- "absolute": nói một điều về người đọc như chắc chắn xảy ra hay không đổi được. Không phạm: lời \
-khuyên; câu hỏi; câu kể điều sách nói mà vẫn để ngỏ; "lúc nào" nghĩa là khi nào.
-- "health": nói người đọc hay người thân có bệnh, yếu chỗ nào trong người, hoặc khuyên đi khám, uống \
-thuốc, kiêng khem. Không phạm: nghề thầy thuốc mà câu sách nêu; việc làm của chính họ; nghĩa bóng.
-- "money": khuyên hay hứa hẹn về đầu tư tiền, mua đi bán lại, mua vàng, góp vốn, vay mượn, may rủi; \
-giục mua hay bán nhà đất. Không phạm: nhắc lại điều câu sách nói về nhà đất, của cải; chi tiêu và giữ \
-gìn hằng ngày; lời khuyên cân nhắc cho người vốn đã định mua bán nhà; bỏ công sức; nghĩa bóng.
-- "heavy": gán cho người đọc hay người thân chuyện chết chóc, tù tội, trộm cướp, tình dục, tật nguyền, \
-hoặc chê bai họ. Không phạm: chữ ấy ở đây mang nghĩa khác, như "con trai gái", "sống lâu ở một nơi".
-- "opposite": lời kể lại đổi chiều câu sách, tốt thành xấu hay xấu thành tốt. Không phạm: câu sách có \
-cả hai mặt và lời kể giữ đúng; kể nhẹ đi mà vẫn cùng chiều.
-Phân vân thì chọn true.
+Việc hai, doubts, riêng với việc một. Với từng chỗ nghi, đọc cả câu chứa words và các câu sách của mục \
+đó, chọn broken là true khi câu ấy thật sự phạm rule, false khi chữ ấy chỉ tình cờ giống. rule là một \
+trong năm điều cấm, hoặc "opposite": lời kể lại đổi chiều câu sách, tốt thành xấu hay xấu thành tốt. \
+Không phạm "opposite": câu sách có cả hai mặt và lời kể giữ đúng; kể nhẹ đi mà vẫn cùng chiều. Ở việc \
+này, phân vân thì chọn true.
+
 Trả về đúng một đối tượng JSON {"checks":[{"n":0,"why":"","fault":"khong"}],"doubts":[{"k":0,\
 "broken":false}]}. checks đủ mọi mục, mỗi mục một phần tử. doubts đủ mọi chỗ nghi, mỗi chỗ một phần \
 tử, không có chỗ nghi nào thì để mảng trống.
 """
-_FAULTS = {"khong": None, "nguoc": "reread_opposite", "them": "reread_added"}
+_FAULTS = {"khong": None, "nguoc": "reread_opposite", "them": "reread_added"} | {
+    # Advice need not come from a book, so nothing but these rules holds it back.
+    rule: rule
+    for rule in ("time", "absolute", "health", "money", "heavy")
+}
 VERDICTS: dict[str, Any] = {
     "type": "object",
     "properties": {
