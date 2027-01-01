@@ -97,6 +97,14 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   2. Thêm thư viện Typst để dựng PDF. Đây là thư viện mới duy nhất của S10.
   3. Gửi thư thật bằng Resend, tài khoản do chủ dự án đứng tên. Khi phát triển chỉ dùng hộp thư giả. Chưa gửi thư nào cho người thật.
   4. Thời hạn tệp 30 ngày và ngưỡng chờ 30 phút là lựa chọn của phiên chính, xem bước 2 của [roadmap.md](roadmap.md).
+- **Lựa chọn kỹ thuật 01/01/2027 của S11–S20 · Phiên chính chọn, chủ dự án chưa xem từng điểm.** Yêu cầu của chủ dự án: "triển khai đầy đủ S1-s20 và luôn để ở production".
+  1. Công cụ không cần tài khoản chạy thật trên production. Phần cần tài khoản đưa mã lên nhưng tắt, cho tới khi mở tài khoản khách (bước 3 của [roadmap.md](roadmap.md)).
+  2. Không có bộ trọng số được duyệt nên không chấm điểm, không vẽ biểu đồ điểm cho so hai người, nhóm và chọn ngày. Trang nói rõ vì sao.
+  3. Thẻ hỏi 49 xu: 3 câu mỗi ngày trong 30 ngày, một thẻ đang chạy cho một lá số. Đã dùng hoặc đã hết hạn thì không trả lại.
+  4. Mã quà chỉ cộng xu, không mở nội dung. Người có quyền bán hàng tạo được mã, nên quyền này phải cấp hẹp.
+  5. Giỏ hàng trả từng dòng, dòng nào không mua được nữa thì bỏ riêng dòng đó.
+  6. Đăng nhập Google: nhận người bằng mã định danh của Google, không bằng địa chỉ thư. Trùng địa chỉ thì không tự gộp. Muốn liên kết hoặc bỏ liên kết phải nhập mật khẩu. Phục hồi từ bản sao lưu thì mọi liên kết bị bỏ.
+  7. Liên kết chia sẻ và lời mời chỉ hiện một lần, máy chủ chỉ giữ dấu băm. Mất thì tạo lại.
 
 [1] https://tuvithienluong.com/bang-gia/ · https://tuvithienluong.com/chinh-sach-cham-dut-dich-vu-va-hoan-tien/ · [2] https://tuviai.app/thanh-toan
 

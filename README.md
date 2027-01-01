@@ -618,6 +618,17 @@ export MAIL_HOST=... MAIL_FROM='Tên trang <bao@ten-mien>' SITE_URL=https://ten-
 # rồi thêm -f compose.mail.yaml sau compose.reports.yaml
 ```
 
+### Đăng nhập bằng Google (S11)
+
+Tắt khi không ghép tệp. Cần một OAuth client loại "Web application" của Google, địa chỉ nhận về là `SITE_URL/dang-nhap/google`.
+
+```sh
+python3 ops/scripts/init-secrets.py --add-google   # dán client secret
+# đặt GOOGLE_CLIENT_ID và SITE_URL, rồi thêm -f compose.google.yaml sau compose.accounts.yaml
+```
+
+API vẫn không có đường ra mạng ngoài. Một cổng riêng chỉ biết đúng một địa chỉ của Google chuyển lời hỏi đi.
+
 `worker-reports` không có đường ra Internet, và phải giữ như vậy: Typst tự tải gói về nếu có mạng. `worker-mail` có đường ra, nên nó không giữ khóa nào mở được lá số hay bài luận. Nó vẫn dùng chung vai trò cơ sở dữ liệu với các worker khác, phải tách trước khi gửi thư thật.
 
 Lúc này `worker-mail` chỉ gửi tới địa chỉ `example.test`. Mở cho người thật phải đổi cùng lúc ba chỗ: tên miền trong `src/adapters/mail.py`, ràng buộc địa chỉ của bảng tài khoản và phép kiểm `APP_ENV`.

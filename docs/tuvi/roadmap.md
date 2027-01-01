@@ -6,6 +6,8 @@ Lập ngày 01/01/2027, sau khi S09 xong ở chế độ thử. Nền: nhánh `f
 
 Chủ dự án quyết định **hoãn bước 3**: tài khoản khách trên production, kho sao lưu ngoài máy chủ, dịch vụ gửi thư thật và nơi cất khóa ngoài máy chủ để làm sau. Trước đó chủ dự án tự thử mọi phần trên trang Development, nơi mọi công tắc đều bật, còn ngân hàng, thư và AI là giả lập.
 
+**Bước 7 đã làm sớm:** ngày 01/01/2027 chủ dự án yêu cầu làm đủ S11–S20. Công cụ không cần tài khoản đã mở trên production; phần cần tài khoản có mã nhưng tắt, chờ bước 3. Xem [handoff.md](handoff.md).
+
 ## Đích và thứ tự
 
 Đích gần nhất là **bán được lá số trọn gói cho khách thật**. Muốn vậy phải qua bốn cửa: có tài khoản khách, AI đủ tốt, có đủ giấy tờ, tiền đi đúng. Mỗi cửa là một công tắc riêng, chỉ bật khi đạt đủ điều kiện ở mục [Điều kiện bật](#điều-kiện-bật).

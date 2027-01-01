@@ -578,3 +578,7 @@ Khung chung đã chốt: `POST /v1/tools/{tool}` (OpenAPI 1.16.0), bảng công 
 | Khung, S12 vận hạn, S11, S13, S14 ngày cá nhân, ghép | `feature/S07-deep-reading`, phiên chính | tệp còn lại |
 
 S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so hai người là vòng 2 chỗ. Không có bộ trọng số được duyệt nên không chấm điểm.
+
+**Đăng nhập Google (FR-18), phiên chính:** `src/adapters/google.py`, `apps/api/google.py`, `0020_google.py`, `ops/nginx.google.conf`, `compose.google.yaml`, `apps/web/app/dang-nhap/google/`, `apps/web/app/google-link.tsx`. Cổng chuyển tiếp đã hỏi Google thật bằng mã bịa và nhận 401. Chưa thử với một OAuth client thật vì chưa có.
+
+**Còn thiếu so với phiếu:** hỏi đáp AI cho hai người (FR-46), điểm và biểu đồ so sánh, Ngọc Hạp và Lục Diệu trong chọn ngày, mẫu báo cáo hai người. Ý chính 64 quẻ do phiên chính tự viết, chưa đối chứng.
