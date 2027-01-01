@@ -21,6 +21,8 @@ from src.application.profiles import ProfileError, invalid
 PATH = "/v1/auth/google"
 MINE = "/v1/me/google"
 COOKIE = "tuvi_google"
+# In a quarter of an hour, from everybody.
+TOGETHER = 600
 SECONDS = 600
 # The answer of Google comes through two hops. The edge waits longer than this.
 PATIENCE = 8
@@ -43,11 +45,8 @@ def router(settings: Settings, google: Google) -> APIRouter:
 
     @routes.post(PATH, operation_id="startGoogle")
     async def start(request: Request) -> JSONResponse:
-        db = database(request)
+        database(request)
         await json_body(request, set())
-        async with asyncio.timeout(settings.timeout), db.sessions.begin() as session:
-            if not await store.attempt(session, "google", "", 240):
-                raise AccountError(429, "RATE_LIMITED")
         ticket = secrets.token_hex(32)
         response = JSONResponse({"url": google.address(ticket)})
         response.set_cookie(
@@ -81,8 +80,8 @@ def router(settings: Settings, google: Google) -> APIRouter:
             raise AccountError(422, "GOOGLE_EXPIRED")
         prior = accounts.cookie(request)
         async with asyncio.timeout(settings.timeout), db.sessions.begin() as session:
-            # Each of these asks Google something.
-            if not await store.attempt(session, "google", "", 240):
+            # Each of these asks Google something. The edge holds one address to a small part of this.
+            if not await store.attempt(session, "google", "", TOGETHER):
                 raise AccountError(429, "RATE_LIMITED")
             owner = await store.session_account(session, prior) if prior else None
             if password is not None:
@@ -152,9 +151,14 @@ async def _enter(db: Database, settings: Settings, person: Person) -> JSONRespon
                 raise AccountError(422, "GOOGLE_EMAIL") from None
             if not person.verified:
                 raise AccountError(422, "GOOGLE_EMAIL")
-            if await store.find(session, email=address) is not None:
+            there = await store.find(session, email=address, lock=True)
+            if there is None:
+                await store.create(session, address, record)
+            elif there.verified:
                 raise AccountError(409, "GOOGLE_EMAIL_KNOWN")
-            await store.create(session, address, record)
+            else:
+                # Nobody has shown that this address is theirs, and Google now has. Nothing is kept there.
+                await store.reset(session, there.id, record)
             made = await store.find(session, email=address, lock=True)
             # Two at once: the other one made it, and only its password tells whose it is.
             if made is None or made.password != record:

@@ -63,6 +63,8 @@ def test_one_address_cannot_use_up_the_tickets_of_everybody() -> None:
     (body,) = re.findall(r"location ~ \^/v1/tickets\S+ \{(.*?)\n    \}", routes, re.DOTALL)
     bursts = dict(re.findall(r"limit_req zone=(\w+) burst=(\d+) nodelay;", body))
     zones = re.findall(r"\nlimit_req_zone \$(\w+) zone=(\w+):1m rate=(\d+)r/m;", maps)
+    # The return from Google has one of its own, looked at in test_google.py.
+    zones = [one for one in zones if one[1] != "google"]
     assert {zone for _, zone, _ in zones} == bursts.keys()
     allowed = {}
     for key, zone, rate in zones:

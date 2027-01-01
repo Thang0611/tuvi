@@ -57,6 +57,12 @@ export function GoogleReturn() {
     })();
   },[]);
   useEffect(()=>{
+    // The back button may bring this page from memory, still saying that it is on its way.
+    const back=(event:PageTransitionEvent)=>{if (event.persisted) setStep(now=>now.at==="going"?{at:"cancelled"}:now);};
+    addEventListener("pageshow",back);
+    return ()=>removeEventListener("pageshow",back);
+  },[]);
+  useEffect(()=>{
     if (step.at!=="going" && step.at!=="working") title.current?.focus();
   },[step]);
 
@@ -74,7 +80,7 @@ export function GoogleReturn() {
       <h2 id="google-title" tabIndex={-1} ref={title}>{step.linked?"Đã liên kết Google":"Đã đăng nhập"}</h2>
       <p>{step.linked?"Từ nay bạn vào tài khoản":"Bạn đang dùng tài khoản"} {step.account.email}{step.linked && " được bằng Google hoặc bằng mật khẩu"}.
         Hãy đóng trang này để về trang trước, hoặc <a href="/ho-so">mở Hồ sơ</a>.</p>
-      {!step.linked && <p className="account-small">Xuất hoặc xóa hồ sơ cần mật khẩu. Nếu chưa có, bạn đăng xuất rồi chọn “Quên mật khẩu” để đặt.</p>}
+      {!step.linked && <p className="account-small">Xuất hoặc xóa hồ sơ cần mật khẩu. Nếu chưa có, bạn đăng xuất rồi chọn “Quên mật khẩu” để đặt, sau đó liên kết lại Google trong Hồ sơ.</p>}
     </>}
     {step.at==="link" && <>
       <h2 id="google-title" tabIndex={-1} ref={title}>Liên kết Google với {step.account.email}</h2>

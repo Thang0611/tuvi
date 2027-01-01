@@ -113,11 +113,13 @@ async def verify(db: AsyncSession, ident: UUID) -> None:
 
 
 async def reset(db: AsyncSession, ident: UUID, record: PasswordRecord) -> None:
+    """A new password shuts every other door, for somebody else may have opened one."""
     await db.execute(
         text("UPDATE tuvi.accounts SET password_salt=:salt,password_digest=:key WHERE id=:id"),
         {"id": ident, "salt": record.salt, "key": record.digest},
     )
-    await db.execute(text("DELETE FROM tuvi.account_sessions WHERE account_id=:id"), {"id": ident})
+    for table in ("account_sessions", "google_identities"):
+        await db.execute(text(f"DELETE FROM tuvi.{table} WHERE account_id=:id"), {"id": ident})
 
 
 async def session_account(db: AsyncSession, token: str) -> UUID | None:

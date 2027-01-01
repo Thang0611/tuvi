@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import threading
 import time
 from base64 import urlsafe_b64encode
@@ -15,8 +16,10 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from apps.api.google import TOGETHER
 from apps.api.main import create_app
 from src.adapters.google import REAL, Google
+from tests.unit.test_db_foundation import ROOT
 from tests.unit.test_profiles_db import AUTH, PASSWORD, AccountCase
 
 START, FINISH, MINE = "/v1/auth/google", "/v1/auth/google/finish", "/v1/me/google"
@@ -184,6 +187,50 @@ class GoogleTest(AccountCase):
             self.finish(late, self.away(late, sub, email)), (409, "GOOGLE_EMAIL_KNOWN")
         )
 
+    def test_a_new_password_shuts_every_other_door(self) -> None:
+        """Whoever knew the old password may have linked a Google account of his own."""
+        owner, sub = self.account(), uuid4().hex
+        email = owner.get("/v1/me").json()["email"]
+        self.assertEqual(
+            self.finish(owner, self.away(owner, sub, email), password=PASSWORD), (200, email)
+        )
+        self.assertEqual(
+            owner.post("/v1/auth/recovery", headers=AUTH, json={"email": email}).status_code, 202
+        )
+        row = self.admin.execute(
+            "SELECT m.code FROM tuvi.account_test_mail m JOIN tuvi.accounts a ON a.id=m.account_id "
+            "WHERE m.purpose='reset' AND a.email=%s",
+            (email,),
+        ).fetchone()
+        assert row is not None
+        reply = owner.post(
+            "/v1/auth/reset",
+            headers=AUTH,
+            json={"email": email, "code": row[0], "password": "mot mat khau moi tinh"},
+        )
+        self.assertEqual(reply.status_code, 200, reply.text)
+        intruder = self.browser()
+        self.assertEqual(
+            self.finish(intruder, self.away(intruder, sub, email)), (409, "GOOGLE_EMAIL_KNOWN")
+        )
+
+    def test_an_address_nobody_proved_does_not_keep_its_owner_out(self) -> None:
+        email = self.email()
+        squatter, owner = self.browser(), self.browser()
+        made = squatter.post(
+            "/v1/auth/register", headers=AUTH, json={"email": email, "password": PASSWORD}
+        )
+        self.assertEqual(made.status_code, 202, made.text)
+        # An address Google is not sure of proves nothing either.
+        back = self.away(owner, uuid4().hex, email, email_verified=False)
+        self.assertEqual(self.finish(owner, back), (422, "GOOGLE_EMAIL"))
+        self.assertEqual(self.finish(owner, self.away(owner, uuid4().hex, email)), (200, email))
+        # The password of the one who was there first opens nothing.
+        reply = squatter.post(
+            "/v1/sessions", headers=AUTH, json={"email": email, "password": PASSWORD}
+        )
+        self.assertEqual(reply.status_code, 401, reply.text)
+
     def test_only_the_browser_that_began_may_finish_and_only_once(self) -> None:
         mine, other = self.browser(), self.browser()
         back = self.away(mine, uuid4().hex, self.email())
@@ -259,3 +306,14 @@ def test_the_public_site_knows_only_the_real_google(
     assert Google.load("test").page != REAL
     with pytest.raises(ValueError, match="real Google"):
         Google.load("production")
+
+
+def test_one_address_cannot_use_up_what_everybody_may_ask_google() -> None:
+    maps = (ROOT / "ops/nginx-http.conf").read_text(encoding="utf-8")
+    routes = (ROOT / "ops/nginx-routes.conf").read_text(encoding="utf-8")
+    (rate,) = re.findall(
+        r"\nlimit_req_zone \$http_cf_connecting_ip zone=google:1m rate=(\d+)r/m;", maps
+    )
+    body = routes.split("location = /v1/auth/google/finish {")[1].split("\n    }")[0]
+    (burst,) = re.findall(r"limit_req zone=google burst=(\d+) nodelay;", body)
+    assert int(burst) + 1 + 15 * int(rate) <= TOGETHER / 3
