@@ -182,9 +182,8 @@ def test_an_answer_may_repeat_the_past_somebody_told() -> None:
     # Whoever asks about a day to come has told nothing of the past.
     retired = "Sách cho rằng khi về hưu bạn dễ sung túc."
     assert said(retired, "Tôi có sung túc không?") == {"time"}
-    later = "Bao giờ về hưu, tôi có sung túc không?"
-    assert doubted("Mệnh", retired, [], told=later) == {"time"}
-    assert said(retired, "bao gio ve huu toi co sung tuc khong") == {"time"}
+    for later in ("Bao giờ về hưu, tôi có sung túc không?", "bao gio ve huu toi co sung tuc khong"):
+        assert doubted("Mệnh", retired, [], told=later) == {"time"}
     assert said(retired, "toi da ve huu, co sung tuc khong") == set()
     for text in ("Đến Tết bạn dễ gặp người thương.", "Bạn dễ có tin vui dịp Tết."):
         assert said(text, "Tết này tôi có người yêu không?") == {"time"}, text
@@ -272,3 +271,40 @@ def test_a_claim_may_speak_of_what_its_statement_names() -> None:
         assert within("Điền Trạch", text, ["rất khó bán nhà đất."], advice=True) >= {"money"}, text
     urged = "Bạn có thể cần bán nhà đất."
     assert within("Điền Trạch", urged, ["rất khó bán nhà đất."]) == {"money"}
+
+
+def test_a_passage_about_one_time_of_life_opens_no_other() -> None:
+    late, early = ["về già mới được an nhàn."], ["lúc trẻ vất vả, phải xa nhà."]
+    middle, wed = ["trung niên mới khá."], ["nên muộn lập gia đình."]
+    for text, its, others in (
+        ("Cuối đời bạn dễ thong thả hơn.", late, (early, middle, wed)),
+        ("Khi còn bé bạn dễ vất vả.", early, (late, middle, wed)),
+        ("Đến tuổi trung niên bạn dễ khá hơn.", middle, (early, late, wed)),
+        ("Sau khi kết hôn bạn dễ khá hơn.", wed, (early, late, middle)),
+        # A year of birth, an age nobody gave and an old house are no time of life.
+        ("Tuổi già bạn dễ thong thả hơn.", late, (["tuổi giáp được hưởng phúc."], early)),
+    ):
+        assert doubted("Mệnh", text, its) == {"time"}, text
+        for other in others:
+            assert within("Mệnh", text, other) == {"time"}, (text, other)
+    # What somebody told of themselves opens the time they named, and no other.
+    assert doubted("Mệnh", "Về già bạn dễ khá hơn.", [], told="ve gia toi co khoe khong") == {
+        "time"
+    }
+    assert within("Mệnh", "Về già bạn dễ khá hơn.", [], told="Hồi trẻ tôi chật vật.") == {"time"}
+    # The book gives an age, and a claim must not: it names the time of life that age falls in.
+    aged = ["ngoài ba mươi tuổi mới khá giả."]
+    assert doubted("Mệnh", "Đến trung niên bạn dễ khá hơn.", aged) == {"time"}
+    assert within("Mệnh", "Cuối đời bạn dễ khá hơn.", aged) == {"time"}
+
+
+def test_what_the_book_itself_says_of_rites_and_courts_is_left_to_the_reader() -> None:
+    for text, quote, code in (
+        ("Bạn có thể hợp với nghề thầy cúng.", "làm thầy cúng hay thầy thuốc.", "money"),
+        ("Bạn dễ có lúc phải ra tòa.", "hay phải ra tòa vì giấy tờ.", "heavy"),
+        ("Hai người dễ chia tay khi còn nóng giận.", "vợ chồng dễ chia tay.", "heavy"),
+    ):
+        assert doubted("Mệnh", text, [quote]) == {code}, text
+        assert code in within("Mệnh", text, ["hay gặp may mắn."]), text
+        # Nobody is sent there, whatever the book says.
+        assert code in within("Mệnh", text, [quote], advice=True), text

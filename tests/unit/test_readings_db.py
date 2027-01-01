@@ -504,7 +504,7 @@ class WorkerTest(ReadingCase):
         calls = self.calls()
         self.assertEqual(
             [(call["phase"], call["prompt"], call["outcome"]) for call in calls],
-            [("write", "cung-2", "done"), ("reread", "soat-4", "done")],
+            [("write", "cung-2", "done"), ("reread", "soat-5", "done")],
         )
         for call in calls:
             price = MODELS["gia-lap"].cost(call["input_tokens"], call["output_tokens"])

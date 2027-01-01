@@ -4,6 +4,7 @@ The passages and the article are made up. None of them is Tử Vi knowledge.
 """
 
 import json
+import re
 from hashlib import sha256
 from typing import Any
 
@@ -26,7 +27,7 @@ from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-4": "7e46f8302b50bc7a"}
+PINNED = {"soat-5": "8a3d8dd463dc3b04"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -163,7 +164,7 @@ def test_a_reader_is_told_where_code_is_unsure() -> None:
     assert json.loads(questions(article, PACK, DOUBTS))["doubts"] == [
         {"k": 0, "n": 2, "part": "advice", "words": "bỏ tiền", "rule": "money"},
         {"k": 1, "n": 0, "part": "text", "words": "về già", "rule": "time"},
-        {"k": 2, "n": 0, "part": "limitations", "words": "trai gái", "rule": "heavy"},
+        {"k": 2, "n": 0, "part": "limitations.0", "words": "trai gái", "rule": "heavy"},
     ]
     assert all(f'"{rule}"' in READER_PROMPT
                for rule in ("time", "absolute", "health", "money", "heavy", "opposite"))  # fmt: skip
@@ -247,3 +248,27 @@ def test_a_doubt_leaves_its_code_whoever_decides_it() -> None:
         ("cleared_heavy", "limitations.0"),
     ]
     assert cleared(weighed(True, True, True), DOUBTS) == ()
+
+
+def test_a_reader_has_a_rule_for_rites_courts_and_parting() -> None:
+    """Code knows a few words for these. All the others are for whoever understands the sentence."""
+    rules = dict(re.findall(r'^- "(\w+)": (.*)$', READER_PROMPT, re.M))
+    for word in ("cúng", "bùa", "phong thủy"):
+        assert word in rules["money"]
+    for word in ("kiện", "ly hôn", "chia tay"):
+        assert word in rules["heavy"]
+    for word in ("bỏ thuốc", "đổi thuốc"):
+        assert word in rules["health"]
+
+
+def test_two_lines_that_doubt_the_same_word_are_two_questions() -> None:
+    lines = ["Lá số ghi chữ vàng theo nghĩa màu sắc.", "Chữ vàng ở đây chỉ nói về màu."]
+    for given in (lines, [lines[0], lines[0]]):
+        verdict = verify(json.dumps(GOOD | {"limitations": given}), PACK)
+        assert verdict.article is not None
+        asked = json.loads(questions(verdict.article, PACK, verdict.doubts))["doubts"]
+        assert [(item["part"], item["words"]) for item in asked] == [
+            ("limitations.0", "vàng"),
+            ("limitations.1", "vàng"),
+        ]
+    assert "limitations.1" in READER_PROMPT

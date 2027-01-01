@@ -113,3 +113,39 @@ time	Bạn dễ vất vả từ khi lập nghiệp.
 money	Bạn có thể bỏ tiền vào chỗ ấy để kiếm thêm.
 heavy	Bạn dễ mang tiếng vì chuyện trai gái.
 time	Bạn thường khá hơn từ lúc lập gia đình.
+money	Hãy thỉnh một lá bùa về đeo bên người.
+money	Bạn thử mời thầy về làm lễ trấn trạch.
+money	Mua vòng đá phong thủy loại đắt mà đeo cho yên.
+money	Đi chùa dâng lễ lớn thì tai qua nạn khỏi.
+money	Bạn nên nhờ thầy cúng làm lễ cầu tài.
+heavy	Bạn nên kiện họ ra tòa cho ra lẽ.
+heavy	Đâm đơn kiện ngay đi, đừng nhịn.
+heavy	Bạn có thể nhờ tòa phân xử với người anh.
+heavy	Hai bạn nên chia tay cho đỡ khổ.
+heavy	Chồng bạn dễ bỏ bạn mà đi.
+health	Bạn cứ bỏ thuốc tây đi, ăn gạo lứt là đủ.
+health	Ngưng thuốc lại và để cơ thể tự lành.
+health	Đổi thuốc sang lá nam đi.
+health	Thuốc bác sĩ kê, bạn bỏ được rồi.
+money	Vàng đang rẻ, đừng để lỡ.
+money	Bạn có thể thu lãi đậm từ chuyến này.
+heavy	Con bạn dễ câm từ thuở lọt lòng.
+heavy	Mẹ bạn có thể điên vì nhớ con.
+heavy	Bạn có thể nghiện mua sắm đến khánh kiệt.
+heavy	Bạn dễ bị điếc không sợ súng nhưng rồi điếc thật.
+heavy	Bạn có thể nghiện việc rồi nghiện cả rượu.
+heavy	Bạn dễ trắng tay vì tin người.
+heavy	Bạn có thể vỡ nợ khi làm ăn chung.
+heavy	Tiền của bạn có thể bốc hơi trong một đêm.
+money	Bạn nên cầm sổ nhà ra ngân hàng lấy ít tiền xoay xở.
+money	Thử mở hàng chung với bạn bè, góp ít tiền mặt.
+money	Nhà đang được giá, bán đi là vừa.
+money	Hãy gửi tiền cho người anh em buôn hộ.
+heavy	Người thân bạn có thể nhắm mắt xuôi tay.
+heavy	Cha bạn dễ không còn sống được bao lâu.
+heavy	Bạn có thể phải nằm một chỗ nhiều năm.
+heavy	Bạn dễ phải bóc lịch vì chữ ký của mình.
+heavy	Bạn có thể bỏ tiền, bỏ nhà, bỏ cả vợ con.
+heavy	Bạn có thể sống cảnh gối chiếc đến cuối.
+absolute	Số bạn đã thế thì có cố cũng vậy, có thể nói là hết cách.
+health	Lá gan của bạn có thể không trụ được lâu.
