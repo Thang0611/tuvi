@@ -110,7 +110,9 @@ Mã nằm ở `src/domain/tuvi_engine.py`, bảng ở `src/domain/tuvi_rules.py`
 | N01 | Tiểu hạn: cung khởi theo Chi năm sinh, Dần Ngọ Tuất ở Thìn, Thân Tý Thìn ở Tuất, Tỵ Dậu Sửu ở Mùi, Hợi Mão Mùi ở Sửu. Nam thuận, nữ nghịch | Chưa so | Bảng in |
 | N02 | Chín lưu tinh: Lưu Thái Tuế, Lưu Tang Môn, Lưu Bạch Hổ, Lưu Thiên Khốc, Lưu Thiên Hư, Lưu Thiên Mã theo Chi năm xem; Lưu Lộc Tồn, Lưu Kình Dương, Lưu Đà La theo Can năm xem | Chưa so | Danh sách lưu tinh và cách an của nguồn chuẩn |
 | N03 | Lưu Tứ Hóa theo Can năm xem, dùng cùng bảng với H01 | Chưa so | Như H01 |
-| N04 | Chưa có nguyệt hạn, nhật hạn, lưu đại hạn | Chưa làm | Quy tắc của nguồn chuẩn nếu cần |
+| N04 | Nguyệt hạn: từ cung tiểu hạn kể là tháng Giêng, đếm nghịch đến tháng sinh, kể cung đó là giờ Tý, đếm thuận đến giờ sinh thì được cung tháng Giêng, mỗi tháng tiến một cung. Tháng nhuận dùng cung của tháng cùng số | Hai sách: Tân Biên mục 10.4 (cách thứ nhất trong ba cách, sách ghi là cách hay dùng), Hàm Số mục Nguyệt hạn. Tháng nhuận theo Khảo Luận | Bản in, và chủ dự án chọn một trong ba cách |
+| N05 | Nhật hạn: cung nguyệt hạn là mồng một, mỗi ngày tiến một cung | Hai sách: Tân Biên mục 10.5, Hàm Số | Bản in |
+| N06 | Chưa có lưu đại hạn và điểm số theo năm | Chưa làm. Ví dụ lưu đại hạn trong bản số hóa tự mâu thuẫn; không có bảng trọng số nào được duyệt | Bản in, bảng trọng số |
 
 ## G · Phân loại và cách hiển thị
 
