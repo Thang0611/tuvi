@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 import yaml
 
+from tests.integration.cleanup import isolated_project, remove_project
 from tests.integration.test_api_docker import check_logs
-from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
 pytestmark = pytest.mark.skipif(os.getenv("TUVI_WORKER_TEST") != "1", reason="Worker opt-in")
@@ -149,9 +149,13 @@ def micros(stamp: str) -> int:
 
 @pytest.mark.parametrize("blocked", [False, True], ids=["outages", "wrong-queue"])
 def test_worker_lifecycle(blocked: bool) -> None:
+    with isolated_project() as project:
+        worker_lifecycle(project, blocked)
+
+
+def worker_lifecycle(project: str, blocked: bool) -> None:
     assert os.getenv("TUVI_WORKER_TEST") == "1"
     test_worker_profile()
-    project = "tuviqa" + uuid4().hex
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
     def run(*args: str, timeout: int = 60) -> str:
@@ -508,7 +512,6 @@ raise SystemExit(app.run_cli('worker', start))
     finally:
         started = time.monotonic()
         compose("stop", timeout=120)
-        release_network(run, project)
         print(project, f"shutdown={time.monotonic() - started:.3f}s", flush=True)
 
         if completed:
@@ -521,3 +524,4 @@ raise SystemExit(app.run_cli('worker', start))
                     run("docker", "volume", "inspect", "-f", "{{.Name}}", volume["name"])
                     == volume["name"]
                 )
+            remove_project(run, project, config, directory.parent)

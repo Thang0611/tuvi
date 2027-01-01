@@ -6,11 +6,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 
-from tests.integration.worker_network import release_network
+from tests.integration.cleanup import isolated_project, remove_project
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -167,7 +166,11 @@ finally:
 
 @pytest.mark.skipif(os.getenv("TUVI_WORKER_TEST") != "1", reason="Worker opt-in")
 def test_probe_delivery() -> None:
-    project = "tuviqa" + uuid4().hex
+    with isolated_project() as project:
+        probe_delivery(project)
+
+
+def probe_delivery(project: str) -> None:
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
     def run(*args: str, script: str | None = None) -> str:
@@ -225,7 +228,9 @@ def test_probe_delivery() -> None:
         print(output)
     finally:
         run(*cli, "stop")
-        release_network(run, project)
+    # Only Redis was started, so there is no volume of PostgreSQL to look for.
+    config["volumes"] = {"redisdata": config["volumes"]["redisdata"]}
     volume = config["volumes"]["redisdata"]["name"]
     assert run("docker", "volume", "inspect", "-f", "{{.Name}}", volume) == volume
     print(f"Verified retained volume {volume}", flush=True)
+    remove_project(run, project, config, directory.parent)

@@ -85,7 +85,7 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 
 Hạ tầng ban đầu gồm postgres, redis và migrate. Không công bố cổng host. Kiểm tra cấu hình không cần quyền daemon bằng `docker compose config -q` và `docker compose build --print migrate`. Kiểm tra migration và Redis trực tiếp bằng `uv run --frozen pytest -q tests/unit` khi có Docker Compose CLI, pg_config cùng bộ công cụ PostgreSQL server, redis-server trong PATH và tài khoản thường. Các test dùng socket Unix và dữ liệu tạm. Không tính là đã thử container.
 
-Khi có quyền Docker local, chạy `bash ops/scripts/smoke-compose.sh --run` để thử một project mới ngẫu nhiên. Script giữ lại volume, tệp bí mật và container đã dừng. Chi tiết về khởi động, bảo toàn dữ liệu và xử lý lỗi trong [ops/local.md](ops/local.md).
+Khi có quyền Docker local, chạy `bash ops/scripts/smoke-compose.sh --run` để thử một project mới ngẫu nhiên. Lượt đạt tự xóa project và tệp bí mật của nó, lượt hỏng giữ lại. Chi tiết về khởi động, bảo toàn dữ liệu và xử lý lỗi trong [ops/local.md](ops/local.md).
 
 ## S00.05 · Backend FastAPI
 
@@ -131,7 +131,7 @@ uv run --frozen mypy
 TUVI_DOCKER_TEST=1 uv run --frozen pytest -qs tests/integration/test_api_docker.py
 ```
 
-Test Docker cần quyền daemon local, sử dụng project ngẫu nhiên mới, xác minh không dùng chung volume, chạy cả khi Redis chưa có, thử sai revision, khóa bảng, mất từng dịch vụ và restart. Kiểm tra log cùng mã yêu cầu. Cuối bài dừng container, giữ volume và thư mục .secrets-tuviqa* để điều tra. Không chạy trên môi trường thật. Chưa phải hồ sơ đóng S00.
+Test Docker cần quyền daemon local, sử dụng project ngẫu nhiên mới, xác minh không dùng chung volume, chạy cả khi Redis chưa có, thử sai revision, khóa bảng, mất từng dịch vụ và restart. Kiểm tra log cùng mã yêu cầu. Lượt đạt thì tự xóa đúng project của nó, gồm container, mạng, volume, ảnh và thư mục bí mật. Lượt hỏng hoặc chạy với `TUVI_KEEP=1` thì giữ lại tất cả và in tên project để điều tra. Không chạy trên môi trường thật. Chưa phải hồ sơ đóng S00.
 
 ## S00.06 · Celery Worker và Monitor
 
@@ -182,7 +182,7 @@ docker compose --env-file /dev/null -f compose.yaml --profile workers stop
 TUVI_WORKER_TEST=1 uv run --frozen pytest -qs tests/integration/test_probe_delivery.py tests/integration/test_worker_docker.py
 ```
 
-Các ca dùng project ngẫu nhiên riêng. Khi dừng, bộ thử S00.06 trả lại mạng nội bộ trống của project để tránh cạn dải địa chỉ Docker. Volume và thư mục secret được giữ nguyên. Ca đo timeout chèn độ trễ trong tiến trình thử nghiệm. Ca định tuyến sai tạo một lỗi thoát có kiểm soát để kiểm tra chính sách restart, tạm cho Worker nghe một queue riêng rồi khôi phục cấu hình chuẩn. Bài kiểm tra vòng đời dùng image nguyên bản, đo chu kỳ thật, dừng Monitor qua mốc 60/90 giây, khởi động lại, ngắt Redis và gửi SIGKILL cho Worker. Không dùng các lệnh này trên hệ thống thật.
+Các ca dùng project ngẫu nhiên riêng. Lượt đạt thì tự xóa đúng project của nó, gồm container, mạng, volume, ảnh và thư mục bí mật. Lượt hỏng hoặc chạy với `TUVI_KEEP=1` thì giữ lại tất cả và in tên project để điều tra. Ca đo timeout chèn độ trễ trong tiến trình thử nghiệm. Ca định tuyến sai tạo một lỗi thoát có kiểm soát để kiểm tra chính sách restart, tạm cho Worker nghe một queue riêng rồi khôi phục cấu hình chuẩn. Bài kiểm tra vòng đời dùng image nguyên bản, đo chu kỳ thật, dừng Monitor qua mốc 60/90 giây, khởi động lại, ngắt Redis và gửi SIGKILL cho Worker. Không dùng các lệnh này trên hệ thống thật.
 
 ## S00.07 · Trang trạng thái nội bộ
 
@@ -238,7 +238,7 @@ Bài thử dưới cần Python đã sync bằng uv, Docker local, Chromium và 
 TUVI_WEB_TEST=1 .venv/bin/pytest -qs tests/integration/test_web_docker.py::test_web_lifecycle
 ```
 
-Bài thử tự tạo project, không dùng dữ liệu thật. Ảnh của mỗi lượt nằm ngoài Git tại docs/tuvi/evidence/S00/web-&lt;SHA ngắn&gt;-&lt;mã lượt&gt;/. Sau khi dừng, bộ thử kiểm tra hai mạng riêng đã được giải phóng và giữ lại các volume.
+Bài thử tự tạo project, không dùng dữ liệu thật. Ảnh của mỗi lượt nằm ngoài Git tại docs/tuvi/evidence/S00/web-&lt;SHA ngắn&gt;-&lt;mã lượt&gt;/. Lượt đạt tự xóa project của nó, lượt hỏng giữ lại để điều tra.
 
 ## S00.08 · HTTPS và phục hồi trên máy thử
 
@@ -252,7 +252,7 @@ docker compose --env-file /dev/null -f compose.yaml -f compose.web.yaml -f compo
 .venv/bin/python tools/ci.py S00
 ```
 
-Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao probe Celery. Bài thử tạo các project riêng, dừng container, giữ volume và thư mục bí mật, kiểm tra mạng thử đã được trả lại. Ảnh lưu trong docs/tuvi/evidence/S00. stdout của lệnh cuối chỉ chứa dòng tóm tắt từng mốc, log kiểm thử đi tới stderr.
+Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao probe Celery. Bài thử tạo các project riêng, rồi tự xóa khi đạt và giữ lại khi hỏng. Ảnh lưu trong docs/tuvi/evidence/S00. stdout của lệnh cuối chỉ chứa dòng tóm tắt từng mốc, log kiểm thử đi tới stderr.
 
 ## S01 · Trang chủ, lá số mẫu và thông tin
 

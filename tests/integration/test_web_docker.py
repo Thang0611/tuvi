@@ -12,13 +12,13 @@ from pathlib import Path
 from secrets import token_hex
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-from uuid import uuid4
 
 import pytest
 
 from tests.integration.accounts import exercise_accounts
 from tests.integration.admin import exercise_admin
 from tests.integration.chart import exercise_chart
+from tests.integration.cleanup import isolated_project, remove_project
 from tests.integration.content import exercise_content
 from tests.integration.fake_store import ACCESS, BUCKET
 from tests.integration.platform_db import exercise_database
@@ -30,7 +30,6 @@ from tests.integration.reports import exercise_reports
 from tests.integration.shop import ENV as SHOP_ENV
 from tests.integration.shop import exercise_shop
 from tests.integration.tickets import exercise_tickets
-from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
 # Stages with accounts, then those of them with a staff area, then those with articles.
@@ -120,8 +119,12 @@ def test_report_lifecycle() -> None:
 
 
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
+    with isolated_project() as project:
+        exercise(project, https=https, stage=stage)
+
+
+def exercise(project: str, *, https: bool, stage: str) -> None:
     test_web_entrypoint()
-    project = "tuviqa" + uuid4().hex
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
     def run(*args: str, timeout: int = 60, given: str | None = None) -> str:
@@ -419,15 +422,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         check_logs()
     finally:
         compose("stop", timeout=120)
-        release_network(run, project)
-        release_network(run, project, frontend=True)
-        if stage == "S06":
-            release_network(run, project, kind="egress")
-        if stage in SELLING:
-            release_network(run, project, kind="gateway")
-        if stage == "S10":
-            release_network(run, project, kind="mail")
     for volume in config["volumes"].values():
         assert (
             run("docker", "volume", "inspect", "-f", "{{.Name}}", volume["name"]) == volume["name"]
         )
+    remove_project(run, project, config, directory.parent)

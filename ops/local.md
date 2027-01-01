@@ -29,7 +29,7 @@ docker compose -f compose.yaml ps -a
 - Redis 7.4.12 nhận mật khẩu qua stdin. AOF everysec dành cho hàng đợi, có thể mất lần ghi gần nhất khi mất điện. Kiểm thử dừng có kiểm soát khác với phục hồi sau mất điện. PostgreSQL dùng pgdata, Redis dùng redisdata. Cả hai cùng mạng backend internal, chỉ kết nối qua DNS postgres và redis từ bên trong. Không có ports hoặc network host.
 - Dừng bằng `docker compose -f compose.yaml stop`. Dùng lại đúng thư mục secret, tên project, volume và lệnh up ở trên để chạy lại. Không dùng down -v. Không hạ revision trên DB hiện hữu. Diễn tập rollback trên cluster tạm bằng test_db_foundation.py.
 - Để kiểm tra ba lớp dependencies với daemon local, dùng `docker build --target dependencies -f apps/api/Dockerfile .`, lặp lại cho worker và web. Compose chỉ build target migration. Chưa triển khai endpoint web hoặc API.
-- Smoke riêng dùng project tuviqa ngẫu nhiên và thư mục .secrets-tuviqa* được loại khỏi Git. Xem tên project và đường dẫn in ra để kiểm tra lại sau khi stop. Script tạo hai ID giả, kiểm tra cả hai kho, dừng rồi khởi động từng dịch vụ và kiểm tra lại. Không dùng để nhập dữ liệu vào môi trường khác.
+- Smoke riêng dùng project tuviqa ngẫu nhiên và thư mục .secrets-tuviqa* được loại khỏi Git. Lượt đạt tự xóa project của nó. Lượt hỏng hoặc chạy với `TUVI_KEEP=1` giữ lại và in tên project cùng đường dẫn để kiểm tra. Script tạo hai ID giả, kiểm tra cả hai kho, dừng rồi khởi động từng dịch vụ và kiểm tra lại. Không dùng để nhập dữ liệu vào môi trường khác.
 
 ## S00.08 · HTTPS nội bộ và diễn tập phục hồi
 

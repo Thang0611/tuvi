@@ -1,0 +1,48 @@
+name: Stages
+# The real suites: Docker, HTTPS, PostgreSQL and a browser. Every stage has a machine of its own.
+# Nothing is uploaded: the secrets and pictures of a run disappear with its machine.
+"on":
+  push:
+    branches: [main, "feature/**"]
+    paths-ignore: ["docs/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  stage:
+    name: Stage ${{ matrix.stage }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [S00, S01, S02, S03, S04, S05, S06, S07, S08, S09, S10]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pipx install uv==0.14.0
+      - run: uv sync --frozen
+      # Outside the project, as README.md asks. Playwright 1.62.1 brings Chromium 151.0.7922.34,
+      # the build the stages have been run with so far.
+      - name: Install Playwright and its Chromium
+        run: |
+          folder="$RUNNER_TEMP/playwright"
+          npm install --prefix "$folder" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          "$folder/node_modules/.bin/playwright" install --with-deps --no-shell chromium
+          export NODE_PATH="$folder/node_modules"
+          chromium=$(node -p 'require("playwright").chromium.executablePath()')
+          echo "NODE_PATH=$NODE_PATH" >> "$GITHUB_ENV"
+          echo "CHROMIUM=$chromium" >> "$GITHUB_ENV"
+      - name: Show tool versions
+        run: |
+          docker version --format '{{.Server.Version}}'
+          docker compose version
+          "$CHROMIUM" --version
+      - run: uv run --frozen python tools/ci.py ${{ matrix.stage }}
