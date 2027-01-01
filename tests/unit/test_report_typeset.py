@@ -312,16 +312,19 @@ def test_a_template_reaches_neither_files_nor_the_network(tmp_path: Path) -> Non
 
 
 def test_building_again_and_again_does_not_fill_the_memory() -> None:
-    """In a process of its own: the other tests have left their traces in this one."""
+    """In a process of its own: the other tests have left their traces in this one.
+
+    Linux gives a child the ru_maxrss of its parent, so the peak is read from /proc instead."""
     script = """
 import random
-import resource
+import re
+from pathlib import Path
 from tests.unit.test_report_typeset import *
 whole, found = longest(frozen(FULLEST))
 for turn in range(8):
     whole, found = longest(whole._replace(name=f"Tên {turn}"), seed=turn)
     file(pages(whole, CODE, found, ()))
-    print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
+    print(int(re.search(r"VmHWM:\\s+(\\d+)", Path("/proc/self/status").read_text())[1]) // 1024)
 """
     done = subprocess.run(
         [sys.executable, "-c", script], cwd=ROOT, text=True, capture_output=True, timeout=120
