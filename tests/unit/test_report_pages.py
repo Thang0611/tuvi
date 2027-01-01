@@ -407,6 +407,19 @@ def test_letters_no_font_has_are_shown_as_missing(name: str, printed: str, cut: 
     assert (data["name"], data["name_cut"]) == (printed, cut)
 
 
+def test_no_letter_of_an_article_costs_the_file() -> None:
+    assert "□" not in json.dumps(made(frozen()).data, ensure_ascii=False)
+    whole = frozen()
+    found = [written(whole.chart, one) for one in whole.articles()]
+    first = found[0]
+    article = json.loads(json.dumps(first.article))
+    article["summary"]["text"] = "Khởi đầu ﬁnh gọn １２ rồi 王 tới…"
+    found[0] = first._replace(article=article)
+    data = pages(whole, "TVP7KQ2M9XC", found, set()).data
+    told = json.dumps(data["articles"][0], ensure_ascii=False)
+    assert "Khởi đầu finh gọn 12 rồi □ tới…" in told
+
+
 def test_every_section_has_a_kind_that_is_known() -> None:
     odd: list[Section] = [{"id": "menh", "name": "Mệnh", "kind": "khac"}]  # type: ignore[typeddict-item]
     with pytest.raises(KeyError):

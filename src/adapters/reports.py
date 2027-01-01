@@ -34,7 +34,9 @@ _MAIL = {"queued": "sending", "canceled": "none"}
 _ROW = f"""
     SELECT b.*, n.total, n.done, n.moving,
         b.finished_at IS NULL
-            AND b.began_at<clock_timestamp()-make_interval(secs=>{LATE_SECONDS}) AS late
+            AND b.began_at<clock_timestamp()-make_interval(secs=>{LATE_SECONDS}) AS late,
+        b.state<>'canceled' AND tuvi.report_allowed(b.id,:notice) IS NOT DISTINCT FROM 'returned'
+            AS returned, clock_timestamp() AS now
     FROM tuvi.reports b CROSS JOIN LATERAL (
         SELECT count(*) AS total, count(*) FILTER (WHERE r.state='ready') AS done,
             count(*) FILTER (WHERE r.state IN ('running','validating')) AS moving
@@ -58,6 +60,11 @@ def _state(row: Row[Any]) -> str:
 
 
 def _summary(row: Row[Any]) -> dict[str, Any]:
+    """A report is over once a part of it went back, whether or not a worker has seen that."""
+    over: dict[str, Any] = {}
+    if row.returned:
+        ended = utc(row.finished_at or row.now)
+        over = {"state": "stopped", "reason": "returned", "late": False, "finished_at": ended}
     return {
         "id": str(row.id),
         "code": row.code,
@@ -69,7 +76,7 @@ def _summary(row: Row[Any]) -> dict[str, Any]:
         "total": row.total,
         "created_at": utc(row.created_at),
         "finished_at": utc(row.finished_at),
-    }
+    } | over
 
 
 class Reports:
@@ -103,6 +110,7 @@ class Reports:
             ORDER BY b.created_at DESC, b.id LIMIT 50
             """,
             profile=profile,
+            notice=NOTICES["ai_processing"],
         )
         return [_summary(row) for row in rows]
 
@@ -113,6 +121,7 @@ class Reports:
                 WHERE p.id=b.profile_id AND p.deleted_at IS NULL)
             """,
             id=ident,
+            notice=NOTICES["ai_processing"],
         )
         row: Row[Any] | None = rows.one_or_none()
         if row is None:
@@ -136,8 +145,6 @@ class Reports:
             raise ReportError(refused)
         content = await self._content(ident)
         about = _summary(row)
-        if refused and about["state"] != "stopped":
-            about |= {"state": "stopped", "reason": "returned", "late": False}
         found = await self._run(
             """
             SELECT t.section, r.state FROM tuvi.report_parts t
@@ -191,14 +198,21 @@ class Reports:
                 SELECT (SELECT avg(ms) FROM (SELECT sum(c.ms) AS ms FROM tuvi.llm_calls c
                         JOIN last ON last.id=c.reading_id GROUP BY c.reading_id) each) AS ms,
                     (SELECT count(*) FROM tuvi.readings r CROSS JOIN mine WHERE r.finished_at IS NULL
-                        AND (r.created_at<=mine.at OR (mine.batch AND NOT r.batch))) AS ahead
+                        AND (r.created_at<=mine.at OR (mine.batch AND NOT r.batch))) AS ahead,
+                    (SELECT bool_and(r.state='ready') FROM tuvi.report_parts t
+                        JOIN tuvi.readings r ON r.id=t.reading_id WHERE t.report_id=:id) AS whole
                 """,
                 id=ident,
             )
         ).one()
-        if not row.ahead:
+        if row.whole:
             return 5
-        return None if row.ms is None else max(5, round(row.ahead * float(row.ms) / 1000))
+        # Nobody is at the missing ones now: the AI is off, or they rest before another try.
+        return (
+            None
+            if not row.ahead or row.ms is None
+            else max(5, round(row.ahead * float(row.ms) / 1000))
+        )
 
     async def _file(self, ident: UUID) -> dict[str, Any] | None:
         row = (
@@ -301,7 +315,7 @@ class Reports:
     async def stopped(self, ident: UUID) -> tuple[UUID, Content] | None:
         """The profile and the content of a report that can go on, or None when it needs no push.
 
-        Needs the lock of readings."""
+        Only what it says under the lock of readings is still so a moment later."""
         row = await self._found(ident)
         if row.state in {"writing", "building", "ready"}:
             return None
@@ -322,7 +336,11 @@ class Reports:
             """,
             id=ident,
         )
-        # The mail it was to get may have gone with what stopped it.
+        # A mail about the old file waits for the new one. The one it was to get may have gone with
+        # what stopped it.
+        await self._run(
+            "UPDATE tuvi.mails SET state='held' WHERE report_id=:id AND state='queued'", id=ident
+        )
         known = await self._run(
             """
             SELECT EXISTS (SELECT FROM tuvi.mails WHERE report_id=:id
@@ -399,7 +417,7 @@ class Reports:
         if isinstance(found, File):
             return found
         state, reason = found
-        await self._run("DELETE FROM tuvi.report_files WHERE report_id=:id", id=ident)
+        # The report first, as the worker does when it clears old files.
         await self._run(
             """
             UPDATE tuvi.reports SET state=:state, reason=:reason, finished_at=clock_timestamp()
@@ -409,6 +427,7 @@ class Reports:
             state=state,
             reason=reason,
         )
+        await self._run("DELETE FROM tuvi.report_files WHERE report_id=:id", id=ident)
         return None
 
     async def _opened(self, ident: UUID) -> File | tuple[str, str | None]:

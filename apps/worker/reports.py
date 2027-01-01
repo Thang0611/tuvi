@@ -32,7 +32,8 @@ from src.application.reading import LOCK
 from src.application.report import Content
 from src.application.report_pages import Misfit, Written, pages, quoted
 
-# How often an article may fail for what it says, and how often it is asked for in all.
+# How often an article may fail for what it says, in a day and over all reports of a chart, because
+# each of them is paid for by us. And how often it is asked for in all.
 FAULTS, TRIES = 2, 8
 # Minutes before the next try, when it was no fault of the article. One for each try but the last.
 WAITS = (1, 2, 4, 8, 15, 30, 60)
@@ -129,7 +130,8 @@ def _gather(hand: Hand, job: Job) -> str | None:
                 (SELECT count(*) FROM tuvi.readings f
                     WHERE f.profile_id=r.profile_id AND f.thread_id IS NULL
                         AND f.palace=r.palace AND f.reason=ANY(%s)
-                        AND f.finished_at>=b.began_at) AS faults
+                        AND f.finished_at>=least(b.began_at,
+                            clock_timestamp()-interval '24 hours')) AS faults
             FROM tuvi.report_parts t JOIN tuvi.readings r ON r.id=t.reading_id
             JOIN tuvi.reports b ON b.id=t.report_id
             WHERE t.report_id=%s ORDER BY t.place

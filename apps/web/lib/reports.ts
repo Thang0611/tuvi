@@ -161,7 +161,9 @@ export function leftText(seconds:number|null) {
 }
 
 const needs:Record<Reason,string>={
-  section:"Có phần viết chưa đạt nên báo cáo chưa xong. Bài đã có vẫn giữ nguyên. Bấm nút dưới đây thì máy chỉ viết phần còn thiếu.",
+  section:"Có phần viết chưa đạt nên báo cáo chưa xong. Bài đã có vẫn giữ nguyên. Bấm nút dưới đây thì máy "+
+    "chỉ viết phần còn thiếu. Mỗi phần được viết thử hai lần trong 24 giờ, nên nếu vừa hỏng thì hãy quay lại vào ngày mai. Bạn cũng "+
+    "có thể trả phần đó lấy lại xu ở trang Đơn hàng, rồi làm báo cáo mới từ các phần còn lại.",
   build:"Các bài đã đủ nhưng máy chưa dựng được tệp. Bấm nút dưới đây để dựng lại, không phải viết lại bài nào.",
   damaged:"Tệp đã làm bị hỏng nên trang không cho tải. Bấm nút dưới đây để dựng lại từ đúng nội dung cũ.",
   source_revoked:"Có câu sách in trong tệp không còn được dùng nữa nên trang đã gỡ tệp. Bạn dựng lại được.",

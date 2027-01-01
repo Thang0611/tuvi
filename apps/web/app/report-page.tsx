@@ -73,8 +73,8 @@ function Progress({report}:{report:Report}) {
       state!=="checking" && <p>Chưa có gì để ước lượng còn bao lâu.</p>}
     <p>Bạn có thể đóng trang này. Máy vẫn làm tiếp, mở lại lúc nào cũng thấy đúng tiến độ.
       {mail?.state==="held" && ` ${mailText(mail)}`}</p>
-    {late && <p className="shop-paused" data-report-late="">Báo cáo này lâu hơn thường lệ, đã quá 30 phút. Máy vẫn đang làm. Nếu cần
-      hỏi, hãy gửi mã {code} ở trang <PublicLink href="/ho-tro">Hỗ trợ</PublicLink>.</p>}
+    {late && <p className="shop-paused" data-report-late="">Báo cáo này lâu hơn thường lệ, đã quá 30 phút. Yêu cầu của bạn
+      vẫn được giữ, không cần bấm lại. Nếu cần hỏi, hãy gửi mã {code} ở trang <PublicLink href="/ho-tro">Hỗ trợ</PublicLink>.</p>}
   </div>;
 }
 

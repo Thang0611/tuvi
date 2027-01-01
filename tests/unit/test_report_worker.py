@@ -314,6 +314,43 @@ class WorkerTest(ReportCase):
                 self.assertEqual(self.state(report), ("failed", "section"))
                 self.assertEqual(self.part(report)[1], FAULTS)
 
+    def test_going_on_gives_no_further_try_today(self) -> None:
+        """Each of them costs money, and nobody pays for them."""
+        report = self.started({"menh": "failed_check", "quan_loc": "ready"})
+        self.assertEqual(self.step(), "again_1")
+        self.db.execute(
+            "UPDATE tuvi.readings SET state='needs_review', reason='failed_check',"
+            " finished_at=clock_timestamp() WHERE finished_at IS NULL"
+        )
+        self.due(report)
+        self.assertEqual(self.step(), "failed_section")
+        for mark in "bcd":
+            # Pressed again, and the same for another year.
+            self.db.execute(
+                "UPDATE tuvi.reports SET state='writing', reason=NULL, finished_at=NULL,"
+                " began_at=clock_timestamp(), next_at=clock_timestamp() WHERE id=%s",
+                (report,),
+            )
+            self.assertEqual(self.step(), "failed_section")
+            other = self.started({"quan_loc": "ready"}, mark)
+            self.db.execute(
+                "INSERT INTO tuvi.report_parts(report_id,section,place,reading_id) SELECT %s,"
+                "section,9,reading_id FROM tuvi.report_parts WHERE report_id=%s AND section='menh'",
+                (other, report),
+            )
+            self.assertEqual(self.step(), "failed_section")
+        self.db.execute("DELETE FROM tuvi.reports WHERE id<>%s", (report,))
+        # Only the finished articles that started() puts there.
+        self.assertEqual(self.one("SELECT count(*) FROM tuvi.readings WHERE palace='menh'"), 2)
+        # Tomorrow it may be tried once more.
+        self.older(24 * 60 + 1)
+        self.db.execute(
+            "UPDATE tuvi.reports SET state='writing', reason=NULL, finished_at=NULL,"
+            " began_at=clock_timestamp(), next_at=clock_timestamp() WHERE id=%s",
+            (report,),
+        )
+        self.assertEqual(self.step(), "again_1")
+
     def test_bad_luck_is_waited_out_longer_and_longer(self) -> None:
         report = self.started({"menh": "unavailable"})
         for tries, minutes in enumerate(WAITS, 1):

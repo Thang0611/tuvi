@@ -195,6 +195,8 @@ def exercise_reports(
     (directory / "report").write_text(report, encoding="ascii")
     phase("report-ready")
     assert (directory / "bao-cao.pdf").read_bytes() == file
+    # Whatever stays in this folder is looked for in the logs as a secret.
+    (directory / "bao-cao.pdf").unlink()
     wait(lambda: len(box.mails()) == 2, 30)
 
     # Nobody else, and nobody without an account.

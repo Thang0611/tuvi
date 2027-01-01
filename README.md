@@ -597,7 +597,7 @@ Mỗi lần tải, API kiểm lại độ dài và mã SHA-256 của tệp. Sai 
 | Chuyện xảy ra | Kết quả |
 |---|---|
 | Worker chết giữa chừng | Worker khác làm tiếp từ bài dang dở, không viết lại bài đã xong |
-| Một bài viết không đạt hai lần | Báo cáo dừng, khách bấm làm tiếp hoặc trả phần đó lấy lại xu |
+| Một bài viết không đạt hai lần trong 24 giờ | Báo cáo dừng. Bấm lại hay đổi năm cũng không gọi AI thêm cho phần đó tới hôm sau. Khách trả phần đó lấy lại xu được |
 | Khách rút đồng ý, trả lại phần đã mua hoặc xóa hồ sơ | Không giao tệp, không gửi thư |
 | Sách trong tệp bị thu hồi | Tệp cũ đóng lại, khách dựng tệp mới |
 | Quá 30 phút chưa xong | Trang nói rõ là trễ và đưa mã báo cáo để hỏi hỗ trợ |
@@ -618,7 +618,7 @@ export MAIL_HOST=... MAIL_FROM='Tên trang <bao@ten-mien>' SITE_URL=https://ten-
 # rồi thêm -f compose.mail.yaml sau compose.reports.yaml
 ```
 
-`worker-reports` không có đường ra Internet, và phải giữ như vậy: Typst tự tải gói về nếu có mạng. `worker-mail` có đường ra, nên nó không giữ khóa nào mở được lá số hay bài luận.
+`worker-reports` không có đường ra Internet, và phải giữ như vậy: Typst tự tải gói về nếu có mạng. `worker-mail` có đường ra, nên nó không giữ khóa nào mở được lá số hay bài luận. Nó vẫn dùng chung vai trò cơ sở dữ liệu với các worker khác, phải tách trước khi gửi thư thật.
 
 Lúc này `worker-mail` chỉ gửi tới địa chỉ `example.test`. Mở cho người thật phải đổi cùng lúc ba chỗ: tên miền trong `src/adapters/mail.py`, ràng buộc địa chỉ của bảng tài khoản và phép kiểm `APP_ENV`.
 

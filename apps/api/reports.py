@@ -184,7 +184,6 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         await json_body(request, set())
         async with store(request, SECONDS) as profiles:
             desk = reports(profiles)
-            await profiles.session.execute(text(LOCK))
             if found := await desk.stopped(ident):
                 profile, whole = found
                 try:
@@ -192,8 +191,11 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                 except ReadingError:
                     # The books in use no longer say enough for a section that was frozen.
                     raise ReportError("REPORT_GONE") from None
-                await written(profiles, ident, profile, whole.articles(), asked)
-                await desk.go_on(ident)
+                await profiles.session.execute(text(LOCK))
+                # Another window may have been faster, or a part went back.
+                if await desk.stopped(ident):
+                    await written(profiles, ident, profile, whole.articles(), asked)
+                    await desk.go_on(ident)
             return JSONResponse(await desk.read(ident))
 
     @routes.post(REPORTS + "/{id}/mail", operation_id="resendReportMail")

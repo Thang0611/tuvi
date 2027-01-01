@@ -17,6 +17,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
+from apps.api.readings import evidence
 from src.application.report import PRODUCT, Content, mail_key, report_key
 from tests.unit.test_profiles_db import AUTH, PASSWORD, PROFILES
 from tests.unit.test_readings_db import PALACE, checked
@@ -293,6 +294,16 @@ class ReportTest(ReportCase):
         shown = self.look(client, report["id"])
         self.assertEqual((shown["state"], shown["reason"]), ("stopped", "returned"))
         self.assertIsNone(shown["file"])
+        # What has ended has an end, also before the worker has looked at it. The list says the same.
+        self.assertIsNotNone(shown["finished_at"])
+        self.put("UPDATE tuvi.reports SET state='writing', finished_at=NULL")
+        shown = self.look(client, report["id"])
+        self.assertEqual((shown["state"], shown["reason"]), ("stopped", "returned"))
+        self.assertIsNotNone(shown["finished_at"])
+        (item,) = self.shelf(client, profile)["items"]
+        self.assertEqual((item["state"], item["reason"]), ("stopped", "returned"))
+        self.assertIsNotNone(item["finished_at"])
+        self.put("UPDATE tuvi.reports SET state='ready', finished_at=now()")
         self.put("UPDATE tuvi.grants SET returned_at=NULL")
         reply = client.request(
             "DELETE", f"{PROFILES}/{profile}", headers=AUTH, json={"password": PASSWORD}
@@ -373,6 +384,37 @@ class ReportTest(ReportCase):
         self.give_up(report["id"], "build")
         self.assertEqual(self.make(client, profile, 200)["state"], "checking")
 
+    def test_nothing_is_put_together_while_others_wait(self) -> None:
+        client, profile = self.owner()
+        report = self.make(client, profile)
+        self.put("DELETE FROM tuvi.report_parts WHERE section=%s", PALACE)
+        self.put("DELETE FROM tuvi.readings WHERE palace=%s", PALACE)
+        self.give_up(report["id"])
+        free: list[bool] = []
+
+        async def watched(*args: Any) -> Any:
+            with self.connect("tuvi_worker") as db:
+                row = db.execute("SELECT pg_try_advisory_lock(71007)").fetchone()
+                assert row
+                free.append(row[0])
+            return await evidence(*args)
+
+        with patch("apps.api.reports.evidence", watched):
+            self.push(client, report["id"])
+        self.assertEqual(free, [True])
+
+    def test_a_mail_that_waits_goes_back_when_the_file_is_made_again(self) -> None:
+        client, profile = self.owner()
+        report = self.make(client, profile)
+        self.work()
+        self.build(report["id"])
+        self.put("UPDATE tuvi.report_files SET bytes=bytes+1")
+        self.fetch(client, report["id"], 409)
+        self.assertEqual(self.push(client, report["id"])["mail"]["state"], "held")
+        self.build(report["id"])
+        self.assertEqual(self.look(client, report["id"])["mail"]["state"], "sending")
+        self.assertEqual(self.count("mails"), 1)
+
     def test_late_from_when_it_was_last_asked_for(self) -> None:
         client, profile = self.owner()
         report = self.make(client, profile)
@@ -394,6 +436,11 @@ class ReportTest(ReportCase):
         other, second = self.owner()
         waiting = self.make(other, second)
         self.assertEqual(waiting["seconds_left"], 15 * waiting["total"])
+        # Nobody is at it, so nobody can say when it is done.
+        self.set(reading_enabled=False)
+        self.put("SELECT tuvi.end_waiting_readings()")
+        stuck = self.look(other, waiting["id"])
+        self.assertEqual((stuck["state"], stuck["seconds_left"]), ("waiting", None))
 
     def test_mail_is_sent_again_three_times_a_day(self) -> None:
         client, profile = self.owner()

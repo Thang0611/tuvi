@@ -9,6 +9,7 @@ import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import date
 from typing import Any, NamedTuple
+from unicodedata import normalize
 
 from src.application.reading import evidence_view, reader_article, subject, units_of
 from src.application.report import Content
@@ -132,6 +133,7 @@ def pages(whole: Content, code: str, found: Sequence[Written], gone: Collection[
         "books": [_book(shelf[ident]) for ident in shelf if ident in printed],
     }
     data["cut"] = _any_cut(told, read)
+    data = {name: _printable(value) for name, value in data.items()}
     chapters = ["la_so", "tong_quan", *(one.section for one in found)]
     chapters += [*(["khong_luan"] if unread else []), "nam_xem", "gioi_han"]
     return Pages(data, chapters, units)
@@ -151,6 +153,26 @@ def named_in(name: str) -> tuple[str, bool]:
     """The name as it can be printed, and whether letters are missing from it."""
     printed, missing = _UNPRINTED.subn(_MISSING, name)
     return printed, missing > 0
+
+
+def _printable(value: Any) -> Any:
+    """One letter that the font lacks would cost the whole file. The check of articles lets a few of
+    them pass, and a finished article is never written again."""
+    if isinstance(value, str):
+        return _UNPRINTED.sub(_letter, value)
+    if isinstance(value, Mapping):
+        return {name: _printable(one) for name, one in value.items()}
+    if isinstance(value, list | tuple):
+        return [_printable(one) for one in value]
+    return value
+
+
+def _letter(found: re.Match[str]) -> str:
+    """As plain letters when it is only another way to write them."""
+    if not found[0].strip():
+        return found[0]
+    plain = normalize("NFKC", found[0])
+    return _MISSING if _UNPRINTED.search(plain) else plain
 
 
 def _day(value: str) -> str:
