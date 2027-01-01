@@ -498,6 +498,13 @@ Hợp đồng S10 đã chốt trước khi chia việc: migration `0015_reports`
 
 Kết quả thử Typst 0.15.2 ngày 01/01/2027, ngoài Git: tệp 30 trang chữ Việt dựng trong 0,05 giây, 115 KB, tiến trình chiếm khoảng 200 MB. Dựng hai lần ra cùng một tệp. Đạt chuẩn PDF/UA-1. Chữ của khách đưa qua dữ liệu chỉ in ra, không chạy. Hai điều phải chặn bằng cách chạy: Typst tự tải gói từ mạng và đọc được tệp cùng thư mục, nên worker không có Internet và thư mục gốc chỉ có mẫu.
 
+### Bản giảm chặn nhầm đã gộp, 01/01/2027
+
+- Rà soát độc lập vòng một: bốn trong năm điểm cũ đã sửa, tìm thêm các nhóm câu còn lọt: cúng lễ và bùa phép tốn tiền, kiện tụng, chia tay, vỡ nợ, tù tội, lời khuyên bỏ thuốc. Vòng hai chặn các nhóm này bằng phần mềm và thêm luật cho người đọc thứ hai (`soat-5`).
+- Bài tốt bị máy trả lại: 5/393 (1,3%), trước nhánh này là 18/393. 393 bài ấy ít chạm các nhóm mới nên nói ít về chặn nhầm ở đó; có thêm 29 câu lành làm ca giữ.
+- Lỗi cài sẵn phần mềm tự bắt: đề 7 là 158/240, đề 8 là 148/240. Câu mới viết kiểu khác vẫn lọt qua phần mềm, phải nhờ người đọc thứ hai.
+- **Chưa làm:** đo `soat-5` với mô hình thật. Phải có đề mới chưa ai xem trước khi mở AI cho khách.
+
 ### S10 xong phần mã, 01/01/2027
 
 Các nhánh `work/ci-don-dep`, `work/s10-thu`, `work/s10-web`, `work/s10-bao-cao` và `work/s07-chan-nham` đã ghép vào `feature/S07-deep-reading`.

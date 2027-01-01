@@ -20,7 +20,7 @@ Bước 1, 2 và 5 không phụ thuộc nhau nên làm song song được. Các 
 
 ## Bước 1 · Gộp bản giảm chặn nhầm
 
-Nhánh `work/s07-chan-nham`, commit `34c2b42`, do một phiên khác viết và chưa đẩy. Hỏi phiên đó trước khi gộp; nếu phiên đã đóng thì phiên chính nhận nhánh và ghi vào sổ.
+**Đã gộp ngày 01/01/2027**, sau hai vòng rà soát và sửa. Lời nhắc cho người đọc thứ hai nay là `soat-5`, chưa đo với mô hình thật. Đề mới cho bản này làm ở bước 4, trước khi mở AI.
 
 | Việc | Đạt khi |
 |---|---|
@@ -116,6 +116,7 @@ Giá dịch vụ thư, đọc trên trang chính thức ngày 01/01/2027:
 |---|---|
 | Chọn nhà cung cấp chính thức. So ít nhất hai mô hình trên cùng một đề chưa ai thấy | Lỗi nghiêm trọng bằng 0, QA-03 từ 90%, có số đo tiền và thời gian. Thử 20 bài trước, rồi mới chạy cả đề |
 | Chế độ lưu dữ liệu của nhà cung cấp và hồ sơ chuyển dữ liệu ra nước ngoài | Luật sư trả lời. Mỗi gói gửi đi đủ để dò ra gần đúng một người, xem mục 14 của kế hoạch AI |
+| Đề mới chưa ai xem cho lời nhắc `soat-5`, có cả cúng lễ, kiện tụng, ly hôn và bỏ thuốc | Phần mềm cùng người đọc thứ hai bắt từ 99% lỗi cài sẵn |
 | Chặn nhầm không quá 2% | Đo trên bài mới, không dùng lại mẫu đã dùng để sửa |
 | Hai tiêu chí đọc sách còn thiếu: bỏ sót 3,31% (ngưỡng 3%), nhận đúng 79,47% (ngưỡng 80%) | Đạt ở đề mới, hoặc chủ dự án chấp nhận bằng văn bản |
 | Cuốn sách thứ hai | Có quyền dùng, qua đủ bước nhập và đề riêng. Trước khi nhập phải đo lại thời gian đọc gói, vì một cuốn đã mất 0,65 giây trong hạn 1,7 giây |
