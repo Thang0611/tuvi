@@ -11,7 +11,7 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from apps.api.main import create_app
+from apps.api.main import create_app, own_key
 from apps.api.settings import Settings
 from src.domain.chart import RULES_VERSION
 
@@ -525,3 +525,26 @@ def test_the_contract_names_the_same_environments(
     monkeypatch.setenv("APP_ENV", "staging")
     with pytest.raises(ValueError):
         Settings.load()
+
+
+def test_the_word_of_the_payment_gateway_may_be_its_own(
+    config: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SECRETS_DIR", str(tmp_path))
+    drawn = "whsec_" + "aB3x" * 8
+    for name, value, good in (
+        ("sepay_webhook", "5e" * 32, True),
+        ("sepay_webhook", drawn, True),
+        ("sepay_webhook", drawn[:-1], False),
+        ("sepay_webhook", drawn + " ", False),
+        ("sepay_webhook", "aB3x" * 8, False),
+        # No other key is anything but what we draw.
+        ("profile_key", drawn, False),
+    ):
+        (tmp_path / name).write_text(value + "\n")
+        if good:
+            assert own_key(config, name) == value
+            continue
+        with pytest.raises(ValueError, match=f"^Invalid secret: {name}$") as caught:
+            own_key(config, name)
+        assert value not in str(caught.value)

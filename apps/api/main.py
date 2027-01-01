@@ -88,9 +88,9 @@ def own_key(settings: Settings, name: str) -> str:
     except OSError, UnicodeError:
         raise ValueError(f"Missing or invalid secret: {name}") from None
     others = (settings.api, settings.redis, settings.status_admin, settings.status_viewer)
-    if not re.fullmatch("[a-f0-9]{64}", value) or value in {
-        other.get_secret_value() for other in others
-    }:
+    # SePay draws its own, like whsec_ and 32 letters and digits. Ours may be pasted there instead.
+    form = "[a-f0-9]{64}|whsec_[A-Za-z0-9]{32,128}" if name == "sepay_webhook" else "[a-f0-9]{64}"
+    if not re.fullmatch(form, value) or value in {other.get_secret_value() for other in others}:
         raise ValueError(f"Invalid secret: {name}")
     return value
 

@@ -543,7 +543,7 @@ Ghép lớp này rồi thì cửa hàng vẫn đóng. Quản trị viên mở �
 Ở trang SePay, bật chế độ thử rồi làm bốn việc:
 
 1. Cấu trúc mã thanh toán: thêm hai tiền tố `TVA` (đơn hàng) và `TVR` (hoàn tiền), theo sau là 8 ký tự chữ và số.
-2. Tạo webhook trỏ tới `https://<tên miền>/v1/payments/webhook`. Chọn sự kiện **Tất cả**, vì nhiều ngân hàng không có loại chỉ báo tiền ra. Chọn xác thực HMAC SHA-256, khóa là nội dung tệp `sepay_webhook`.
+2. Tạo webhook trỏ tới `https://<tên miền>/v1/payments/webhook`. Chọn sự kiện **Tất cả**, vì nhiều ngân hàng không có loại chỉ báo tiền ra. Chọn xác thực HMAC SHA-256, khóa là nội dung tệp `sepay_webhook`. Dùng khóa SePay tự tạo (`whsec_…`) cũng được: ghi khóa đó vào tệp `sepay_webhook`, tạo lại dịch vụ `api`.
 3. Bật **Tự động gửi lại khi server trả lỗi**. Không bật thì lúc máy chủ bận, tin báo mất luôn và phải chờ lượt đối soát.
 4. Tạo mã API chỉ có quyền đọc giao dịch, dùng cho lệnh `--add-sepay` ở trên.
 
