@@ -43,8 +43,9 @@ export function ProfileReading({profile,agreement,sessionLost}:{
 
   return <section className="overview" aria-labelledby="reading-title" data-readings={board?.state??"loading"}>
     <h2 id="reading-title" tabIndex={-1}>Bài luận</h2>
-    <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các câu sách khớp với lá số của bạn ở đó, đặt chúng cạnh nhau rồi viết
-      thành bài cho riêng bạn. {checkedText}</p>
+    <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các câu sách khớp với lá số của bạn ở đó rồi viết thành bài cho riêng
+      bạn, mỗi ý kèm câu sách. Bài có thể sót.</p>
+    <details><summary>Bài được kiểm thế nào</summary><p>{checkedText}</p></details>
     <LoadState ready={board!==null} error={error} reload={reload}/>
     {board && allowed===false && <div data-reading-consent="">
       <p>{aiNotice}</p>

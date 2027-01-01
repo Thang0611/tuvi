@@ -54,6 +54,7 @@
 .palaces li { display: block }
 @media (max-width: 47.99rem) {
   .public header > div { min-height: 68px }
+  .public header nav { column-gap: 12px; font-size: .9rem }
   .arch { aspect-ratio: 1.55; border-radius: 50% 50% 3px 3px / 45% 45% 3px 3px }
   .grid h2 { font: bold 1rem/1.4 var(--serif) }
 }
@@ -102,7 +103,4 @@
 }
 @media (max-width: 30rem) {
   #birth { padding: 20px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent }
-  #confirmation dl { grid-template-columns: minmax(0,1fr) }
-  #confirmation dt { border-bottom: none; padding-bottom: 0 }
-  #confirmation dd { padding-top: 4px }
 }

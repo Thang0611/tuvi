@@ -24,8 +24,11 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await page.goto(origin);
     await button('Điền ví dụ').press('Enter');
     assert.equal(await page.locator('#local').inputValue(),'01:00');
-    if (phase === 'chart-period-form') await page.locator('#nickname').fill('qa-export-private');
-    await button('Đối chiếu ngày sinh').click();
+    if (phase === 'chart-period-form') {
+      await page.locator('.birth-more summary').press('Enter');
+      await page.locator('#nickname').fill('qa-export-private');
+    }
+    await button('Lập lá số').click();
     await title('Xác nhận thông tin');
     await open.waitFor();
     assert.deepEqual(await guestCookies(),['/v1/charts']);

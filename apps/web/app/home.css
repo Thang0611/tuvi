@@ -4,7 +4,7 @@
 .home-offers { margin-top: 16px; padding: 0 }
 .home-offers li {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(0,17rem) 7rem; align-items: center; gap: 6px 32px;
-  padding-block: 18px; border-top: 1px solid var(--line)
+  padding: 18px 0; border-top: 1px solid var(--line)
 }
 .home-offers h3, .home-article h3 { margin: 0 0 4px; font: bold 1.25rem/1.35 var(--serif); color: var(--ink) }
 .home-price { display: grid; font-size: .95rem }

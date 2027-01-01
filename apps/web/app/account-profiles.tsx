@@ -4,6 +4,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {accountApi,aiNotice,purposes,type Consents,type Impact,
   type Profile,type ProfileDetail,type Purpose,type Receipt,type Sort} from "../lib/accounts";
 import {readSavedChart} from "../lib/chart";
+import {day,isoDay} from "../lib/format";
 import {chartPath,readChart} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
@@ -160,11 +161,11 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
       <form method="post" className="account-filters" hidden={!filtering} onSubmit={event=>{
         event.preventDefault();
         const fields=new FormData(event.currentTarget);
-        changeFilters({search:String(fields.get("search")??"").trim(),sort:fields.get("sort") as Sort,page:1,
+        changeFilters({search:isoDay(String(fields.get("search")??"").trim()),sort:fields.get("sort") as Sort,page:1,
           group:String(fields.get("group")??"")});
       }}>
         <label>Tìm theo tên hoặc ngày sinh
-          <input name="search" maxLength={60} placeholder="Tên hoặc YYYY-MM-DD" defaultValue={filters.search}/>
+          <input name="search" maxLength={60} placeholder="Tên hoặc 22/01/2023" defaultValue={filters.search}/>
         </label>
         <label>Sắp xếp
           <select name="sort" defaultValue={filters.sort}>
@@ -188,7 +189,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
         <ul className="account-profile-list" data-account-history="">
           {view.items.map(profile=><li key={profile.id}>
             <div><strong>{profile.name}</strong>{profile.pinned && <span className="account-tag" data-pinned="">Đang ghim</span>}
-              {profile.group && <span className="account-tag">{profile.group}</span>}<p>Ngày sinh {profile.birth_date}</p></div>
+              {profile.group && <span className="account-tag">{profile.group}</span>}<p>Ngày sinh {day(profile.birth_date)}</p></div>
             <button className="plain account-open" type="button" disabled={open.busy}
               data-account-open="" aria-label={`Mở hồ sơ ${profile.name}`}
               onClick={()=>{
@@ -306,7 +307,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     <div><BackToList close={close}/></div>
     <div>
       <h2 id="profile-title" tabIndex={-1}>{initial.name}</h2>
-      <p>Ngày sinh {initial.birth_date}</p>
+      <p>Ngày sinh {day(initial.birth_date)}</p>
     </div>
     <details className="account-manage" data-account-manage="">
     <summary>Quản lý lá số</summary>
@@ -363,7 +364,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     {operation.busy && <p role="status">Đang xử lý hồ sơ…</p>}
     <AccountError message={operation.error}/>
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
-      identity={{nickname:initial.name,birth:initial.birth_date}}
+      identity={{nickname:initial.name,birth:day(initial.birth_date)}}
       reading={<>
         <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
         <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>

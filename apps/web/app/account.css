@@ -35,8 +35,8 @@
   font: inherit;
 }
 .account-card input:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
-.account-card a { color: var(--teal); text-decoration: underline }
-.account-card a:hover { color: #064642 }
+.account-card a:not(.primary) { color: var(--teal); text-decoration: underline }
+.account-card a:not(.primary):hover { color: #064642 }
 .account-consents {
   display: grid;
   min-inline-size: 0;
@@ -77,3 +77,4 @@
 .account-card h2:focus { outline: none }
 .account-manage { border-block: 1px solid var(--hairline,#dddeda) }
 .account-manage[open] { padding-bottom: 1rem }
+.account-card [data-chart] { margin-block: 0 }

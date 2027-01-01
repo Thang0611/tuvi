@@ -5,6 +5,7 @@ import { branches, exampleDraft, initialDraft, kinds, leapAllowed, pad, postPrev
   type Draft, type Issue, type Preview } from "../lib/preview";
 import { Icon } from "./symbols";
 import { chartRequest,type ChartResult } from "../lib/chart";
+import { day,when } from "../lib/format";
 import { ChartReader } from "./chart-reader";
 import { ClaimAccess } from "./account-panel";
 import { ReadingTeaser } from "./reading-teaser";
@@ -21,13 +22,13 @@ const thisYear=()=>new Intl.DateTimeFormat("en",{timeZone:"Asia/Ho_Chi_Minh",yea
 const relationship = {single:"Độc thân",partnered:"Có đôi",other:"Khác"};
 
 function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
-  const {day,month,year,is_leap_month}=p.lunar;
+  const {is_leap_month,...lunar}=p.lunar;
   return <section id="confirmation" aria-labelledby="review">
     <h2 id="review" tabIndex={-1}>Xác nhận thông tin</h2>
     <p>Bạn đã nhập {d.calendar==="solar"?"dương lịch":"âm lịch"}. Hãy kiểm tra hai ngày dưới đây.</p>
     <dl>
-      <dt>Dương lịch</dt><dd id="solar-date">{p.solar}</dd>
-      <dt>Âm lịch</dt><dd id="lunar-date">{pad(day)}/{pad(month)}/{year}{is_leap_month?" nhuận":""}</dd>
+      <dt>Dương lịch</dt><dd id="solar-date">{day(p.solar)}</dd>
+      <dt>Âm lịch</dt><dd id="lunar-date">{pad(lunar.day)}/{pad(lunar.month)}/{lunar.year}{is_leap_month?" nhuận":""}</dd>
       <dt>Giờ Việt Nam</dt><dd>{kinds[p.time_precision]} {["estimated","exact"].includes(d.kind) && d.local}</dd>
       <dt>Giờ địa chi</dt><dd id="hour-branch">{p.hour_branch ? branches[p.hour_branch] : "Chưa biết"}</dd>
       <dt>Giới tính</dt><dd>{sex[d.sex as keyof typeof sex]}</dd>
@@ -35,11 +36,9 @@ function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
       {d.nickname.trim() && <><dt>Biệt danh</dt><dd>{d.nickname.trim()}</dd></>}
       {d.work && <><dt>Công việc</dt><dd>{work[d.work as keyof typeof work]}</dd></>}
       {d.relationship && <><dt>Quan hệ</dt><dd>{relationship[d.relationship as keyof typeof relationship]}</dd></>}
-      <dt>Phiên bản lịch</dt><dd>{p.calendar_version}</dd>
-      <dt>Quy tắc an sao</dt><dd>{p.rules_version}</dd>
-      <dt>Hết hạn (giờ Việt Nam)</dt><dd>{new Date(p.expires_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</dd>
     </dl>
     {p.warnings.map((warning,i)=><p key={i}>{warning}</p>)}
+    <p className="version">Giữ đến {when(p.expires_at)}. Lịch {p.calendar_version}, quy tắc {p.rules_version}.</p>
   </section>;
 }
 
@@ -196,7 +195,7 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
     return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
         identity={{nickname:draft.nickname.trim(),
-          birth:`${preview.solar} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}
+          birth:`${day(preview.solar)} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}
         claim={claim} reading={<ReadingTeaser/>}>
         {editAction}{clearActions}
       </ChartReader>;

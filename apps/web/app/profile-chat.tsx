@@ -114,7 +114,7 @@ export function ProfileChat({profile,agreement,sessionLost,offer=null}:{
   return <section className="overview chat" aria-labelledby="chat-title" data-chat={state}>
     {heading}
     <Notice text={notice}/>
-    <p>Bạn hỏi một câu, AI trả lời dựa vào những câu sách khớp với lá số của bạn. Lời đáp được kiểm như bài luận ở trên, và
+    <p>Bạn hỏi một câu, AI trả lời dựa vào những câu sách khớp với lá số của bạn. Lời đáp được kiểm như bài luận, và
       vẫn có thể sót.</p>
     <LoadState ready error={error} reload={reload}/>
     {!allowed && <div data-chat-consent="">
