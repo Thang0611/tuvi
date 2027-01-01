@@ -7,7 +7,10 @@ file, no clock and no database: what it needs, such as today, comes in the body.
 from collections.abc import Callable
 from typing import Any
 
+from src.domain import day_choice
+
 Tool = Callable[[dict[str, Any]], dict[str, Any]]
 
 # Each module keeps its own dict of the same name. Add one import and one line here.
 TOOLS: dict[str, Tool] = {}
+TOOLS.update(day_choice.TOOLS)

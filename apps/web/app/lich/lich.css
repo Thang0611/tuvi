@@ -1,0 +1,22 @@
+.lich-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.lich-bar button, .tool .lich-bar input { min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink); background: #fffefa; border: 1px solid #788d8c; border-radius: 8px }
+.lich-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; margin-bottom: 3px }
+.lich-head { text-align: center; font-weight: 600 }
+.lich-day { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 68px; padding: 6px 0; font: inherit; color: var(--ink) }
+.tool button.lich-day { background: #fffefa; border: 1px solid var(--line); border-radius: 8px }
+.tool button.lich-day[aria-current=date] { border: 2px solid var(--teal) }
+.tool button.lich-day[aria-pressed=true] { background: #e0ece7; border-color: var(--teal) }
+.lich-day strong { font-size: 1.1rem }
+.lich-day span { font-size: .8rem }
+.lich-marks { display: flex; gap: 3px }
+.tool i { font-style: normal }
+.lich-good { color: var(--teal) }
+.lich-taboo { color: var(--warn); font-weight: 700 }
+.lich-term { color: #8a6a2f }
+.tool .lich-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin-top: 12px; font-size: .9rem }
+.tool .lich-legend li { display: block; padding: 0; border: 0 }
+.lich-detail dl { display: grid; grid-template-columns: minmax(7rem,auto) minmax(0,1fr); gap: 8px 16px; margin: 0 0 24px }
+.lich-detail dt { font-weight: 600 }
+.lich-detail dd { margin: 0; overflow-wrap: anywhere }
+.tool .lich-detail ul { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 0 }
+.tool .lich-detail li { display: block; padding: 0; border: 0 }

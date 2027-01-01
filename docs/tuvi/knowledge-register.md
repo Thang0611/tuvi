@@ -112,6 +112,28 @@ Mã nằm ở `src/domain/tuvi_engine.py`, bảng ở `src/domain/tuvi_rules.py`
 | N03 | Lưu Tứ Hóa theo Can năm xem, dùng cùng bảng với H01 | Chưa so | Như H01 |
 | N04 | Chưa có nguyệt hạn, nhật hạn, lưu đại hạn | Chưa làm | Quy tắc của nguồn chuẩn nếu cần |
 
+## N · Chọn ngày và lịch ngày
+
+Mã nằm ở `src/domain/day_calendar.py` và `src/domain/day_choice.py`, phiên bản `ngay-dev-1`. Các công cụ trả `status: "unverified"`. Số mục nối tiếp nhóm N phía trên để không trùng mã. Mọi dòng đều **chưa kiểm chứng**; tra cứu ngày 1/1/2027.
+
+Nguồn viết tắt: **HK** là Khâm định Hiệp kỷ biện phương thư, bản Tứ khố trên [Wikisource](https://zh.wikisource.org/wiki/欽定協紀辨方書_(四庫全書本)) (chữ chép lại, chưa đối chiếu bản in), ghi kèm số quyển. **PD** là bài [Những việc hạp kỵ của 28 sao](https://phuongdong.wordpress.com/2009/12/17/ch%C6%B0%C6%A1ng-iii-nh%E1%BB%AFng-vi%E1%BB%87c-h%E1%BA%A1p-k%E1%BB%B5-c%E1%BB%A7a-28-sao). **QT** là trang lịch quantrimang của [29/1/2025](https://quantrimang.com/lich-am/2025-01-29) và [17/2/2026](https://quantrimang.com/lich-am/2026-02-17). **XL** là [xemlicham.com/ngay-ky](https://www.xemlicham.com/ngay-ky) và trang [Dương công kỵ nhật](https://www.xemlicham.com/ngay-ky/duong-cong-ky-nhat).
+
+| Mã | Kiến thức đang dùng | Nguồn và chỗ lệch | Cần để kiểm chứng |
+|---|---|---|---|
+| N11 | Mười hai Trực theo tháng tiết: Kiến rơi vào ngày có Chi trùng Chi tháng tiết. Ngày có tiết đã thuộc tháng mới nên Trực lặp lại | HK quyển 4. Khớp hai ngày ở QT | Lịch in |
+| N12 | Nhị thập bát tú chạy liên tục 28 ngày, mốc 29/1/2025 là Sâm | Mốc lấy từ QT, khớp ngày 17/2/2026 và khớp thứ trong tuần | Lịch in, ngày mốc ở thế kỷ 20 |
+| N13 | Xếp loại Kiết, Bình, Hung và việc nên, kỵ của từng tú cho tám việc (bảng `_TU_WORDS`). Câu "mọi việc đều tốt" tính cho cả tám việc, câu chỉ nói khởi công hay tạo tác chỉ tính cho động thổ, cưới, an táng khi bài có nêu. Bỏ mọi ngoại lệ theo Chi ngày | PD. Lệch: bài ca quyết Trung Hoa ở [wannianli.tianqi.com](https://wannianli.tianqi.com/news/291460.html) xếp Giác, Khuê, Sâm, Tinh nửa tốt nửa xấu, Vị và Lâu đại cát, Mão cát ít hung nhiều; có trang xếp Cơ là hung. HK không dùng tú để chọn ngày | Sách chọn ngày do chủ dự án chỉ định; cách đọc từng câu thành bảng |
+| N14 | Ngày hoàng đạo, hắc đạo: Thanh Long khởi ở Tý (tháng 1, 7), Dần (2, 8), Thìn (3, 9), Ngọ (4, 10), Thân (5, 11), Tuất (6, 12), tính theo **tháng âm**, tháng nhuận theo số tháng | HK quyển 7, khớp QT ngày 29/1/2025. Lệch: HK tính theo tháng kiến (tiết khí), phần mềm theo tháng âm như lịch Việt | Lịch in; chủ dự án chọn tháng âm hay tháng tiết |
+| N15 | Giờ hoàng đạo theo Chi ngày: Dần Thân khởi Thanh Long ở Tý, Mão Dậu ở Dần, Thìn Tuất ở Thìn, Tỵ Hợi ở Ngọ, Tý Ngọ ở Thân, Sửu Mùi ở Tuất | HK quyển 7. Khớp QT | Lịch in |
+| N16 | Tiết khí bắt đầu trong ngày nào, theo kinh độ biểu kiến của Mặt Trời (Meeus bản gọn), giờ +7. Sai số cỡ 15 phút, tiết sát nửa đêm có thể lệch một ngày. Phần Bát Tự tính tiết khí riêng, chưa so hai bên | Thuật toán thiên văn | Bảng tiết khí in 1900–2100 |
+| N17 | Tam nương: 3, 7, 13, 18, 22, 27. Nguyệt kỵ: 5, 14, 23. Dương công kỵ: 13/1, 11/2, 9/3, 7/4, 5/5, 3/6, 8/7, 29/7, 27/8, 25/9, 23/10, 21/11, 19/12 (ngày âm). Tháng nhuận tính như tháng cùng số. Cả ba loại bị loại khỏi kết quả tìm ngày của mọi việc | XL. Lệch: lịch Trung Hoa tính tháng 7 là mùng 1 và 29. HK quyển 36 coi các ngày kỵ này là thuyết không có căn cứ | Chủ dự án quyết có loại hay chỉ cảnh báo |
+| N18 | Trực nên và kỵ cho từng việc, cùng ngày Hợi (cưới), ngày Tỵ (xuất hành), trùng nhật Tỵ Hợi (an táng). Trực bị kỵ thì ngày bị loại. Nhập trạch theo mục "ban di", ký hợp đồng theo "lập khế ước, giao dịch"; mua xe không có trong sách, tạm tính như giao dịch | HK quyển 11. Bỏ phục nhật, đại thời, thiên lại, yếm đối, ngũ mộ, quy kỵ và các thần sát chưa tính | Người am hiểu đọc lại từng mục; lệch với các trang lịch Việt chưa so |
+| N19 | Kiếp sát, Tai sát, Nguyệt sát, Nguyệt hình, Nguyệt hại, Nguyệt yếm, Tứ phế, Vãng vong (cản trở) và Nguyệt đức, Nguyệt đức hợp, Thiên xá, tam hợp, lục hợp (ủng hộ), tính theo tháng tiết | HK quyển 3, 5, 6; danh sách dùng cho từng việc ở quyển 11. HK quyển 10 có thứ bậc khi cát và hung gặp nhau, phần mềm chỉ cộng điểm | Bảng in; quy tắc thứ bậc |
+| N20 | Chi ngày so với Chi năm sinh âm: xung, lục hợp, tam hợp, hại. Tuổi âm bằng năm âm của ngày trừ năm sinh cộng một | HK quyển 6 cho các cặp hợp, xung, hại. Đem so với tuổi là tập quán, chưa có nguồn | Sách chọn ngày |
+| N21 | Trọng số: Trực 3; tú 2; hoàng hắc đạo 2; Thiên xá 2; Nguyệt đức 2; Nguyệt đức hợp, tam hợp, lục hợp 1; mỗi thần sát cản trở -1; xung tuổi -3; hợp tuổi 1; hại -1; giờ 1. Ngày không có mục nào nói riêng về việc đang chọn thì không có điểm, ghi "chưa đủ căn cứ" | Lựa chọn của dự án, không có nguồn | Chủ dự án hoặc người am hiểu duyệt |
+
+Chưa đưa vào vì chưa có nguồn đọc được: Ngọc Hạp thông thư, Lục Diệu, Thụ tử, Sát chủ.
+
 ## G · Phân loại và cách hiển thị
 
 | Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
