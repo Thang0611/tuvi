@@ -21,8 +21,8 @@ export function PublicShell({children}: {children:React.ReactNode}) {
         {accounts && <PublicLink href="/bang-gia">Bảng giá</PublicLink>}
         <PublicLink href="/cong-cu">Công cụ</PublicLink>
         <PublicLink href="/thong-tin/huong-dan">Hướng dẫn</PublicLink>
-        {accounts && <PublicLink href="/ho-so">Lá số của tôi</PublicLink>}
       </nav>
+      {accounts && <PublicLink className="public-mine" href="/ho-so">Lá số của tôi</PublicLink>}
     </div></header>
     <main className="public-width" id="noi-dung" tabIndex={-1}>{children}</main>
     <footer className="public-width">
