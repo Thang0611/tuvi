@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Tử Vi AI · S09, tổng quan, kho tri thức, bài luận, phiếu phản ánh và mua hàng
-  version: 1.14.0
+  title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
+  version: 1.15.0
 paths:
   /health/live:
     get:
@@ -2524,6 +2524,273 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/profiles/{id}/reports:
+    get:
+      operationId: listProfileReports
+      description: >-
+        Lá số này có được làm báo cáo PDF không, sẽ có những phần nào, chọn được năm nào, và các
+        báo cáo đã làm. Khi chưa cho phép xử lý bằng AI thì items luôn trống.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportBoard'
+              examples:
+                reports: {externalValue: examples/reports.json}
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/reports:
+    post:
+      operationId: createReport
+      description: >-
+        Làm báo cáo PDF của một lá số đã mua trọn, không tính thêm tiền. Máy chủ chốt ngay nội dung,
+        mẫu và danh sách phần, rồi xin bài cho các phần chưa có. Bài đã có thì dùng lại. Xin lại cùng
+        một nội dung thì nhận đúng báo cáo đang có, kèm mã 200. Báo cáo cũ của cùng năm chưa xong thì
+        bị thay. Lỗi riêng: PAYMENT_REQUIRED là lá số chưa mua trọn, CONSENT_REQUIRED,
+        YEAR_OUT_OF_RANGE, AI_OFF, AI_BUDGET_REACHED, NO_TURNS_LEFT, NOT_ENOUGH_EVIDENCE,
+        TOO_MANY_REPORTS.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+            examples:
+              report-create: {externalValue: examples/report-create.json}
+      responses:
+        '200':
+          description: Báo cáo cùng nội dung đã có
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+              examples:
+                report-ready: {externalValue: examples/report-ready.json}
+        '202':
+          description: Đã nhận, đang làm
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+              examples:
+                report-writing: {externalValue: examples/report-writing.json}
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '402':
+          $ref: '#/components/responses/AccountError402'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/reports/{id}:
+    get:
+      operationId: readReport
+      description: >-
+        Tiến độ thật của một báo cáo: từng phần, số phần đã xong, ước lượng thời gian, tình trạng
+        tệp và thư. Trang hỏi lại đường này. Đóng trang rồi mở lại vẫn đúng.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+              examples:
+                report-failed: {externalValue: examples/report-failed.json}
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/reports/{id}/resume:
+    post:
+      operationId: resumeReport
+      description: >-
+        Làm tiếp một báo cáo cần xử lý, hoặc dựng lại tệp đã hết hạn từ đúng nội dung đã chốt. Chỉ
+        phần chưa có bài mới được viết. Bấm khi báo cáo đang làm hoặc đã sẵn sàng thì không đổi gì.
+        Lỗi riêng: REPORT_GONE là không làm tiếp được, hãy làm báo cáo mới. Ngoài ra như khi làm mới.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '402':
+          $ref: '#/components/responses/AccountError402'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/reports/{id}/mail:
+    post:
+      operationId: resendReportMail
+      description: >-
+        Gửi lại thư báo tệp đã sẵn sàng, tới địa chỉ của tài khoản. Không dựng lại tệp và không gọi
+        AI. Thư đang chờ gửi thì không tạo thêm. Lỗi riêng: REPORT_NOT_READY, TOO_MANY_MAILS. Nhận
+        404 khi nơi chạy không gửi thư.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '402':
+          $ref: '#/components/responses/AccountError402'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/reports/{id}/download:
+    get:
+      operationId: downloadReport
+      description: >-
+        Tệp PDF. Mỗi lần tải đều kiểm lại chủ, sự đồng ý, quyền đã mua và mã kiểm tra của tệp, nên
+        thu hồi có hiệu lực ngay. Không có đường dẫn nào khác tới tệp. Tải bao nhiêu lần cũng được.
+        Lỗi riêng: REPORT_NOT_READY là chưa xong, đã hết hạn hoặc tệp hỏng. Khi đó đọc lại báo cáo để
+        biết cách làm tiếp.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Tệp PDF, tên tệp chỉ gồm mã báo cáo
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Content-Disposition:
+              description: attachment, tên bao-cao-TVPxxxxxxxx.pdf
+              schema: {type: string}
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '402':
+          $ref: '#/components/responses/AccountError402'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
   /v1/payments/webhook:
     post:
       operationId: receiveTransfer
@@ -3967,7 +4234,8 @@ components:
             NO_TURNS_LEFT, AI_OFF, AI_BUDGET_REACHED. Với câu hỏi còn có INVALID_QUESTION, NEED_HELP,
             NOT_TOLD, QUESTION_RUNNING. Khi có bán hàng: PAYMENT_REQUIRED, QUESTIONS_USED_UP,
             SHOP_CLOSED, QUOTE_EXPIRED, XU_SHORT, ALREADY_OPEN, ALREADY_PAID, TOO_MANY_ORDERS,
-            DELIVERED, READING_RUNNING, QUESTIONS_USED.
+            DELIVERED, READING_RUNNING, QUESTIONS_USED. Với báo cáo: YEAR_OUT_OF_RANGE,
+            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS.
           type: string
         request_id:
           type: string
@@ -7046,6 +7314,187 @@ components:
         returnable:
           description: Lúc này bấm trả thì được. Máy chủ vẫn kiểm lại khi bấm.
           type: boolean
+    ReportCode:
+      description: Mã để hỏi về báo cáo này khi cần giúp.
+      type: string
+      pattern: '^TVP[2-9A-HJ-NP-Z]{8}$'
+    ReportRequest:
+      type: object
+      required: [profile_id, year]
+      additionalProperties: false
+      properties:
+        profile_id: {type: string, format: uuid}
+        year:
+          description: Năm xem. Báo cáo in dữ kiện vận của năm này.
+          type: integer
+          minimum: 1900
+          maximum: 2100
+    ReportContents:
+      description: >-
+        Một phần của báo cáo. article là có bài luận, thin là sách chưa nói đủ nên không luận, silent
+        là phần trang này không luận (Tật Ách), closed là chưa mua.
+      type: object
+      required: [id, name, kind]
+      additionalProperties: false
+      properties: &reportContents
+        id: {type: string, pattern: '^[a-z_]{3,20}$'}
+        name: {type: string, minLength: 1}
+        kind: {type: string, enum: [article, thin, silent, closed]}
+    ReportBoard:
+      type: object
+      required: [available, consent, state, years, sections, items]
+      additionalProperties: false
+      properties:
+        available:
+          description: Lá số này đã mua trọn, nên làm báo cáo không tốn thêm tiền.
+          type: boolean
+        consent: {type: boolean}
+        state:
+          description: AI đang bật, tắt hay hết trần tiền. Báo cáo đủ bài thì làm được cả khi AI tắt.
+          type: string
+          enum: ['on', 'off', budget]
+        years:
+          type: object
+          required: [first, last, default]
+          additionalProperties: false
+          properties:
+            first: {type: integer, minimum: 1900, maximum: 2100}
+            last: {type: integer, minimum: 1900, maximum: 2100}
+            default:
+              description: Năm hiện tại theo giờ Việt Nam, kéo về trong khoảng nếu cần.
+              type: integer
+              minimum: 1900
+              maximum: 2100
+        sections:
+          description: Mục lục dự kiến nếu làm lúc này.
+          type: array
+          items:
+            type: object
+            required: [id, name, kind, written]
+            additionalProperties: false
+            properties:
+              <<: *reportContents
+              written:
+                description: Đã có bài, nên làm báo cáo không phải viết lại.
+                type: boolean
+        items:
+          description: Mới trước.
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ReportSummary'
+    ReportSummary:
+      type: object
+      required: [id, code, year, state, reason, late, done, total, created_at, finished_at]
+      additionalProperties: false
+      properties: &reportSummary
+        id: {type: string, format: uuid}
+        code:
+          $ref: '#/components/schemas/ReportCode'
+        year: {type: integer, minimum: 1900, maximum: 2100}
+        state:
+          description: >-
+            waiting là chờ tới lượt, writing là đang viết, checking là đủ bài và đang dựng, đang kiểm
+            tra tệp, ready là tải được, expired là tệp đã hết hạn giữ và dựng lại được, needs_action
+            là cần khách bấm làm tiếp hoặc liên hệ, stopped là đã dừng.
+          type: string
+          enum: [waiting, writing, checking, ready, expired, needs_action, stopped]
+        reason:
+          description: >-
+            Với needs_action: section là có phần không viết được, build là không dựng được tệp,
+            damaged là tệp hỏng. Với expired: source_revoked là có câu sách đã bị rút, null là hết
+            hạn. Với stopped: consent là đã rút đồng ý, returned là có phần đã trả lại, replaced là
+            đã có báo cáo mới hơn.
+          type: [string, 'null']
+          enum: [section, build, damaged, source_revoked, consent, returned, replaced, null]
+        late:
+          description: Đã quá 30 phút mà chưa xong. Trang hiện mã và đường liên hệ.
+          type: boolean
+        done: {type: integer, minimum: 0}
+        total: {type: integer, minimum: 1}
+        created_at: {type: string, format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+    Report:
+      type: object
+      required: [id, code, year, state, reason, late, done, total, created_at, finished_at, profile,
+        sections, seconds_left, file, mail, versions]
+      additionalProperties: false
+      properties:
+        <<: *reportSummary
+        profile:
+          type: object
+          required: [id, name]
+          additionalProperties: false
+          properties:
+            id: {type: string, format: uuid}
+            name:
+              description: Tên in trên bìa, như lúc làm báo cáo.
+              type: string
+              minLength: 1
+        sections:
+          description: Mục lục theo thứ tự trong tệp.
+          type: array
+          items:
+            type: object
+            required: [id, name, kind, state]
+            additionalProperties: false
+            properties:
+              <<: *reportContents
+              state:
+                description: >-
+                  Của bài luận. done là đã có, failed là lần viết gần nhất không đạt. null khi phần này
+                  không có bài.
+                type: [string, 'null']
+                enum: [waiting, writing, done, failed, null]
+        seconds_left:
+          description: >-
+            Ước lượng từ thời gian viết của các bài gần đây và số bài đứng trước. null khi chưa có gì
+            để ước lượng hoặc báo cáo không còn đang làm.
+          type: [integer, 'null']
+          minimum: 1
+        file:
+          description: Chỉ có khi ready.
+          oneOf:
+          - type: 'null'
+          - type: object
+            required: [bytes, pages, built_at, expires_at]
+            additionalProperties: false
+            properties:
+              bytes: {type: integer, minimum: 1, maximum: 2097152}
+              pages: {type: integer, minimum: 1}
+              built_at: {type: string, format: date-time}
+              expires_at: {type: string, format: date-time}
+        mail:
+          description: Thư gần nhất. null khi nơi chạy không gửi thư.
+          oneOf:
+          - type: 'null'
+          - type: object
+            required: [state, at, resends_left]
+            additionalProperties: false
+            properties:
+              state:
+                description: >-
+                  none là chưa có thư nào, held là đợi tệp, sending là đang gửi, sent là máy chủ thư
+                  đã nhận, failed là không gửi được.
+                type: string
+                enum: [none, held, sending, sent, failed]
+              at:
+                description: Lúc gửi xong hoặc thôi gửi.
+                type: [string, 'null']
+                format: date-time
+              resends_left:
+                description: Số lần còn được bấm gửi lại trong 24 giờ.
+                type: integer
+                minimum: 0
+        versions:
+          description: Những gì báo cáo này dựa vào, in ở trang cuối.
+          type: object
+          required: [template, rules, knowledge]
+          additionalProperties: false
+          properties:
+            template: {type: string, minLength: 1}
+            rules: {type: string, minLength: 1}
+            knowledge: {type: [string, 'null']}
     Wallet:
       type: object
       required: [mode, balance, questions_left, entries]

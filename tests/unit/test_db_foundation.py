@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0014_shop"
+REVISION = "0015_reports"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -200,6 +200,11 @@ class FoundationTest(TemporaryPostgres):
                     ("transfers",),
                     ("refunds",),
                     ("xu_entries",),
+                    # S10 reports. The API asks for one, a worker makes the file and sends the mail.
+                    ("reports",),
+                    ("report_parts",),
+                    ("report_files",),
+                    ("mails",),
                 ],
             )
 

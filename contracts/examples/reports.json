@@ -1,0 +1,128 @@
+{
+  "available": true,
+  "consent": true,
+  "state": "on",
+  "years": {
+    "first": 1990,
+    "last": 2100,
+    "default": 2027
+  },
+  "sections": [
+    {
+      "id": "menh",
+      "name": "Mệnh",
+      "kind": "article",
+      "written": true
+    },
+    {
+      "id": "phu_mau",
+      "name": "Phụ Mẫu",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "phuc_duc",
+      "name": "Phúc Đức",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "dien_trach",
+      "name": "Điền Trạch",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "quan_loc",
+      "name": "Quan Lộc",
+      "kind": "article",
+      "written": true
+    },
+    {
+      "id": "no_boc",
+      "name": "Nô Bộc",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "thien_di",
+      "name": "Thiên Di",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "tat_ach",
+      "name": "Tật Ách",
+      "kind": "silent",
+      "written": false
+    },
+    {
+      "id": "tai_bach",
+      "name": "Tài Bạch",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "tu_tuc",
+      "name": "Tử Tức",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "phu_the",
+      "name": "Phu Thê",
+      "kind": "closed",
+      "written": false
+    },
+    {
+      "id": "huynh_de",
+      "name": "Huynh Đệ",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "cong_viec",
+      "name": "Công việc",
+      "kind": "article",
+      "written": true
+    },
+    {
+      "id": "quan_he",
+      "name": "Quan hệ",
+      "kind": "thin",
+      "written": false
+    },
+    {
+      "id": "quan_ly_tien",
+      "name": "Quản lý tiền",
+      "kind": "thin",
+      "written": false
+    }
+  ],
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000d2",
+      "code": "TVPH4XN8RWZ",
+      "year": 2027,
+      "state": "needs_action",
+      "reason": "section",
+      "late": true,
+      "done": 2,
+      "total": 3,
+      "created_at": "2027-01-02T02:00:00Z",
+      "finished_at": "2027-01-02T02:40:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000d1",
+      "code": "TVP7KQ2M9XC",
+      "year": 2027,
+      "state": "ready",
+      "reason": null,
+      "late": false,
+      "done": 3,
+      "total": 3,
+      "created_at": "2027-01-02T02:00:00Z",
+      "finished_at": "2027-01-02T02:06:00Z"
+    }
+  ]
+}

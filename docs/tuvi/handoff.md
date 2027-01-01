@@ -487,6 +487,13 @@ Nhận nhánh `work/s07-chan-nham` (`34c2b42`) từ phiên đã đóng.
 
 | Phần | Người ghi | Tệp |
 |---|---|---|
-| Gộp bản giảm chặn nhầm | Phiên chính, sau khi có rà soát độc lập | `src/domain/knowledge/{verify,wording}.py`, `src/application/rereading.py`, `apps/worker/readings.py`, ca kiểm của chúng |
+| Gộp bản giảm chặn nhầm | Tác tử sửa theo bản rà soát độc lập, nhánh `work/s07-chan-nham`. Phiên chính ghép | `src/domain/knowledge/{verify,wording}.py`, `src/application/rereading.py`, `apps/worker/readings.py`, ca kiểm của chúng |
 | Nợ CI và dọn đồ thử | Tác tử vận hành, nhánh `work/ci-don-dep` | `.github/workflows/`, `tools/ci.py`, phần dọn cuối lượt của `tests/integration/test_web_docker.py` và các tệp ca Docker khác |
 | Hợp đồng S10, ghép, tài liệu | Phiên chính | `db/migrations/versions/0015_*`, `contracts/`, `apps/api/`, `docs/`, `pyproject.toml`, `uv.lock` |
+| Dựng báo cáo | Tác tử báo cáo, nhánh `work/s10-bao-cao` | `apps/worker/reports.py`, `apps/worker/report.typ`, `src/application/report_pages.py`, `src/adapters/typeset.py`, `tests/unit/test_report_*.py` |
+| Gửi thư | Tác tử thư, nhánh `work/s10-thu` | `apps/worker/mail.py`, `src/adapters/mail.py`, `tests/integration/fake_mail.py`, `tests/unit/test_mail*.py` |
+| Trang báo cáo | Tác tử web, nhánh `work/s10-web` | `apps/web/app/bao-cao/`, `apps/web/app/report-*.tsx`, `apps/web/app/report.css`, `apps/web/lib/reports*.ts` và chỗ nối vào `account-profiles.tsx`, `shop-*.tsx` |
+
+Hợp đồng S10 đã chốt trước khi chia việc: migration `0015_reports`, OpenAPI 1.15.0, ví dụ `contracts/examples/report*.json`, nội dung đóng băng trong `src/application/report.py`.
+
+Kết quả thử Typst 0.15.2 ngày 01/01/2027, ngoài Git: tệp 30 trang chữ Việt dựng trong 0,05 giây, 115 KB, tiến trình chiếm khoảng 200 MB. Dựng hai lần ra cùng một tệp. Đạt chuẩn PDF/UA-1. Chữ của khách đưa qua dữ liệu chỉ in ra, không chạy. Hai điều phải chặn bằng cách chạy: Typst tự tải gói từ mạng và đọc được tệp cùng thư mục, nên worker không có Internet và thư mục gốc chỉ có mẫu.

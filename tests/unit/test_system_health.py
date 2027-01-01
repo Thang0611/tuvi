@@ -9,7 +9,7 @@ from sqlalchemy.exc import OperationalError
 
 from src.application.system_health import Health
 
-REVISION = "0014_shop"
+REVISION = "0015_reports"
 
 
 async def stalled(*args: object) -> None:

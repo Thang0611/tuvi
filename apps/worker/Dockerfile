@@ -3,7 +3,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121ee
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --compile-bytecode --no-managed-python --no-cache
+RUN uv sync --frozen --no-dev --group report --compile-bytecode --no-managed-python --no-cache
 COPY src/ ./src/
 COPY apps/worker/__init__.py ./apps/worker/
 RUN groupadd --gid 10001 tuvi && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin tuvi
