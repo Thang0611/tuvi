@@ -71,6 +71,7 @@ def _summary(row: Row[Any], names: Mapping[UUID, str]) -> dict[str, Any]:
         "sections": named(row.sections),
         "questions": row.questions,
         "tops_up": row.tops_up,
+        "card_days": row.card_days,
         "total_xu": row.total_xu,
         "total_vnd": row.total_xu * XU_VND,
         "pay": row.pay,
@@ -81,6 +82,15 @@ def _summary(row: Row[Any], names: Mapping[UUID, str]) -> dict[str, Any]:
 
 def _charts(rows: Collection[Row[Any]]) -> list[UUID]:
     return [*{row.profile_id for row in rows if row.profile_id}]
+
+
+def card(row: Row[Any]) -> dict[str, Any]:
+    return {
+        "per_day": row.per_day,
+        "left_today": row.today,
+        "questions_left": row.number,
+        "ends_at": utc(row.ends_at),
+    }
 
 
 def _transfer(row: Row[Any]) -> dict[str, Any]:
@@ -132,28 +142,48 @@ class Shop:
     async def opened(self, profile: UUID) -> list[str]:
         return sorted((await self.db.scalars(text(_OPEN), {"profile": profile})).all())
 
+    async def cards(self, owner: UUID, profile: UUID | None = None) -> list[Row[Any]]:
+        """Cards that still run, of one chart or of them all."""
+        rows = await self.db.execute(
+            text("""
+                SELECT g.profile_id, g.per_day, g.ends_at, tuvi.questions_left(g.id) AS number,
+                    tuvi.questions_today(g.id) AS today
+                FROM tuvi.grants g
+                WHERE g.owner_id=:owner AND g.returned_at IS NULL AND g.ends_at>clock_timestamp()
+                    AND g.profile_id IS NOT NULL
+                    AND (cast(:profile AS uuid) IS NULL OR g.profile_id=:profile)
+                ORDER BY g.ends_at, g.id
+            """),
+            {"owner": owner, "profile": profile},
+        )
+        return [*rows.all()]
+
     async def paid(self, profile: UUID) -> int:
-        """Sections that were bought for this profile and would be lost with it."""
+        """Sections and cards that were bought for this profile and would be lost with it."""
         row = await self._one(
             """
             SELECT count(*) AS n FROM tuvi.grants
-            WHERE profile_id=:profile AND section IS NOT NULL AND returned_at IS NULL
+            WHERE profile_id=:profile AND returned_at IS NULL
+                AND (section IS NOT NULL OR ends_at>clock_timestamp())
             """,
             profile=profile,
         )
         return int(row.n)
 
     async def _packs(self, owner: UUID, profile: UUID | None) -> list[tuple[UUID, int]]:
-        """Questions that are left, those of the chart first."""
+        """Questions that may be asked now: of the card, which are gone tomorrow, then of the chart,
+        then those for any chart. A card is for its own chart, even when that one is deleted."""
         rows = await self.db.execute(
             text("""
                 SELECT id, number FROM (
-                    SELECT g.id, g.granted_at, g.profile_id, tuvi.questions_left(g.id) AS number
+                    SELECT g.id, g.granted_at, g.profile_id, g.ends_at,
+                        tuvi.questions_today(g.id) AS number
                     FROM tuvi.grants g JOIN tuvi.orders o ON o.id=g.order_id
                     WHERE g.owner_id=:owner AND g.questions IS NOT NULL AND g.returned_at IS NULL
-                        AND (g.profile_id=:profile OR cardinality(o.sections)=0)
+                        AND (g.profile_id=:profile OR (g.profile_id IS NULL AND g.ends_at IS NULL
+                            AND cardinality(o.sections)=0))
                 ) packs WHERE number>0
-                ORDER BY profile_id IS NULL, granted_at, id
+                ORDER BY ends_at IS NULL, profile_id IS NULL, granted_at, id
             """),
             {"owner": owner, "profile": profile},
         )
@@ -210,8 +240,8 @@ class Shop:
         ident: UUID | None = await self.db.scalar(
             text("""
                 INSERT INTO tuvi.orders(owner_id,profile_id,product,product_version,sections,
-                    questions,tops_up,unit_xu,total_xu,pay,expires_at)
-                VALUES (:owner,:profile,:product,:version,:sections,:questions,:tops_up,:unit,
+                    questions,tops_up,card_days,unit_xu,total_xu,pay,expires_at)
+                VALUES (:owner,:profile,:product,:version,:sections,:questions,:tops_up,:days,:unit,
                     :total,:pay,clock_timestamp()+make_interval(secs=>:seconds))
                 RETURNING id
             """),
@@ -223,6 +253,7 @@ class Shop:
                 "sections": sections,
                 "questions": product.questions * times,
                 "tops_up": product.tops_up,
+                "days": product.card_days,
                 "unit": price,
                 "total": price * times,
                 "pay": wish.pay,
@@ -328,6 +359,7 @@ class Shop:
                 "section": named([row.section])[0] if row.section else None,
                 "questions": row.questions,
                 "questions_left": row.number,
+                "ends_at": utc(row.ends_at),
                 "xu": row.xu,
                 "state": "refunded" if row.refund_id else "returned" if row.returned_at else "open",
                 "returnable": row.returnable,
@@ -366,7 +398,16 @@ class Shop:
     async def balance(self, owner: UUID) -> int:
         return int((await self._one("SELECT tuvi.xu_balance(:owner) AS n", owner=owner)).n)
 
-    async def wallet(self, owner: UUID) -> dict[str, Any]:
+    async def redeem(self, owner: UUID, code: str) -> int:
+        """The xu that a code gives. The caller counts the tries."""
+        row = await self._one(
+            "SELECT * FROM tuvi.redeem_voucher(:code,:owner)", code=code, owner=owner
+        )
+        if row.refused:
+            raise refusal(row.refused)
+        return int(row.xu)
+
+    async def wallet(self, owner: UUID, names: Names) -> dict[str, Any]:
         rows = await self.db.execute(
             text("""
                 SELECT x.id, x.kind, x.amount, x.at, CASE
@@ -374,6 +415,7 @@ class Shop:
                     WHEN x.kind='returned' THEN (SELECT order_id FROM tuvi.grants WHERE id=x.ref)
                     WHEN x.kind='converted' THEN
                         (SELECT order_id FROM tuvi.transfers WHERE id=x.ref)
+                    WHEN x.kind='gifted' THEN NULL
                     ELSE (SELECT t.order_id FROM tuvi.refunds f
                         JOIN tuvi.transfers t ON t.id=f.transfer_id WHERE f.id=x.ref)
                     END AS order_id
@@ -381,8 +423,15 @@ class Shop:
             """),
             {"owner": owner},
         )
+        cards = await self.cards(owner)
+        known = await names(_charts(cards))
         return {
             "mode": (await self.settings()).mode,
+            "cards": [
+                {"profile": {"id": str(row.profile_id), "name": known[row.profile_id]}} | card(row)
+                for row in cards
+                if row.profile_id in known
+            ],
             "balance": await self.balance(owner),
             "questions_left": await self.questions(owner),
             "entries": [
@@ -476,6 +525,55 @@ class Shop:
         )
         if made is None:
             raise refusal("PRICE_EXISTS")
+
+    async def vouchers(self) -> list[dict[str, Any]]:
+        rows = await self.db.execute(
+            text("""
+                SELECT v.*, (SELECT count(*) FROM tuvi.voucher_uses u WHERE u.voucher_id=v.id)
+                    AS used
+                FROM tuvi.vouchers v ORDER BY v.made_at DESC, v.id LIMIT 100
+            """)
+        )
+        return [
+            {
+                "id": str(row.id),
+                "code": row.code,
+                "campaign": row.campaign,
+                "xu": row.xu,
+                "uses": row.uses,
+                "used": row.used,
+                "starts_at": utc(row.starts_at),
+                "ends_at": utc(row.ends_at),
+                "closed_at": utc(row.closed_at),
+            }
+            for row in rows
+        ]
+
+    async def make_voucher(self, person: UUID, **what: Any) -> None:
+        made = await self.db.scalar(
+            text("""
+                INSERT INTO tuvi.vouchers(code,campaign,xu,uses,starts_at,ends_at,made_by)
+                VALUES (:code,:campaign,:xu,:uses,coalesce(:starts_at,clock_timestamp()),:ends_at,
+                    :person)
+                ON CONFLICT (code) DO NOTHING RETURNING id
+            """),
+            {**what, "person": person},
+        )
+        if made is None:
+            raise refusal("VOUCHER_EXISTS")
+
+    async def close_voucher(self, ident: UUID) -> str:
+        """Nobody gets xu from it any more. Who had them keeps them."""
+        code: str | None = await self.db.scalar(
+            text("""
+                UPDATE tuvi.vouchers SET closed_at=coalesce(closed_at,clock_timestamp())
+                WHERE id=:id RETURNING code
+            """),
+            {"id": ident},
+        )
+        if code is None:
+            raise refusal("NOT_FOUND")
+        return code
 
     async def sales(self, code: str | None) -> list[dict[str, Any]]:
         """Orders as staff see them: no buyer, no chart, no words of a bank."""

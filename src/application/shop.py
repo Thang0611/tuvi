@@ -39,6 +39,7 @@ class ShopError(ProfileError):
 # fine, things stand in its way.
 _STATUS = {"NOT_FOUND": 404, "QUOTE_EXPIRED": 410, "TOO_MANY_ORDERS": 429, "PAYMENT_REQUIRED": 402}
 _STATUS |= {"QUESTIONS_USED_UP": 402, "VALIDATION_ERROR": 422}
+_STATUS |= {"VOUCHER_UNKNOWN": 404, "VOUCHER_EXPIRED": 410, "VOUCHER_TRIES": 429}
 
 
 def refusal(code: str) -> ShopError:
@@ -54,6 +55,8 @@ class Product(NamedTuple):
     # With per_section, for each of them.
     questions: int = 0
     tops_up: int = 0
+    # A card: so many questions on each of these days, and then it is over.
+    card_days: int | None = None
 
 
 PRODUCTS = {
@@ -67,12 +70,19 @@ PRODUCTS = {
     ),
     "mot_phan": Product("Một phần", "Mở một cung hoặc một chuyên đề của một lá số.", ("xu",)),
     "cau_hoi": Product("10 câu hỏi", "Hỏi thêm về bất kỳ lá số nào đã lưu.", ("xu",), questions=10),
+    "the_30_ngay": Product(
+        "Thẻ 30 ngày",
+        "Mỗi ngày hỏi 3 câu về một lá số, trong 30 ngày. Câu không hỏi trong ngày thì không dồn lại.",
+        ("bank", "xu"),
+        questions=90,
+        card_days=30,
+    ),
     "nap_nho": Product("Nạp 50 xu", "Nhận 50 xu.", ("bank",), tops_up=50),
     "nap_vua": Product("Nạp 100 xu", "Nhận 105 xu, tặng 5 xu.", ("bank",), tops_up=105),
     "nap_lon": Product("Nạp 300 xu", "Nhận 330 xu, tặng 30 xu.", ("bank",), tops_up=330),
 }
-# These open sections of one chart. The others belong to the account.
-OF_A_CHART = frozenset({"tron_la_so", "mot_phan"})
+# These are for one chart. The others belong to the account.
+OF_A_CHART = frozenset({"tron_la_so", "mot_phan", "the_30_ngay"})
 
 
 def shop_key(profile_key: str) -> str:
@@ -133,6 +143,14 @@ def pay_code(value: object) -> str:
     if type(value) is not str or not _CODE.fullmatch(value):
         raise refusal("VALIDATION_ERROR")
     return value
+
+
+def voucher_code(value: object) -> str:
+    """As people type it: small letters and gaps do not matter."""
+    code = "".join(value.split()).upper() if type(value) is str and len(value) <= 40 else ""
+    if not re.fullmatch("[A-Z0-9]{6,20}", code):
+        raise refusal("VALIDATION_ERROR")
+    return code
 
 
 def price_from(value: object, now: datetime) -> datetime | None:

@@ -14,6 +14,7 @@ from apps.api.observability import failure
 from apps.api.profiles import Owner, ProfileRoute, chart_of, json_body, object_id
 from apps.api.readings import consent, counted
 from apps.api.settings import Settings
+from src.adapters.accounts import attempt
 from src.adapters.database import Database
 from src.adapters.knowledge import Shelf
 from src.adapters.profiles import Profiles
@@ -34,6 +35,7 @@ from src.application.shop import (
     named,
     refusal,
     shop_key,
+    voucher_code,
 )
 
 CATALOGUE = "/v1/products"
@@ -42,6 +44,9 @@ ORDERS = "/v1/orders"
 GRANTS = "/v1/grants"
 WALLET = "/v1/wallet"
 WEBHOOK = "/v1/payments/webhook"
+CARD = "the_30_ngay"
+# Codes one person may try in 15 minutes.
+VOUCHER_TRIES = 10
 # What the gateway sends is under 1 KB.
 _MESSAGE = 8192
 # Said only where reports are made.
@@ -84,7 +89,12 @@ def router(
             shop, sections = Shop(profiles.session, key), []
             if (await shop.settings()).mode != "open":
                 raise refusal("SHOP_CLOSED")
-            if profile:
+            if wish.product == CARD and profile:
+                await profiles.read(profile)
+                await deliverable(profiles, "question")
+                if await shop.cards(profiles.owner, profile):
+                    raise refusal("ALREADY_OPEN")
+            elif profile:
                 chart = chart_of(request, await profiles.read(profile))
                 await deliverable(profiles, "reading")
                 if PRODUCTS[wish.product].questions:
@@ -133,7 +143,21 @@ def router(
     @routes.get(WALLET, operation_id="readWallet")
     async def wallet(request: Request) -> JSONResponse:
         async with store(request) as profiles:
-            return JSONResponse(await Shop(profiles.session, key).wallet(profiles.owner))
+            shop = Shop(profiles.session, key)
+            return JSONResponse(await shop.wallet(profiles.owner, profiles.names))
+
+    @routes.post(WALLET + "/vouchers", operation_id="redeemVoucher")
+    async def redeem(request: Request) -> JSONResponse:
+        code = voucher_code((await json_body(request, {"code"}))["code"])
+        # Counted in a transaction of its own: a refusal undoes the other one.
+        async with store(request) as profiles:
+            tried = await attempt(profiles.session, "voucher", str(profiles.owner), VOUCHER_TRIES)
+        if not tried:
+            raise refusal("VOUCHER_TRIES")
+        async with store(request) as profiles:
+            shop = Shop(profiles.session, key)
+            xu = await shop.redeem(profiles.owner, code)
+            return JSONResponse({"xu": xu, "balance": await shop.balance(profiles.owner)})
 
     # --- Without an account
 
@@ -170,6 +194,7 @@ def router(
                         "per_section": product.per_section,
                         "questions": product.questions,
                         "tops_up": product.tops_up,
+                        "card_days": product.card_days,
                         "pay": list(product.pay),
                         "since": prices[ident]["since"],
                     }

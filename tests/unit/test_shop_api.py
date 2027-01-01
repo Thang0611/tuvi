@@ -444,7 +444,9 @@ class RightsTest(SaleCase):
     def test_every_answered_question_takes_one(self) -> None:
         client, profile = self.customer()
         thread = str(self.open(client, profile)["id"])
-        self.assertEqual(self.chat(client, profile)["shop"], {"mode": "open", "questions_left": 0})
+        self.assertEqual(
+            self.chat(client, profile)["shop"], {"mode": "open", "questions_left": 0, "card": None}
+        )
         refused = self.say(client, thread, status=402)
         self.assertEqual(refused["code"], "QUESTIONS_USED_UP")
         self.topped_up(client)
@@ -475,6 +477,90 @@ class RightsTest(SaleCase):
         self.assertEqual(self.wallet(client)["questions_left"], 9)
         self.switch(False, "chat_enabled")
         self.assertEqual(self.wallet(client)["questions_left"], 10)
+
+    def test_a_card_answers_three_a_day_about_its_own_chart(self) -> None:
+        client, profile = self.customer()
+        other, thread = self.save(client), str(self.open(client, profile)["id"])
+        self.topped_up(client)
+        self.buy(client, "cau_hoi", pay="xu")
+        order = self.buy(client, "the_30_ngay", profile=profile, pay="xu")
+        self.assertEqual((order["card_days"], order["questions"], order["total_xu"]), (30, 90, 49))
+        (card,) = self.wallet(client)["cards"]
+        self.assertEqual(
+            (card["profile"]["id"], card["left_today"], card["questions_left"]), (profile, 3, 90)
+        )
+        shop = self.chat(client, profile)["shop"]
+        self.assertEqual((shop["questions_left"], shop["card"]["left_today"]), (13, 3))
+        self.assertEqual(
+            self.chat(client, other)["shop"], {"mode": "open", "questions_left": 10, "card": None}
+        )
+        # Those that are gone tomorrow are used first.
+        self.say(client, thread)
+        self.work()
+        shop = self.chat(client, profile)["shop"]
+        self.assertEqual((shop["questions_left"], shop["card"]["left_today"]), (12, 2))
+        self.assertEqual(self.wallet(client)["questions_left"], 10)
+        (grant,) = self.order(client, order["id"])["grants"]
+        self.assertEqual((grant["returnable"], grant["section"]), (False, None))
+        self.assertEqual(
+            self.quote(client, "the_30_ngay", profile=profile, status=409)["code"], "ALREADY_OPEN"
+        )
+        self.quote(client, "the_30_ngay", status=422)
+        self.quote(client, "the_30_ngay", profile=profile, section=PALACE, status=422)
+        impact = checked(
+            client.get(f"{PROFILES}/{profile}/impact"), PROFILES + "/{id}/impact", "get"
+        )
+        self.assertEqual(impact["paid"], 1)
+
+    def test_a_card_does_not_move_to_another_chart(self) -> None:
+        client, profile = self.customer()
+        other = self.save(client)
+        self.topped_up(client)
+        self.buy(client, "the_30_ngay", profile=profile, pay="xu")
+        self.admin.execute("UPDATE tuvi.grants SET profile_id=NULL")
+        self.assertEqual(self.chat(client, other)["shop"]["questions_left"], 0)
+        self.assertEqual(self.wallet(client)["cards"], [])
+        self.assertEqual(self.wallet(client)["questions_left"], 0)
+
+    def redeem(self, client: TestClient, code: object, status: int = 200) -> Any:
+        reply = client.post(WALLET + "/vouchers", headers=AUTH, json={"code": code})
+        self.assertEqual(reply.status_code, status, reply.text)
+        return checked(reply, WALLET + "/vouchers", "post")
+
+    def test_a_code_from_staff_to_the_wallet(self) -> None:
+        client, _ = self.customer()
+        later = (datetime.now(UTC) + timedelta(days=3)).isoformat()
+        body = {"code": "tet 2027", "campaign": "Tết", "xu": 10, "uses": 5, "starts_at": None}
+        body |= {"ends_at": later, "reason": "Quà Tết"}
+        path = ADMIN + "/vouchers"
+        reply = self.boss.post(path, headers=AUTH, json=body)
+        (made,) = checked(reply, path, "post")["items"]
+        self.assertEqual((reply.status_code, made["code"], made["used"]), (201, "TET2027", 0))
+        again = self.boss.post(path, headers=AUTH, json=body)
+        self.assertEqual((again.status_code, again.json()["code"]), (409, "VOUCHER_EXISTS"))
+        for wrong in ({"xu": 0}, {"uses": 10_001}, {"code": "a"}, {"ends_at": None}, {"more": 1}):
+            self.assertEqual(self.boss.post(path, headers=AUTH, json=body | wrong).status_code, 422)
+        finance = self.member("finance")
+        self.assertEqual(finance.post(path, headers=AUTH, json=body).status_code, 403)
+
+        self.assertEqual(self.redeem(client, " Tet2027 "), {"xu": 10, "balance": 10})
+        self.assertEqual(self.redeem(client, "TET2027", 409)["code"], "VOUCHER_USED")
+        (entry,) = self.wallet(client)["entries"]
+        self.assertEqual((entry["kind"], entry["order_id"]), ("gifted", None))
+        (made,) = checked(finance.get(path), path, "get")["items"]
+        self.assertEqual(made["used"], 1)
+        reply = self.boss.post(f"{path}/{made['id']}/close", headers=AUTH, json={"reason": "Xong"})
+        (made,) = checked(reply, path + "/{id}/close", "post")["items"]
+        self.assertIsNotNone(made["closed_at"])
+        self.assertEqual(self.redeem(client, "TET2027", 409)["code"], "VOUCHER_USED")
+        trail = self.admin.execute("SELECT action FROM tuvi.audit_log ORDER BY id").fetchall()
+        self.assertEqual([row[0] for row in trail][-2:], ["voucher.make", "voucher.close"])
+
+    def test_nobody_guesses_codes(self) -> None:
+        client, _ = self.customer()
+        for _ in range(10):
+            self.assertEqual(self.redeem(client, "KHONGCO", 404)["code"], "VOUCHER_UNKNOWN")
+        self.assertEqual(self.redeem(client, "KHONGCO", 429)["code"], "VOUCHER_TRIES")
 
     def test_deleting_a_chart_says_what_is_lost(self) -> None:
         client, profile = self.customer()

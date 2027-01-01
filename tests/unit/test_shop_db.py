@@ -536,6 +536,176 @@ class ReturnTest(ShopCase):
                 self.give_back(pack, owner)
 
 
+class CardTest(ShopCase):
+    """FR-31. Three questions a day about one chart."""
+
+    def card(self, owner: UUID, profile: UUID, pay: str = "xu", days: int = 30) -> UUID:
+        quote = self.quote(owner, "the_30_ngay", profile, questions=3 * days, total_xu=49, pay=pay)
+        # The API may write the days of a card only while it makes the quote.
+        self.db.execute("UPDATE tuvi.orders SET card_days=%s WHERE id=%s", (days, quote))
+        return quote
+
+    def today(self, grant: UUID) -> int:
+        row = self.api.execute("SELECT tuvi.questions_today(%s)", (grant,)).fetchone()
+        assert row is not None
+        return int(row[0])
+
+    def test_three_a_day_and_over_at_the_end(self) -> None:
+        owner = self.person(xu=50)
+        profile = self.profile(owner)
+        order, refused = self.confirm(self.card(owner, profile), owner)
+        assert order is not None and refused is None
+        grant = self.grant(order, None)
+        self.assertEqual(
+            self.one(
+                "SELECT per_day, ends_at - granted_at > interval '29 days' FROM tuvi.grants"
+                " WHERE id=%s",
+                grant,
+            ),
+            (3, True),
+        )
+        self.assertEqual(self.today(grant), 3)
+        for left in (2, 1, 0, 0):
+            self.ask(owner, grant)
+            self.assertEqual(self.today(grant), left)
+        # An answer that failed gives its question back, and tomorrow is another day.
+        self.ask(owner, grant, returned=True)
+        self.assertEqual(self.today(grant), 0)
+        self.db.execute("UPDATE tuvi.turns SET at=at-interval '1 day' WHERE grant_id=%s", (grant,))
+        self.assertEqual(self.today(grant), 3)
+        self.assertEqual(self.one("SELECT tuvi.questions_left(%s)", grant), 86)
+        self.db.execute(
+            "UPDATE tuvi.grants SET granted_at=granted_at-interval '31 days',"
+            " ends_at=ends_at-interval '31 days' WHERE id=%s",
+            (grant,),
+        )
+        self.assertEqual(
+            (self.today(grant), self.one("SELECT tuvi.questions_left(%s)", grant)), (0, 0)
+        )
+        # Nothing comes back for days that are over, and the next card may begin.
+        self.assertEqual(self.give_back(grant, owner), "DELIVERED")
+        self.assertIsNone(self.confirm(self.card(owner, profile, "bank"), owner)[1])
+
+    def test_one_card_at_a_time(self) -> None:
+        owner = self.person(xu=150)
+        profile, other = self.profile(owner), self.profile(owner)
+        first, second = self.card(owner, profile), self.card(owner, profile)
+        late = self.order_of(self.card(owner, profile, "bank"), owner)
+        order = self.order_of(first, owner)
+        self.assertEqual(self.confirm(second, owner), (None, "ALREADY_OPEN"))
+        self.assertEqual(self.balance(owner), 101)
+        # Money for a second one turns into xu.
+        self.assertEqual(self.pay(self.code(late), amount=49_000)[1], "converted")
+        self.assertEqual(self.balance(owner), 150)
+        self.order_of(self.card(owner, other), owner)
+        self.assertIsNone(self.give_back(self.grant(order, None), owner))
+        self.assertEqual(self.balance(owner), 150)
+        self.order_of(second, owner)
+
+    def order_of(self, quote: UUID, owner: UUID) -> UUID:
+        ident, refused = self.confirm(quote, owner)
+        self.assertIsNone(refused)
+        assert ident is not None
+        return ident
+
+    def test_a_card_for_a_chart_that_is_gone(self) -> None:
+        owner = self.person(xu=50)
+        quote = self.card(owner, self.profile(owner))
+        self.db.execute("UPDATE tuvi.profiles SET deleted_at=now()")
+        self.assertEqual(self.confirm(quote, owner), (None, "ALREADY_OPEN"))
+        self.assertEqual(self.balance(owner), 50)
+
+
+class VoucherTest(ShopCase):
+    """FR-60. Codes that give xu, once for each person and never more often than planned."""
+
+    def voucher(self, code: str = "TETDINHMUI", uses: int = 2, xu: int = 10, **when: str) -> UUID:
+        ident: UUID = self.one(
+            "INSERT INTO tuvi.vouchers(code,campaign,xu,uses,starts_at,ends_at,made_by)"
+            " VALUES (%s,'Tết',%s,%s,now()+%s::interval,now()+%s::interval,%s) RETURNING id",
+            code,
+            xu,
+            uses,
+            when.get("starts", "-1 day"),
+            when.get("ends", "1 day"),
+            self.person(),
+        )
+        return ident
+
+    def redeem(
+        self, owner: UUID, code: str = "TETDINHMUI", db: psycopg.Connection[Any] | None = None
+    ) -> tuple[int | None, str | None]:
+        row = (db or self.api).execute("SELECT * FROM tuvi.redeem_voucher(%s,%s)", (code, owner))
+        said = row.fetchone()
+        assert said is not None
+        return said[0], said[1]
+
+    def test_once_each_until_they_are_gone(self) -> None:
+        self.voucher()
+        first, second, third = (self.person() for _ in range(3))
+        self.assertEqual(self.redeem(first), (10, None))
+        self.assertEqual(self.redeem(first), (None, "VOUCHER_USED"))
+        self.assertEqual(self.redeem(second), (10, None))
+        self.assertEqual(self.redeem(third), (None, "VOUCHER_GONE"))
+        self.assertEqual([self.balance(one) for one in (first, second, third)], [10, 10, 0])
+        self.assertEqual(self.one("SELECT count(*) FROM tuvi.xu_entries WHERE kind='gifted'"), 2)
+
+    def test_ten_at_the_same_moment(self) -> None:
+        self.voucher(uses=3)
+        people = [self.person() for _ in range(10)]
+
+        def ask(owner: UUID) -> int | None:
+            with self.connect("tuvi_api") as db:
+                return self.redeem(owner, db=db)[0]
+
+        with ThreadPoolExecutor(10) as pool:
+            given = [*pool.map(ask, people)]
+        self.assertEqual(sorted(given, key=str), [10, 10, 10] + [None] * 7)
+        with ThreadPoolExecutor(5) as pool:
+            self.voucher("MOTLAN", uses=9)
+            owner = self.person()
+
+            def again(_: int) -> int | None:
+                with self.connect("tuvi_api") as db:
+                    return self.redeem(owner, "MOTLAN", db)[0]
+
+            self.assertEqual(sum(one == 10 for one in pool.map(again, range(5))), 1)
+        self.assertEqual(self.balance(owner), 10)
+
+    def test_what_gives_nothing(self) -> None:
+        owner = self.person()
+        self.voucher("CHUADEN", starts="1 hour")
+        self.voucher("HETHAN", ends="-1 hour")
+        closed = self.voucher("DADONG")
+        self.api.execute("UPDATE tuvi.vouchers SET closed_at=now() WHERE id=%s", (closed,))
+        self.voucher("CONHAN")
+        for code, why in (
+            ("KHONGCO", "VOUCHER_UNKNOWN"),
+            ("CHUADEN", "VOUCHER_EARLY"),
+            ("HETHAN", "VOUCHER_EXPIRED"),
+            ("DADONG", "VOUCHER_EXPIRED"),
+        ):
+            self.assertEqual(self.redeem(owner, code), (None, why))
+        self.db.execute("UPDATE tuvi.shop_settings SET mode='paused'")
+        self.assertEqual(self.redeem(owner, "CONHAN"), (None, "SHOP_CLOSED"))
+        self.assertEqual(self.balance(owner), 0)
+
+    def test_the_api_gives_no_xu_by_itself(self) -> None:
+        voucher, owner = self.voucher(), self.person()
+        for sql, values in (
+            ("INSERT INTO tuvi.voucher_uses(voucher_id,owner_id) VALUES (%s,%s)", (voucher, owner)),
+            ("DELETE FROM tuvi.voucher_uses", ()),
+            ("UPDATE tuvi.vouchers SET xu=1000", ()),
+            ("UPDATE tuvi.vouchers SET uses=1000", ()),
+            (
+                "INSERT INTO tuvi.xu_entries(owner_id,kind,ref,amount) VALUES (%s,'gifted',%s,5)",
+                (owner, voucher),
+            ),
+        ):
+            with self.subTest(sql), self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                self.api.execute(sql, values)
+
+
 class RefundTest(ShopCase):
     def refund(self, transfer: UUID, staff: UUID) -> tuple[UUID | None, str | None]:
         row = self.api.execute(
@@ -809,4 +979,4 @@ class RollbackTest(ShopCase):
         self.db.execute("TRUNCATE tuvi.accounts CASCADE")
         self.migrate("downgrade", "0013_threads")
         self.migrate("upgrade", "head")
-        self.assertEqual(self.one("SELECT count(*) FROM tuvi.prices"), 6)
+        self.assertEqual(self.one("SELECT count(*) FROM tuvi.prices"), 7)

@@ -123,6 +123,8 @@ DELETE FROM tuvi.shares;
 UPDATE tuvi.circles SET closed_at = clock_timestamp(), closed_reason = 'restore'
     WHERE closed_at IS NULL;
 UPDATE tuvi.circle_members SET invite_hash = NULL WHERE invite_hash IS NOT NULL;
+-- Nor does any list say who used a code after the backup, so no code gives xu a second time.
+UPDATE tuvi.vouchers SET closed_at = clock_timestamp() WHERE closed_at IS NULL;
 SELECT 'accounts=' || (SELECT count(*) FROM tuvi.accounts)
     || ' profiles=' || (SELECT count(*) FROM tuvi.profiles)
     || ' revision=' || (SELECT version_num FROM tuvi.alembic_version);

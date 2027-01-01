@@ -13,7 +13,7 @@ from apps.api.settings import Settings
 from src.adapters.knowledge import Shelf
 from src.adapters.readings import Readings
 from src.adapters.releases import utc
-from src.adapters.shop import selling
+from src.adapters.shop import card, selling
 from src.adapters.threads import Threads
 from src.adapters.writers import available
 from src.application.chat import SUGGESTED, asked, past, sent_away, tidy, unsorted
@@ -85,6 +85,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                     and {
                         "mode": (await shop.settings()).mode,
                         "questions_left": await shop.questions(profiles.owner, ident),
+                        "card": next(map(card, await shop.cards(profiles.owner, ident)), None),
                     },
                     "subjects": [
                         {

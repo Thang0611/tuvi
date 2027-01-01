@@ -31,6 +31,13 @@
       "next": null
     },
     {
+      "product": "the_30_ngay",
+      "name": "Thẻ 30 ngày",
+      "xu": 49,
+      "since": "2027-01-01T00:00:00Z",
+      "next": null
+    },
+    {
       "product": "nap_nho",
       "name": "Nạp 50 xu",
       "xu": 50,

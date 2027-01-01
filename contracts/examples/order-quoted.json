@@ -35,5 +35,6 @@
   "balance": 12,
   "payment": null,
   "grants": [],
-  "received": []
+  "received": [],
+  "card_days": null
 }

@@ -45,7 +45,8 @@
       "questions_left": null,
       "xu": 9,
       "state": "open",
-      "returnable": false
+      "returnable": false,
+      "ends_at": null
     },
     {
       "id": "00000000-0000-4000-8000-0000000000c2",
@@ -57,7 +58,8 @@
       "questions_left": null,
       "xu": 9,
       "state": "open",
-      "returnable": true
+      "returnable": true,
+      "ends_at": null
     },
     {
       "id": "00000000-0000-4000-8000-0000000000c3",
@@ -69,7 +71,8 @@
       "questions_left": null,
       "xu": 9,
       "state": "returned",
-      "returnable": false
+      "returnable": false,
+      "ends_at": null
     },
     {
       "id": "00000000-0000-4000-8000-0000000000c4",
@@ -78,7 +81,8 @@
       "questions_left": 3,
       "xu": 0,
       "state": "open",
-      "returnable": false
+      "returnable": false,
+      "ends_at": null
     }
   ],
   "received": [
@@ -89,5 +93,6 @@
       "why": "on_time",
       "xu": 0
     }
-  ]
+  ],
+  "card_days": null
 }

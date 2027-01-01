@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.19.0
+  version: 1.20.0
 paths:
   /health/live:
     get:
@@ -4761,6 +4761,170 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/wallet/vouchers:
+    post:
+      operationId: redeemVoucher
+      description: Nhập mã tặng xu. Mỗi tài khoản dùng một mã một lần, thử tối đa 10 mã trong 15 phút. Chỉ nhận khi cửa hàng đang mở.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              additionalProperties: false
+              properties:
+                code:
+                  description: Chữ thường và khoảng trắng được bỏ qua.
+                  type: string
+                  minLength: 6
+                  maxLength: 40
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherReceipt'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '410':
+          $ref: '#/components/responses/AccountError410'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/admin/vouchers:
+    get:
+      operationId: listVouchers
+      description: 100 mã tặng xu gần nhất và số lượt đã dùng. Không trả người dùng mã. Cần quyền orders:read.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+    post:
+      operationId: makeVoucher
+      description: Tạo mã tặng xu. Không sửa được mã đã tạo, chỉ đóng được. Cần quyền sales:manage.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherDraft'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '409':
+          $ref: '#/components/responses/StaffError409'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
+  /v1/admin/vouchers/{id}/close:
+    post:
+      operationId: closeVoucher
+      description: Đóng mã. Xu đã tặng vẫn ở trong ví. Cần quyền sales:manage.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherList'
+        '401':
+          $ref: '#/components/responses/StaffError401'
+        '403':
+          $ref: '#/components/responses/StaffError403'
+        '404':
+          $ref: '#/components/responses/StaffError404'
+        '422':
+          $ref: '#/components/responses/StaffError422'
+        '503':
+          $ref: '#/components/responses/StaffError503'
 components:
   securitySchemes:
     previewHeader:
@@ -4805,6 +4969,114 @@ components:
         type: string
         const: no-store
   schemas:
+    VoucherReceipt:
+      type: object
+      required:
+      - xu
+      - balance
+      additionalProperties: false
+      properties:
+        xu:
+          type: integer
+          minimum: 1
+        balance:
+          type: integer
+          minimum: 0
+    VoucherList:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required:
+            - id
+            - code
+            - campaign
+            - xu
+            - uses
+            - used
+            - starts_at
+            - ends_at
+            - closed_at
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
+                pattern: ^[A-Z0-9]{6,20}$
+              campaign:
+                type: string
+              xu:
+                type: integer
+                minimum: 1
+                maximum: 1000
+              uses:
+                type: integer
+                minimum: 1
+                maximum: 10000
+              used:
+                type: integer
+                minimum: 0
+              starts_at:
+                type: string
+                format: date-time
+              ends_at:
+                type: string
+                format: date-time
+              closed_at:
+                type:
+                - string
+                - 'null'
+                format: date-time
+    VoucherDraft:
+      type: object
+      required:
+      - code
+      - campaign
+      - xu
+      - uses
+      - starts_at
+      - ends_at
+      - reason
+      additionalProperties: false
+      properties:
+        code:
+          description: Chữ thường và khoảng trắng được bỏ qua.
+          type: string
+          minLength: 6
+          maxLength: 40
+        campaign:
+          type: string
+          minLength: 1
+          maxLength: 60
+        xu:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        uses:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        starts_at:
+          description: null là từ lúc này.
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
     ReportTemplateList:
       type: object
       required:
@@ -5717,8 +5989,10 @@ components:
             NOT_TOLD, QUESTION_RUNNING. Khi có bán hàng: PAYMENT_REQUIRED, QUESTIONS_USED_UP,
             SHOP_CLOSED, QUOTE_EXPIRED, XU_SHORT, ALREADY_OPEN, ALREADY_PAID, TOO_MANY_ORDERS,
             DELIVERED, READING_RUNNING, QUESTIONS_USED. Với báo cáo: YEAR_OUT_OF_RANGE,
-            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS, TERM_BOUNDARY, BAT_TU_UNSUPPORTED. Với vòng so sánh:
-            DUPLICATE_PROFILE, TOO_MANY_CIRCLES, NOT_A_PAIR.
+            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS, TERM_BOUNDARY,
+            BAT_TU_UNSUPPORTED. Với vòng so sánh: DUPLICATE_PROFILE, TOO_MANY_CIRCLES, NOT_A_PAIR.
+            Với mã tặng: VOUCHER_UNKNOWN, VOUCHER_USED, VOUCHER_EARLY, VOUCHER_EXPIRED,
+            VOUCHER_GONE, VOUCHER_TRIES.
           type: string
         request_id:
           type: string
@@ -6037,6 +6311,7 @@ components:
           - CODE_UNKNOWN
           - ALREADY_OPEN
           - XU_SPENT
+          - VOUCHER_EXISTS
           - NOTHING_LEFT
           - RULE_INVALID
           - FORBIDDEN
@@ -7454,14 +7729,26 @@ components:
           description: Null khi không bán. Có giá trị thì mỗi câu được trả lời lấy một câu đã mua.
           oneOf:
           - type: object
-            required: [mode, questions_left]
+            required: [mode, questions_left, card]
             additionalProperties: false
             properties:
               mode: {type: string, enum: [open, paused]}
               questions_left:
-                description: Câu kèm theo hồ sơ này cộng với câu dùng chung của tài khoản.
+                description: Câu hỏi được ngay lúc này. Gồm câu hôm nay của thẻ, câu kèm theo hồ sơ này và câu dùng chung của tài khoản.
                 type: integer
                 minimum: 0
+              card:
+                description: Thẻ còn hạn của hồ sơ này.
+                oneOf:
+                - type: object
+                  required: [per_day, left_today, questions_left, ends_at]
+                  additionalProperties: false
+                  properties:
+                    per_day: {type: integer, minimum: 1}
+                    left_today: {type: integer, minimum: 0}
+                    questions_left: {type: integer, minimum: 0}
+                    ends_at: {type: string, format: date-time}
+                - type: 'null'
           - type: 'null'
         subjects:
           description: Các chủ đề có đủ câu sách để trả lời, kèm vài câu hỏi mẫu.
@@ -8571,9 +8858,10 @@ components:
     ProductId:
       description: >-
         tron_la_so mở mọi phần có đủ câu sách của một lá số. mot_phan mở một cung hoặc một chuyên
-        đề. cau_hoi là gói câu hỏi dùng cho mọi hồ sơ. nap_* là nạp xu.
+        đề. cau_hoi là gói câu hỏi dùng cho mọi hồ sơ. the_30_ngay là thẻ hỏi mỗi ngày của một hồ sơ,
+        mỗi hồ sơ chỉ có một thẻ còn hạn. nap_* là nạp xu.
       type: string
-      enum: [tron_la_so, mot_phan, cau_hoi, nap_nho, nap_vua, nap_lon]
+      enum: [tron_la_so, mot_phan, cau_hoi, the_30_ngay, nap_nho, nap_vua, nap_lon]
     ShopMode:
       type: string
       enum: ['off', paused, open]
@@ -8582,7 +8870,7 @@ components:
       enum: [bank, xu]
     Product:
       type: object
-      required: [id, version, name, summary, xu, per_section, questions, tops_up, pay, since]
+      required: [id, version, name, summary, xu, per_section, questions, tops_up, card_days, pay, since]
       additionalProperties: false
       properties:
         id:
@@ -8603,6 +8891,10 @@ components:
           description: Số xu nhận được. Lớn hơn xu khi có tặng thêm.
           type: integer
           minimum: 0
+        card_days: &cardDays
+          description: Số ngày của thẻ, questions chia đều cho từng ngày. null khi không phải thẻ.
+          type: [integer, 'null']
+          minimum: 1
         pay:
           type: array
           minItems: 1
@@ -8630,8 +8922,8 @@ components:
           minimum: 1
         products:
           type: array
-          minItems: 6
-          maxItems: 6
+          minItems: 7
+          maxItems: 7
           items:
             $ref: '#/components/schemas/Product'
         sections:
@@ -8656,7 +8948,7 @@ components:
         product:
           $ref: '#/components/schemas/ProductId'
         profile_id:
-          description: Bắt buộc với tron_la_so và mot_phan, null với loại khác.
+          description: Bắt buộc với tron_la_so, mot_phan và the_30_ngay, null với loại khác.
           type: [string, 'null']
           format: uuid
         section:
@@ -8683,7 +8975,7 @@ components:
       pattern: ^TVA[2-9A-HJ-NP-Z]{8}$
     OrderSummary:
       type: object
-      required: [id, state, product, product_name, profile, sections, questions, tops_up, total_xu,
+      required: [id, state, product, product_name, profile, sections, questions, tops_up, card_days, total_xu,
         total_vnd, pay, created_at, paid_at]
       additionalProperties: false
       properties: &orderSummary
@@ -8709,6 +9001,7 @@ components:
             $ref: '#/components/schemas/ShopSection'
         questions: {type: integer, minimum: 0}
         tops_up: {type: integer, minimum: 0}
+        card_days: *cardDays
         total_xu: {type: integer, minimum: 1}
         total_vnd: {type: integer, minimum: 1000}
         pay:
@@ -8727,7 +9020,7 @@ components:
             $ref: '#/components/schemas/OrderSummary'
     Order:
       type: object
-      required: [id, state, product, product_name, profile, sections, questions, tops_up, total_xu,
+      required: [id, state, product, product_name, profile, sections, questions, tops_up, card_days, total_xu,
         total_vnd, pay, created_at, paid_at, code, product_version, unit_xu, expires_at, balance,
         payment, grants, received]
       additionalProperties: false
@@ -8806,7 +9099,7 @@ components:
           items: {type: string, pattern: '^[01]{21,97}$'}
     Grant:
       type: object
-      required: [id, section, questions, questions_left, xu, state, returnable]
+      required: [id, section, questions, questions_left, ends_at, xu, state, returnable]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid}
@@ -8817,6 +9110,10 @@ components:
           - type: 'null'
         questions: {type: [integer, 'null'], minimum: 1}
         questions_left: {type: [integer, 'null'], minimum: 0}
+        ends_at:
+          description: Lúc thẻ hết hạn. null khi không phải thẻ.
+          type: [string, 'null']
+          format: date-time
         xu:
           description: Số xu nhận lại khi trả. 0 với câu hỏi tặng kèm.
           type: integer
@@ -9016,16 +9313,35 @@ components:
             knowledge: {type: [string, 'null']}
     Wallet:
       type: object
-      required: [mode, balance, questions_left, entries]
+      required: [mode, balance, questions_left, cards, entries]
       additionalProperties: false
       properties:
         mode:
           $ref: '#/components/schemas/ShopMode'
         balance: {type: integer, minimum: 0}
         questions_left:
-          description: Câu hỏi của các gói dùng chung, không tính câu kèm theo từng hồ sơ.
+          description: Câu hỏi của các gói dùng chung, không tính câu kèm theo từng hồ sơ và câu của thẻ.
           type: integer
           minimum: 0
+        cards:
+          description: Các thẻ còn hạn, thẻ hết sớm đứng trước.
+          type: array
+          items:
+            type: object
+            required: [profile, per_day, left_today, questions_left, ends_at]
+            additionalProperties: false
+            properties:
+              profile:
+                type: object
+                required: [id, name]
+                additionalProperties: false
+                properties:
+                  id: {type: string, format: uuid}
+                  name: {type: string}
+              per_day: {type: integer, minimum: 1}
+              left_today: {type: integer, minimum: 0}
+              questions_left: {type: integer, minimum: 0}
+              ends_at: {type: string, format: date-time}
         entries:
           description: Mới trước.
           type: array
@@ -9039,9 +9355,9 @@ components:
               kind:
                 description: >-
                   topped_up nạp, spent mua, returned trả lại phần chưa giao, converted tiền không khớp
-                  đơn, taken_back lấy lại để hoàn tiền, restored trả lại vì không hoàn tiền nữa.
+                  đơn, taken_back lấy lại để hoàn tiền, restored trả lại vì không hoàn tiền nữa, gifted từ mã tặng.
                 type: string
-                enum: [topped_up, spent, returned, converted, taken_back, restored]
+                enum: [topped_up, spent, returned, converted, taken_back, restored, gifted]
               amount: {type: integer}
               at: {type: string, format: date-time}
               order_id:
@@ -9129,8 +9445,8 @@ components:
         test: {const: true}
         prices:
           type: array
-          minItems: 6
-          maxItems: 6
+          minItems: 7
+          maxItems: 7
           items:
             type: object
             required: [product, name, xu, since, next]

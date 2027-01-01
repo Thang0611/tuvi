@@ -17,7 +17,8 @@
         "bank",
         "xu"
       ],
-      "since": "2027-01-01T00:00:00Z"
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": null
     },
     {
       "id": "mot_phan",
@@ -31,7 +32,8 @@
       "pay": [
         "xu"
       ],
-      "since": "2027-01-01T00:00:00Z"
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": null
     },
     {
       "id": "cau_hoi",
@@ -45,7 +47,24 @@
       "pay": [
         "xu"
       ],
-      "since": "2027-01-01T00:00:00Z"
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": null
+    },
+    {
+      "id": "the_30_ngay",
+      "version": 1,
+      "name": "Thẻ 30 ngày",
+      "summary": "Mỗi ngày hỏi 3 câu về một lá số, trong 30 ngày. Câu không hỏi trong ngày thì không dồn lại.",
+      "xu": 49,
+      "per_section": false,
+      "questions": 90,
+      "tops_up": 0,
+      "pay": [
+        "bank",
+        "xu"
+      ],
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": 30
     },
     {
       "id": "nap_nho",
@@ -59,7 +78,8 @@
       "pay": [
         "bank"
       ],
-      "since": "2027-01-01T00:00:00Z"
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": null
     },
     {
       "id": "nap_vua",
@@ -73,7 +93,8 @@
       "pay": [
         "bank"
       ],
-      "since": "2027-01-01T00:00:00Z"
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": null
     },
     {
       "id": "nap_lon",
@@ -87,7 +108,8 @@
       "pay": [
         "bank"
       ],
-      "since": "2027-01-01T00:00:00Z"
+      "since": "2027-01-01T00:00:00Z",
+      "card_days": null
     }
   ],
   "sections": [
