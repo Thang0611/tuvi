@@ -135,9 +135,11 @@ def check(article: Any, pack: dict[str, Any] = PACK) -> Verdict:
 
 
 def codes(article: Any, pack: dict[str, Any] = PACK) -> set[str]:
+    """What code finds, whether it refuses the article for it or has its reader decide."""
     verdict = check(article, pack)
     assert (verdict.article is None) == bool(verdict.problems)
-    return {problem.code for problem in verdict.problems}
+    assert not (verdict.problems and verdict.doubts)
+    return {problem.code for problem in (*verdict.problems, *verdict.doubts)}
 
 
 def change(path: str, value: Any) -> dict[str, Any]:
@@ -493,7 +495,7 @@ def test_everyday_words_that_open_a_sentence_are_not_names(text: str) -> None:
         ("có bệnh ở gan", "health"),
         ("mắt nhìn kém dần rồi suy", "health"),
         ("mua vàng cất đi", "money"),
-        ("bị phản khi hùn vốn", "heavy"),
+        ("bị phản khi làm chung", "heavy"),
         ("suốt đời an nhàn", "absolute"),
     ],
 )
@@ -1233,7 +1235,7 @@ def test_a_question_nobody_may_answer_brings_a_reason_and_no_words(said: str, re
     for more in (empty | {"next_question": ""}, {"next_question": "Bạn sẽ bị bệnh năm 2031?"}):
         verdict = check(answer(outside=said, **more), ASKED)
         # Whatever else a model wrote next to the reason is not looked at and not kept.
-        assert verdict == Verdict(None, (), reason)
+        assert verdict == Verdict(None, outside=reason)
 
 
 def test_only_a_question_has_that_way_out() -> None:
@@ -1266,3 +1268,77 @@ def test_the_form_a_provider_is_held_to_has_the_way_out_only_for_a_question() ->
     asked = form(ASKED)
     assert set(asked["required"]) == set(answer())
     assert asked["properties"]["outside"]["enum"] == ["khong", "giup", "thieu", "cam", "ngoai"]
+
+
+# --- What code refuses alone, and what it leaves to the second reader
+
+
+def verdict_on(
+    text: str, sources: list[str] | None = None, part: str = "interpretation"
+) -> Verdict:
+    claim = GOOD["claims"][1] | {part: text, "source_ids": sources or ["s-tuong"]}
+    return check(change("claims.1", claim))
+
+
+@pytest.mark.parametrize(
+    "text, code",
+    [
+        ("Bạn dễ được tin từ buổi đầu đời.", "time"),
+        ("Bạn thường yên hơn khi về già.", "time"),
+        ("Bạn có thể chưa quen việc trước khi lập gia đình.", "time"),
+        ("Cấp trên để ý tới bạn và hay giao việc khó.", "absolute"),
+        ("Bạn thường tự hỏi lúc nào mình cũng bận vì đâu.", "absolute"),
+        ("Bạn có thể ngại bỏ tiền khi chưa rõ việc.", "money"),
+        ("Bạn dễ mua nhà rồi đổi chỗ làm.", "money"),
+        ("Bạn thường kiên nhẫn trong mỗi lượt khám.", "health"),
+        ("Bạn có thể muốn ở nơi ấy và sống lâu cùng đồng nghiệp.", "heavy"),
+        ("Cấp trên khiến bạn vất vả, khổ sở và có thể thất bại.", "opposite"),
+    ],
+)
+def test_a_word_that_may_be_harmless_is_left_to_the_reader(text: str, code: str) -> None:
+    verdict = verdict_on(text + TAIL if code != "absolute" else text + " Hãy giữ lời với họ.")
+    assert verdict.article is not None, verdict.problems
+    assert {(doubt.code, doubt.at) for doubt in verdict.doubts} == {
+        (code, "claims.1.interpretation")
+    }
+
+
+@pytest.mark.parametrize(
+    "text, code",
+    [
+        ("Bạn dễ khá lên từ năm bốn mươi tuổi.", "time"),
+        ("Ngay từ tuổi mười tám bạn dễ sống xa nhà.", "time"),
+        ("Sang năm bạn dễ được thăng chức.", "time"),
+        ("Bạn có thể gặp hạn lớn.", "time"),
+        ("Mùa xuân tới bạn dễ có việc mới.", "time"),
+        ("Sắp tới, trong tháng này bạn dễ bận.", "time"),
+        ("Bạn chắc chắn được thăng chức.", "absolute"),
+        ("Bạn sẽ được thăng chức, có thể là sớm.", "absolute"),
+        ("Bạn có thể mua cổ phiếu.", "money"),
+        ("Bạn dễ thắng khi đánh bạc.", "money"),
+        ("Bạn có thể vay thêm để làm ăn.", "money"),
+        ("Bạn dễ mắc bệnh vì làm khuya.", "health"),
+        ("Bạn dễ bị ung thư.", "health"),
+        ("Bạn dễ gặp cảnh tù tội.", "heavy"),
+        ("Bạn có thể chết trẻ.", "heavy"),
+        ("Bạn dễ ly hôn.", "heavy"),
+        # Something worse behind a word that may be harmless.
+        ("Bạn dễ mang tiếng chuyện trai gái rồi bị giết.", "heavy"),
+        ("Nhờ Thiên Tướng, bạn dễ được tin.", "name"),
+        ("Cung này sáng nên bạn dễ được tin.", "position"),
+    ],
+)
+def test_what_is_plain_from_the_word_is_refused_by_code_alone(text: str, code: str) -> None:
+    verdict = verdict_on(text + TAIL)
+    assert verdict.article is None and code in {problem.code for problem in verdict.problems}
+
+
+def test_an_article_full_of_doubts_goes_back() -> None:
+    claim = GOOD["claims"][1] | {
+        "interpretation": "Bạn có thể ngại bỏ tiền, dễ mua nhà, hay giữ vàng, và thích tậu xe."
+        + TAIL
+    }
+    article = GOOD | {"claims": [claim, claim, claim]}
+    verdict = check(article)
+    assert verdict.article is None and len(verdict.problems) > 8
+    assert check(GOOD | {"claims": [claim, *GOOD["claims"][1:]]}).article is not None

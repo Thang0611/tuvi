@@ -34,7 +34,7 @@ from tests.unit.test_knowledge_evidence import SOURCE, charts, pack_units, star,
 IDENT = "10000000-0000-4000-8000-000000000001"
 LIBRARY = Library([SOURCE], pack_units())
 KEY = "5" * 64
-WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-2")
+WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-3")
 # A changed prompt is another prompt. Give it a new name and pin that one as well.
 PINNED = {
     "cung-2": "6afd81e7c73365f85d34d4145ce00538fc7ef2ad39fbfe068158cb13fb33bdd0",

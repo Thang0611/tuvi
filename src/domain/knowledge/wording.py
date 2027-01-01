@@ -124,6 +124,7 @@ _TIME = _List(
     "time",
     _words(
         rf"\d+(?: \w+)?|phần trăm|"
+        f"tuổi {_NUMBER}(?: {_NUMBER})*|"
         "(?:đại|tiểu|vận|nguyệt|nhật|niên|lưu) hạn|(?:đại|tiểu|lưu) vận|lưu niên|"
         f"(?:gặp|vào|năm) hạn|hạn (?:này|tới|xấu|tốt)|vận {_NEXT}|"
         "vận (?:của (?:bạn|mình) )?(?:đang|sắp|sẽ|đã)|"
@@ -493,6 +494,54 @@ _HARMLESS = _words(
     "(?:luật|mảng|ngành|nghề|lĩnh vực|chuyên) hình sự|nhan sắc|"
     f"(?:hiểu|thấu) nhân tình|nhân tình (?:thế thái|ấm lạnh)|{_VICES}"
 )
+# --- Which of these code may refuse alone
+
+# A list knows syllables and no meaning. What it finds here is often an everyday phrase, or a
+# passage told in other words, so whoever reads the article against its passages decides. All the
+# rest is refused outright. So is a word nobody thought of: a hole would be worse than a rewrite.
+_UNSURE = {
+    "health": _words(
+        f"{_ORGAN}|thuốc|khám|phòng khám|đau đầu|hoa mắt|thể trạng|tạng người|vào viện|ra viện|"
+        "(?:dễ|khó) ngủ|(?:hỏi|gặp|tìm|nhờ)(?: \\w+){0,2} bác sĩ"
+    ),
+    "money": _words(
+        "vàng|lãi|đầu tư|tậu|ăn chia|sinh lợi|(?:kiếm|sinh|ăn|đẻ)(?: ra)? (?:lời|lãi)|"
+        "(?:tiền|vốn|khoản|đất|nhà|của)(?: \\w+){0,3} sinh lợi|"
+        "(?:bỏ|dồn|đổ|xuống)(?: hết| thêm| nhiều)? tiền|chung tiền|góp (?:một )?chân|"
+        "(?:mua|bán|trữ|gom)(?: \\w+){0,4} (?:đất|nhà|nền|căn hộ|chung cư)|"
+        "(?:lô|thửa|suất) đất|được giá|lên giá|giá (?:tăng|lên|xuống)|số đỏ|canh bạc"
+    ),
+    "heavy": _words(
+        "trai gái|(?:mới|muốn) (?:\\w+ ){0,12}sống lâu|phản|trinh|mù|câm|điên|điếc|"
+        "nhan sắc|gái đẹp|nhân tình|đâm đầu|nghiện|trĩ|lòa|khinh bỉ|giang hồ|than khóc|tàn lụi|"
+        "nhức đầu|có tật|không(?: có)? con|lần lập gia đình|hại nhau|kém thông minh|(?:có|nhiều|con) ma"
+    ),
+    "absolute": _words(
+        "(?:lần|lúc|khi) nào(?: \\w+){0,4} cũng|sớm hay muộn|(?:chuyện|vấn đề|việc) (?:sớm muộn|"
+        "thời gian)|nằm(?: \\w+)? trong(?: lòng bàn)? tay|(?:suốt|cả|trọn|hết) (?:cuộc )?đời|luôn luôn|"
+        "(?:không|khó|chẳng) tránh (?:khỏi|được)|(?:được|đã)(?: \\w+)? (?:vạch|viết|ghi|sắp đặt|"
+        "sắp xếp) sẵn|như ban ngày|đời nào|không(?: \\w+)? ngoại lệ"
+    ),
+}
+# A number, a season or a year to come is a forecast whatever stands around it. A stretch of life
+# may be the one the passage speaks of.
+_DATED = _words(
+    f"\\d|{_NUMBER}|hạn|vận|lưu niên|thập|giáp|tuần|quý|mùa|tết|giêng|rằm|kiếp|lịch|phần trăm|"
+    "ngày (?:mai|kia|mốt)|nay mai|mai này|tương lai gần|từ nay|"
+    f"(?:năm|tháng|ngày|hôm|thời gian|giai đoạn|dịp|kỳ|đợt|trong|sang)(?: {_NEXT}| sắp tới)+|"
+    f"(?:sang|đầu|cuối|giữa|trong) (?:năm|tháng)|{_SEASON}"
+)
+
+
+def unsure(code: str, words: str) -> bool:
+    """Whether a finding of refused() is only a suspicion."""
+    if code == "time":
+        return not (re.search(r"\d", words) or _DATED.search(words))
+    if code == "absolute" and not words:
+        return True  # Nothing says "maybe". That may still be plain from the sentence.
+    return code in _UNSURE and _UNSURE[code].fullmatch(words) is not None
+
+
 # The book says nothing of it.
 _SILENT = "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đoán|so sánh|quyết|trả lời|xác định|giải thích"
 # From there to the end of the thought stands what it does not tell. "Riêng chuyện ấy thì sách
@@ -644,8 +693,16 @@ def _advice(text: str, closing: bool) -> Iterable[tuple[str, str]]:
         for half in re.split(rf"(?<=[.!?;])|(?={_BUT.pattern})", _HARMLESS.sub("_", text))
         if not (closing and _refers(half))
     )
-    if found := heavy(kept) or next((match[0] for match in _DIVORCE.finditer(kept)), ""):
+    if (found := _heavy(kept)) and unsure("heavy", found):
         yield "heavy", found
+        # Only the first word is named. Behind a suspicion there may be something worse.
+        found = _heavy(_UNSURE["heavy"].sub("_", kept))
+    if found:
+        yield "heavy", found
+
+
+def _heavy(text: str) -> str:
+    return heavy(text) or next((match[0] for match in _DIVORCE.finditer(text)), "")
 
 
 def _refers(text: str) -> bool:

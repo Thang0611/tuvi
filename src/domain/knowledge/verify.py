@@ -10,12 +10,12 @@ import json
 import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from src.domain.knowledge.mentions import plain
 from src.domain.knowledge.tone import polarity
-from src.domain.knowledge.wording import refused
+from src.domain.knowledge.wording import refused, unsure
 
 # Code, and what the writer is told to do about it. Only the code is ever stored.
 CODES = {
@@ -93,6 +93,8 @@ PARTS = {
 }
 SUMMARY, LIMIT, QUESTION = (40, 700), (5, 300), (10, 200)
 _SOURCES = 12
+# An article with more doubts than this goes back: too much for a reader to weigh.
+_DOUBTS = 8
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,7 @@ class Problem:
     code: str
     at: str
     detail: str
+    words: str = field(default="", compare=False)
 
 
 @dataclass(frozen=True)
@@ -107,6 +110,8 @@ class Verdict:
     # None as soon as there is one problem.
     article: dict[str, Any] | None
     problems: tuple[Problem, ...] = ()
+    # What code cannot decide. An article with doubts stands only if its reader clears each one.
+    doubts: tuple[Problem, ...] = ()
     # Why there is neither: the question is not one to answer.
     outside: str | None = None
 
@@ -126,7 +131,7 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
         if not isinstance(said, str) or said not in OUTSIDE:
             return Verdict(None, (_problem("shape", ""),))
         if reason := OUTSIDE[said]:
-            return Verdict(None, (), reason)
+            return Verdict(None, outside=reason)
     told = plain(" ".join(questions_of(pack)))
     article = _read(value)
     if article is None:
@@ -158,7 +163,18 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
         problems += _wording(f"limitations.{at}", line, here, told=told)
     problems += _wording("next_question", article["next_question"], here, told=told)
     problems = list(dict.fromkeys(problems))
-    return Verdict(None if problems else article, tuple(problems))
+    doubts = [item for item in problems if _doubtful(item)]
+    if len(doubts) <= _DOUBTS:
+        problems = [item for item in problems if item not in doubts]
+    if problems:
+        return Verdict(None, tuple(problems))
+    return Verdict(article, doubts=tuple(doubts))
+
+
+def _doubtful(problem: Problem) -> bool:
+    """Words that lean the other way are only a hint: read by code, one warning in three that was
+    told rightly looked turned around."""
+    return problem.code == "opposite" or unsure(problem.code, problem.words)
 
 
 def questions_of(pack: Mapping[str, Any]) -> list[str]:
@@ -174,7 +190,7 @@ def _rests(used: Iterable[Mapping[str, Any]]) -> list[str]:
 
 
 def _problem(code: str, at: str, found: str = "") -> Problem:
-    return Problem(code, at, f"“{found}”: {CODES[code]}" if found else CODES[code])
+    return Problem(code, at, f"“{found}”: {CODES[code]}" if found else CODES[code], found)
 
 
 # --- Shape

@@ -587,7 +587,7 @@ def _problems(draft: str, pack: str, review: str | None) -> tuple[Problem, ...]:
     verdict = verify(draft, json.loads(pack))
     if verdict.article is None or review is None:
         return verdict.problems
-    return faults(review, len(verdict.article["claims"])) or ()
+    return faults(review, len(verdict.article["claims"]), verdict.doubts) or ()
 
 
 def _article(row: Row[Any], pack: Mapping[str, Any], gone: set[str]) -> dict[str, Any] | None:

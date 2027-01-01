@@ -124,7 +124,7 @@ class _Simulated:
             return Reply("refusal", "", size, 0)
         asked = json.loads(call.content)
         if "items" in asked:
-            text = self._checks(asked["items"])
+            text = self._checks(asked["items"], asked.get("doubts", []))
             return Reply("done", text, size, len(text.encode()) // 3)
         outside = "ngoai" if "thời tiết" in asked.get("question", "") else "khong"
         if "statements" not in asked:
@@ -143,7 +143,7 @@ class _Simulated:
         text = json.dumps(article, ensure_ascii=False)
         return Reply("done", text, size, len(text.encode()) // 3)
 
-    def _checks(self, items: list[dict[str, Any]]) -> str:
+    def _checks(self, items: list[dict[str, Any]], doubts: list[dict[str, Any]]) -> str:
         """What a second reader says. Only the strict one finds a fault, in the first claim."""
         if self.manner == "wrong":
             return "Bản giả lập cố ý trả lời sai khuôn."
@@ -153,7 +153,8 @@ class _Simulated:
             else {"n": item["n"], "why": "", "fault": "khong"}
             for item in items
         ]
-        return json.dumps({"checks": checks}, ensure_ascii=False)
+        weighed = [{"k": item["k"], "broken": self.manner == "strict"} for item in doubts]
+        return json.dumps({"checks": checks, "doubts": weighed}, ensure_ascii=False)
 
 
 def _named(asked: dict[str, Any]) -> str:

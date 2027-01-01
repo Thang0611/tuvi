@@ -11,7 +11,7 @@ import os
 import re
 import signal
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from random import uniform
@@ -184,7 +184,7 @@ def _work(hand: Hand, job: Job) -> str:
                 return _finish(hand, lease, "canceled", verdict.outside)
             article, problems, last = verdict.article, verdict.problems, "failed_check"
             if article is not None:
-                job, problems = _reread(hand, job, article)
+                job, problems = _reread(hand, job, article, verdict.doubts)
                 if problems:
                     # One claim may be all there is to say to a question, and it says so itself.
                     least = LEAST_LEFT if job.answers == 2 else ENOUGH
@@ -274,14 +274,16 @@ def _write(hand: Hand, job: Job, problems: Iterable[Problem]) -> Reply:
     )
 
 
-def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tuple[Problem, ...]]:
-    """What a second model finds wrong with an article that passed the check."""
+def _reread(
+    hand: Hand, job: Job, article: Mapping[str, Any], doubts: Sequence[Problem]
+) -> tuple[Job, tuple[Problem, ...]]:
+    """What a second model finds wrong with an article that passed the check, doubts and all."""
     claims = len(article["claims"])
     if job.review is None:
         model = hand.models.get(job.reader or "")
         if not pairs(hand.models.get(job.model), model):
             raise _Stop(_finish(hand, (job.id, job.lease), "canceled", "off"))
-        asked = Call(READER_PROMPT, questions(article, job.pack), READ_TOKENS, job.timeout,
+        asked = Call(READER_PROMPT, questions(article, job.pack, doubts), READ_TOKENS, job.timeout,
                      VERDICTS)  # fmt: skip
         reply = _ask(
             hand,
@@ -294,7 +296,7 @@ def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tupl
                 encrypted_review=tuvi.profile_encrypt(%(text)s,%(key)s)
             WHERE id=%(id)s AND lease_token=%(lease)s AND finished_at IS NULL
             """,
-            lambda text: text if faults(text, claims) is not None else None,
+            lambda text: text if faults(text, claims, doubts) is not None else None,
         )
         if reply.stop != "done":
             # An article nobody has read is not shown. The article is kept and the reader is
@@ -305,7 +307,7 @@ def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tupl
             why = "refused" if reply.stop == "refusal" else "failed_check"
             raise _Stop(_later(hand, (job.id, job.lease), job.attempt, why))
         job = replace(job, review=reply.text)
-    found = faults(job.review or "", claims)
+    found = faults(job.review or "", claims, doubts)
     assert found is not None
     return job, found
 

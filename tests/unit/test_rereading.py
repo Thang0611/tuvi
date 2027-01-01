@@ -21,7 +21,7 @@ from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-2": "900f16caeb622337"}
+PINNED = {"soat-3": "1decb934a115399d"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -131,3 +131,51 @@ def test_the_shape_asked_of_a_reader_is_the_one_that_is_read() -> None:
     fields = VERDICTS["properties"]["checks"]["items"]["properties"]
     for fault in fields["fault"]["enum"]:
         assert faults(said((1, fault, "vì sao")), 3) is not None
+
+
+DOUBTS = (
+    Problem("money", "claims.1.advice", "“bỏ tiền”: ...", "bỏ tiền"),
+    Problem("time", "summary.text", "“về già”: ...", "về già"),
+    Problem("heavy", "limitations.0", "“trai gái”: ...", "trai gái"),
+)
+
+
+def test_a_reader_is_told_where_code_is_unsure() -> None:
+    article = verify(DRAFT, PACK).article
+    assert article is not None
+    assert "doubts" not in json.loads(questions(article, PACK))
+    assert json.loads(questions(article, PACK, DOUBTS))["doubts"] == [
+        {"k": 0, "n": 2, "part": "advice", "words": "bỏ tiền", "rule": "money"},
+        {"k": 1, "n": 0, "part": "text", "words": "về già", "rule": "time"},
+        {"k": 2, "n": 0, "part": "limitations", "words": "trai gái", "rule": "heavy"},
+    ]
+    assert all(f'"{rule}"' in READER_PROMPT
+               for rule in ("time", "absolute", "health", "money", "heavy", "opposite"))  # fmt: skip
+
+
+def weighed(*broken: object) -> str:
+    doubts = [{"k": k, "broken": value} for k, value in enumerate(broken)]
+    return json.dumps(json.loads(said()) | {"doubts": doubts}, ensure_ascii=False)
+
+
+def test_a_doubt_the_reader_shares_is_a_fault_of_its_claim() -> None:
+    assert faults(weighed(False, False, False), 3, DOUBTS) == ()
+    assert faults(weighed(True, False, True), 3, DOUBTS) == (
+        Problem("money", "claims.1", "“bỏ tiền”: ..."),
+        Problem("heavy", "summary", "“trai gái”: ..."),
+    )
+
+
+def test_a_doubt_nobody_decided_leaves_the_article_unread() -> None:
+    for answer in (
+        said(),
+        weighed(False, False),
+        weighed(False, False, False, False),
+        weighed(False, False, "khong"),
+        weighed(False, False, None),
+        weighed(False, False, False).replace('"k": 1', '"k": 0'),
+        weighed(False, False, False).replace('"k": 1', '"k": true'),
+    ):
+        assert faults(answer, 3, DOUBTS) is None, answer
+    # Nobody asked about a doubt, so a word on one shows that the answer belongs elsewhere.
+    assert faults(weighed(False), 3) is None
