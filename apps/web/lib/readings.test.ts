@@ -3,8 +3,9 @@ import test from "node:test";
 import board from "../../../contracts/examples/readings.json" with {type:"json"};
 import sample from "../../../contracts/examples/reading.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
-import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,keptText,ownText,palaceText,progressText,readText,
-  readingClient,stopText,subjectText,turnsText,unavailableText,type Reading,type ReadingBoard} from "./readings.ts";
+import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,kept,keptText,limitText,ownText,palaceText,
+  progressText,readText,readingClient,RefusedError,reworded,soldRefusals,stopText,subjectText,turnsText,unavailableText,type Reading,
+  type ReadingBoard} from "./readings.ts";
 
 const reading=sample as unknown as Reading;
 const desk=board as unknown as ReadingBoard;
@@ -112,7 +113,8 @@ test("FR-31 refuses an article whose ground is missing",async()=>{
   for (const wrong of [{...desk,state:"maybe"},{...desk,consent:"yes"},{...desk,palaces:[{id:"than",name:"Thân"}]},
     {...desk,items:[{id:reading.id}]},
     {...desk,topics:undefined},{...desk,topics:[{...desk.topics[0]!,id:"menh"}]},{...desk,topics:[{...desk.topics[0]!,about:""}]},
-    {...desk,turns:{per_day:3}}])
+    {...desk,turns:{per_day:3}},{...desk,shop:undefined},{...desk,shop:{mode:"off",open:[],balance:0}},
+    {...desk,shop:{mode:"open",open:["than"],balance:0}},{...desk,shop:{mode:"open",open:[]}}])
     await assert.rejects(answer(wrong).board(profile),(error:AccountRequestError)=>error.status===502);
 });
 
@@ -174,7 +176,7 @@ test("FR-75 says why a request was refused, and that nothing was lost",async()=>
 });
 
 test("FR-75 tells every stop apart and returns the turn",()=>{
-  const texts=reasons.map(stopText);
+  const texts=reasons.map(reason=>stopText(reason));
   assert.equal(new Set(texts).size,reasons.length);
   for (const text of texts) assert.match(text,/không mất lượt/);
   assert.equal(isPending("queued") && isPending("running"),true);
@@ -213,4 +215,35 @@ test("FR-75 says when an article waits longer than usual",()=>{
   // A clock that is wrong or a time nobody can read is no reason to worry anybody.
   assert.equal(isLate("2026-12-31T06:00:00Z",now),false);
   assert.equal(isLate("?",now),false);
+});
+
+test("FR-60 reads what is open for a chart, or that nothing is sold",async()=>{
+  const shop={mode:"paused",open:["menh","cong_viec"],balance:12};
+  assert.deepEqual((await answer({...desk,shop}).board(profile)).shop,shop);
+  assert.equal((await answer(desk).board(profile)).shop,null);
+});
+
+test("FR-60 says that a section has to be opened first, in the words of the page",async()=>{
+  for (const call of [answer({code:"PAYMENT_REQUIRED"},402).ask(profile,"menh","key-1"),
+    answer({code:"PAYMENT_REQUIRED"},402).read(reading.id)])
+    await assert.rejects(call,(error:RefusedError)=>error.code==="PAYMENT_REQUIRED" && /chưa mở/.test(error.message));
+  assert.doesNotMatch(new AccountRequestError(402).message,/Máy chủ/);
+});
+
+test("FR-60 speaks of what was bought, never of free turns, where sections are sold",()=>{
+  for (const reason of reasons) {
+    assert.match(stopText(reason,kept.section),/vẫn mở/);
+    assert.doesNotMatch(stopText(reason,kept.question),/mất lượt/);
+  }
+  assert.equal(limitText({per_day:30,left:4,next_at:null}),null);
+  assert.match(limitText({per_day:30,left:0,next_at:"2026-12-31T05:00:00Z"})!,/vẫn giữ nguyên.*12:00/);
+  assert.doesNotMatch(limitText({per_day:30,left:0,next_at:null})!,/lượt/);
+  const busy=reworded(new RefusedError(429,"NO_TURNS_LEFT",{}),soldRefusals) as RefusedError;
+  assert.equal(busy.status,429);
+  assert.doesNotMatch(busy.message,/lượt/);
+  // What has no other words keeps its own.
+  const other=new RefusedError(403,"CONSENT_REQUIRED",{CONSENT_REQUIRED:"x"});
+  assert.equal(reworded(other,soldRefusals),other);
+  const lost=new TypeError("offline");
+  assert.equal(reworded(lost,soldRefusals),lost);
 });

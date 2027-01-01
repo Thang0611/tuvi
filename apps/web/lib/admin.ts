@@ -263,6 +263,12 @@ export const actionNames:Record<string,string>={
   "ticket.read":"Mở phiếu phản ánh",
   "ticket.change":"Trả lời hoặc đổi phiếu",
   "ticket.erase":"Xóa nội dung phiếu",
+  "sales.mode":"Đổi chế độ bán",
+  "sales.price":"Đặt giá",
+  "transfers.read":"Xem nội dung chuyển khoản",
+  "transfer.settle":"Gắn mã hoặc bỏ qua khoản tiền",
+  "refund.open":"Mở yêu cầu hoàn tiền",
+  "refund.cancel":"Bỏ yêu cầu hoàn tiền",
   "audit.read":"Xem nhật ký",
   "deletion.read":"Tra yêu cầu xóa",
 };

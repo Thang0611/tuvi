@@ -1,9 +1,10 @@
 "use client";
 
-import {useCallback,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {accountApi,aiNotice,purposes,type Consents,type Impact,
   type Profile,type ProfileDetail,type Purpose,type Receipt,type Sort} from "../lib/accounts";
 import {readSavedChart} from "../lib/chart";
+import {readChart} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
@@ -11,6 +12,7 @@ import {LoadState,onReturn,useLoaded} from "./loaded";
 import {ProfileChat} from "./profile-chat";
 import {ProfileReading} from "./profile-reading";
 import {PublicLink} from "./public-shell";
+import {ShopDoor} from "./shop-parts";
 
 type SessionLost=()=>void;
 const purposeLabels:Record<Purpose,string>={
@@ -97,7 +99,22 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
   const [detail,setDetail]=useState<ProfileDetail|null>(null);
   const [receipt,setReceipt]=useState<Receipt|null>(null);
   const open=useAccountOperation(sessionLost);
-  const closeDetail=useCallback(()=>setDetail(null),[]);
+  /** The chart an order leads back to. The address holds its ID alone, and only until it is closed. */
+  const [named,setNamed]=useState(()=>readChart(location.search));
+  const arrived=useRef(false);
+  const closeDetail=useCallback(()=>{
+    setDetail(null);
+    if (location.search) history.replaceState(null,"",location.pathname);
+  },[]);
+  const arrive=useCallback((found:ProfileDetail)=>{
+    arrived.current=true;
+    setDetail(found);
+    setNamed("");
+  },[]);
+  useEffect(()=>{
+    if (detail && arrived.current) goTo("profile-title");
+    arrived.current=false;
+  },[detail]);
 
   function changeFilters(next:Filter) {
     setDetail(null);
@@ -105,6 +122,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
   }
 
   return <div className="account-library">
+    <ShopDoor/>
     <section className="account-card" aria-label="Thư viện cá nhân">
       <h2>Thư viện cá nhân</h2>
       <form method="post" className="account-filters" onSubmit={event=>{
@@ -134,6 +152,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
               data-account-open="" aria-label={`Mở hồ sơ ${profile.name}`}
               onClick={()=>{
                 setDetail(null);
+                setNamed("");
                 void open.run(signal=>accountApi.profile(profile.id,signal),setDetail);
               }}>Mở hồ sơ</button>
           </li>)}
@@ -148,6 +167,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
           onClick={()=>changeFilters({...filters,page:view.page+1})}>Trang sau</button>
       </div>}
     </section>
+    {named && <NamedChart id={named} found={arrive} sessionLost={sessionLost}/>}
     {detail && <ProfilePanel key={detail.id} initial={detail} sessionLost={sessionLost} close={closeDetail}
       agreement={agreement}
       onRename={profile=>{setDetail({...detail,...profile});refresh();}}
@@ -158,6 +178,15 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
       }}/>}
     {receipt && <DeletionReceipt initial={receipt} key={receipt.id} sessionLost={sessionLost}/>}
   </div>;
+}
+
+function NamedChart({id,found,sessionLost}:{id:string;found:(profile:ProfileDetail)=>void;sessionLost:SessionLost}) {
+  const load=useCallback((signal:AbortSignal)=>accountApi.profile(id,signal),[id]);
+  const {data,error,reload}=useLoaded(load,sessionLost);
+  useEffect(()=>{
+    if (data) found(data);
+  },[data,found]);
+  return <section className="account-card" aria-label="Lá số vừa chọn"><LoadState ready={false} error={error} reload={reload}/></section>;
 }
 
 function DeletionReceipt({initial,sessionLost}:{initial:Receipt;sessionLost:SessionLost}) {
@@ -212,7 +241,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
   }
 
   return <section className="account-card" aria-label="Chi tiết hồ sơ" data-account-detail="">
-    <h2>{initial.name}</h2>
+    <h2 id="profile-title" tabIndex={-1}>{initial.name}</h2>
     <p>Ngày sinh {initial.birth_date}</p>
     <div className="account-actions">
       <button className="plain" type="button" onClick={close}>Đóng hồ sơ</button>
@@ -237,6 +266,9 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       <h3>Ảnh hưởng khi xóa</h3>
       <p>Quyền truy cập bị thu hồi ngay. Dữ liệu sẽ được dọn sau đó.</p>
       {impact && <p data-account-impact="">Bài luận {impact.readings} · Câu hỏi {impact.chat} · Cặp {impact.pairs} · PDF {impact.pdfs}</p>}
+      {impact && impact.paid>0 && <p data-account-paid={impact.paid}>Bạn đã mua {impact.paid} phần cho lá số này. Xóa hồ sơ là mất các
+        phần đó, không đổi lại thành xu. Phần nào chưa có bài thì hãy trả lại trước ở trang{" "}
+        <PublicLink href="/don-hang">Đơn hàng</PublicLink> để nhận lại xu.</p>}
     </div>}
     {(action==="export" || (action==="delete" && impact)) && <form method="post" key={action}
       data-account-reauth={action} onSubmit={authorize}>

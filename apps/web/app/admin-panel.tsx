@@ -10,6 +10,7 @@ import {AuditTrail,DeletionLookup,StaffRoles} from "./admin-people";
 import {LoadState,useLoaded,type Guarded} from "./loaded";
 import {KnowledgeArea} from "./admin-knowledge";
 import {AdminMetrics} from "./admin-metrics";
+import {SalesArea} from "./admin-sales";
 import {TicketDesk} from "./admin-tickets";
 import {ReleaseBoard} from "./admin-releases";
 import "./admin.css";
@@ -107,6 +108,7 @@ const tabs=[
   ["knowledge:read","Kho tri thức"],
   ["ai:read","AI"],
   ["tickets:read","Phản ánh"],
+  ["orders:read","Bán hàng"],
   ["metrics:read","Vận hành"],
   ["deletions:read","Yêu cầu xóa"],
   ["staff:manage","Nhân sự"],
@@ -126,6 +128,7 @@ function StaffTabs({staff,sessionLost,guarded}:{staff:Staff;sessionLost:()=>void
     {tab==="knowledge:read" && <KnowledgeArea staff={staff} {...shared}/>}
     {tab==="ai:read" && <AiArea staff={staff} {...shared}/>}
     {tab==="tickets:read" && <TicketDesk staff={staff} {...shared}/>}
+    {tab==="orders:read" && <SalesArea staff={staff} {...shared}/>}
     {tab==="metrics:read" && <AdminMetrics {...shared}/>}
     {tab==="deletions:read" && <DeletionLookup {...shared}/>}
     {tab==="staff:manage" && <StaffRoles {...shared}/>}

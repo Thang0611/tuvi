@@ -3,8 +3,8 @@ import {accountRequests,AccountRequestError} from "./accounts.ts";
 import {when} from "./format.ts";
 import {count,flag,id,list,maybe,shape,text} from "./guards.ts";
 import {some,words} from "./overview.ts";
-import {isGate,isPending,isSubject,isTopic,isTurns,path,refusing,written,type Gate,type PalaceId,type Reading,type SubjectId,
-  type Turns} from "./readings.ts";
+import {isGate,isPending,isSubject,isTopic,isTrade,isTurns,path,refusing,written,type BoardShop,type Gate,type PalaceId,
+  type Reading,type SubjectId,type Turns} from "./readings.ts";
 
 /** The subject is unknown until the machine has read the question, and stays so when the question stops before that. */
 export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"palace_name"> & {
@@ -13,7 +13,10 @@ export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"pala
 /** Something there are enough statements about, with questions people may start from. */
 export type Subject={id:SubjectId;name:string;questions:string[]};
 export type Thread={id:string;created_at:string};
-export type ThreadBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turns;subjects:Subject[];thread:Thread|null;
+/** Null where nothing is sold. questions_left: those of this chart and those for any chart together. */
+export type ThreadShop=Pick<BoardShop,"mode"> & {questions_left:number};
+export type ThreadBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turns;shop:ThreadShop|null;
+  subjects:Subject[];thread:Thread|null;
   /** messages holds the last fifty of them only, and none at all without the consent. */
   total:number;messages:Question[]};
 /** Characters of a question, as on the server. */
@@ -26,6 +29,7 @@ const isQuestion=(value:unknown):value is Question=>isShape(value) && (value.art
   (value.palace!==null)===(value.palace_name!==null) && (value.article===null || value.palace!==null);
 const isThread=shape<Thread>({id,created_at:text});
 const isBoard=shape<ThreadBoard>({state:isGate,simulated:flag,consent:flag,turns:isTurns,
+  shop:maybe(shape<ThreadShop>({mode:isTrade,questions_left:count})),
   subjects:list(shape<Subject>({id:isSubject,name:words,questions:some(words)})),
   thread:maybe(isThread),total:count,messages:list(isQuestion)});
 const isGone=shape<{id:string}>({id});
@@ -41,6 +45,15 @@ const refusals:Record<string,string>={
   NOT_TOLD:"Chúng tôi không luận về bệnh tật, thai nghén, sống chết hay kiện tụng. Nếu bạn lo về sức khỏe, hãy hỏi bác sĩ. "+
     "Câu này không được lưu lại và bạn không mất lượt.",
   INVALID_QUESTION:"Câu hỏi cần có từ 3 đến 500 ký tự.",
+  QUESTIONS_USED_UP:"Lá số này đã hết câu hỏi, nên câu vừa viết chưa được gửi.",
+};
+/** The same where questions are bought: there are no free turns to speak of. */
+export const soldRefusals:Record<string,string>={
+  AI_OFF:"Phần hỏi đáp đang tạm tắt nên chưa nhận câu này. Câu hỏi không bị trừ.",
+  AI_BUDGET_REACHED:"Đã chạm mức chi cho AI của tháng này nên chưa nhận câu này. Câu hỏi không bị trừ.",
+  NO_TURNS_LEFT:"Bạn đã gửi nhiều câu trong 24 giờ qua nên trang tạm chưa nhận thêm. Câu hỏi đã mua vẫn giữ nguyên.",
+  NOT_TOLD:"Chúng tôi không luận về bệnh tật, thai nghén, sống chết hay kiện tụng. Nếu bạn lo về sức khỏe, hãy hỏi bác sĩ. "+
+    "Câu này không được lưu lại và không bị trừ.",
 };
 /** Only a question can be sent again to open a new conversation. Anywhere else the profile itself is gone. */
 const lost={...refusals,NOT_FOUND:"Cuộc hỏi đáp này vừa bị xóa ở nơi khác. Hãy gửi lại để mở cuộc mới."};
@@ -122,6 +135,14 @@ export function questionTurns({per_day,left,next_at}:Turns) {
   return `Trang tạm ngừng nhận câu hỏi của bạn, vì bạn đã hết ${per_day} lượt của 24 giờ hoặc đã gửi rất nhiều lần.${
     next_at?` Bạn hỏi tiếp được từ ${when(next_at)}.`:""}`;
 }
+/** Where questions are bought the turns only keep one person from asking without end. */
+export function boughtText(questions_left:number,{left,next_at}:Turns={per_day:1,left:1,next_at:null}) {
+  if (!questions_left) return "Hiện bạn không có câu hỏi nào cho lá số này.";
+  if (!left) return `Bạn đã gửi nhiều câu trong 24 giờ qua nên trang tạm chưa nhận thêm. Còn ${questions_left} câu hỏi, không bị mất.${
+    next_at?` Bạn hỏi tiếp được từ ${when(next_at)}.`:""}`;
+  return `Còn ${questions_left} câu hỏi cho lá số này. Câu không được trả lời thì không bị trừ.`;
+}
+export const isUsedUp=({shop}:ThreadBoard)=>shop!==null && !shop.questions_left;
 /** Why nothing can be asked now, or null when it can. */
 export function closedText({state,subjects,total}:ThreadBoard) {
   const still=total?" Các câu đã hỏi vẫn đọc được.":"";
@@ -133,5 +154,5 @@ export function closedText({state,subjects,total}:ThreadBoard) {
  *  whoever wrote it may need people more than an answer. */
 export function unheard(board:ThreadBoard,allowed:boolean,refused:boolean) {
   const reason=last(board.messages)?.reason;
-  return refused || !allowed || !board.turns.left || closedText(board)!==null || (!!reason && !answered.includes(reason));
+  return refused || !allowed || !board.turns.left || isUsedUp(board) || closedText(board)!==null || (!!reason && !answered.includes(reason));
 }

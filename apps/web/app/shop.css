@@ -1,0 +1,204 @@
+/* Prices, orders, the purse, and the parts of a saved chart that are not open yet. */
+.shop { padding-block: clamp(24px,4vw,48px) 64px }
+.shop h1 { font-size: clamp(2rem,4vw,3.25rem); margin-bottom: 8px }
+.shop h1 + p { margin-top: 20px }
+.shop h2 { color: var(--teal); scroll-margin-top: 16px }
+.shop :is(h2,h3,h4):focus { outline: none }
+.shop h3, .shop-shelf h4 { margin: 0; font: bold 1.15rem/1.4 var(--serif); color: var(--ink) }
+.shop h4 { margin: 0; font: bold 1.05rem/1.4 var(--serif) }
+.shop section { margin-top: 40px }
+.shop section > h2 { margin-bottom: 12px }
+.shop section > h3:not(:first-child) { margin-top: 28px }
+.shop :is(p,dd) { max-width: 68ch }
+.shop p + p { margin-top: 8px }
+.shop p a { text-decoration: underline; text-underline-offset: 4px }
+/* Inside a sentence a link keeps the line, and still has room for a finger. */
+.shop p a:not(.primary) { display: inline; padding-block: 14px }
+.shop-small { font-size: .94rem }
+.shop .account-session { margin-block: 0 }
+
+.shop-links.shop-links { display: flex; flex-wrap: wrap; gap: 0 clamp(12px,3vw,24px); border-bottom: 1px solid var(--line) }
+.shop-links a[aria-current] { color: var(--ink); box-shadow: inset 0 -3px var(--teal) }
+.shop-test {
+  width: fit-content; margin-block: 16px; padding: 8px 14px; background: #fff1df; color: var(--warn); font-weight: 600;
+  border: 1px solid #efcfad; border-radius: 8px
+}
+.shop-paused { margin-block: 20px; padding-left: 14px; border-left: 3px solid #b3894b; color: var(--ink) }
+.shop-state { margin-block: 20px }
+.shop-state h2 { margin-bottom: 8px }
+.shop-state p + a { margin-top: 4px }
+.shop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 20px }
+.shop-actions + .shop-small { margin-top: 12px }
+.shop .shop-outlined { justify-content: center; padding-inline: 16px; border: 1px solid var(--teal); border-radius: 10px }
+.shop .primary { width: auto }
+
+/* The price list */
+.shop .shop-lead { max-width: 60ch; margin-top: 20px; font-size: 1.15rem; color: var(--ink) }
+.shop-price { color: var(--muted); font-variant-numeric: tabular-nums }
+.shop-price strong { color: var(--ink); font: bold 1.3rem/1.3 var(--serif); font-variant-numeric: tabular-nums }
+.shop .shop-whole {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 28px 56px; margin-top: 32px; padding: clamp(20px,4vw,40px);
+  background: #e8efea; border-radius: 16px
+}
+.shop-whole h2 { font-size: clamp(1.6rem,3vw,2.1rem) }
+.shop-whole .shop-price { margin-block: 6px 16px }
+.shop-whole .shop-price strong { font-size: 1.9rem }
+.shop-whole .primary { margin-top: 20px }
+/* A bill, as the customer will meet it later. */
+.shop-example { align-self: start; padding: 20px clamp(16px,2.5vw,28px) 24px; background: #fffefa; border-radius: 4px; box-shadow: 0 2px 10px #162f371a }
+.shop-example dl { margin: 12px 0 14px }
+.shop-example dl > div, .shop-bill > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding-block: 10px; border-top: 1px solid var(--line) }
+.shop-example dt, .shop-bill dt { color: var(--muted) }
+.shop-example dd, .shop-bill dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
+.shop-sum { border-top: 2px solid var(--ink) !important }
+.shop-sum dd { font: bold 1.3rem/1.3 var(--serif) }
+.shop-example dd { margin-inline-start: auto }
+.shop-example p { font-size: .94rem }
+.shop-pair { display: grid; grid-template-columns: minmax(0,1fr); gap: 0 64px }
+.shop-rows, .shop-orders { margin-top: 4px }
+.shop .shop-rows li, .shop .shop-orders li {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 20px; padding: 14px 0;
+  border-top: 1px solid var(--line)
+}
+.shop-rows li > div, .shop-orders li > div { grid-column: 1 / -1 }
+.shop-rows li > a { justify-content: center; min-width: 72px; border: 1px solid var(--teal); border-radius: 10px }
+.shop-rows li > a:hover { background: #e8f1ed }
+
+/* The palaces in the places a chart gives them. */
+.shop-contents { display: grid; gap: 28px 48px; margin-top: 16px }
+.shop-board {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; align-self: start; max-width: 34rem; background: #a4b5ae;
+  border: 1px solid #a4b5ae;
+  grid-template-areas: "p0 p1 p2 p3" "p11 mid mid p4" "p10 mid mid p5" "p9 p8 p7 p6"
+}
+.shop .shop-board li {
+  display: grid; grid-template-columns: minmax(0,1fr); align-content: center; justify-items: center; gap: 0; min-height: clamp(64px,11vw,92px); padding: 6px 4px; border: 0;
+  background: #fffefa; color: var(--ink); font: 600 clamp(.92rem,2.4vw,1.1rem)/1.3 var(--serif); text-align: center
+}
+.shop .shop-board li[data-never] { background: #f0eee6; color: var(--muted); font-weight: 400 }
+.shop-board li span { font: .82rem/1.3 "Be Vietnam Pro",system-ui,sans-serif }
+.shop .shop-board .shop-board-middle { grid-area: mid; background: #e8efea; color: var(--teal); font-size: clamp(1.2rem,4vw,1.9rem); font-weight: 700 }
+.shop-contents h3 + :is(p,ul) { margin-top: 6px }
+.shop-contents div > :is(p,ul) + h3 { margin-top: 24px }
+.shop-topics { display: flex; flex-wrap: wrap; gap: 8px }
+.shop .shop-topics li { display: block; padding: 6px 14px; background: #fffefa; border: 1px solid #a4b5ae; border-radius: 8px; color: var(--ink); font-weight: 600 }
+.shop-topics + p { margin-top: 10px }
+.shop-rules h3 { margin-top: 24px }
+.shop-rules h3 + p { margin-top: 4px }
+
+/* Choosing */
+.shop .shop-form { max-width: 46rem; padding: 0; margin-top: 16px }
+.shop-form fieldset { min-inline-size: 0; margin: 20px 0 0; padding: 0; border: 0 }
+.shop-form legend { padding: 0; margin-bottom: 8px; font-weight: 600 }
+.shop .shop-choices label {
+  display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; padding: 12px 14px; cursor: pointer; background: #fffefa;
+  border: 1px solid #a4b5ae; border-radius: 10px; font-weight: 400
+}
+.shop .shop-choices label:has(:checked) { background: #e8f1ed; border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal) }
+.shop .shop-choices label:has(:focus-visible) { outline: 3px solid #985214; outline-offset: 2px }
+.shop-choices input[type=radio] { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--teal) }
+.shop-choices input[type=radio]:focus-visible { outline: none }
+.shop-choices label > span > span { color: var(--muted); font-size: .94rem }
+.shop-choices label > span > span:last-child { display: block }
+.shop .shop-choices .shop-option-price { display: inline; margin-left: 6px; color: var(--ink); font-weight: 600; font-size: 1rem }
+.shop-chart { margin-top: 20px; padding-top: 4px }
+.shop .shop-chart label { margin: 16px 0 6px }
+.shop-chart select {
+  display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 10px; color: var(--ink); background: white;
+  border: 1px solid #788d8c; border-radius: 8px; font: inherit; font-weight: 400
+}
+.shop-chart select:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
+.shop-form > p { margin: 14px 0 0 }
+.shop .shop-form > .primary { margin-top: 24px }
+.shop-consent { margin-top: 16px; padding: 18px 20px; background: #e8f1ed; border: 1px solid #bcdac9; border-radius: 12px }
+.shop-consent p { margin-top: 8px; color: var(--ink) }
+
+/* Confirming, and the same bill on the order */
+.shop-confirm { max-width: 46rem }
+.shop-bill { margin: 12px 0 20px; max-width: 46rem }
+.shop-bill > div { align-items: baseline }
+.shop-bill dd { margin-inline-start: auto; text-align: end }
+.shop-bill .shop-sum dd span { display: block; color: var(--muted); font: 600 1rem/1.4 "Be Vietnam Pro",system-ui,sans-serif }
+.shop .shop-bill-list { display: block }
+.shop-bill-list dd { max-width: none; margin: 0; text-align: start; font-weight: 400 }
+.shop-bill-list ul { columns: 2 12rem; column-gap: 24px; margin-top: 6px }
+.shop .shop-bill-list li { display: block; padding: 3px 0; border: 0; break-inside: avoid }
+.shop-changed { padding: 10px 14px; background: #fff1df; color: var(--warn); border-radius: 8px; font-weight: 600 }
+
+/* Orders */
+.shop-orders h3 a { text-align: start }
+.shop-badge { width: fit-content; padding: 4px 12px; border-radius: 20px; background: #edf0f2; color: #3b535b; font-weight: 600; font-size: .94rem }
+.shop-badge[data-state=waiting] { background: #fff0dd; color: var(--warn) }
+.shop-badge[data-state=paid] { background: #e4f1e9; color: #075047 }
+.shop-order > h2 { margin-top: 24px }
+.shop-order > .shop-badge { margin-block: 12px 16px }
+.shop-pay { display: grid; gap: 24px 48px; padding: clamp(16px,3vw,32px); background: #fffefa; border: 1px solid #a4b5ae; border-radius: 16px }
+.shop .shop-pay { margin-top: 16px }
+.shop .shop-pay h3 { font-size: 1.35rem; color: var(--teal) }
+.shop-pay h3 + p { margin-top: 6px }
+.shop-pay-fields { margin: 16px 0 8px }
+.shop-pay-fields > div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 0 16px; padding-block: 8px; border-top: 1px solid var(--line) }
+.shop-pay-fields dt { grid-column: 1; color: var(--muted); font-size: .92rem }
+.shop-pay-fields dd { margin: 0 }
+.shop-pay-fields [data-pay-field] { grid-column: 1; color: var(--ink); font-size: 1.12rem; font-weight: 600; font-variant-numeric: tabular-nums; user-select: all }
+.shop-pay-fields dd:last-child { grid-area: 1 / 2 / span 2 / 2 }
+.shop-pay-fields .plain { padding-inline: 14px; border: 1px solid var(--teal) }
+.shop-pay-scan { max-width: 280px }
+.shop-pay-scan p { margin-top: 10px; font-size: .94rem }
+.shop-qr { display: block; width: 100%; max-width: 280px; height: auto; border: 1px solid var(--line); forced-color-adjust: none }
+.shop-check { margin-top: 20px }
+.shop-check .plain { margin-top: 10px }
+.shop-check [role=status]:not(.sr) { margin-top: 10px; color: var(--ink) }
+.shop-done .primary { margin-top: 14px }
+.shop-done .primary + p { margin-top: 12px }
+.shop-lines { margin-top: 8px }
+.shop .shop-lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--line) }
+.shop .shop-lines li p { margin-top: 0 }
+.shop-lines[class="shop-lines"] li { display: block }
+/* A long name wraps, so the buttons stay in one column. */
+.shop .shop-grants li { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 12px }
+.shop .shop-grants .shop-outlined { padding-inline: 11px }
+.shop-give { grid-column: 1 / -1; margin-top: 8px; padding-left: 14px; border-left: 3px solid #b3894b }
+.shop-give p { margin-top: 6px }
+.shop-give .shop-actions { margin-top: 12px }
+.shop-cancel { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line) }
+.shop .shop-entries li { flex-wrap: nowrap }
+.shop-entries .shop-price { flex: none }
+
+.shop-purse dl { display: flex; flex-wrap: wrap; gap: 16px 56px; margin: 12px 0 16px }
+.shop-purse dt { max-width: 18rem; color: var(--muted) }
+.shop-purse dd { margin: 0; font: bold 2rem/1.25 var(--serif); font-variant-numeric: tabular-nums }
+
+/* Inside a saved chart, where the sheets of the chart style most things already */
+.shop-shelf { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--hairline) }
+.shop-shelf h3 { scroll-margin-top: 16px }
+.overview .shop-shelf .shop-test { margin-top: 12px }
+.shop-offer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 16px; padding: 18px 20px;
+  background: #e8efea; border-radius: 12px
+}
+.shop-offer p { margin-top: 4px; color: var(--ink) }
+.overview .shop-offer .primary { color: white; text-decoration: none }
+.shop-locked { display: grid; gap: 0 40px; margin-top: 12px }
+.overview .shop-locked li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line) }
+.shop-locked .icon { color: var(--muted) }
+.shop-locked li > div { flex: 1; min-width: 0 }
+.shop-locked span { display: block; color: var(--muted); font-size: .94rem }
+
+@media (min-width: 40rem) {
+  .shop .shop-rows li { grid-template-columns: minmax(0,1fr) 9.5rem 72px }
+  .shop .shop-orders li { grid-template-columns: minmax(0,1fr) auto 13rem }
+  .shop-rows li > div, .shop-orders li > div { grid-column: auto }
+  .shop-rows .shop-price strong { display: block }
+  .shop-orders .shop-badge { justify-self: start }
+  .shop-bill dd { max-width: 60% }
+}
+@media (min-width: 62rem) {
+  .shop-pair { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .shop-contents { grid-template-columns: minmax(0,34rem) minmax(0,1fr) }
+}
+@media (min-width: 48rem) {
+  .shop .shop-whole { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .shop-pay { grid-template-columns: minmax(0,1fr) minmax(200px,280px) }
+  .shop-locked { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}

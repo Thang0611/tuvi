@@ -20,12 +20,14 @@ export type Consents={notice_versions:Record<Purpose,string>;choices:Record<Purp
 export type Profile={id:string;name:string;birth_date:string;created_at:string};
 export type ProfileDetail=Profile & {chart:unknown};
 export type History={items:Profile[];page:number;has_more:boolean};
-export type Impact={readings:number;chat:number;pairs:number;pdfs:number};
+/** paid: sections that were bought for the profile and go with it. */
+export type Impact={readings:number;paid:number;chat:number;pairs:number;pdfs:number};
 export type Receipt={id:string;status:"pending"|"completed"};
 
 const messages:Record<number,string>={
   0:"Chưa kết nối được với máy chủ. Hãy kiểm tra mạng rồi thử lại.",
   401:"Phiên đã hết hạn hoặc thông tin đăng nhập chưa đúng.",
+  402:"Phần này cần được mua trước.",
   403:"Yêu cầu chưa được phép. Hãy kiểm tra quyền đồng ý hoặc mật khẩu.",
   404:"Hồ sơ hoặc bản nháp không còn khả dụng.",
   409:"Dữ liệu đã thay đổi. Hãy tải lại và thử tiếp.",
@@ -67,7 +69,7 @@ function isDetail(value:unknown):value is ProfileDetail {
   return isProfile(value) && "chart" in value;
 }
 function isImpact(value:unknown):value is Impact {
-  return object(value) && [value.readings,value.chat,value.pairs,value.pdfs].every(n=>
+  return object(value) && [value.readings,value.paid,value.chat,value.pairs,value.pdfs].every(n=>
     typeof n==="number" && Number.isSafeInteger(n) && n>=0);
 }
 function isReceipt(value:unknown):value is Receipt {

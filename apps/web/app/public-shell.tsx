@@ -1,9 +1,11 @@
 import { topics, type Topic } from "../lib/content";
+import { PriceLink } from "./price-link";
 import { Brand } from "./symbols";
 import "./public.css";
 
 // The edge forwards HTML navigation without Next's RSC request headers.
-type Destination = "/" | "/mau" | "/ho-so" | "/ho-tro" | `/thong-tin/${Topic}`;
+type Destination = "/" | "/mau" | "/ho-so" | "/ho-tro" | `/thong-tin/${Topic}` |
+  "/bang-gia" | `/mua${string}` | "/don-hang" | `/don-hang/${string}` | "/vi-xu" | `/ho-so?${string}`;
 export function PublicLink({href, children, ...props}:React.ComponentProps<"a"> & {href:Destination}) {
   return <a href={href} {...props}>{children}</a>;
 }
@@ -24,7 +26,8 @@ export function PublicShell({children}: {children:React.ReactNode}) {
     <footer className="public-width">
       <nav aria-label="Thông tin và chính sách">
         {Object.entries(topics).map(([slug,title]) => slug !== "huong-dan" && slug !== "lien-he" &&
-          <a key={slug} href={"/thong-tin/"+slug}>{title}</a>)}
+          (slug === "bang-gia" && process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1" ? <PriceLink key={slug}>{title}</PriceLink> :
+            <a key={slug} href={"/thong-tin/"+slug}>{title}</a>))}
       </nav>
     </footer>
   </div>;

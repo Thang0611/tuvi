@@ -1,0 +1,50 @@
+"use client";
+
+import {amountText,subjectText,type ReadingBoard} from "../lib/readings";
+import {buyPath,price,productOf,shelf,xuText} from "../lib/shop";
+import {useLoaded} from "./loaded";
+import {PublicLink} from "./public-shell";
+import {loadShop,Paused,TestNote} from "./shop-parts";
+import {Icon} from "./symbols";
+
+const nobody=()=>{};
+
+/** The parts of a chart that are not open yet. The prices are a hint: the quote is what counts, and without them the way to
+ *  it is still here. */
+export function Shelf({board,profile}:{board:ReadingBoard;profile:string}) {
+  const view=shelf(board);
+  const {data}=useLoaded(loadShop,nobody);
+  if (!view) return null;
+  const {open,locked,missing}=view;
+  const shop=data?.shop;
+  const whole=shop && productOf(shop,"tron_la_so");
+  const part=shop && productOf(shop,"mot_phan");
+  const count=locked.length;
+  // Nothing bought now could be read now, so the server would refuse it.
+  const buying=board.shop?.mode==="open" && board.state==="on";
+  return <section className="shop-shelf" aria-labelledby="shelf-title" data-shelf={count}>
+    <h3 id="shelf-title" tabIndex={-1}>{count?"Phần chưa mở":"Mọi phần đã mở"}</h3>
+    {!count && <p>{open.length?"Bạn đã mở mọi phần có đủ câu sách của lá số này.":"Chưa phần nào của lá số này có đủ câu sách để mở."}</p>}
+    {count>0 && <>
+      <TestNote/>
+      {board.shop?.mode==="paused"?<Paused/>:!buying && <p className="shop-paused">Phần viết bài đang tạm ngừng nên trang chưa
+        bán thêm. Phần đã mở vẫn giữ nguyên.</p>}
+      {buying && <div className="shop-offer" data-shelf-whole="">
+        <div>
+          <h4>Mở cả {count} phần{open.length>0 && " còn lại"}</h4>
+          {whole && <p>{count} phần × {xuText(whole.xu)} = <strong>{price(count*whole.xu)}</strong>
+            {whole.questions>0 && `, kèm ${count*whole.questions} câu hỏi cho lá số này`}.</p>}
+        </div>
+        <PublicLink className="primary" href={buyPath({product:"tron_la_so",profile})}>Xem báo giá trọn lá số</PublicLink>
+      </div>}
+      <ul className="shop-locked">{locked.map(item=><li key={item.id} data-locked={item.id}>
+        <Icon name="lock"/>
+        <div><strong>{subjectText(item.id,item.name)}</strong> <span>{amountText(item)}{buying && part && `, mở lẻ ${xuText(part.xu)}`}</span></div>
+        {buying && <PublicLink href={buyPath({product:"mot_phan",profile,section:item.id})}
+          aria-label={`Mở lẻ ${subjectText(item.id,item.name)}${part?`, ${xuText(part.xu)}`:""}`}>Mở lẻ</PublicLink>}
+      </li>)}</ul>
+    </>}
+    {missing.length>0 && <p className="overview-small">Không bán vì chưa đủ câu sách, hoặc vì sách viết về bệnh:{" "}
+      {missing.map(item=>item.name).join(", ")}.</p>}
+  </section>;
+}

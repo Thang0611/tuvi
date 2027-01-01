@@ -127,3 +127,12 @@ test("S08 does not ask again for somebody who has left", async () => {
     assert.equal(sent,1);
   }
 });
+
+test("FR-60 tells how many paid sections go with a profile, and deletes nothing blindly without that number",async()=>{
+  const id="65318b4c-9354-43ab-9b32-93c196c39a25";
+  const impact={readings:2,paid:3,chat:1,pairs:0,pdfs:0};
+  const read=(body:unknown)=>accountClient(async()=>Response.json(body)).impact(id);
+  assert.deepEqual(await read(impact),impact);
+  for (const wrong of [{...impact,paid:undefined},{...impact,paid:-1},{...impact,paid:"3"}])
+    await assert.rejects(read(wrong),AccountRequestError);
+});

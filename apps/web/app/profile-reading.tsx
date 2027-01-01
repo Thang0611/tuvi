@@ -3,15 +3,16 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,isTopic,keptText,ownText,palaceText,
-  progressText,readText,readingApi,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,type Claim,
-  type Reading,type ReadingBoard,type Related,type SubjectId} from "../lib/readings";
+import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,isTopic,kept,keptText,limitText,ownText,
+  palaceText,progressText,readText,readingApi,reworded,soldRefusals,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,
+  type Claim,type Reading,type ReadingBoard,type Related,type SubjectId} from "../lib/readings";
 import {pageText} from "../lib/sources";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,CutNote,Lines,Quotations,Quote} from "./chart-overview";
+import {Books,CutNote,goTo,Lines,Quotations,Quote} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
+import {Shelf} from "./shop-shelf";
 import {ReadingFeedback} from "./ticket-form";
 
 const followBoard=(board:ReadingBoard)=>board.items.some(item=>isPending(item.state))?3000:0;
@@ -52,9 +53,9 @@ export function ProfileReading({profile,agreement,sessionLost}:{
     </div>}
     {board && allowed && <Ask board={board} busy={operation.busy} refused={operation.error!==""} ask={what=>void operation.run(signal=>
       readingApi.ask(profile,what,keys.of(what),signal).catch(failure=>{
-        // Whatever refused it may have changed the turns or the switch.
+        // Whatever refused it may have changed the turns, the switch or what is open.
         refresh();
-        throw failure;
+        throw board.shop?reworded(failure,soldRefusals):failure;
       }),reading=>{
         keys.done(what);
         show(reading);
@@ -62,7 +63,8 @@ export function ProfileReading({profile,agreement,sessionLost}:{
       })}/>}
     {(operation.busy || agreement.busy) && <p role="status">Đang gửi yêu cầu…</p>}
     <AccountError message={operation.error || agreement.error}/>
-    {allowed && open && <ReadingView key={open.turn} initial={open.reading} settled={refresh} sessionLost={sessionLost}/>}
+    {allowed && open && <ReadingView key={open.turn} initial={open.reading} sold={board?.shop!=null} settled={refresh}
+      sessionLost={sessionLost}/>}
     {board && allowed && board.items.length>0 && <div>
       <h3>Bài của hồ sơ này</h3>
       <ul className="reading-list" data-reading-list="">{board.items.map(item=><li key={item.id}>
@@ -72,22 +74,28 @@ export function ProfileReading({profile,agreement,sessionLost}:{
         <span>{stateNames[item.state]}</span>
       </li>)}</ul>
     </div>}
+    {board?.shop && allowed && <Shelf board={board} profile={profile}/>}
   </section>;
 }
 
 /** Topics come first: work, love and money are what people ask about. A palace is for those who know the chart. */
 function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:boolean;ask:(what:SubjectId)=>void}) {
-  const {topics,palaces}=board;
+  const {topics,palaces,shop}=board;
   const [chosen,setChosen]=useState("");
   const [last,setLast]=useState("");
-  const topic=topics.filter(item=>item.enough);
-  const open=palaces.filter(item=>item.enough);
+  // Where sections are sold, only those that were opened can be written.
+  const locked=(item:{id:SubjectId;enough:boolean})=>item.enough && shop!==null && !shop.open.includes(item.id);
+  const free=(item:{id:SubjectId;enough:boolean})=>item.enough && !locked(item);
+  const topic=topics.filter(free);
+  const open=palaces.filter(free);
   const palace=open.find(item=>item.id===last) ?? open[0];
   // Until somebody chooses, and when the choice has closed meanwhile, the first that is open.
   const picked=topic.find(item=>item.id===chosen) ?? (chosen==="palace"?palace:undefined) ?? topic[0] ?? palace;
   const closed=unavailableText(board);
   // Somebody who has just been refused reads the reason in the alert. Once is enough.
   if (closed) return refused?null:<p data-reading-closed="">{closed}</p>;
+  if (shop && !picked) return <p data-reading-locked="">Bạn chưa mở phần nào của lá số này.</p>;
+  const limit=shop && limitText(board.turns);
   const choose=(event:React.ChangeEvent<HTMLInputElement>)=>setChosen(event.currentTarget.value);
   return <form method="post" data-reading-ask="" onSubmit={event=>{
     event.preventDefault();
@@ -96,8 +104,8 @@ function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:b
     {topics.length>0 && <fieldset className="reading-choices">
       <legend>Bạn muốn đọc về điều gì?</legend>
       {topics.map(item=><label key={item.id}>
-        <input type="radio" name="about" value={item.id} checked={picked===item} disabled={!item.enough} onChange={choose}/>
-        <span><strong>{item.name}</strong> ({amountText(item)})<span>{item.about}</span></span>
+        <input type="radio" name="about" value={item.id} checked={picked===item} disabled={!free(item)} onChange={choose}/>
+        <span><strong>{item.name}</strong> ({locked(item)?"chưa mở":amountText(item)})<span>{item.about}</span></span>
       </label>)}
       <label>
         <input type="radio" name="about" value="palace" checked={picked===palace} disabled={!palace} onChange={choose}/>
@@ -109,17 +117,19 @@ function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:b
         setLast(event.currentTarget.value);
         setChosen("palace");
       }}>
-        {palaces.map(item=><option key={item.id} value={item.id} disabled={!item.enough}>{palaceText(item)}</option>)}
+        {palaces.map(item=><option key={item.id} value={item.id} disabled={!free(item)}>{locked(item)?`${item.name} (chưa mở)`:palaceText(item)}</option>)}
       </select>
     </label>
     <p id="reading-own" role="status" className="overview-small">{picked && ownText(picked)}</p>
-    <p data-reading-turns={board.turns.left}>{turnsText(board.turns)}</p>
+    {shop?limit && <p data-reading-limit="">{limit}</p>:<p data-reading-turns={board.turns.left}>{turnsText(board.turns)}</p>}
+    {[...topics,...palaces].some(locked) && <p><button type="button" className="plain" onClick={()=>goTo("shelf-title")}>
+      Xem các phần chưa mở</button></p>}
     <button type="submit" className="primary" disabled={busy}>Viết bài{picked && `: ${subjectText(picked.id,picked.name)}`}</button>
   </form>;
 }
 
 /** initial is not asked for again while nothing is pending. */
-function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>void;sessionLost:()=>void}) {
+function ReadingView({initial,sold,settled,sessionLost}:{initial:Reading;sold:boolean;settled:()=>void;sessionLost:()=>void}) {
   const load=useCallback((signal:AbortSignal)=>readingApi.read(initial.id,signal),[initial.id]);
   const {data,failure}=useLoaded(load,sessionLost,followReading,initial);
   const reading=data??initial;
@@ -147,11 +157,11 @@ function ReadingView({initial,settled,sessionLost}:{initial:Reading;settled:()=>
   return <section className="overview-section reading-view" aria-labelledby="reading-heading" data-reading={state}>
     {heading}
     <div className="reading-state">
-      <p role="status">{waiting?progressText(state):reason?stopText(reason):"Bài đã xong."}
+      <p role="status">{waiting?progressText(state):reason?stopText(reason,sold?kept.section:kept.turn):"Bài đã xong."}
         {waiting && failure && ` ${retryText(failure.status)}`}</p>
       {waiting && <p>Bạn có thể rời trang. Bài xong sẽ nằm trong danh sách của hồ sơ này.
-        {isLate(reading.created_at) && ` Bài đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại và
-          bạn không mất lượt.`}</p>}
+        {isLate(reading.created_at) && ` Bài đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại và ${
+          sold?"phần này vẫn mở":"bạn không mất lượt"}.`}</p>}
       {article && <p className="overview-status">{readText(reading)}</p>}
       {article?.summary && <p className="reading-summary" data-reading-summary="">
         <strong>Tóm lại: </strong>{article.summary.text}</p>}

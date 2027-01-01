@@ -16,6 +16,6 @@ test("S07 asks a busy server less and less often, but never stops asking", () =>
 test("S07 blames the connection only when there is none", () => {
   assert.match(retryText(0),/^Mất kết nối/);
   for (const status of [429,500,502,503]) assert.doesNotMatch(retryText(status),/kết nối/);
-  assert.deepEqual([403,404].map(isFinal),[true,true]);
+  assert.deepEqual([402,403,404].map(isFinal),[true,true,true]);
   assert.deepEqual([0,401,409,503].map(isFinal),[false,false,false,false]);
 });

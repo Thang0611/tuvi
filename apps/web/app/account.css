@@ -57,10 +57,14 @@
 .account-filters { align-items: end }
 .account-filters label { margin: 0 }
 .account-profile-list li {
+  display: flex;
+  align-items: center;
   padding: .75rem 0;
-  flex-wrap: wrap;
   justify-content: space-between;
 }
+/* A long name wraps and leaves the button where it is. */
+.account-profile-list li > div { min-width: 0; overflow-wrap: anywhere }
+.account-profile-list li > button { flex: none }
 .account-detail .account-danger,.account-danger { color: var(--warn) }
 .account-impact { border-inline-start: 3px solid #e2bf84; padding-inline-start: .75rem }
 .account-impact h3 { margin: 0; font-size: 1rem }

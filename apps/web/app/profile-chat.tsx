@@ -2,9 +2,11 @@
 
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
-import {allStatements,askKey,isLate,isPending,readingApi,readText,RefusedError,stopText,type SubjectId} from "../lib/readings";
-import {aboutText,closedText,emptied,hasOwnWords,isWaiting,longest,questionTurns,shortest,suggestions,threadApi,unheard,
-  waitingText,withQuestion,type Question,type ThreadBoard} from "../lib/threads";
+import {allStatements,askKey,isLate,isPending,kept as still,readingApi,readText,RefusedError,reworded,stopText,
+  type SubjectId} from "../lib/readings";
+import {buyPath} from "../lib/shop";
+import {aboutText,boughtText,closedText,emptied,hasOwnWords,isUsedUp,isWaiting,longest,questionTurns,shortest,soldRefusals,suggestions,
+  threadApi,unheard,waitingText,withQuestion,type Question,type ThreadBoard} from "../lib/threads";
 import {tidy} from "../lib/tickets";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
@@ -12,6 +14,7 @@ import {Books,CutNote,goTo,Quotations} from "./chart-overview";
 import {Help,Listeners} from "./help";
 import {LoadState,Notice,useLoaded} from "./loaded";
 import {ClaimText,WrittenWith} from "./profile-reading";
+import {PublicLink} from "./public-shell";
 import {ReadingFeedback} from "./ticket-form";
 import "./chat.css";
 
@@ -56,7 +59,8 @@ export function ProfileChat({profile,agreement,sessionLost}:{
     <LoadState ready={false} error={error} reload={reload}/>
     {error && <Listeners className="overview-small"/>}
   </section>;
-  const {state,thread,total,messages,turns}=board;
+  const {state,thread,total,messages,turns,shop}=board;
+  const usedUp=isUsedUp(board);
   const closed=closedText(board);
   // Nobody has asked anything here and nobody can. That is all there is to say.
   if (state!=="on" && !total) return <section className="overview chat" aria-labelledby="chat-title" data-chat={state}>
@@ -86,9 +90,9 @@ export function ProfileChat({profile,agreement,sessionLost}:{
         if (failure.code==="NEED_HELP") return "help";
         if (failure.code==="CONSENT_REQUIRED") askConsents();
         if (failure.code==="NOT_FOUND") setData(emptied(board));
-        // Whatever refused it may have changed the turns, the switch or the conversation.
+        // Whatever refused it may have changed the turns, the switch, the conversation or what is left of what was bought.
         refresh();
-        throw failure;
+        throw shop?reworded(failure,soldRefusals):failure;
       }
     },reply=>{
       if (reply==="help") return setHelp(true);
@@ -122,16 +126,18 @@ export function ProfileChat({profile,agreement,sessionLost}:{
       }}>Quay lại ô câu hỏi</button>
       {otherwise}
     </Help>:<>
-      <Ask board={board} draft={draft} busy={operation.busy} error={operation.error} back={back} change={setDraft}
-        send={send}/>
-      <p data-chat-turns={turns.left}>{questionTurns(turns)}</p>
-      {!hasOwnWords(board,draft.text) && <Suggested board={board} about={draft.about} busy={operation.busy} pick={next=>{
+      {/* Words that were typed stay in sight, also when there is no question left to send them with. */}
+      {(!usedUp || draft.text.trim()) && <Ask board={board} draft={draft} busy={operation.busy} error={operation.error} back={back}
+        change={setDraft} send={send}/>}
+      {shop?<Bought shop={shop} turns={turns} typed={draft.text.trim()!==""}/>:
+        <p data-chat-turns={turns.left}>{questionTurns(turns)}</p>}
+      {!usedUp && !hasOwnWords(board,draft.text) && <Suggested board={board} about={draft.about} busy={operation.busy} pick={next=>{
         setDraft(next);
         document.getElementById("chat-question")?.focus();
       }}/>}
     </>)}
     {(!help || closed) && unheard(board,allowed,operation.error!=="") && <Listeners className="overview-small"/>}
-    {thread && total>0 && <Remove thread={thread.id} open={removing} setOpen={setRemoving} sessionLost={sessionLost}
+    {thread && total>0 && <Remove thread={thread.id} sold={shop!==null} open={removing} setOpen={setRemoving} sessionLost={sessionLost}
       onDone={()=>{
         setAsked("");
         setNotice("Đã xóa cuộc hỏi đáp.");
@@ -141,12 +147,24 @@ export function ProfileChat({profile,agreement,sessionLost}:{
   </section>;
 }
 
+/** What is left of the questions that were bought, and the way to more. */
+function Bought({shop,turns,typed}:{shop:NonNullable<ThreadBoard["shop"]>;turns:ThreadBoard["turns"];typed:boolean}) {
+  const {questions_left,mode}=shop;
+  return <div data-chat-questions={questions_left}>
+    <p role="status">{boughtText(questions_left,turns)}</p>
+    {!questions_left && (mode==="open"?<PublicLink href={buyPath({product:"cau_hoi"})} target={typed?"_blank":undefined}>
+      Mua thêm câu hỏi{typed && " (mở trang mới, câu đang viết vẫn còn ở đây)"}</PublicLink>:
+      <p>Trang đang tạm dừng nhận đơn mới nên chưa mua thêm được.</p>)}
+  </div>;
+}
+
 function Ask({board,draft,busy,error,back,change,send}:{
   board:ThreadBoard;draft:Draft;busy:boolean;error:string;back:{current:boolean};change:(draft:Draft)=>void;
   send:(text:string,about:SubjectId|null)=>void;
 }) {
   const {text,about}=draft;
   const waiting=isWaiting(board);
+  const usedUp=isUsedUp(board);
   const box=useRef<HTMLTextAreaElement>(null);
   useEffect(()=>{
     if (back.current) box.current?.focus();
@@ -172,7 +190,7 @@ function Ask({board,draft,busy,error,back,change,send}:{
       </select>
     </label>
     <AccountError message={error}/>
-    <button type="submit" className="primary" disabled={busy || waiting}>Gửi câu hỏi</button>
+    <button type="submit" className="primary" disabled={busy || waiting || usedUp}>Gửi câu hỏi</button>
     {busy && <p role="status">Đang gửi câu hỏi…</p>}
     {waiting && !busy && <p>Câu trước có lời đáp rồi thì bạn gửi được câu tiếp theo.</p>}
   </form>;
@@ -205,12 +223,15 @@ function Conversation({board,asked,sessionLost,remove}:{
       setRevealed(messages[0]!.id);
       setStart(0);
     }}>Xem {start} câu cũ hơn</button>}
-    <ol className="chat-turns">{messages.slice(start).map(turn=><Turn key={turn.id} turn={turn}
+    <ol className="chat-turns">{messages.slice(start).map(turn=><Turn key={turn.id} turn={turn} sold={board.shop!==null}
       focus={turn.id===asked || turn.id===revealed} sessionLost={sessionLost} remove={remove}/>)}</ol>
   </>;
 }
 
-function Turn({turn,focus,sessionLost,remove}:{turn:Question;focus:boolean;sessionLost:()=>void;remove:()=>void}) {
+function Turn({turn,sold,focus,sessionLost,remove}:{
+  turn:Question;sold:boolean;focus:boolean;sessionLost:()=>void;remove:()=>void;
+}) {
+  const lost=sold?still.question:still.turn;
   const {state,reason,article}=turn;
   const waiting=isPending(state);
   // An answer that comes while somebody waits is announced. Old ones are just there.
@@ -225,14 +246,14 @@ function Turn({turn,focus,sessionLost,remove}:{turn:Question;focus:boolean;sessi
     <p className="overview-small">{when(turn.created_at)}{turn.palace && turn.palace_name &&
       `. Về ${aboutText(turn.palace,turn.palace_name)}`}</p>
     {watched && <p role="status" className={article || help?"sr":undefined}>{waiting?waitingText(turn):
-      help?"Có lời nhắn cho bạn.":reason?stopText(reason):"Đã có lời đáp."}</p>}
+      help?"Có lời nhắn cho bạn.":reason?stopText(reason,lost):"Đã có lời đáp."}</p>}
     {waiting && isLate(turn.created_at) && <p>Câu này đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại
-      và bạn không mất lượt.</p>}
+      và {sold?"câu này không bị trừ":"bạn không mất lượt"}.</p>}
     {help?<Help focus={watched} lead={unanswered}>
       <p>Câu này đang nằm trong cuộc hỏi đáp. Nếu không muốn giữ, bạn có thể xóa cả cuộc hỏi đáp.</p>
       <button type="button" className="plain" onClick={remove}>Xóa cuộc hỏi đáp</button>
       {otherwise}
-    </Help>:reason && !watched && <p>{stopText(reason)}</p>}
+    </Help>:reason && !watched && <p>{stopText(reason,lost)}</p>}
     {reason==="not_told" && <Listeners className="overview-small"/>}
     {article && <div className="chat-answer">
       {article.withdrawn>0 && <p className="overview-note">{article.withdrawn} ý đã được gỡ vì câu sách làm căn cứ không còn
@@ -275,8 +296,8 @@ function Quoted({turn,sessionLost}:{turn:Question;sessionLost:()=>void}) {
 const unanswered="Trang không trả lời được câu này.";
 const otherwise=<p className="overview-small">Nếu bạn muốn nói ý khác, hãy hỏi lại bằng lời khác.</p>;
 
-function Remove({thread,open,setOpen,sessionLost,onDone}:{
-  thread:string;open:boolean;setOpen:(open:boolean)=>void;sessionLost:()=>void;onDone:()=>void;
+function Remove({thread,sold,open,setOpen,sessionLost,onDone}:{
+  thread:string;sold:boolean;open:boolean;setOpen:(open:boolean)=>void;sessionLost:()=>void;onDone:()=>void;
 }) {
   const operation=useAccountOperation(sessionLost);
   const button=useRef<HTMLButtonElement>(null);
@@ -289,7 +310,7 @@ function Remove({thread,open,setOpen,sessionLost,onDone}:{
       Xóa cuộc hỏi đáp</button>
     {open && <div className="account-impact" data-chat-remove="">
       <h3 tabIndex={-1} ref={title}>Xóa hẳn cuộc hỏi đáp này?</h3>
-      <p>Mọi câu hỏi và lời đáp của hồ sơ này sẽ mất, không lấy lại được. Lượt đã dùng không được trả lại.</p>
+      <p>Mọi câu hỏi và lời đáp của hồ sơ này sẽ mất, không lấy lại được. {sold?"Câu hỏi":"Lượt"} đã dùng không được trả lại.</p>
       <AccountError message={operation.error}/>
       <div className="account-actions">
         <button type="button" className="primary" disabled={operation.busy} onClick={()=>

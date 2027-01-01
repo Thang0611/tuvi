@@ -55,8 +55,10 @@ export type PalaceChoice=Choice<PalaceId>;
 export type TopicChoice=Choice<TopicId> & {about:string};
 /** Whether anything is taken in right now. The switch is only one reason for it. */
 export type Gate="on"|"off"|"budget";
-export type ReadingBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turns;palaces:PalaceChoice[];
-  topics:TopicChoice[];items:ReadingSummary[]};
+/** Null where nothing is sold. Otherwise a section has to be open before an article can be asked for. */
+export type BoardShop={mode:"open"|"paused";open:SubjectId[];balance:number};
+export type ReadingBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turns;shop:BoardShop|null;
+  palaces:PalaceChoice[];topics:TopicChoice[];items:ReadingSummary[]};
 
 export const isSubject=one<SubjectId>(...palaces,...names(topicNames));
 export const isGate=one<Gate>("on","off","budget");
@@ -80,7 +82,9 @@ export const written={...summary,profile_id:id,palace_name:words,simulated:flag,
   prompt:text,knowledge_version:text,rules_version:text,chart_version_id:text,article:maybe(isArticle)};
 const isShape=shape<Reading>({...written,sources:isBooks,evidence:isEvidence,question:maybe(words)});
 const choice={name:words,statements:count,own:count,enough:flag};
+export const isTrade=one<BoardShop["mode"]>("open","paused");
 const isBoard=shape<ReadingBoard>({state:isGate,simulated:flag,consent:flag,turns:isTurns,
+  shop:maybe(shape<BoardShop>({mode:isTrade,open:list(isSubject),balance:count})),
   palaces:list(shape<PalaceChoice>({...choice,id:one(...palaces)})),
   topics:list(shape<TopicChoice>({...choice,id:one(...names(topicNames)),about:words})),
   items:list(shape<ReadingSummary>(summary))});
@@ -107,6 +111,12 @@ const refusals:Record<string,string>={
     "Bài đã viết vẫn đọc được.",
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
   NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về phần này nên máy không viết bài. Hãy chọn phần khác.",
+  PAYMENT_REQUIRED:"Phần này chưa mở cho lá số này nên chưa đọc hay xin bài được.",
+};
+/** The same where sections are bought: there are no free turns to speak of. */
+export const soldRefusals:Record<string,string>={
+  AI_BUDGET_REACHED:"Đã chạm mức chi cho AI của tháng này nên chưa nhận bài mới. Phần đã mở vẫn giữ nguyên.",
+  NO_TURNS_LEFT:"Bạn đã xin nhiều bài trong 24 giờ qua nên trang tạm chưa nhận thêm. Phần đã mở vẫn giữ nguyên.",
 };
 /** Names the refusal, so a page can do more than show its words. An unknown code falls back on the status. */
 export class RefusedError extends AccountRequestError {
@@ -115,6 +125,8 @@ export class RefusedError extends AccountRequestError {
     this.message=words[code]??this.message;
   }
 }
+export const reworded=(failure:unknown,words:Record<string,string>)=>
+  failure instanceof RefusedError && words[failure.code]?new RefusedError(failure.status,failure.code,words):failure;
 export const refusing=(words:Record<string,string>)=>async(response:Response)=>{
   const data:unknown=await response.json().catch(()=>null);
   return new RefusedError(response.status,object(data) && text(data.code)?data.code:"",words);
@@ -179,7 +191,13 @@ export const readText=({simulated,reader}:Pick<Reading,"simulated"|"reader">,wha
     "chuyên môn đọc lại.";
 /** Whether an article has waited longer than usual. The server ends the wait by itself after half an hour. */
 export const isLate=(created_at:string,now=Date.now())=>now-Date.parse(created_at)>5*60*1000;
-export const stopText=(reason:StopReason)=>`${stops[reason]} Bạn không mất lượt.`;
+/** What somebody still has when nothing was delivered: a turn of the day, a section that was opened, a question. */
+export const kept={
+  turn:"Bạn không mất lượt.",
+  section:"Phần này vẫn mở, bạn xin bài lại được.",
+  question:"Câu hỏi này không bị trừ.",
+} as const;
+export const stopText=(reason:StopReason,still:string=kept.turn)=>`${stops[reason]} ${still}`;
 export const stateNames:Record<ReadingState,string>={
   queued:"Đang chờ",running:"Đang viết",ready:"Đã xong",needs_review:"Không hiện được",canceled:"Đã dừng",
 };
@@ -191,6 +209,11 @@ export function turnsText({per_day,left,next_at}:Turns) {
   return `Trang tạm ngừng nhận bài mới của bạn, vì bạn đã hết ${per_day} lượt của 24 giờ hoặc đã xin rất nhiều lần.${
     next_at?` Bạn xin tiếp được từ ${when(next_at)}.`:""}`;
 }
+
+/** Where sections are bought the turns only keep one person from asking without end. Null while there are some. */
+export const limitText=({left,next_at}:Turns)=>left?null:
+  `Bạn đã xin nhiều bài trong 24 giờ qua nên trang tạm chưa nhận thêm. Phần đã mở vẫn giữ nguyên.${
+    next_at?` Bạn xin tiếp được từ ${when(next_at)}.`:""}`;
 
 /** Why nothing can be asked for now, or null when it can. */
 export function unavailableText({state,palaces,topics}:ReadingBoard) {

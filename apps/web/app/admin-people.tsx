@@ -10,9 +10,9 @@ type Shared={sessionLost:()=>void;guarded:Guarded};
 const roleNames=Object.keys(roles) as Role[];
 const roleWork:Record<Role,string>={
   editor:"soạn thay đổi quy tắc, đọc kho tri thức và phiếu phản ánh, xem tình trạng AI",
-  support:"đọc và trả lời phiếu phản ánh, tra trạng thái yêu cầu xóa",
-  finance:"xem số liệu vận hành và chi phí AI",
-  admin:"soạn, phát hành, quay lui, thu hồi nguồn sách, đặt ngân sách và tắt AI, trả lời phiếu phản ánh, cấp quyền, xem nhật ký",
+  support:"đọc và trả lời phiếu phản ánh, tra đơn hàng, tra trạng thái yêu cầu xóa",
+  finance:"tra đơn hàng, xử lý khoản tiền chưa rõ và hoàn tiền, xem số liệu vận hành và chi phí AI",
+  admin:"soạn, phát hành, quay lui, thu hồi nguồn sách, đặt ngân sách và tắt AI, mở bán và đặt giá, trả lời phiếu phản ánh, cấp quyền, xem nhật ký",
 };
 
 export function StaffRoles({sessionLost,guarded}:Shared) {

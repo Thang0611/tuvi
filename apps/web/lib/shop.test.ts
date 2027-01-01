@@ -1,0 +1,252 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import board from "../../../contracts/examples/readings.json" with {type:"json"};
+import listed from "../../../contracts/examples/orders.json" with {type:"json"};
+import paid from "../../../contracts/examples/order-paid.json" with {type:"json"};
+import prices from "../../../contracts/examples/products.json" with {type:"json"};
+import purse from "../../../contracts/examples/wallet.json" with {type:"json"};
+import quoted from "../../../contracts/examples/order-quoted.json" with {type:"json"};
+import wanted from "../../../contracts/examples/quote-create.json" with {type:"json"};
+import waits from "../../../contracts/examples/order-waiting.json" with {type:"json"};
+import {AccountRequestError} from "./accounts.ts";
+import {RefusedError,type ReadingBoard} from "./readings.ts";
+import {alongside,buyPath,changeText,chartPath,entryNames,entryText,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
+  quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,sumText,type Order,type OrderSummary,type ProductList,
+  type Quoting,type Wallet} from "./shop.ts";
+
+const shop=prices as unknown as ProductList;
+const quote=quoted as unknown as Order;
+const waiting=waits as unknown as Order;
+const done=paid as unknown as Order;
+const wallet=purse as unknown as Wallet;
+const profile="00000000-0000-4000-8000-0000000000a1";
+const client=(body:unknown,status=200)=>shopClient(async()=>Response.json(body,{status}));
+const status=(wrong:number)=>(error:AccountRequestError)=>error.status===wrong;
+const brief=(value:unknown)=>JSON.stringify(value)?.slice(0,120);
+
+test("FR-57 FR-58 uses one path for each step, and sends what the contract names",async()=>{
+  const sent:[string,string|undefined,unknown,string|null][]=[];
+  const replies:unknown[]=[shop,quote,waiting,done,listed,{...waiting,state:"canceled",payment:null},done,wallet];
+  const api=shopClient(async(input,options)=>{
+    const {method,body,headers}=options!;
+    sent.push([String(input),method,body && JSON.parse(String(body)),new Headers(headers).get("X-Tuvi-Account")]);
+    return Response.json(replies.shift());
+  });
+  const grant=done.grants[1]!.id;
+  assert.deepEqual(await api.products(),shop);
+  assert.deepEqual(await api.quote(wanted as Quoting),quote);
+  assert.deepEqual(await api.confirm(quote.id),waiting);
+  assert.deepEqual(await api.order(done.id),done);
+  assert.equal((await api.orders())!.length,2);
+  assert.equal((await api.cancel(waiting.id)).state,"canceled");
+  assert.deepEqual(await api.giveBack(grant),done);
+  assert.deepEqual(await api.wallet(),wallet);
+  assert.deepEqual(sent,[
+    ["/v1/products","GET",undefined,null],
+    ["/v1/quotes","POST",wanted,"1"],
+    ["/v1/orders","POST",{quote_id:quote.id},"1"],
+    [`/v1/orders/${done.id}`,"GET",undefined,null],
+    ["/v1/orders","GET",undefined,null],
+    [`/v1/orders/${waiting.id}/cancel`,"POST",{},"1"],
+    [`/v1/grants/${grant}/return`,"POST",{},"1"],
+    ["/v1/wallet","GET",undefined,null],
+  ]);
+  for (const call of [()=>api.order("../me"),()=>api.cancel("x"),()=>api.giveBack("x"),()=>api.confirm("x")])
+    await assert.rejects(call,status(422));
+  assert.equal(sent.length,8);
+});
+
+test("FR-57 takes a missing route for no shop, and nothing else",async()=>{
+  const none=client({code:"NOT_FOUND"},404);
+  for (const call of [none.products(),none.orders(),none.wallet()]) assert.equal(await call,null);
+  // One order that is not there is an order that is not there.
+  await assert.rejects(none.order(done.id),status(404));
+  await assert.rejects(client({},503).products(),status(503));
+  await assert.rejects(shopClient(async()=>{throw new TypeError("offline");}).products(),status(0));
+  assert.deepEqual([null,{...shop,mode:"off" as const},{...shop,mode:"paused" as const},shop].map(isTrading),[false,false,true,true]);
+});
+
+test("FR-57 shows no price list that is half there",async()=>{
+  const [first]=shop.products;
+  const withFirst=(patch:object)=>({...shop,products:[{...first,...patch},...shop.products.slice(1)]});
+  // The page says that no money is real. Real money needs another page.
+  for (const wrong of [null,{...shop,mode:"closed"},{...shop,test:false},{...shop,test:undefined},{...shop,xu_vnd:100},
+    {...shop,typical_sections:0},{...shop,products:shop.products.slice(1)},{...shop,products:[first,...shop.products.slice(0,5)]},
+    withFirst({xu:0}),withFirst({xu:9.5}),withFirst({name:" "}),withFirst({pay:[]}),withFirst({pay:["card"]}),withFirst({id:"pdf"}),
+    withFirst({since:null}),withFirst({per_section:undefined}),{...shop,sections:[{id:"than",name:"Thân"}]}])
+    await assert.rejects(client(wrong).products(),status(502),brief(wrong));
+});
+
+test("FR-58 shows no order whose parts do not fit together",async()=>{
+  const pay=waiting.payment!;
+  const [section,,,along]=done.grants;
+  const withPayment=(patch:object)=>({...waiting,payment:{...pay,...patch}});
+  const withGrant=(grant:object,patch:object)=>({...done,grants:[{...grant,...patch}]});
+  for (const wrong of [null,{...waiting,state:"open"},{...waiting,payment:null},{...done,payment:pay},{...waiting,paid_at:waiting.created_at},
+    {...done,paid_at:null},
+    // One xu is 1,000 dong, and the instruction asks for what the order costs.
+    {...waiting,total_vnd:26000},withPayment({amount_vnd:26000}),{...waiting,unit_xu:10},{...waiting,sections:[]},
+    // The words to pay with are the code of this order.
+    withPayment({content:"TVA0000"}),withPayment({content:"TVA22222222"}),{...waiting,code:null},{...done,code:null},withPayment({account_number:"12 34"}),withPayment({bank:""}),
+    withPayment({qr:[]}),withPayment({qr:pay.qr.slice(1)}),withPayment({qr:pay.qr.map(row=>row.replace("0","2"))}),
+    {...waiting,profile:{id:"x",name:"A"}},{...waiting,balance:-1},{...waiting,pay:"card"},{...waiting,expires_at:null},
+    withGrant(section!,{section:null}),withGrant(along!,{questions_left:null}),withGrant(section!,{state:"lost"}),
+    withGrant(section!,{returnable:"yes"}),
+    {...done,received:[{...done.received[0],outcome:"unknown"}]},{...done,received:[{...done.received[0],why:"other"}]}])
+    await assert.rejects(client(wrong).order(waiting.id),status(502),brief(wrong));
+  // A chart that was deleted leaves its order behind, without a name.
+  assert.equal((await client({...done,profile:null}).order(done.id)).profile,null);
+  await assert.rejects(client({items:[{...listed.items[0],state:"lost"}]}).orders(),status(502));
+  await assert.rejects(client({...wallet,balance:"114"}).wallet(),status(502));
+  await assert.rejects(client({...wallet,entries:[{...wallet.entries[0],kind:"gift"}]}).wallet(),status(502));
+});
+
+test("FR-58 takes a quote for a quote and an order for an order, never one for the other",async()=>{
+  await assert.rejects(client(waiting,201).quote(wanted as Quoting),status(502));
+  await assert.rejects(client(quote).confirm(quote.id),status(502));
+  // From a second tab the server answers with the order that is there already.
+  assert.equal((await client({...waiting,id:done.grants[0]!.id}).confirm(quote.id)).id,done.grants[0]!.id);
+});
+
+test("FR-58 gives every refusal a sentence of its own",async()=>{
+  const api=(code:string,number:number)=>client({code},number);
+  const told=async(call:Promise<unknown>,code:string)=>{
+    const error=await call.then(()=>assert.fail("must refuse"),(failure:unknown)=>failure);
+    assert.ok(error instanceof RefusedError);
+    assert.equal(error.code,code);
+    return error.message;
+  };
+  const asked:[string,number,RegExp][]=[["SHOP_CLOSED",409,/tạm dừng/],["ALREADY_OPEN",409,/đã mở/],
+    ["NOT_ENOUGH_EVIDENCE",409,/câu sách/],["CONSENT_REQUIRED",403,/đồng ý/],["AI_OFF",503,/tạm tắt/],
+    ["AI_BUDGET_REACHED",503,/mức chi/],["NOT_FOUND",404,/lá số/]];
+  const confirmed:[string,number,RegExp][]=[["QUOTE_EXPIRED",410,/hết hạn.*chưa được tạo/],["XU_SHORT",409,/chưa trừ xu/],
+    ["ALREADY_OPEN",409,/báo giá mới/],["TOO_MANY_ORDERS",429,/10 đơn/],["NOT_FOUND",404,/Đơn hàng/]];
+  const later:[string,number,RegExp][]=[["DELIVERED",409,/không trả lại được/],["READING_RUNNING",409,/đang được viết/],
+    ["QUESTIONS_USED",409,/kèm.*đã dùng/],["NOT_FOUND",404,/tài khoản/]];
+  const seen=new Set<string>();
+  const check=async(cases:[string,number,RegExp][],call:(api:ReturnType<typeof client>)=>Promise<unknown>)=>{
+    for (const [code,number,words] of cases) {
+      const text=await told(call(api(code,number)),code);
+      assert.match(text,words);
+      assert.ok(!seen.has(text),text);
+      seen.add(text);
+    }
+  };
+  await check(asked,it=>it.quote(wanted as Quoting));
+  await check(confirmed,it=>it.confirm(quote.id));
+  await check(later,it=>it.giveBack(profile));
+  assert.match(await told(api("ALREADY_PAID",409).cancel(profile),"ALREADY_PAID"),/đã được trả/);
+  // The reply never chooses the words.
+  assert.equal(await told(api("<b>x</b>",503).cancel(profile),"<b>x</b>"),new AccountRequestError(503).message);
+});
+
+test("FR-57 writes every price with its unit",()=>{
+  assert.equal(price(27),"27 xu (27.000 đồng)");
+  assert.equal(price(1300),"1.300 xu (1.300.000 đồng)");
+  // What is asked for comes first: dong for a transfer, xu from the purse.
+  assert.equal(sumText(waiting),"27.000 đồng (27 xu)");
+  assert.equal(sumText({...waiting,pay:"xu"}),"27 xu");
+  assert.deepEqual(example(shop),{sections:11,xu:99,questions:22});
+  assert.equal(productOf(shop,"cau_hoi").xu,20);
+});
+
+test("FR-58 reads the choice from the address and trusts none of it",()=>{
+  const none={product:null,profile:"",section:""};
+  assert.deepEqual(readChoice(`?goi=mot_phan&ho-so=${profile}&phan=menh`),{product:"mot_phan",profile,section:"menh"});
+  // A section alone is a choice of product too.
+  assert.deepEqual(readChoice(`?phan=quan_loc`),{product:"mot_phan",profile:"",section:"quan_loc"});
+  for (const wrong of ["","?goi=pdf&ho-so=1&phan=than","?goi=__proto__","?ho-so=../me"]) assert.deepEqual(readChoice(wrong),none,wrong);
+  const choice={product:"mot_phan",profile,section:"cong_viec"} as const;
+  assert.deepEqual(readChoice(buyPath(choice).slice("/mua".length)),choice);
+  assert.equal(buyPath({}),"/mua");
+  assert.equal(buyPath({product:"cau_hoi"}),"/mua?goi=cau_hoi");
+  assert.equal(orderPath(quote.id),`/don-hang/${quote.id}`);
+  assert.equal(readChart(chartPath(profile).slice("/ho-so".length)),profile);
+  assert.equal(readChart("?ho-so=x"),"");
+});
+
+test("FR-58 draws the code it was given, dark on light, with four empty modules around it",()=>{
+  const {qr}=waiting.payment!;
+  const drawn=new Set<string>();
+  for (const [,x,y,length,back] of qrPath(qr).matchAll(/M(\d+) (\d+)h(\d+)v1H(\d+)z/g)) {
+    assert.equal(x,back);
+    for (let at=0;at<Number(length);at++) drawn.add(`${Number(x)+at} ${y}`);
+  }
+  const dark=qr.flatMap((row,y)=>[...row].flatMap((cell,x)=>cell==="1"?[`${x+4} ${y+4}`]:[]));
+  assert.deepEqual([...drawn].sort(),dark.sort());
+  assert.equal(qrPath(qr).replace(/M\d+ \d+h\d+v1H\d+z/g,""),"");
+});
+
+test("FR-58 offers every field of the instruction to copy, the amount as a bank takes it",()=>{
+  const fields=payFields(waiting.payment!);
+  assert.deepEqual(fields.map(field=>field.copy),["Ngân hàng thử","0000000001","TUVI THU NGHIEM","27000","TVA2345ABCD"]);
+  assert.equal(fields[3]!.shown,"27.000 đồng");
+});
+
+test("FR-57 counts the life of a quote from when it came, whatever the clock of the reader says",()=>{
+  assert.equal(quoteEnd(quote,1000),1000+15*60*1000);
+  assert.equal(quoteEnd({...quote,expires_at:"?"},1000),1000);
+});
+
+test("FR-57 says what changed when a quote was asked for again",()=>{
+  assert.equal(changeText(quote,quote),"");
+  assert.match(changeText(quote,{...quote,total_xu:30}),/từ 27 xu thành 30 xu/);
+  const fewer={...quote,total_xu:18,sections:quote.sections.slice(1)};
+  assert.match(changeText(quote,fewer),/từ 27 xu thành 18 xu.*từ 3 phần thành 2 phần/);
+  const other={...quote,sections:[...quote.sections.slice(1),{id:"phu_the" as const,name:"Phu Thê"}]};
+  assert.match(changeText(quote,other),/danh sách phần/i);
+});
+
+test("FR-64 tells where every sum went",()=>{
+  const item=done.received[0]!;
+  const text=(patch:object)=>receiptText({...item,...patch});
+  assert.match(text({}),/Đúng số tiền/);
+  assert.match(text({why:"late"}),/sau hạn.*vẫn/);
+  const converted={outcome:"converted",xu:20,amount_vnd:20000};
+  for (const [why,words] of [["short",/ít hơn/],["over",/nhiều hơn/],["second",/đã trả/],["conflict",/đã mở.*bị xóa/]] as const) {
+    assert.match(text({...converted,why}),words);
+    assert.match(text({...converted,why}),/20 xu/);
+  }
+  assert.match(text({...converted,why:null}),/20 xu/);
+  assert.match(text({...converted,why:"over",amount_vnd:20500}),/500 đồng lẻ/);
+  assert.doesNotMatch(text({...converted,why:"over"}),/lẻ/);
+  assert.match(text({outcome:"ignored",why:"tiny",amount_vnd:900}),/Dưới 1\.000 đồng/);
+  assert.match(text({outcome:"refunding",why:"over"}),/đang/i);
+  assert.match(text({outcome:"refunded",why:"over"}),/Đã chuyển trả/);
+});
+
+test("FR-64 says what giving back a section takes along",()=>{
+  const [ready,idle,returned,along]=done.grants;
+  // Six questions came with three sections.
+  assert.equal(alongside(done,idle!),2);
+  assert.equal(alongside({...done,questions:0},idle!),0);
+  assert.equal(alongside(done,along!),0);
+  assert.equal(grantText(ready!),"Đang mở");
+  assert.equal(grantText(returned!),"Đã trả lại, nhận 9 xu");
+  assert.equal(grantText(along!),"Còn 3 trong 4 câu");
+  assert.match(grantText({...ready!,state:"refunded"}),/hoàn tiền/);
+  // What came along for free was never worth any xu.
+  assert.equal(grantText({...along!,state:"returned"}),"Đã đóng cùng phần trả lại");
+});
+
+test("FR-61 names every change of the purse",()=>{
+  assert.deepEqual(wallet.entries.map(entry=>entryText(entry.amount)),["+9 xu","+105 xu"]);
+  assert.equal(entryText(-27),"−27 xu");
+  assert.equal(new Set(Object.values(entryNames)).size,6);
+  for (const words of Object.values(stateNames)) assert.ok(words);
+  const {state}=listed.items[0] as unknown as OrderSummary;
+  assert.equal(stateNames[state],"Đã trả");
+});
+
+test("FR-60 sorts the parts of a chart into open, for sale and not for sale",()=>{
+  const desk=board as unknown as ReadingBoard;
+  // Nothing is sold: nothing is locked.
+  assert.equal(shelf(desk),null);
+  const sold={...desk,shop:{mode:"open" as const,open:["menh" as const],balance:0}};
+  const ids=(items:{id:string}[])=>items.map(item=>item.id);
+  const view=shelf(sold)!;
+  assert.deepEqual([ids(view.open),ids(view.locked),view.missing.length],[["menh"],["cong_viec"],11]);
+  // An old article keeps its section open, also when the books of today have too little to write another.
+  const old=shelf({...sold,shop:{...sold.shop,open:["menh","quan_loc"]}})!;
+  assert.deepEqual([ids(old.open),old.missing.length],[["menh","quan_loc"],10]);
+});

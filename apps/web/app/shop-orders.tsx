@@ -1,0 +1,256 @@
+"use client";
+
+import {useCallback,useEffect,useRef,useState} from "react";
+import {when} from "../lib/format";
+import {RefusedError,subjectText} from "../lib/readings";
+import {alongside,buyPath,chartPath,dongText,grantText,needsChart,orderPath,receiptText,shopApi,stateNames,sumText,xuText,type Grant,
+  type Order,type OrderSummary} from "../lib/shop";
+import {retryText} from "../lib/waiting";
+import {AccountError,useAccountOperation} from "./account-access";
+import {AccountPanel} from "./account-panel";
+import {LoadState,Notice,onReturn,useLoaded} from "./loaded";
+import {PublicLink} from "./public-shell";
+import {NothingForSale,PayCode,PayFields} from "./shop-parts";
+
+type SessionLost=()=>void;
+
+export function OrdersPanel() {
+  return <AccountPanel>{sessionLost=><Orders sessionLost={sessionLost}/>}</AccountPanel>;
+}
+export function OrderPanel({id}:{id:string}) {
+  return <AccountPanel>{sessionLost=><OneOrder id={id} sessionLost={sessionLost}/>}</AccountPanel>;
+}
+
+/** What the order is for, on one line. */
+const aimText=({profile,product}:Pick<OrderSummary,"profile"|"product">)=>
+  profile?`Lá số ${profile.name}`:needsChart(product)?"Lá số đã bị xóa":"";
+
+const loadOrders=async(signal:AbortSignal)=>({orders:await shopApi.orders(signal)});
+function Orders({sessionLost}:{sessionLost:SessionLost}) {
+  const {data,error,reload}=useLoaded(loadOrders,sessionLost,onReturn);
+  if (!data) return <LoadState ready={false} error={error} reload={reload}/>;
+  const {orders}=data;
+  if (!orders) return <NothingForSale/>;
+  return <section aria-labelledby="orders-title" data-orders={orders.length}>
+    <h2 id="orders-title">Các đơn của bạn</h2>
+    <LoadState ready error={error} reload={reload}/>
+    {!orders.length?<div className="shop-state">
+      <p>Bạn chưa có đơn nào.</p>
+      <PublicLink href="/bang-gia">Xem bảng giá</PublicLink>
+    </div>:<ul className="shop-orders">{orders.map(order=><li key={order.id} data-order={order.state}>
+      <div>
+        <h3><PublicLink href={orderPath(order.id)}>{order.product_name}</PublicLink></h3>
+        <p>{[aimText(order),order.product==="tron_la_so"?`${order.sections.length} phần`:
+          order.product==="mot_phan"?subjectText(order.sections[0]!.id,order.sections[0]!.name):""].filter(Boolean).join(", ")}</p>
+        <p className="shop-small">Đặt lúc {when(order.created_at)}</p>
+      </div>
+      <p className="shop-price"><strong>{sumText(order)}</strong></p>
+      <p className="shop-badge" data-state={order.state}>{stateNames[order.state]}</p>
+    </li>)}</ul>}
+    {orders.length>=50 && <p className="shop-small">Trang giữ 50 đơn gần nhất.</p>}
+  </section>;
+}
+
+/** Only the order itself says whether money came. Coming back from a bank says nothing. */
+const follow=(order:Order)=>order.state==="waiting"?3000:0;
+
+function OneOrder({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
+  const load=useCallback((signal:AbortSignal)=>shopApi.order(id,signal),[id]);
+  const {data:order,setData,failure,error,loading,reload,refresh}=useLoaded(load,sessionLost,follow);
+  const title=useRef<HTMLHeadingElement>(null);
+  const state=order?.state;
+  // What the keyboard was on may have gone with the last state. Whoever is elsewhere on the page stays there.
+  const shown=useRef(state);
+  useEffect(()=>{
+    if (shown.current && shown.current!==state && document.activeElement===document.body) title.current?.focus();
+    shown.current=state;
+  },[state]);
+
+  if (!order) return <>
+    <LoadState ready={false} error={error} reload={reload}/>
+    {failure?.status===404 && <PublicLink href="/don-hang">Xem các đơn của bạn</PublicLink>}
+  </>;
+  const waits=order.state==="waiting";
+  return <article className="shop-order" data-order={order.state}>
+    <h2 tabIndex={-1} ref={title}>{order.product_name}</h2>
+    {aimText(order) && <p>{aimText(order)}</p>}
+    <p role="status" className="shop-badge" data-state={order.state}>{stateNames[order.state]}</p>
+    {error && (waits?<p role="status" className="error">{retryText(failure!.status)}</p>:<LoadState ready error={error} reload={reload}/>)}
+    {waits && <Waiting order={order}/>}
+    {order.state==="expired" && <p>Đơn này quá hạn chuyển khoản lúc {when(order.expires_at)}. Nếu bạn đã chuyển đúng số tiền và
+      đúng nội dung, tiền về muộn vẫn mua được, bạn không cần đặt lại. Nếu chưa chuyển, hãy đặt đơn mới.</p>}
+    {order.state==="canceled" && <p>Bạn đã hủy đơn này. Nếu tiền đúng số vẫn về sau đó thì nội dung đã đặt vẫn được mở.</p>}
+    {order.state==="quoted" && <p>Đây mới là báo giá, chưa phải đơn hàng. Hãy chọn và xem báo giá lại để đặt mua.</p>}
+    {order.state==="paid" && <Done order={order}/>}
+    {(waits || order.state==="expired") && <CheckAgain order={order} loading={loading} error={error} reload={reload}/>}
+    {["expired","canceled","quoted"].includes(order.state) && <PublicLink href={buyPath({product:order.product,
+      profile:order.profile?.id,section:order.product==="mot_phan"?order.sections[0]?.id:undefined})}>Đặt đơn mới</PublicLink>}
+    {order.received.length>0 && <section aria-labelledby="received-title">
+      <h3 id="received-title">Tiền đã nhận</h3>
+      <ul className="shop-lines">{order.received.map((item,at)=><li key={at} data-received={item.outcome} data-why={item.why??undefined}>
+        <p><strong>{dongText(item.amount_vnd)}</strong>, {when(item.booked_at)}</p>
+        <p>{receiptText(item)}</p>
+      </li>)}</ul>
+      {!["paid","canceled"].includes(order.state) && <p>Đơn này vẫn chờ một khoản đúng {dongText(order.total_vnd)}.</p>}
+      {order.received.some(item=>item.outcome==="converted") && <PublicLink href="/vi-xu">Xem ví xu</PublicLink>}
+    </section>}
+    {order.grants.length>0 && <Grants order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
+    <Bill order={order}/>
+    <p>Có gì không đúng với đơn này? Hãy viết ở trang <PublicLink href="/ho-tro">Hỗ trợ</PublicLink>, kèm mã đơn ở trên. Đừng gửi
+      số thẻ hay mật khẩu.</p>
+    {waits && <Cancel order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
+  </article>;
+}
+
+function Waiting({order}:{order:Order}) {
+  const payment=order.payment!;
+  return <section className="shop-pay" aria-labelledby="pay-title">
+    <div>
+      <h3 id="pay-title">Chuyển khoản {dongText(order.total_vnd)}</h3>
+      <p>Chuyển đúng số tiền và đúng nội dung dưới đây, trước {when(order.expires_at)}. Chuyển đúng mà muộn thì vẫn mua được.</p>
+      <PayFields payment={payment}/>
+    </div>
+    <div className="shop-pay-scan">
+      <PayCode payment={payment}/>
+      <p>Hoặc quét mã này bằng ứng dụng ngân hàng. Mã đã có sẵn số tiền và nội dung.</p>
+    </div>
+  </section>;
+}
+
+/** Only reads. Whether the money is there is for the bank and the server to say. */
+function CheckAgain({order,loading,error,reload}:{order:Order;loading:boolean;error:string;reload:()=>void}) {
+  const [asked,setAsked]=useState(false);
+  const [told,setTold]=useState("");
+  useEffect(()=>{
+    if (!asked || loading) return;
+    setAsked(false);
+    setTold(error?"":`Đã hỏi lại lúc ${when(new Date().toISOString())}. Đơn này chưa được trả.`);
+  },[asked,loading,error]);
+  return <div className="shop-check">
+    {order.state==="waiting" && <p>Trang tự hỏi lại máy chủ. Khi tiền về, trang này tự đổi. Bạn cũng có thể rời trang và quay lại sau.</p>}
+    {/* Not disabled while it asks: a button that goes dead drops the keyboard. */}
+    <button type="button" className="plain shop-outlined" data-order-check="" onClick={()=>{
+      if (asked) return;
+      setTold("");
+      setAsked(true);
+      reload();
+    }}>{asked?"Đang hỏi lại…":"Tôi đã chuyển, kiểm tra lại"}</button>
+    <Notice text={told}/>
+  </div>;
+}
+
+function Done({order}:{order:Order}) {
+  const {paid_at,pay,profile,product,sections,tops_up,questions}=order;
+  const open=order.grants.filter(item=>item.state==="open" && item.section).length;
+  return <div className="shop-done" data-order-done="">
+    <p>Đã trả {sumText(order)}, {pay==="xu"?"bằng xu trong ví":"bằng chuyển khoản"}, lúc {when(paid_at!)}.{" "}
+      {tops_up>0?`Ví đã nhận ${xuText(tops_up)}.`:
+        needsChart(product)?!profile?"Lá số của đơn này đã bị xóa nên các phần đã mở cũng không còn.":open?`Đang mở ${open} phần.`:`Không còn phần nào đang mở trong ${sections.length} phần đã mua.`:
+        `Bạn có thêm ${questions} câu hỏi, dùng cho lá số nào cũng được.`}</p>
+    {tops_up>0?<PublicLink className="primary" href="/vi-xu">Xem ví xu</PublicLink>:
+      profile?<PublicLink className="primary" href={chartPath(profile.id)}>Mở lá số {profile.name}</PublicLink>:
+      !needsChart(product) && <PublicLink className="primary" href="/ho-so">Chọn lá số để hỏi</PublicLink>}
+    {needsChart(product) && open>0 && profile && <p className="shop-small">Bài chưa được viết sẵn. Ở phần Bài luận của lá số, bạn chọn
+      một phần đã mở rồi bấm viết bài.</p>}
+  </div>;
+}
+
+type Change={order:Order;setOrder:(order:Order)=>void;refresh:()=>void;sessionLost:SessionLost};
+const nameOf=({section,questions}:Grant)=>section?subjectText(section.id,section.name):`${questions} câu hỏi`;
+
+/** What the order opened. What was never used goes back for its xu, and the customer alone decides that. */
+function Grants({order,setOrder,refresh,sessionLost}:Change) {
+  const [asking,setAsking]=useState("");
+  const [notice,setNotice]=useState("");
+  const title=useRef<HTMLHeadingElement>(null);
+  const operation=useAccountOperation(sessionLost);
+  const kept=order.grants.some(item=>item.state==="open" && !item.returnable && item.xu>0);
+  return <section aria-labelledby="grants-title" data-grants="">
+    <h3 id="grants-title" tabIndex={-1} ref={title}>Đơn này đã mở</h3>
+    <Notice text={notice}/>
+    <ul className="shop-lines shop-grants">{order.grants.map(grant=><li key={grant.id} data-grant={grant.state}>
+      <div><strong>{nameOf(grant)}</strong>{grant.section===null && grant.xu===0 && " kèm theo"}
+        <p>{grantText(grant)}</p></div>
+      {grant.returnable && asking!==grant.id && <button type="button" className="plain shop-outlined" data-return={grant.id}
+        disabled={operation.busy} aria-label={`Trả lại ${nameOf(grant)}, nhận ${xuText(grant.xu)}`} onClick={()=>{
+          setNotice("");
+          operation.clearError();
+          setAsking(grant.id);
+        }}>Trả lại, nhận {xuText(grant.xu)}</button>}
+      {asking===grant.id && <GiveBack order={order} grant={grant} busy={operation.busy} error={operation.error} keep={()=>{
+        operation.clearError();
+        setAsking("");
+      }} give={()=>void operation.run(signal=>shopApi.giveBack(grant.id,signal).catch(failure=>{
+        // Whatever refused it also changed what may go back.
+        if (failure instanceof RefusedError) refresh();
+        throw failure;
+      }),next=>{
+        setAsking("");
+        setOrder(next);
+        setNotice(`Đã trả lại ${nameOf(grant)}. Ví có thêm ${xuText(grant.xu)}, hiện có ${xuText(next.balance)}.`);
+        title.current?.focus();
+      })}/>}
+    </li>)}</ul>
+    {kept && <p className="shop-small">Phần không có nút trả lại là phần đã có bài, đang được viết, hoặc đã dùng câu hỏi.</p>}
+  </section>;
+}
+
+function GiveBack({order,grant,busy,error,keep,give}:{
+  order:Order;grant:Grant;busy:boolean;error:string;keep:()=>void;give:()=>void;
+}) {
+  const box=useRef<HTMLDivElement>(null);
+  const title=useRef<HTMLHeadingElement>(null);
+  const along=alongside(order,grant);
+  useEffect(()=>title.current?.focus(),[]);
+  return <div className="shop-give" data-return-confirm="" ref={box}>
+    <h4 tabIndex={-1} ref={title}>Trả lại {nameOf(grant)}?</h4>
+    <p>Bạn nhận {xuText(grant.xu)} vào ví ngay, không nhận tiền mặt. {grant.section?"Phần này đóng lại":"Gói câu hỏi này đóng lại"}
+      {along>0 && ` cùng ${along} câu hỏi kèm theo nó`}. Muốn dùng nữa thì phải mua lại theo giá lúc đó.</p>
+    <AccountError message={error}/>
+    <div className="shop-actions">
+      <button type="button" className="primary" disabled={busy} onClick={give}>Trả lại, nhận {xuText(grant.xu)}</button>
+      <button type="button" className="plain" disabled={busy} onClick={()=>{
+        const row=box.current?.closest("li");
+        keep();
+        // The button that opened this comes back in its place.
+        requestAnimationFrame(()=>row?.querySelector<HTMLElement>("[data-return]")?.focus());
+      }}>Giữ lại</button>
+    </div>
+    {busy && <p role="status">Đang trả lại…</p>}
+  </div>;
+}
+
+/** What was ordered, at the price of that moment. */
+function Bill({order}:{order:Order}) {
+  const {id,code,sections,questions,tops_up,unit_xu,pay,created_at,grants}=order;
+  return <section aria-labelledby="bill-title">
+    <h3 id="bill-title">Nội dung đơn</h3>
+    <dl className="shop-bill">
+      {/* Once they are open the list above names them. */}
+      {sections.length>0 && grants.length>0 && <div><dt>Số phần</dt><dd>{sections.length}</dd></div>}
+      {sections.length>0 && !grants.length && <div className="shop-bill-list"><dt>{sections.length} phần</dt>
+        <dd><ul>{sections.map(item=><li key={item.id}>{subjectText(item.id,item.name)}</li>)}</ul></dd></div>}
+      {sections.length>1 && <div><dt>Giá mỗi phần</dt><dd>{xuText(unit_xu)}</dd></div>}
+      {questions>0 && <div><dt>{sections.length?"Câu hỏi kèm theo":"Câu hỏi"}</dt><dd>{questions} câu</dd></div>}
+      {tops_up>0 && <div><dt>Ví nhận</dt><dd>{xuText(tops_up)}</dd></div>}
+      <div><dt>Cách trả</dt><dd>{pay==="xu"?"Xu trong ví":"Chuyển khoản"}</dd></div>
+      <div className="shop-sum"><dt>Tổng</dt><dd>{sumText(order)}</dd></div>
+      <div><dt>Đặt lúc</dt><dd>{when(created_at)}</dd></div>
+      <div><dt>Mã đơn</dt><dd><code data-order-code="">{code??id}</code></dd></div>
+    </dl>
+  </section>;
+}
+
+function Cancel({order,setOrder,refresh,sessionLost}:Change) {
+  const operation=useAccountOperation(sessionLost);
+  return <div className="shop-cancel">
+    <p>Không mua nữa? Hủy đơn không mất gì. Nếu bạn đã chuyển tiền rồi thì không cần hủy.</p>
+    <AccountError message={operation.error}/>
+    <button type="button" className="plain account-danger" data-order-cancel="" disabled={operation.busy} onClick={()=>
+      void operation.run(signal=>shopApi.cancel(order.id,signal).catch(failure=>{
+        if (failure instanceof RefusedError) refresh();
+        throw failure;
+      }),setOrder)}>Hủy đơn này</button>
+    {operation.busy && <p role="status">Đang hủy đơn…</p>}
+  </div>;
+}
