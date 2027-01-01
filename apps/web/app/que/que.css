@@ -1,0 +1,23 @@
+/* Hình quẻ và các điều khiển của trang gieo quẻ, tra quẻ. */
+.que-figure { display: flex; flex-direction: column-reverse; gap: 8px; width: 9rem; max-width: 100%; margin-block: 12px }
+.que-line { display: flex; align-items: center; gap: 8px }
+.que-bar { display: flex; flex: 1; gap: 18%; height: 12px }
+.que-bar i { flex: 1; background: var(--ink); print-color-adjust: exact; -webkit-print-color-adjust: exact }
+.que-mark { width: 1rem; color: var(--warn); font-weight: 700 }
+.que-fresh { animation: que-drop .4s ease-out }
+@keyframes que-drop { from { opacity: 0; transform: translateY(-14px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .que-fresh { animation: none } }
+.que-pair { display: flex; flex-wrap: wrap; gap: 16px 48px }
+.que-pair > section { flex: 1 1 16rem; min-width: 0 }
+.que-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 16px }
+.que-actions button { min-height: 48px; padding: 8px 16px; color: var(--teal); border: 1px solid var(--teal); border-radius: 8px }
+.que-actions button.primary { color: white }
+.que-actions label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px }
+.tool .que-copy { width: 100%; min-height: 12rem; font: inherit; padding: 10px }
+.que-han { font-size: 1.15rem; line-height: 1.9; overflow-wrap: anywhere }
+@media print {
+  .public > header, .public > footer, .public .skip, .no-print { display: none !important }
+}
+.tool .que-check { display: flex; align-items: center; gap: 8px; min-height: 44px }
+.tool .que-check input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; flex: none }
+.tool .que-hint { display: block; font-weight: 400 }

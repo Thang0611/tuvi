@@ -215,6 +215,18 @@ Mã nằm ở `src/domain/knowledge/`. Đây là các chỗ sách không định
 
 Điều đã biết là sai mà chưa sửa: một câu ở trang 54 về cung Mệnh vô chính diệu có Hồng, Đào, Sát tinh bị máy đọc sai điều kiện. Câu này thuộc loại lời nặng nên không hiện ra và không gửi cho AI.
 
+## Q · Quẻ Dịch
+
+Mã nằm ở `apps/web/lib/que.ts` và `que-text.ts`. Đối chiếu ngày 01/01/2027 bằng trang web, nên chưa mục nào là đã kiểm chứng.
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| Q01 | Thứ tự Văn Vương và hình sáu hào của 64 quẻ | Khớp cả 64 giữa <https://zh.wikipedia.org/wiki/六十四卦> và dòng "X下Y上" ở từng trang <https://zh.wikisource.org/wiki/周易>; không thấy lệch với <https://en.wikipedia.org/wiki/List_of_hexagrams_of_the_I_Ching> | Bản in do chủ dự án chỉ định |
+| Q02 | Tên Hán Việt đầy đủ của 64 quẻ | Khớp cả 64 tên và số giữa bảng ở <https://vi.wikipedia.org/wiki/Kinh_Dịch> và <https://cohoc.net/64-que-dich.html> | Như Q01 |
+| Q03 | Ý chính 2 đến 4 câu mỗi quẻ | Dự án tự viết, không chép bản dịch nào, không phán tốt xấu | Người am hiểu Kinh Dịch duyệt |
+| Q04 | Lời Thoán chữ Hán của 64 quẻ | Chép từ Wikisource tiếng Trung như Q01, một nguồn; trang ở đó tự ghi chất lượng chưa hoàn chỉnh. Chỉ bỏ đánh dấu wiki và khoảng trắng thừa | So từng câu với bản in |
+| Q05 | Gieo ba đồng xu: ngửa 3, sấp 2; 6 và 9 là hào động; hào 1 ở dưới cùng | Chưa so với sách | Nguồn chuẩn về cách gieo |
+
 ## Việc cần làm khi có kiến thức chuẩn
 
 1. Chủ dự án chỉ định nguồn chuẩn cho từng nhóm L, K, S, D, H, N. Ghi tên sách, lần in vào [decisions.md](decisions.md) ở D03 và D04.
