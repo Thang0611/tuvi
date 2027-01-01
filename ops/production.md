@@ -7,7 +7,7 @@ Dự án có đúng hai môi trường.
 | Development | `local`, hoặc `test` khi máy chạy bài thử | Máy phát triển và project thử. Xem [local.md](local.md) |
 | Production | `production` | Trang công khai sau tunnel. Lớp `compose.production.yaml` tự đặt giá trị này |
 
-Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng, và trang ghi rõ điều đó. Trang chưa nhận tài khoản và chưa thu tiền. Chỉ nhập dữ liệu giả hoặc dữ liệu của người đã đồng ý thử.
+Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng, và trang ghi rõ điều đó. Trang chỉ nhận tài khoản của người được mời và chưa thu tiền. Chỉ nhập dữ liệu giả hoặc dữ liệu của người đã đồng ý thử.
 
 ## Khác gì bản Development
 
@@ -24,20 +24,44 @@ Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng
 
 Lập lá số, đối chiếu, xem năm, xuất ảnh và tổng quan miễn phí chạy như nhau ở cả hai môi trường. Cổng vào vẫn nói TLS để API nhận `X-Forwarded-Proto: https` từ `$scheme`. Tệp `ops/nginx-routes.conf` dùng chung.
 
+## Mở cho người được mời
+
+Từ ngày 02/01/2027 production nhận tài khoản của những địa chỉ trong `ACCOUNT_EMAILS`, và không của ai khác. API từ chối khởi động khi thiếu một trong các điều kiện sau:
+
+- `ACCOUNT_EMAILS` chỉ gồm địa chỉ đầy đủ, không có cả tên miền.
+- Có gửi thư (`MAIL_ENABLED`). Mã xác minh và mã đặt lại mật khẩu đi bằng thư, và nằm mã hóa trong hàng đợi.
+- Cửa hàng chỉ chạy với `SHOP_PRETEND=1`: nút của khách được tính là đã chuyển khoản, không có tiền thật. Đường nhận tin của cổng thanh toán không tồn tại và `shop-worker` không chạy.
+
+Cần các lớp: `compose.accounts.yaml`, `compose.google.yaml`, `compose.readings.yaml`, `compose.writer.yaml`, `compose.shop.yaml`, `compose.reports.yaml`, `compose.mail.yaml`, cuối cùng là `compose.invited.yaml`, cùng `--profile workers` và `WORKER_ENABLED=1`.
+
+```sh
+for one in s05 s07 s09 s10; do python3 ops/scripts/init-secrets.py --add-$one; done
+# Ba khóa sau đọc từ đầu vào chuẩn: --add-writer, --add-mail, --add-google
+```
+
+Cất `profile_key` cùng chỗ với `backup_key`: mất khóa này là mất mọi hồ sơ, bài luận và báo cáo. Các khóa `reading_key`, `shop_key`, `report_key`, `mail_key` suy ra từ nó.
+
+Khoản giả lập mang số tham chiếu bắt đầu bằng `GIALAP-`. **Trước khi thu tiền thật phải xóa hết xu và nội dung mở bằng khoản giả lập.**
+
+**Bật, tắt AI và cửa hàng.** Trang quản trị đóng ở production, nên làm bằng lệnh. Mới dựng thì cả hai đều tắt.
+
+```sh
+dc exec -T api python -m apps.api.desk show
+dc exec -T api python -m apps.api.desk shop open          # off, paused, open
+dc exec -T api python -m apps.api.desk ai MO_HINH MO_HINH_DOC_LAI --cents 500
+dc exec -T api python -m apps.api.desk ai off
+```
+
+**Đóng lại.** Bỏ một địa chỉ khỏi `ACCOUNT_EMAILS` rồi dựng lại `api` và `worker-mail` thì người đó không đăng nhập mới được nữa; phiên đang mở hết hạn sau tối đa 8 giờ. Đóng hết: gỡ các lớp trên rồi dựng lại `api` và `web`. Dữ liệu còn nguyên.
+
 ## Phần đang tắt và lý do
 
 | Cờ | Lớp bật cờ | Vì sao tắt ở production |
 |---|---|---|
-| `ACCOUNTS_ENABLED` | `compose.accounts.yaml` | Chưa gửi được thư thật. Mã xác minh nằm dạng rõ trong bảng thử. API từ chối khởi động nếu bật |
-| `ADMIN_ENABLED` | `compose.admin.yaml` | Cần tài khoản. Cổng vào cũng chặn `/quan-tri` và `/v1/admin` |
-| Worker `worker-readings` | `compose.readings.yaml` | Bài luận AI gắn với hồ sơ, nên cần tài khoản. QA-03 đã đạt, nhưng tỷ lệ bài bị chặn nhầm còn trên 2% và chủ dự án chưa đọc thử 20 bài. Worker từ chối `production` |
-| `WRITER_ENABLED` | `compose.writer.yaml` | Chờ tài khoản khách mở. Chủ dự án quyết ngày 02/01/2027: giữ nhà cung cấp hiện dùng, không đợi tài khoản chính hãng. Khách phải đồng ý riêng trước khi gửi. Danh sách mô hình ở production hiện rỗng trong mã |
-| `WORKER_ENABLED` | Profile `workers` | Chưa có việc nào cho worker khi các phần trên còn tắt |
+| `ADMIN_ENABLED` | `compose.admin.yaml` | Cổng vào chặn `/quan-tri` và `/v1/admin`. Chưa rà soát việc mở trang nhân viên ra ngoài |
+| Tiền thật | `compose.shop.yaml` không có `compose.invited.yaml` | Chờ trang bán hàng được xác nhận thông báo và chủ dự án nói rõ. API và `shop-worker` từ chối |
+| Mọi người đều mở được tài khoản | | Chưa có nút xóa cả tài khoản, và API chỉ nhận danh sách địa chỉ |
 | `DEV_HTTP_ENABLED` | `compose.dev-http.yaml` | Chỉ cho máy phát triển |
-
-Phiếu phản ánh không nằm trong bảng này: xem mục riêng bên dưới.
-
-Không ghép các lớp này vào production. Muốn mở một phần thì phải đạt tiêu chí của phần đó, rồi sửa cả mã lẫn bảng này.
 
 ## Dựng lần đầu
 

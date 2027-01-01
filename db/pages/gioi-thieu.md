@@ -11,9 +11,9 @@ Tử Vi AI là trang lập lá số tử vi trên mạng. Bạn nhập ngày gi�
 
 Các phần trên miễn phí và không cần tài khoản.
 
-## Phần chưa mở
+## Phần đang thử
 
-Tài khoản, bài luận do AI viết, hỏi đáp, báo cáo PDF và mua bán đang được thử. Trang này sẽ cập nhật khi từng phần mở.
+Tài khoản, bài luận do AI viết, hỏi đáp và báo cáo PDF đang thử với một số người được mời. Trang chưa bán hàng và chưa thu tiền. Trang này sẽ cập nhật khi mở cho mọi người.
 
 ## Trang dựa vào đâu
 

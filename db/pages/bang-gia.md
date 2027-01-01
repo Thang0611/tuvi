@@ -1,6 +1,6 @@
 # Bảng giá
 
-Trang chưa mở bán. Mọi phần đang hiện trên trang đều miễn phí. Giá dưới đây là giá dự kiến và có thể đổi trước khi mở bán.
+Trang chưa mở bán và chưa thu tiền. Giá dưới đây là giá dự kiến và có thể đổi trước khi mở bán. Người được mời thử đặt mua bằng nút chuyển khoản giả lập, không có tiền thật, và xu có được khi thử sẽ được xóa trước khi mở bán.
 
 ## Cách tính
 

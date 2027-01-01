@@ -22,7 +22,7 @@ Khi bạn chưa đăng nhập, bản nháp và lá số được mã hóa và t�
 
 ## Ngày giờ sinh của tôi có bị gửi cho AI không?
 
-Hiện nay không. Phần AI chưa mở cho khách, và lá số do máy của chúng tôi tự tính.
+Không. Lá số do máy của chúng tôi tự tính. Bài luận AI đang thử với người được mời, chỉ gửi đi khi người đó đồng ý, và phần gửi đi không có ngày giờ sinh. Trang Quyền riêng tư nói rõ gửi những gì.
 
 ## Tử vi nói xấu thì phải làm gì?
 
@@ -30,4 +30,4 @@ Một sao hay một cung không quyết định cuộc đời bạn. Trang khôn
 
 ## Tôi muốn mua bài luận thì mua ở đâu?
 
-Chưa bán. Khi mở bán, trang Bảng giá và trang Thông tin đơn vị sẽ có đủ thông tin trước.
+Chưa bán. Hiện chỉ người được mời dùng thử, không mất tiền. Khi mở bán, trang Bảng giá và trang Thông tin đơn vị sẽ có đủ thông tin trước.
