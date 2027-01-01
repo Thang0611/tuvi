@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from apps.api import accounts, overview, preview
 from apps.api.observability import failure
 from apps.api.settings import Settings
+from src.adapters import circles
 from src.adapters.database import Database
 from src.adapters.knowledge import Shelf
 from src.adapters.profiles import Profiles
@@ -228,7 +229,13 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             paid = await Shop(profiles.session, "").paid(ident)
             files = len(await Reports(profiles.session, profiles.owner, "", None).listed(ident))
             return JSONResponse(
-                {"readings": articles, "chat": questions, "pairs": 0, "pdfs": files, "paid": paid}
+                {
+                    "readings": articles,
+                    "chat": questions,
+                    "pairs": await circles.using(profiles.session, ident),
+                    "pdfs": files,
+                    "paid": paid,
+                }
             )
 
     @routes.post(PROFILES + "/{id}/export", operation_id="exportProfile")

@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0017_library"
+REVISION = "0018_circles"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -207,6 +207,9 @@ class FoundationTest(TemporaryPostgres):
                     ("mails",),
                     # S11 links to a cut-down chart. The API makes them and takes them back.
                     ("shares",),
+                    # S15 and S17 comparisons that every seat agreed to.
+                    ("circles",),
+                    ("circle_members",),
                 ],
             )
 

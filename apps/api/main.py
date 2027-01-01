@@ -19,6 +19,7 @@ from apps.api import (
     admin,
     ai,
     charts,
+    circles,
     knowledge,
     overview,
     preview,
@@ -159,6 +160,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
         app.include_router(profiles.router(settings, profile_key, shelf))
         app.include_router(shares.reader(settings, profile_key))
         app.include_router(shares.router(settings, profile_key))
+        app.include_router(circles.router(settings, profile_key))
         app.include_router(readings.router(settings, profile_key, shelf))
         app.include_router(threads.router(settings, profile_key, shelf))
         if usage:

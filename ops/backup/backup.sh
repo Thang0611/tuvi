@@ -118,6 +118,11 @@ DO $$ BEGIN
 END $$;
 -- A link that was taken back after the backup must not open again.
 DELETE FROM tuvi.shares;
+-- A circle may have been left or closed after the backup. No list says which, so every one closes
+-- and the reason is kept. Its open invitations stop working with it.
+UPDATE tuvi.circles SET closed_at = clock_timestamp(), closed_reason = 'restore'
+    WHERE closed_at IS NULL;
+UPDATE tuvi.circle_members SET invite_hash = NULL WHERE invite_hash IS NOT NULL;
 SELECT 'accounts=' || (SELECT count(*) FROM tuvi.accounts)
     || ' profiles=' || (SELECT count(*) FROM tuvi.profiles)
     || ' revision=' || (SELECT version_num FROM tuvi.alembic_version);

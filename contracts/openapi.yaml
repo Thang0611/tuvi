@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.17.0
+  version: 1.18.0
 paths:
   /health/live:
     get:
@@ -4335,6 +4335,404 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/circles:
+    get:
+      operationId: listCircles
+      description: Các vòng mình tạo hoặc đang ngồi trong đó. Không mở lá số và không kèm tên.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleList'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    post:
+      operationId: createCircle
+      description: Tạo vòng 2 đến 5 chỗ, vòng tình yêu chỉ 2 chỗ. Mỗi chỗ là một hồ sơ của người tạo hoặc một lời mời. Mã mời chỉ trả một lần, máy chủ chỉ giữ giá trị băm, dùng một lần trong 7 ngày. Tối đa 10 vòng mới mỗi ngày theo giờ Việt Nam, mở lại lúc 0 giờ (TOO_MANY_CIRCLES). Trùng hồ sơ trả DUPLICATE_PROFILE.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleRequest'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleCreated'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/circles/{id}:
+    get:
+      operationId: readCircle
+      description: Kiểm lại quyền ở mỗi lần đọc. Lá số và dữ kiện theo cặp chỉ có khi mọi chỗ đã nhận, mọi hồ sơ còn và vòng chưa đóng. Người ngoài nhận 404.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    delete:
+      operationId: deleteCircle
+      description: Người tạo xóa vòng cho tất cả. Không trả lại lượt trong ngày.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                additionalProperties: false
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/circles/{id}/withdraw:
+    post:
+      operationId: withdrawFromCircle
+      description: Một người rút mọi chỗ của mình. Phần đối chiếu biến mất với tất cả từ lần đọc kế tiếp.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                additionalProperties: false
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/circles/{id}/swap:
+    post:
+      operationId: swapCircleRoles
+      description: Người tạo đổi vai của vòng 2 chỗ. Vòng đông hơn trả NOT_A_PAIR.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                additionalProperties: false
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/invitations/look:
+    post:
+      operationId: lookAtInvitation
+      description: Xem lời mời trước khi nhận. Chỉ có bối cảnh, vai, nhãn và hạn. Mã sai, hết hạn, đã dùng và vòng đã đóng cùng trả 404.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      description: Nhận lời mời bằng hồ sơ của chính mình, theo đúng phiên bản thông báo đã đọc.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              - profile_id
+              - notice_version
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                profile_id:
+                  type: string
+                  format: uuid
+                notice_version:
+                  type: string
+                  const: circle-v1
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - id
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/invitations/decline:
+    post:
+      operationId: declineInvitation
+      description: Từ chối. Mã không dùng được nữa và không ghi lại ai đã từ chối.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                additionalProperties: false
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
 components:
   securitySchemes:
     previewHeader:
@@ -4379,6 +4777,565 @@ components:
         type: string
         const: no-store
   schemas:
+    CircleRequest:
+      type: object
+      required:
+      - context
+      - permitted
+      - seats
+      additionalProperties: false
+      properties:
+        context:
+          type: string
+          enum:
+          - tinh_yeu
+          - doi_tac
+          - quan_ly
+          - dong_nghiep
+          - gia_dinh
+          - ban_be
+        permitted:
+          type: boolean
+          const: true
+          description: Người tạo xác nhận được phép dùng các lá số này
+        seats:
+          type: array
+          items:
+            oneOf:
+            - type: object
+              required:
+              - role
+              - profile_id
+              additionalProperties: false
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - nguoi_yeu
+                  - doi_tac
+                  - quan_ly
+                  - cong_su
+                  - dong_nghiep
+                  - cha_me
+                  - con
+                  - anh_chi_em
+                  - vo_chong
+                  - nguoi_than
+                  - ban
+                profile_id:
+                  type: string
+                  format: uuid
+            - type: object
+              required:
+              - role
+              - label
+              additionalProperties: false
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - nguoi_yeu
+                  - doi_tac
+                  - quan_ly
+                  - cong_su
+                  - dong_nghiep
+                  - cha_me
+                  - con
+                  - anh_chi_em
+                  - vo_chong
+                  - nguoi_than
+                  - ban
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+          minItems: 2
+          maxItems: 5
+    CircleCreated:
+      type: object
+      required:
+      - id
+      - invitations
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        invitations:
+          type: array
+          items:
+            type: object
+            required:
+            - seat
+            - token
+            - expires_at
+            additionalProperties: false
+            properties:
+              seat:
+                type: integer
+                minimum: 1
+                maximum: 5
+              token:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              expires_at:
+                type: string
+                format: date-time
+    CircleList:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - context
+            - created_at
+            - mine
+            - size
+            - status
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              context:
+                type: string
+                enum:
+                - tinh_yeu
+                - doi_tac
+                - quan_ly
+                - dong_nghiep
+                - gia_dinh
+                - ban_be
+              created_at:
+                type: string
+                format: date-time
+              mine:
+                type: boolean
+              size:
+                type: integer
+                minimum: 1
+                maximum: 5
+              status:
+                type: string
+                enum:
+                - ready
+                - waiting
+                - declined
+                - withdrawn
+                - expired
+                - closed
+          maxItems: 100
+    Circle:
+      type: object
+      required:
+      - id
+      - context
+      - created_at
+      - mine
+      - status
+      - seats
+      - charts
+      - pairs
+      - score
+      - score_note
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        context:
+          type: string
+          enum:
+          - tinh_yeu
+          - doi_tac
+          - quan_ly
+          - dong_nghiep
+          - gia_dinh
+          - ban_be
+        created_at:
+          type: string
+          format: date-time
+        mine:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - ready
+          - waiting
+          - declined
+          - withdrawn
+          - expired
+          - closed
+        seats:
+          type: array
+          items:
+            type: object
+            required:
+            - seat
+            - role
+            - state
+            - mine
+            - label
+            - name
+            - expires_at
+            additionalProperties: false
+            properties:
+              seat:
+                type: integer
+                minimum: 1
+                maximum: 5
+              role:
+                type: string
+                enum:
+                - nguoi_yeu
+                - doi_tac
+                - quan_ly
+                - cong_su
+                - dong_nghiep
+                - cha_me
+                - con
+                - anh_chi_em
+                - vo_chong
+                - nguoi_than
+                - ban
+              state:
+                type: string
+                enum:
+                - invited
+                - accepted
+                - declined
+                - withdrawn
+                - expired
+              mine:
+                type: boolean
+              label:
+                type:
+                - string
+                - 'null'
+              name:
+                type:
+                - string
+                - 'null'
+              expires_at:
+                type:
+                - string
+                - 'null'
+                format: date-time
+        charts:
+          type: array
+          items:
+            type: object
+            required:
+            - seat
+            - name
+            - birth_date
+            - status
+            - rules_version
+            - palaces
+            additionalProperties: false
+            properties:
+              seat:
+                type: integer
+                minimum: 1
+                maximum: 5
+              name:
+                type: string
+              birth_date:
+                type: 'null'
+              status:
+                type: string
+              rules_version:
+                type: string
+              palaces:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - name
+                  - branch
+                  - body
+                  - stars
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    branch:
+                      type: string
+                    body:
+                      type: boolean
+                    stars:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                        - name
+                        - brightness
+                        additionalProperties: false
+                        properties:
+                          name:
+                            type: string
+                          brightness:
+                            type:
+                            - string
+                            - 'null'
+                minItems: 12
+                maxItems: 12
+        pairs:
+          type: array
+          items:
+            type: object
+            required:
+            - a
+            - b
+            - stem
+            - branch
+            - element
+            - topics
+            additionalProperties: false
+            properties:
+              a:
+                type: integer
+                minimum: 1
+                maximum: 5
+              b:
+                type: integer
+                minimum: 1
+                maximum: 5
+              stem:
+                type: object
+                required:
+                - a
+                - b
+                - relations
+                additionalProperties: false
+                properties:
+                  a:
+                    type: string
+                  b:
+                    type: string
+                  relations:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                      - cung_can
+                      - can_hop
+                      - can_xung
+              branch:
+                type: object
+                required:
+                - a
+                - b
+                - relations
+                additionalProperties: false
+                properties:
+                  a:
+                    type: string
+                  b:
+                    type: string
+                  relations:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                      - cung_chi
+                      - luc_hop
+                      - tam_hop
+                      - luc_xung
+                      - luc_hai
+                      - tuong_hinh
+                      - tu_hinh
+              element:
+                type: object
+                required:
+                - a
+                - b
+                - kind
+                - by
+                additionalProperties: false
+                properties:
+                  a:
+                    type: object
+                    required:
+                    - name
+                    - element
+                    additionalProperties: false
+                    properties:
+                      name:
+                        type: string
+                      element:
+                        type: string
+                  b:
+                    type: object
+                    required:
+                    - name
+                    - element
+                    additionalProperties: false
+                    properties:
+                      name:
+                        type: string
+                      element:
+                        type: string
+                  kind:
+                    type: string
+                    enum:
+                    - hoa
+                    - sinh
+                    - khac
+                  by:
+                    type:
+                    - string
+                    - 'null'
+                    enum:
+                    - a
+                    - b
+                    - null
+              topics:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - a
+                  - b
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                      enum:
+                      - luc_hut
+                      - bat_dong
+                      - hoa_giai
+                      - vai_tro
+                      - thoi_diem
+                      - gan_bo
+                      - hop_tac
+                      - song_chung
+                      - ap_luc
+                      - giao_tiep
+                      - boi_canh
+                    a:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                        - name
+                        - branch
+                        - body
+                        - stars
+                        additionalProperties: false
+                        properties:
+                          name:
+                            type: string
+                          branch:
+                            type: string
+                          body:
+                            type: boolean
+                          stars:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                              - name
+                              - brightness
+                              additionalProperties: false
+                              properties:
+                                name:
+                                  type: string
+                                brightness:
+                                  type:
+                                  - string
+                                  - 'null'
+                    b:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                        - name
+                        - branch
+                        - body
+                        - stars
+                        additionalProperties: false
+                        properties:
+                          name:
+                            type: string
+                          branch:
+                            type: string
+                          body:
+                            type: boolean
+                          stars:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                              - name
+                              - brightness
+                              additionalProperties: false
+                              properties:
+                                name:
+                                  type: string
+                                brightness:
+                                  type:
+                                  - string
+                                  - 'null'
+                minItems: 11
+                maxItems: 11
+          maxItems: 10
+        score:
+          type: 'null'
+        score_note:
+          type: string
+    Invitation:
+      type: object
+      required:
+      - context
+      - role
+      - label
+      - expires_at
+      - notice_version
+      additionalProperties: false
+      properties:
+        context:
+          type: string
+          enum:
+          - tinh_yeu
+          - doi_tac
+          - quan_ly
+          - dong_nghiep
+          - gia_dinh
+          - ban_be
+        role:
+          type: string
+          enum:
+          - nguoi_yeu
+          - doi_tac
+          - quan_ly
+          - cong_su
+          - dong_nghiep
+          - cha_me
+          - con
+          - anh_chi_em
+          - vo_chong
+          - nguoi_than
+          - ban
+        label:
+          type:
+          - string
+          - 'null'
+        expires_at:
+          type: string
+          format: date-time
+        notice_version:
+          type: string
     ProfilePlace:
       type: object
       required:
@@ -4662,7 +5619,8 @@ components:
             NOT_TOLD, QUESTION_RUNNING. Khi có bán hàng: PAYMENT_REQUIRED, QUESTIONS_USED_UP,
             SHOP_CLOSED, QUOTE_EXPIRED, XU_SHORT, ALREADY_OPEN, ALREADY_PAID, TOO_MANY_ORDERS,
             DELIVERED, READING_RUNNING, QUESTIONS_USED. Với báo cáo: YEAR_OUT_OF_RANGE,
-            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS.
+            REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS. Với vòng so sánh:
+            DUPLICATE_PROFILE, TOO_MANY_CIRCLES, NOT_A_PAIR.
           type: string
         request_id:
           type: string
