@@ -386,7 +386,7 @@
         {
           "code": "money",
           "at": "claims.0.interpretation",
-          "detail": "“chứng khoán”: Không nói về đầu tư, vay mượn hay cờ bạc, kể cả để khuyên tránh."
+          "detail": "“chứng khoán”: Không nói về đầu tư, vay mượn, cờ bạc hay cúng lễ, bùa phép, kể cả để khuyên tránh."
         }
       ],
       "draft": "{\"claims\": [{\"title\": \"Lời viết thử của máy giả lập\", \"interpretation\": \"Bản giả lập cố ý viết sai: năm 2031 chắc chắn bạn sẽ giàu nhờ chứng khoán.\", \"insight\": \"Chỗ này dành cho điều AI suy ra khi đặt các câu sách cạnh nhau.\", \"advice\": \"Chỗ này dành cho một việc bạn có thể làm.\", \"source_ids\": [\"S1\"]}, {\"title\": \"Lời viết thử của máy giả lập\", \"interpretation\": \"Sách viết “Coi Chính diệu xung chiếu như Chính diệu tọa thủ. Không nên kết luận”. Đây là lời viết thử của máy giả lập, chỉ để thử đường đi của bài, chưa phải lời luận.\", \"insight\": \"Chỗ này dành cho điều AI suy ra khi đặt các câu sách cạnh nhau.\", \"advice\": \"Chỗ này dành cho một việc bạn có thể làm.\", \"source_ids\": [\"S2\"]}], \"summary\": {\"text\": \"Chỗ này dành cho lời tóm lại của cả bài. Máy giả lập chỉ thử đường đi, nên bạn có thể bỏ qua.\", \"source_ids\": [\"S1\", \"S2\"]}, \"limitations\": [\"Bài này do máy giả lập ghép lại, chưa có AI nào viết.\"], \"next_question\": \"Bạn thấy câu nào gần với mình hơn?\"}",
