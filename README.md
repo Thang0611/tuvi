@@ -1,4 +1,6 @@
-# Tử Vi AI · Nền tảng S00, trang chủ S01, đối chiếu lịch S02 và trình đọc mẫu S03
+# Tử Vi AI
+
+Mã đã có từ S00 đến S09. Tài khoản, AI và cửa hàng mới chạy ở Development, production để tắt. Việc tiếp theo nằm ở [docs/tuvi/roadmap.md](docs/tuvi/roadmap.md).
 
 Từ ngày 30/12/2026, lịch và lá số được tính thật cho mọi ngày sinh 1900–2100 ở dạng bản phát triển chưa đối chứng. Mục [E01](#e01--lịch-âm-và-bộ-lập-lá-số-thật-bản-phát-triển) mô tả hành vi hiện hành. Các mục S02–S04 bên dưới ghi lại giai đoạn lá số mẫu và chỉ còn đúng ở phần không bị E01 thay.
 

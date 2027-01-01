@@ -91,7 +91,7 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   6. Sổ xu và bảng giá chỉ thêm, không sửa, không xóa, kể cả với chủ bảng. Nhân viên không có đường nào chạm vào số dư.
   7. Mã QR do máy chủ tự dựng theo chuẩn VietQR. Không gọi dịch vụ ảnh ngoài, nên mã đơn và số tiền không lọt ra ngoài.
   8. Sổ xu (FR-61, vốn ở S13) làm luôn ở S09 vì hoàn tiền bằng xu cần nó. Gửi lại thông báo của FR-76 chờ S10, vì chưa có kênh gửi.
-  9. Còn để ngỏ trước khi bán thật: ai mua trọn lá số, đọc một phần rồi trả lại các phần khác thì phần đó chỉ tốn 9 xu và còn kèm 2 câu hỏi, rẻ hơn mua lẻ 15 xu. Người đó phải trả đủ tiền trước, và phần trả lại vẫn là xu trong ví. Bản này chấp nhận như vậy. Hai cách khác: hạ giá mua lẻ xuống 9 xu ở trang quản trị, hoặc chỉ cho trả lại khi chưa đọc phần nào.
+  9. Chủ dự án đồng ý giữ như hiện tại ngày 01/01/2027: ai mua trọn lá số, đọc một phần rồi trả lại các phần khác thì phần đó chỉ tốn 9 xu và còn kèm 2 câu hỏi, rẻ hơn mua lẻ 15 xu. Người đó phải trả đủ tiền trước, và phần trả lại vẫn là xu trong ví. Nếu sau này bị lợi dụng thì có hai cách khác: hạ giá mua lẻ xuống 9 xu ở trang quản trị, hoặc chỉ cho trả lại khi chưa đọc phần nào.
 
 [1] https://tuvithienluong.com/bang-gia/ · https://tuvithienluong.com/chinh-sach-cham-dut-dich-vu-va-hoan-tien/ · [2] https://tuviai.app/thanh-toan
 
@@ -106,8 +106,8 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
 | D05 | S05 | Phụ trách dữ liệu | Mục đích, đối tượng, thời hạn lưu, xóa, quyền hỗ trợ, bản sao lưu | Chưa mở lưu hồ sơ khách |
 | D06 | S07 | Biên tập và kỹ thuật | Quyền khai thác sách, nguồn duyệt, nhà cung cấp AI, dữ liệu gửi ra, trần chi phí | Chỉ dùng nội dung mẫu có quyền |
 | D07 | S08 | Chủ sản phẩm | Đã quyết 01/01/2027, xem trên. Còn chờ: lời cam kết hỗ trợ trên trang bán | Chỉ cấp quyền thử nội bộ |
-| D08 | S09 | Vận hành và tài chính | Đã chọn cổng và cách hoàn, xem trên. Còn chờ: đăng ký kinh doanh, hỏi SePay về ngành hàng, tài khoản nhận tiền | Giữ thanh toán thật ở trạng thái tắt |
-| D09 | S10 | Vận hành | Thời gian giao, thời hạn tệp, thu hồi, gửi lại và kênh báo lỗi | Không niêm yết PDF |
+| D08 | S09 | Vận hành và tài chính | Đã chọn cổng và cách hoàn, xem trên. Còn chờ: đăng ký kinh doanh, xác nhận thông báo trang bán hàng trước khi vận hành (Nghị định 248/2026/NĐ-CP, Điều 23), hỏi SePay về ngành hàng, tài khoản nhận tiền | Giữ thanh toán thật ở trạng thái tắt |
+| D09 | S10 | Vận hành | Thời gian giao, thời hạn tệp, thu hồi, gửi lại và kênh báo lỗi. Đề nghị ở bước 2 của [roadmap.md](roadmap.md), chờ chủ dự án | Không niêm yết PDF |
 | D10 | S11–S20 | Chủ từng mô-đun | Quyền chia sẻ, xu, hệ lịch, luật theo từng môn và ca đối chứng riêng | Chỉ mở sản phẩm đủ điều kiện |
 
 ## Mẫu quyết định

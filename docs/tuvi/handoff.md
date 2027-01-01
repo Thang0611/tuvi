@@ -1,6 +1,6 @@
 # Sổ bàn giao
 
-Đang kiểm chứng S02 trên feature/S02-birth-preview từ c183442. D01 và D02 đã duyệt thủ công theo decisions.md. D03 chờ chuyên gia. Chưa đóng mốc hoặc phát hành. Xem mục S02 cuối sổ.
+Hiện trạng ngày 01/01/2027: mã đã có từ S00 đến S09 trên `feature/S07-deep-reading`, chủ dự án chưa nghiệm thu chính thức từ S06. Bước tiếp theo ở [roadmap.md](roadmap.md). Các mục bên dưới xếp theo thời gian, mục cũ mô tả trạng thái lúc ghi.
 
 | Mốc và FR | Nhánh và commit | Tệp và người ghi | Hợp đồng | Test và bằng chứng | Điểm chặn | Bước tiếp |
 |---|---|---|---|---|---|---|
@@ -458,7 +458,7 @@ Kết quả ngày 01/01/2027:
 - Rà soát độc lập phần máy chủ, một tác tử chỉ đọc: không có đường nào lấy được xu hay bài miễn phí. Năm điểm, xử lý như sau:
   1. Worker nghỉ quá 3 ngày thì có thể sót khoản tiền mất tin. Đã sửa: luôn đọc lại từ lần đọc trọn gần nhất.
   2. Một khách có hàng nghìn lá số giữ khóa tiền chung tới 1,3 giây. Đã sửa: nhả khóa rồi mới dựng câu trả lời, và chỉ mở đúng lá số của đơn.
-  3. Mua trọn, đọc một phần rồi trả phần còn lại thì rẻ hơn mua lẻ. Để chủ dự án chọn, xem mục 9 của S09 trong [decisions.md](decisions.md).
+  3. Mua trọn, đọc một phần rồi trả phần còn lại thì rẻ hơn mua lẻ. Chủ dự án đồng ý giữ như vậy ngày 01/01/2027.
   4. Bán câu hỏi lúc phần hỏi đáp đang tắt. Đã sửa: không báo giá.
   5. Tiền ra không khớp yêu cầu hoàn nào thì không ai thấy. Đã sửa: hiện ở **Việc đang chờ**, và bỏ qua được khi đó là phí ngân hàng.
   - Thêm một lời nhắc: worker viết bài dùng chung vai trò cơ sở dữ liệu với worker đối soát. Từ nay ghi tiền cần thêm `shop_key`, worker viết bài không có khóa này.
@@ -476,5 +476,7 @@ Chưa kiểm được:
 - Trình đọc màn hình, và trình duyệt khác Chromium.
 
 Trước khi bán thật: lời "Chế độ thử" là chữ viết sẵn trong trang và trường `test` luôn đúng, nên phải sửa mã mới bỏ được. Lời về tiền và xu ở `/bang-gia` cần chủ dự án đọc lại cùng các trang chính sách.
+
+Kế hoạch các bước sau S09 nằm ở [roadmap.md](roadmap.md). Phiên chính ghi `docs/tuvi/{roadmap,decisions,handoff}.md`. S10 chưa bắt đầu.
 
 [1] https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc · [2] https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook · [3] https://developer.sepay.vn/vi/sepay-api/v2/giao-dich/danh-sach · [4] https://developer.sepay.vn/vi/sepay-api/v2/hoan-tien · [5] https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh · [6] https://sepay.vn/terms-of-service.html
