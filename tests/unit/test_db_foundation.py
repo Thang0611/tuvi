@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0013_threads"
+REVISION = "0014_shop"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -192,6 +192,14 @@ class FoundationTest(TemporaryPostgres):
                     ("threads",),
                     ("turns",),
                     ("ticket_shares",),
+                    # S09 shop. The API adds quotes and prices, and money moves in functions only.
+                    ("shop_settings",),
+                    ("prices",),
+                    ("orders",),
+                    ("grants",),
+                    ("transfers",),
+                    ("refunds",),
+                    ("xu_entries",),
                 ],
             )
 

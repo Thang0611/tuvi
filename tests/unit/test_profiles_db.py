@@ -197,7 +197,8 @@ class ProfileTest(AccountCase):
         draft = self.draft(owner)
         path = PROFILES + "/" + self.claim(owner, draft).json()["id"]
         self.assertEqual(
-            owner.get(path + "/impact").json(), {"readings": 0, "chat": 0, "pairs": 0, "pdfs": 0}
+            owner.get(path + "/impact").json(),
+            {"readings": 0, "chat": 0, "pairs": 0, "pdfs": 0, "paid": 0},
         )
         password = {"password": PASSWORD}
         self.assertEqual(

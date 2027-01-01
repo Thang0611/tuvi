@@ -114,7 +114,7 @@ class BackupTest(TemporaryPostgres):
         self.assertTrue(ok)
         self.assertEqual(
             detail,
-            "reapplied=1 staff_revoked=1 accounts=2 profiles=1 revision=0013_threads",
+            "reapplied=1 staff_revoked=1 accounts=2 profiles=1 revision=0014_shop",
         )
         self.assertEqual(list(self.work.glob("drill*")), [])
         # The live database was only read.
