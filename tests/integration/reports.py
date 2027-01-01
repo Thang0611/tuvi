@@ -256,7 +256,7 @@ def exercise_reports(
     order = buy_whole(guest, bank, away, private)
     third = str(ask(away, year)["id"])
     sql(
-        "UPDATE tuvi.readings SET state='needs_review', reason='failed_check', "
+        "UPDATE tuvi.readings SET state='needs_review', reason='failed_check', reserved=0, "
         f"finished_at=clock_timestamp() WHERE profile_id='{away}' AND palace='quan_loc'"
     )
     (grant,) = [one for one in shown(guest, order)["grants"] if one["section"] == "quan_loc"]
