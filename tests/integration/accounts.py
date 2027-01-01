@@ -154,7 +154,7 @@ def exercise_accounts(
     search = {"search": "A\u0301NH", "sort": "name", "page": 1}
     assert owner.request("POST", "/v1/me/history/search", 200, search)["items"] == copies[:1]
     assert other.request("POST", "/v1/me/history/search", 200, search)["items"] == []
-    impact = {"readings": 0, "chat": 0, "pairs": 0, "pdfs": 0}
+    impact = {"readings": 0, "chat": 0, "pairs": 0, "pdfs": 0, "paid": 0}
     assert owner.request("GET", profile + "/impact", 200) == impact
     exported = owner.request("POST", profile + "/export", 200, {"password": PASSWORD})
     assert exported["id"] == ident and exported["name"] == PRIVATE_NAME

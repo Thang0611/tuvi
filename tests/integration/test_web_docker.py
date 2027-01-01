@@ -9,6 +9,7 @@ import tempfile
 import time
 from base64 import b64encode
 from pathlib import Path
+from secrets import token_hex
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -24,17 +25,23 @@ from tests.integration.platform_db import exercise_database
 from tests.integration.platform_edge import Edge, rollback, verify_logs
 from tests.integration.preview import exercise_preview
 from tests.integration.readings import exercise_readings
+from tests.integration.shop import ENV as SHOP_ENV
+from tests.integration.shop import exercise_shop
 from tests.integration.tickets import exercise_tickets
 from tests.integration.worker_network import release_network
 
 ROOT = Path(__file__).resolve().parents[2]
 # Stages with accounts, then those of them with a staff area, then those with articles.
-ACCOUNTS = {"S05", "S06", "S07", "S08"}
-STAFF = {"S06", "S07", "S08"}
-ARTICLES = {"S07", "S08"}
+ACCOUNTS = {"S05", "S06", "S07", "S08", "S09"}
+STAFF = {"S06", "S07", "S08", "S09"}
+ARTICLES = {"S07", "S08", "S09"}
 OFFSITE = [
     *("-f", "compose.offsite.yaml"),
     *("-f", "tests/integration/compose.offsite.yaml"),
+]
+SHOP = [
+    *("-f", "compose.shop.yaml"),
+    *("-f", "tests/integration/compose.shop.yaml"),
 ]
 
 
@@ -94,6 +101,11 @@ def test_ticket_lifecycle() -> None:
     lifecycle(https=True, stage="S08")
 
 
+@pytest.mark.skipif(os.getenv("TUVI_S09_TEST") != "1", reason="Shop Docker opt-in")
+def test_shop_lifecycle() -> None:
+    lifecycle(https=True, stage="S09")
+
+
 def lifecycle(*, https: bool, stage: str = "S00") -> None:
     test_web_entrypoint()
     project = "tuviqa" + uuid4().hex
@@ -143,6 +155,12 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s07")
     if stage == "S08":
         run(sys.executable, "ops/scripts/init-secrets.py", "--add-s08")
+    if stage == "S09":
+        # The gateway is a container of this project. Nothing leaves the machine, and no money moves.
+        env.update(SHOP_ENV)
+        run(sys.executable, "ops/scripts/init-secrets.py", "--add-s09")
+        made_up = token_hex(32)
+        run(sys.executable, "ops/scripts/init-secrets.py", "--add-sepay", given=made_up)
     if stage == "S06":
         # The bucket is a container of this project. Nothing leaves the machine.
         env.update(
@@ -177,6 +195,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             *(["-f", "compose.readings.yaml"] if stage in ARTICLES else []),
             *(["-f", "compose.tickets.yaml"] if stage == "S08" else []),
             *(OFFSITE if stage == "S06" else []),
+            *(SHOP if stage == "S09" else []),
             "--profile",
             "workers",
             *args,
@@ -219,6 +238,7 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
             *(["backup"] if stage in STAFF else []),
             *(["store", "offsite"] if stage == "S06" else []),
             *(["worker-readings"] if stage in ARTICLES else []),
+            *(["bank", "shop-worker"] if stage == "S09" else []),
             timeout=180,
         )
         address = compose("port", public, str(target))
@@ -259,6 +279,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 secrets.append("qa-offsite-secret-value")
             if stage in ARTICLES:
                 services.append("worker-readings")
+            if stage == "S09":
+                services.extend(["shop-worker", "bank"])
             if stage in {"S02", "S03", "S04"} | ACCOUNTS:
                 secrets.extend(chart_private)
                 services.append("postgres")
@@ -314,7 +336,10 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
                 assert line and json.loads(line)["phase"] == name
 
             try:
-                if stage == "S08":
+                if stage == "S09":
+                    assert edge
+                    exercise_shop(run, compose, edge, phase, healthy, chart_private, directory)
+                elif stage == "S08":
                     assert edge
                     exercise_tickets(run, compose, edge, phase, healthy, chart_private, directory)
                 elif stage == "S07":
@@ -372,6 +397,8 @@ def lifecycle(*, https: bool, stage: str = "S00") -> None:
         release_network(run, project, frontend=True)
         if stage == "S06":
             release_network(run, project, kind="egress")
+        if stage == "S09":
+            release_network(run, project, kind="gateway")
     for volume in config["volumes"].values():
         assert (
             run("docker", "volume", "inspect", "-f", "{{.Name}}", volume["name"]) == volume["name"]
