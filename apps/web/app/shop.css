@@ -204,6 +204,8 @@
 }
 
 /* A code for xu: the field and its button on one line where there is room */
-.shop-gift { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 8px }
+.shop .shop-gift { padding: 0; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 8px }
 .shop .shop-gift label { flex: 1 1 14rem; max-width: 22rem; margin: 0 }
-.shop-gift input { display: block; width: 100%; min-height: 48px; margin-top: 6px; text-transform: uppercase }
+.shop-gift input {
+  display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 10px 12px; text-transform: uppercase;
+  color: var(--ink); background: white; border: 1px solid #788d8c; border-radius: 8px }

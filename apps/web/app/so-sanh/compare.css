@@ -2,9 +2,10 @@
 .compare-list, .compare-seats { padding: 0 }
 .compare-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .5rem }
 .compare-list li > div { min-inline-size: 0 }
+.compare-list li > button { flex: none }
 .compare-list p { margin: 0 }
 .compare-seats li { display: block; padding-block: .25rem }
-.compare-form { display: grid; gap: .75rem }
+.account-card > form.compare-form.compare-form { display: grid; gap: .75rem; padding: 0; max-inline-size: 40rem }
 .compare-form label { margin: 0 }
 .compare-form fieldset { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .75rem; align-items: end; min-inline-size: 0; margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: 10px }
 .compare-form .compare-check { display: flex; align-items: center; gap: .75rem; min-block-size: 44px }
