@@ -1,0 +1,50 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000b1",
+      "state": "paid",
+      "product": "tron_la_so",
+      "product_name": "Trọn lá số",
+      "profile": {
+        "id": "00000000-0000-4000-8000-0000000000a1",
+        "name": "Hồ sơ mẫu"
+      },
+      "sections": [
+        {
+          "id": "menh",
+          "name": "Mệnh"
+        },
+        {
+          "id": "quan_loc",
+          "name": "Quan Lộc"
+        },
+        {
+          "id": "cong_viec",
+          "name": "Công việc"
+        }
+      ],
+      "questions": 6,
+      "tops_up": 0,
+      "total_xu": 27,
+      "total_vnd": 27000,
+      "pay": "bank",
+      "created_at": "2027-01-01T03:00:00Z",
+      "paid_at": "2027-01-01T03:05:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000b2",
+      "state": "paid",
+      "product": "nap_vua",
+      "product_name": "Nạp 100 xu",
+      "profile": null,
+      "sections": [],
+      "questions": 0,
+      "tops_up": 105,
+      "total_xu": 100,
+      "total_vnd": 100000,
+      "pay": "bank",
+      "created_at": "2026-12-31T03:00:00Z",
+      "paid_at": "2026-12-31T03:02:00Z"
+    }
+  ]
+}

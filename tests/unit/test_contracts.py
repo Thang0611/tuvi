@@ -74,12 +74,32 @@ def test_openapi() -> None:
         "/v1/admin/ai/trial": {"post"},
         "/v1/admin/tickets": {"get"},
         "/v1/admin/tickets/{id}": {"get", "put"},
+        "/v1/quotes": {"post"},
+        "/v1/orders": {"get", "post"},
+        "/v1/orders/{id}": {"get"},
+        "/v1/orders/{id}/cancel": {"post"},
+        "/v1/grants/{id}/return": {"post"},
+        "/v1/wallet": {"get"},
+        "/v1/admin/sales": {"get", "put"},
+        "/v1/admin/prices": {"post"},
+        "/v1/admin/orders": {"get"},
+        "/v1/admin/transfers": {"get"},
+        "/v1/admin/transfers/{id}/settle": {"post"},
+        "/v1/admin/transfers/{id}/refund": {"post"},
+        "/v1/admin/refunds/{id}/cancel": {"post"},
         "/v1/admin/metrics": {"get"},
         "/v1/admin/audit": {"get"},
         "/v1/admin/deletions/{id}": {"get"},
     }
     tickets = {"/v1/tickets", "/v1/tickets/lookup"}
-    assert set(spec["paths"]) == expected.keys() | account_methods.keys() | tickets
+    # Neither needs an account. What the gateway sends is known by its signature.
+    shop = {"/v1/products": ("get", []), "/v1/payments/webhook": ("post", ["gatewaySignature"])}
+    assert set(spec["paths"]) == expected.keys() | account_methods.keys() | tickets | shop.keys()
+    for path, (method, wanted) in shop.items():
+        assert set(spec["paths"][path]) == {method}
+        assert [name for one in spec["paths"][path][method]["security"] for name in one][
+            :1
+        ] == wanted
     for path in tickets:
         assert set(spec["paths"][path]) == {"post"}
         # A guest needs no cookie at all. The header is what another site cannot send.

@@ -1,0 +1,14 @@
+{
+  "id": 92704,
+  "gateway": "Ngân hàng thử",
+  "transactionDate": "2027-01-01 10:04:40",
+  "accountNumber": "0000000001",
+  "subAccount": null,
+  "code": "TVA2345ABCD",
+  "content": "TVA2345ABCD chuyen tien",
+  "transferType": "in",
+  "description": "BankAPINotify TVA2345ABCD chuyen tien",
+  "transferAmount": 27000,
+  "accumulated": 27000,
+  "referenceCode": "FT27001000001"
+}

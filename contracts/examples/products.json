@@ -1,0 +1,151 @@
+{
+  "mode": "open",
+  "test": true,
+  "xu_vnd": 1000,
+  "typical_sections": 11,
+  "products": [
+    {
+      "id": "tron_la_so",
+      "version": 1,
+      "name": "Trọn lá số",
+      "summary": "Mở mọi phần có đủ câu sách của một lá số, tính tiền theo số phần mở được. Mỗi phần kèm 2 câu hỏi.",
+      "xu": 9,
+      "per_section": true,
+      "questions": 2,
+      "tops_up": 0,
+      "pay": [
+        "bank",
+        "xu"
+      ],
+      "since": "2027-01-01T00:00:00Z"
+    },
+    {
+      "id": "mot_phan",
+      "version": 1,
+      "name": "Một phần",
+      "summary": "Mở một cung hoặc một chuyên đề của một lá số.",
+      "xu": 15,
+      "per_section": false,
+      "questions": 0,
+      "tops_up": 0,
+      "pay": [
+        "xu"
+      ],
+      "since": "2027-01-01T00:00:00Z"
+    },
+    {
+      "id": "cau_hoi",
+      "version": 1,
+      "name": "10 câu hỏi",
+      "summary": "Hỏi thêm về bất kỳ lá số nào đã lưu.",
+      "xu": 20,
+      "per_section": false,
+      "questions": 10,
+      "tops_up": 0,
+      "pay": [
+        "xu"
+      ],
+      "since": "2027-01-01T00:00:00Z"
+    },
+    {
+      "id": "nap_nho",
+      "version": 1,
+      "name": "Nạp 50 xu",
+      "summary": "Nhận 50 xu.",
+      "xu": 50,
+      "per_section": false,
+      "questions": 0,
+      "tops_up": 50,
+      "pay": [
+        "bank"
+      ],
+      "since": "2027-01-01T00:00:00Z"
+    },
+    {
+      "id": "nap_vua",
+      "version": 1,
+      "name": "Nạp 100 xu",
+      "summary": "Nhận 105 xu, tặng 5 xu.",
+      "xu": 100,
+      "per_section": false,
+      "questions": 0,
+      "tops_up": 105,
+      "pay": [
+        "bank"
+      ],
+      "since": "2027-01-01T00:00:00Z"
+    },
+    {
+      "id": "nap_lon",
+      "version": 1,
+      "name": "Nạp 300 xu",
+      "summary": "Nhận 330 xu, tặng 30 xu.",
+      "xu": 300,
+      "per_section": false,
+      "questions": 0,
+      "tops_up": 330,
+      "pay": [
+        "bank"
+      ],
+      "since": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "sections": [
+    {
+      "id": "menh",
+      "name": "Mệnh"
+    },
+    {
+      "id": "phu_mau",
+      "name": "Phụ Mẫu"
+    },
+    {
+      "id": "phuc_duc",
+      "name": "Phúc Đức"
+    },
+    {
+      "id": "dien_trach",
+      "name": "Điền Trạch"
+    },
+    {
+      "id": "quan_loc",
+      "name": "Quan Lộc"
+    },
+    {
+      "id": "no_boc",
+      "name": "Nô Bộc"
+    },
+    {
+      "id": "thien_di",
+      "name": "Thiên Di"
+    },
+    {
+      "id": "tai_bach",
+      "name": "Tài Bạch"
+    },
+    {
+      "id": "tu_tuc",
+      "name": "Tử Tức"
+    },
+    {
+      "id": "phu_the",
+      "name": "Phu Thê"
+    },
+    {
+      "id": "huynh_de",
+      "name": "Huynh Đệ"
+    },
+    {
+      "id": "cong_viec",
+      "name": "Công việc"
+    },
+    {
+      "id": "quan_he",
+      "name": "Quan hệ"
+    },
+    {
+      "id": "quan_ly_tien",
+      "name": "Quản lý tiền"
+    }
+  ]
+}

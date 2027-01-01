@@ -1,0 +1,93 @@
+{
+  "id": "00000000-0000-4000-8000-0000000000b1",
+  "state": "paid",
+  "product": "tron_la_so",
+  "product_name": "Trọn lá số",
+  "profile": {
+    "id": "00000000-0000-4000-8000-0000000000a1",
+    "name": "Hồ sơ mẫu"
+  },
+  "sections": [
+    {
+      "id": "menh",
+      "name": "Mệnh"
+    },
+    {
+      "id": "quan_loc",
+      "name": "Quan Lộc"
+    },
+    {
+      "id": "cong_viec",
+      "name": "Công việc"
+    }
+  ],
+  "questions": 6,
+  "tops_up": 0,
+  "total_xu": 27,
+  "total_vnd": 27000,
+  "pay": "bank",
+  "created_at": "2027-01-01T03:00:00Z",
+  "paid_at": "2027-01-01T03:05:00Z",
+  "code": "TVA7KQ2M9XC",
+  "product_version": 1,
+  "unit_xu": 9,
+  "expires_at": "2027-01-02T03:01:00Z",
+  "balance": 21,
+  "payment": null,
+  "grants": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000c1",
+      "section": {
+        "id": "menh",
+        "name": "Mệnh"
+      },
+      "questions": null,
+      "questions_left": null,
+      "xu": 9,
+      "state": "open",
+      "returnable": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000c2",
+      "section": {
+        "id": "quan_loc",
+        "name": "Quan Lộc"
+      },
+      "questions": null,
+      "questions_left": null,
+      "xu": 9,
+      "state": "open",
+      "returnable": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000c3",
+      "section": {
+        "id": "cong_viec",
+        "name": "Công việc"
+      },
+      "questions": null,
+      "questions_left": null,
+      "xu": 9,
+      "state": "returned",
+      "returnable": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000c4",
+      "section": null,
+      "questions": 4,
+      "questions_left": 3,
+      "xu": 0,
+      "state": "open",
+      "returnable": false
+    }
+  ],
+  "received": [
+    {
+      "amount_vnd": 27000,
+      "booked_at": "2027-01-01T03:04:40Z",
+      "outcome": "paid",
+      "why": "on_time",
+      "xu": 0
+    }
+  ]
+}

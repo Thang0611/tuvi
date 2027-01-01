@@ -1,0 +1,73 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000d1",
+      "direction": "in",
+      "amount_vnd": 27000,
+      "reference": "FT27001000001",
+      "booked_at": "2027-01-01T03:04:40Z",
+      "state": "paid",
+      "why": "on_time",
+      "order_code": "TVA2345ABCD",
+      "content": null,
+      "webhook": true,
+      "listed": true,
+      "xu": 0,
+      "refund": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000d2",
+      "direction": "in",
+      "amount_vnd": 50000,
+      "reference": "FT27001000002",
+      "booked_at": "2027-01-01T03:04:40Z",
+      "state": "unknown",
+      "why": null,
+      "order_code": null,
+      "content": "NGUYEN VAN THU chuyen tien",
+      "webhook": true,
+      "listed": false,
+      "xu": 0,
+      "refund": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000d3",
+      "direction": "in",
+      "amount_vnd": 26000,
+      "reference": "FT27001000003",
+      "booked_at": "2027-01-01T03:04:40Z",
+      "state": "converted",
+      "why": "short",
+      "order_code": "TVA2345ABCE",
+      "content": null,
+      "webhook": true,
+      "listed": true,
+      "xu": 26,
+      "refund": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000000d4",
+      "direction": "in",
+      "amount_vnd": 27000,
+      "reference": "FT27001000004",
+      "booked_at": "2027-01-01T03:04:40Z",
+      "state": "refunding",
+      "why": "on_time",
+      "order_code": "TVA2345ABCF",
+      "content": null,
+      "webhook": true,
+      "listed": true,
+      "xu": 0,
+      "refund": {
+        "id": "00000000-0000-4000-8000-0000000000e1",
+        "code": "TVR2345ABCD",
+        "amount_vnd": 27000,
+        "xu": 0,
+        "state": "waiting",
+        "created_at": "2027-01-01T05:00:00Z",
+        "finished_at": null
+      }
+    }
+  ],
+  "total": 4
+}

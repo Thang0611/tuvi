@@ -78,6 +78,23 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   5. Bệnh, thai nghén, sống chết, kiện tụng, đầu tư, vay mượn, cờ bạc: không luận, không mất lượt.
   6. Lời luận nặng của sách không còn bị ẩn nguyên đoạn. Chỉ câu nặng bị cắt, chỗ cắt ghi "(…)" và trang nói rõ dấu đó là gì. Quy tắc ở R67 trong [knowledge-register.md](knowledge-register.md).
   7. Cung Tật Ách không có bài luận và không nhận câu hỏi, vì chương sách này nói về bệnh và thương tật.
+- **Quyết định 01/01/2027 · D07, D08 · Chủ dự án chọn: SePay, giá theo hai trang tham khảo, hoàn bằng xu.** Nguyên lời: "1. dung seapay 2. tham khảo của tuvithienluong va tuviai 3. hoàn tiền bằng xu giông tuvithienluong".
+  1. Cổng là SePay. Phần nối cổng nằm sau một lớp chung để đổi được. Chỉ chạy chế độ thử. Bán thật cần chủ dự án quyết riêng, sau khi có đăng ký kinh doanh, hỏi SePay về ngành hàng này và mở tài khoản khách.
+  2. Một xu bằng 1.000 đồng. Xu không rút, không chuyển cho người khác, không đổi lại thành tiền.
+  3. Hoàn bằng xu là mặc định và khách tự bấm: phần nào chưa giao bài thì trả lại lúc nào cũng được, mã tự kiểm, không cần ai duyệt. Trang tuvithienluong trả xu cho lỗi của đồ mua bằng xu, còn đơn trả bằng tiền bị lỗi không sửa được thì họ trả tiền trong 7 ngày làm việc. Vì vậy hệ thống có thêm đường hoàn tiền thật cho nhân viên tài chính dùng khi cần.
+- **Lựa chọn kỹ thuật 01/01/2027 của S09 · Phiên chính chọn, chủ dự án chưa xem từng điểm.**
+  1. Giá, tính bằng xu: trọn lá số 9 một phần, kèm 2 câu hỏi mỗi phần; một phần lẻ 15; 10 câu hỏi 20; nạp 50 được 50, nạp 100 được 105, nạp 300 được 330. Căn cứ: tuvithienluong bán bộ 12 cung 99.000 đến 199.000 đồng, nạp 100.000 đồng được 105 xu, hỏi một câu 5 xu; tuviai bán một lá số một năm 49.000 đồng kèm 15 câu hỏi. Đọc ngày 01/01/2027 [1][2].
+  2. Trọn lá số tính theo số phần, không phải một giá cố định. Đo trên 120 lá số mẫu với sách đang dùng, số phần đủ câu sách ít nhất 6, giữa 11, nhiều nhất 14. Lá số ở mức giữa là 99.000 đồng. Phần không đủ câu sách không bán, Tật Ách không bao giờ bán.
+  3. Phần đã mở thì mở mãi cho lá số đó. Mỗi cung hoặc chuyên đề viết khi khách bấm, không viết sẵn cả loạt.
+  4. Chuyển thiếu, thừa, hai lần, hoặc nội dung đã mở rồi thì tiền tự đổi thành xu của người đặt, phần lẻ dưới 1.000 đồng bỏ. Chuyển đúng số nhưng muộn vẫn mua được. Khoản không có mã thì chờ nhân viên.
+  5. Ba chế độ: tắt (mọi thứ miễn phí trong lượt hằng ngày như trước), tạm dừng (không nhận đơn mới), mở. Tiền của đơn cũ luôn được ghi. Khôi phục từ bản sao lưu thì cửa hàng tự tạm dừng.
+  6. Sổ xu và bảng giá chỉ thêm, không sửa, không xóa, kể cả với chủ bảng. Nhân viên không có đường nào chạm vào số dư.
+  7. Mã QR do máy chủ tự dựng theo chuẩn VietQR. Không gọi dịch vụ ảnh ngoài, nên mã đơn và số tiền không lọt ra ngoài.
+  8. Sổ xu (FR-61, vốn ở S13) làm luôn ở S09 vì hoàn tiền bằng xu cần nó. Gửi lại thông báo của FR-76 chờ S10, vì chưa có kênh gửi.
+  9. Còn để ngỏ trước khi bán thật: ai mua trọn lá số, đọc một phần rồi trả lại các phần khác thì phần đó chỉ tốn 9 xu và còn kèm 2 câu hỏi, rẻ hơn mua lẻ 15 xu. Người đó phải trả đủ tiền trước, và phần trả lại vẫn là xu trong ví. Bản này chấp nhận như vậy. Hai cách khác: hạ giá mua lẻ xuống 9 xu ở trang quản trị, hoặc chỉ cho trả lại khi chưa đọc phần nào.
+
+[1] https://tuvithienluong.com/bang-gia/ · https://tuvithienluong.com/chinh-sach-cham-dut-dich-vu-va-hoan-tien/ · [2] https://tuviai.app/thanh-toan
+
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 
 | Mã | Muộn nhất | Chủ quyết định | Đầu ra cần lưu | Xử lý khi còn thiếu |
@@ -88,8 +105,8 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
 | D04 | S03 | Chuyên gia Tử Vi | Trường phái, bảng luật, phiên bản, nguồn đối chứng độc lập | Chặn phát hành lá số thật |
 | D05 | S05 | Phụ trách dữ liệu | Mục đích, đối tượng, thời hạn lưu, xóa, quyền hỗ trợ, bản sao lưu | Chưa mở lưu hồ sơ khách |
 | D06 | S07 | Biên tập và kỹ thuật | Quyền khai thác sách, nguồn duyệt, nhà cung cấp AI, dữ liệu gửi ra, trần chi phí | Chỉ dùng nội dung mẫu có quyền |
-| D07 | S08 | Chủ sản phẩm | Phạm vi từng gói, thời hạn, lượt chat, chính sách lỗi, cam kết hỗ trợ | Chỉ cấp quyền thử nội bộ |
-| D08 | S09 | Vận hành và tài chính | Cổng, báo giá, xác minh, đối soát, hoàn, thử tích hợp, quy trình xử lý tiền lệch | Giữ thanh toán thật ở trạng thái tắt |
+| D07 | S08 | Chủ sản phẩm | Đã quyết 01/01/2027, xem trên. Còn chờ: lời cam kết hỗ trợ trên trang bán | Chỉ cấp quyền thử nội bộ |
+| D08 | S09 | Vận hành và tài chính | Đã chọn cổng và cách hoàn, xem trên. Còn chờ: đăng ký kinh doanh, hỏi SePay về ngành hàng, tài khoản nhận tiền | Giữ thanh toán thật ở trạng thái tắt |
 | D09 | S10 | Vận hành | Thời gian giao, thời hạn tệp, thu hồi, gửi lại và kênh báo lỗi | Không niêm yết PDF |
 | D10 | S11–S20 | Chủ từng mô-đun | Quyền chia sẻ, xu, hệ lịch, luật theo từng môn và ca đối chứng riêng | Chỉ mở sản phẩm đủ điều kiện |
 
