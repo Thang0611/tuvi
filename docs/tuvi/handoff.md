@@ -573,4 +573,8 @@ Khung chung đã chốt: `POST /v1/tools/{tool}` (OpenAPI 1.16.0), bảng công 
 | S14, S16 lịch và chọn ngày | `work/s14-lich` | `src/domain/day_calendar.py`, `src/domain/day_choice.py`, `apps/web/app/lich/`, `apps/web/app/chon-ngay/`, `apps/web/lib/days.ts` |
 | S18 Bát Tự | `work/s18-bat-tu` | `src/domain/solar_terms.py`, `src/domain/bat_tu*.py`, `apps/web/app/bat-tu/`, `apps/web/lib/bat-tu.ts` |
 | S19 gieo quẻ, S12 tra sao | `work/s19-que` | `apps/web/app/gieo-que/`, `apps/web/app/que/`, `apps/web/app/sao/`, `apps/web/lib/que*.ts`, `apps/web/lib/stars.ts` |
-| Khung, S12 vận hạn, S11, S13, S15, S17, S20, ghép | `feature/S07-deep-reading`, phiên chính | tệp còn lại |
+| S15 so hai người, S17 nhóm | `work/s15-nhom` | `db/migrations/versions/0018_circles.py`, `src/application/circle.py`, `src/adapters/circles.py`, `apps/api/circles.py`, `src/domain/pairing.py`, `apps/web/app/so-sanh/`, `apps/web/app/loi-moi/`, `apps/web/lib/circles.ts`, ca kiểm cùng tên |
+| S18 báo cáo song hệ, S20 thư viện mẫu | `work/s20-mau` | `src/application/report*.py`, `src/adapters/reports.py`, `apps/api/reports.py`, `apps/worker/reports.py`, `apps/worker/*.typ`, `apps/web/app/report-*.tsx`, `apps/web/app/mau-bao-cao/`, `apps/web/lib/reports.ts`, ca kiểm cùng tên |
+| Khung, S12 vận hạn, S11, S13, S14 ngày cá nhân, ghép | `feature/S07-deep-reading`, phiên chính | tệp còn lại |
+
+S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so hai người là vòng 2 chỗ. Không có bộ trọng số được duyệt nên không chấm điểm.
