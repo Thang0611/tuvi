@@ -40,7 +40,7 @@ def test_edge_reaches_every_customer_operation() -> None:
         concrete = (
             path.replace("{id}", IDENT)
             .replace("{slug}", "huong-dan")
-            .replace("{tool}", "lich-thang")
+            .replace("{tool}", "van-han" if "/profiles/" in path else "lich-thang")
         )
         body = next((body for pattern, body in places if re.search(pattern, concrete)), None)
         assert body is not None, path

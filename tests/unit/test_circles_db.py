@@ -301,7 +301,7 @@ class CircleTest(AccountCase):
         self.assertEqual(self.accept(guest, token, theirs).status_code, 200)
         open_ident, open_token = self.pair(owner, mine)
         script = (ROOT / "ops/backup/backup.sh").read_text()
-        closing = script[script.index("-- A circle may have been left") :]
+        closing = script[script.index("-- A backup may be older than these tables.") :]
         self.admin.execute(closing[: closing.index("SELECT 'accounts='")])
         for client in (owner, guest):
             seen = self.read(client, ident)
