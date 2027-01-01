@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Mapping
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -14,6 +15,7 @@ from src.adapters import releases
 from src.adapters.knowledge import Shelf
 from src.adapters.profiles import Profiles
 from src.adapters.readings import Readings
+from src.adapters.shop import selling
 from src.adapters.writers import available
 from src.application.profiles import invalid
 from src.application.reading import (
@@ -25,6 +27,7 @@ from src.application.reading import (
     quotable,
     reading_key,
 )
+from src.application.shop import refusal, shop_key
 from src.application.topics import TOPICS
 from src.domain.rulesets import BUILTIN
 
@@ -69,6 +72,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
     owner = Owner(settings, profile_key)
     routes, store = owner.routes(), owner.store
     key, models = reading_key(profile_key), available(settings.environment, settings.writer_enabled)
+    sold = shop_key(profile_key)
 
     @routes.get(PROFILES + "/{id}/readings", operation_id="listProfileReadings")
     async def listed(request: Request, id: str) -> JSONResponse:
@@ -78,12 +82,19 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             db = profiles.session
             readings, agreed = Readings(db, key, models), await consent(profiles)
             config, counts = await readings.settings(), await counted(db, shelf, chart)
+            shop = await selling(db, sold, settings.shop_enabled)
             return JSONResponse(
                 {
                     "state": await readings.state(config),
                     "simulated": config.model in models and models[config.model].simulated,
                     "consent": agreed,
-                    "turns": await readings.turns(profiles.owner, config),
+                    "turns": await readings.turns(profiles.owner, config, bought=shop is not None),
+                    "shop": shop
+                    and {
+                        "mode": (await shop.settings()).mode,
+                        "open": await shop.opened(ident),
+                        "balance": await shop.balance(profiles.owner),
+                    },
                     "palaces": [
                         {
                             "id": palace,
@@ -119,10 +130,13 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             if not await consent(profiles):
                 raise ReadingError(403, "CONSENT_REQUIRED")
             readings = Readings(profiles.session, key, models)
+            shop = await selling(profiles.session, sold, settings.shop_enabled)
+            if shop and palace not in await shop.opened(profile):
+                raise refusal("PAYMENT_REQUIRED")
             ident = await readings.known(profiles.owner, request_key, profile, palace)
             if ident is None:
                 pack = await evidence(profiles.session, shelf, chart, palace)
-                ident = await readings.ask(profiles.owner, profile, request_key, pack)
+                ident = await readings.ask(profiles.owner, profile, request_key, pack, shop)
             reading = await readings.read(profiles.owner, ident)
             return JSONResponse(reading, 202 if reading["finished_at"] is None else 200)
 
@@ -133,6 +147,11 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             reading = await Readings(profiles.session, key, models).read(profiles.owner, ident)
             if not await consent(profiles):
                 raise ReadingError(403, "CONSENT_REQUIRED")
+            shop = await selling(profiles.session, sold, settings.shop_enabled)
+            # An answer was paid for with its question and stays.
+            if shop and reading["question"] is None:
+                if reading["palace"] not in await shop.opened(UUID(reading["profile_id"])):
+                    raise refusal("PAYMENT_REQUIRED")
             return JSONResponse(reading)
 
     return routes

@@ -11,8 +11,7 @@ from urllib.parse import quote
 ROLES = ("editor", "support", "finance", "admin")
 # A permission is granted only when a listed role needs it for its own work. Nobody gets the
 # content of a profile, a birth date or a chat from any of these, unless its owner sent it along
-# with a ticket. orders:read and orders:refund
-# are named now so the split is fixed before S09 builds the endpoints.
+# with a ticket.
 PERMISSIONS: dict[str, frozenset[str]] = {
     "releases:read": frozenset({"editor", "admin"}),
     # The owner decided on 2026-12-31 that nobody signs a rule change: the worker's check is the
@@ -32,7 +31,9 @@ PERMISSIONS: dict[str, frozenset[str]] = {
     "metrics:read": frozenset({"finance", "admin"}),
     "audit:read": frozenset({"admin"}),
     "staff:manage": frozenset({"admin"}),
-    "orders:read": frozenset({"support", "finance"}),
+    # Whoever sets a price or opens the shop moves no money, and whoever moves money sets no price.
+    "sales:manage": frozenset({"admin"}),
+    "orders:read": frozenset({"support", "finance", "admin"}),
     "orders:refund": frozenset({"finance"}),
 }
 STEP_SECONDS = 30

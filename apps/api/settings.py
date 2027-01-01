@@ -26,6 +26,7 @@ class Settings(BaseModel):
     chart_enabled: bool = True
     dev_http_enabled: bool = False
     writer_enabled: bool = False
+    shop_enabled: bool = False
     api: SecretStr
     redis: SecretStr
     status_admin: SecretStr
@@ -53,6 +54,9 @@ class Settings(BaseModel):
         dev_http = os.getenv("DEV_HTTP_ENABLED", "0")
         if dev_http not in {"0", "1"}:
             raise ValueError("Invalid DEV_HTTP_ENABLED")
+        shop_flag = os.getenv("SHOP_ENABLED", "0")
+        if shop_flag not in {"0", "1"}:
+            raise ValueError("Invalid SHOP_ENABLED")
         cfg = cls.model_validate(
             {
                 "environment": os.getenv("APP_ENV", "local"),
@@ -66,6 +70,7 @@ class Settings(BaseModel):
                 "chart_enabled": chart_flag == "1",
                 "dev_http_enabled": dev_http == "1",
                 "writer_enabled": real_enabled(),
+                "shop_enabled": shop_flag == "1",
                 **{k: secret(k) for k in ("api", "redis", "status_admin", "status_viewer")},
             }
         )

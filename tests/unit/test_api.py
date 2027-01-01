@@ -125,7 +125,8 @@ def test_status_contract(
     spec = yaml.safe_load(Path("contracts/openapi.yaml").read_text())
     app = create_app(config)
     assert app.openapi() == spec
-    # The contract documents the routes of accounts, staff and tickets, registered only on opt-in.
+    # The contract documents the routes of accounts, staff, tickets and the shop, registered only on
+    # opt-in.
     account = {
         path
         for path in spec["paths"]
@@ -139,10 +140,16 @@ def test_status_contract(
                 "/v1/admin/",
                 "/v1/tickets",
                 "/v1/threads",
+                "/v1/products",
+                "/v1/quotes",
+                "/v1/orders",
+                "/v1/grants/",
+                "/v1/wallet",
+                "/v1/payments/",
             )
         )
     }
-    assert len(account) == 46
+    assert len(account) == 61
     assert routes(app) == set(spec["paths"]) - account
     calls = [
         (method.upper(), path.replace("{id}", str(uuid4())))
@@ -150,22 +157,28 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 54
+    assert len(calls) == 71
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
-    for name in ("profile_key", "ticket_key"):
+    for name in ("profile_key", "ticket_key", "sepay_webhook"):
         (Path(os.environ["SECRETS_DIR"]) / name).write_text(secrets.token_hex(32) + "\n")
     monkeypatch.setenv("TICKETS_ENABLED", "1")
     monkeypatch.setenv("ACCOUNTS_ENABLED", "1")
     monkeypatch.setenv("ADMIN_ENABLED", "1")
+    monkeypatch.setenv("SHOP_ACCOUNT_NUMBER", "0000000001")
+    monkeypatch.setenv("SHOP_ACCOUNT_HOLDER", "TUVI THU NGHIEM")
+    monkeypatch.setenv("SHOP_BANK_BIN", "970400")
+    monkeypatch.setenv("SHOP_BANK_NAME", "Ngân hàng thử")
     with (
         patch("apps.api.main.connect", return_value=AsyncMock()),
         patch("apps.api.accounts.cleanup", new=AsyncMock()),
         patch("apps.api.tickets.cleanup", new=AsyncMock()),
         patch("apps.api.main.Usage.flush", new=AsyncMock()),
-        TestClient(create_app(config)) as enabled,
+        TestClient(create_app(config.model_copy(update={"shop_enabled": True}))) as enabled,
     ):
         # Registered, and refused over plain HTTP before a handler touches the database.
+        # Only the prices are for everybody, like the sample chart.
+        calls.remove(("GET", "/v1/products"))
         for method, path in calls:
             assert enabled.request(method, path).status_code == 403, (method, path)
     probe = client.app.state.health  # type: ignore[attr-defined]

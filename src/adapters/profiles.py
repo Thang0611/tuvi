@@ -1,6 +1,7 @@
 """PostgreSQL transactions for S05 profiles. Call with an authenticated DB session."""
 
 import json
+from collections.abc import Collection
 from typing import Any
 from uuid import UUID
 
@@ -130,6 +131,17 @@ class Profiles:
             self.params,
         )
         return [_profile(row) for row in rows]
+
+    async def names(self, idents: Collection[UUID]) -> dict[UUID, str]:
+        """Of those that are still there. Opening every chart of somebody takes a while."""
+        rows = await self.session.execute(
+            text(f"""
+                SELECT {PROFILE_COLUMNS} FROM tuvi.profiles
+                WHERE id=ANY(:ids) AND owner_id=:owner AND deleted_at IS NULL
+            """),
+            {**self.params, "ids": [*idents]},
+        )
+        return {one.id: one.values["name"] for one in map(_profile, rows)}
 
     async def read(self, ident: UUID, *, for_update: bool = False) -> Profile:
         lock = "FOR UPDATE" if for_update else "FOR SHARE"

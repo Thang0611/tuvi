@@ -1,0 +1,206 @@
+"""S09 routes of the shop: prices for everybody, orders and the wallet for their owner, and the one
+route the payment gateway calls. Test mode only, no real money."""
+
+import asyncio
+import time
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from apps.api import preview
+from apps.api.observability import failure
+from apps.api.profiles import Owner, ProfileRoute, chart_of, json_body, object_id
+from apps.api.readings import consent, counted
+from apps.api.settings import Settings
+from src.adapters.database import Database
+from src.adapters.knowledge import Shelf
+from src.adapters.profiles import Profiles
+from src.adapters.readings import Readings
+from src.adapters.sepay import Refused, received
+from src.adapters.shop import Shop
+from src.adapters.writers import available
+from src.application.profiles import ProfileError, invalid
+from src.application.reading import SILENT, ReadingError, reading_key
+from src.application.shop import (
+    PRODUCTS,
+    SECTIONS,
+    TYPICAL,
+    XU_VND,
+    Bank,
+    Wish,
+    named,
+    refusal,
+    shop_key,
+)
+
+CATALOGUE = "/v1/products"
+QUOTES = "/v1/quotes"
+ORDERS = "/v1/orders"
+GRANTS = "/v1/grants"
+WALLET = "/v1/wallet"
+WEBHOOK = "/v1/payments/webhook"
+# What the gateway sends is under 1 KB.
+_MESSAGE = 8192
+
+
+def router(
+    settings: Settings, profile_key: str, webhook_secret: str, shelf: Shelf, bank: Bank
+) -> APIRouter:
+    owner = Owner(settings, profile_key)
+    routes, store = owner.routes(), owner.store
+    key, readings_key = shop_key(profile_key), reading_key(profile_key)
+    models = available(settings.environment, settings.writer_enabled)
+
+    async def shown(request: Request, ident: UUID) -> JSONResponse:
+        """Makes its own transaction: whoever changed an order lets go of the books first."""
+        async with store(request) as profiles:
+            shop = Shop(profiles.session, key)
+            return JSONResponse(await shop.order(profiles.owner, ident, profiles.names, bank))
+
+    async def deliverable(profiles: Profiles, kind: str) -> None:
+        """Nothing is sold that could not be written today."""
+        if not await consent(profiles):
+            raise ReadingError(403, "CONSENT_REQUIRED")
+        readings = Readings(profiles.session, readings_key, models)
+        state = await readings.state(await readings.settings(), kind)
+        if state != "on":
+            raise ReadingError(503, "AI_OFF" if state == "off" else "AI_BUDGET_REACHED")
+
+    @routes.post(QUOTES, operation_id="createQuote")
+    async def quote(request: Request) -> JSONResponse:
+        data = await json_body(request, {"product", "profile_id", "section", "pay"})
+        profile = None if data["profile_id"] is None else object_id(data["profile_id"])
+        wish = Wish.of(data, profile)
+        async with store(request) as profiles:
+            shop, sections = Shop(profiles.session, key), []
+            if (await shop.settings()).mode != "open":
+                raise refusal("SHOP_CLOSED")
+            if profile:
+                chart = chart_of(request, await profiles.read(profile))
+                await deliverable(profiles, "reading")
+                if PRODUCTS[wish.product].questions:
+                    await deliverable(profiles, "question")
+                counts = await counted(profiles.session, shelf, chart)
+                sections = wish.scope(counts, await shop.opened(profile))
+            elif PRODUCTS[wish.product].questions:
+                await deliverable(profiles, "question")
+            ident = await shop.quote(profiles.owner, wish, sections)
+            order = await shop.order(profiles.owner, ident, profiles.names, bank)
+            return JSONResponse(order, 201)
+
+    @routes.post(ORDERS, operation_id="confirmQuote")
+    async def confirm(request: Request) -> JSONResponse:
+        ident = object_id((await json_body(request, {"quote_id"}))["quote_id"])
+        async with store(request) as profiles:
+            order = await Shop(profiles.session, key).confirm(profiles.owner, ident)
+        return await shown(request, order)
+
+    @routes.get(ORDERS, operation_id="listOrders")
+    async def listed(request: Request) -> JSONResponse:
+        async with store(request) as profiles:
+            shop = Shop(profiles.session, key)
+            return JSONResponse({"items": await shop.orders(profiles.owner, profiles.names)})
+
+    @routes.get(ORDERS + "/{id}", operation_id="readOrder")
+    async def read(request: Request, id: str) -> JSONResponse:
+        return await shown(request, object_id(id))
+
+    @routes.post(ORDERS + "/{id}/cancel", operation_id="cancelOrder")
+    async def cancel(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        await json_body(request, set())
+        async with store(request) as profiles:
+            await Shop(profiles.session, key).cancel(profiles.owner, ident)
+        return await shown(request, ident)
+
+    @routes.post(GRANTS + "/{id}/return", operation_id="returnGrant")
+    async def give_back(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        await json_body(request, set())
+        async with store(request) as profiles:
+            order = await Shop(profiles.session, key).give_back(profiles.owner, ident)
+        return await shown(request, order)
+
+    @routes.get(WALLET, operation_id="readWallet")
+    async def wallet(request: Request) -> JSONResponse:
+        async with store(request) as profiles:
+            return JSONResponse(await Shop(profiles.session, key).wallet(profiles.owner))
+
+    # --- Without an account
+
+    async def bare(request: Request) -> None:
+        if request.query_params:
+            raise invalid()
+
+    async def secure(request: Request) -> None:
+        if not preview.via_https(request):
+            raise ProfileError(403, "FORBIDDEN")
+
+    public = APIRouter(route_class=ProfileRoute, dependencies=[Depends(bare)])
+
+    @public.get(CATALOGUE, operation_id="listProducts")
+    async def products(request: Request) -> JSONResponse:
+        db: Database = request.app.state.health.db
+        async with asyncio.timeout(settings.timeout), db.sessions() as session:
+            shop = Shop(session, key)
+            prices, mode = await shop.prices(), (await shop.settings()).mode
+        return JSONResponse(
+            {
+                "mode": mode,
+                "test": True,
+                "xu_vnd": XU_VND,
+                "typical_sections": TYPICAL,
+                "products": [
+                    {
+                        "id": ident,
+                        "version": product.version,
+                        "name": product.name,
+                        "summary": product.summary,
+                        "xu": prices[ident]["xu"],
+                        "per_section": product.per_section,
+                        "questions": product.questions,
+                        "tops_up": product.tops_up,
+                        "pay": list(product.pay),
+                        "since": prices[ident]["since"],
+                    }
+                    for ident, product in PRODUCTS.items()
+                ],
+                "sections": named([one for one in SECTIONS if one not in SILENT]),
+            }
+        )
+
+    @public.post(WEBHOOK, operation_id="receiveTransfer", dependencies=[Depends(secure)])
+    async def webhook(request: Request) -> JSONResponse:
+        """Known by its signature alone. Anything but this exact answer makes the gateway ask again."""
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > _MESSAGE:
+                raise invalid()
+        try:
+            one = received(
+                bytes(raw),
+                request.headers.get("x-sepay-signature"),
+                request.headers.get("x-sepay-timestamp"),
+                webhook_secret,
+                time.time(),
+                bank.account,
+            )
+        except Refused as exc:
+            return failure(request, 401 if exc.code == "INVALID_SIGNATURE" else 422, exc.code)
+        db: Database = request.app.state.health.db
+        try:
+            async with asyncio.timeout(settings.timeout), db.sessions.begin() as session:
+                await Shop(session, key).book(one)
+        except SQLAlchemyError, TimeoutError, OSError:
+            response = failure(request, 503, "DEPENDENCY_UNAVAILABLE")
+            response.headers["Retry-After"] = "5"
+            return response
+        return JSONResponse({"success": True})
+
+    whole = APIRouter()
+    whole.include_router(routes)
+    whole.include_router(public)
+    return whole

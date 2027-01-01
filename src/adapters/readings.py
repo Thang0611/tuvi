@@ -14,6 +14,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.releases import utc
+from src.adapters.shop import Shop
 from src.adapters.writers import Call, Model, pairs, worst, worst_reading
 from src.application.chat import SORT_TOKENS, SORTER_PROMPT, SORTS, chosen, unfiled
 from src.application.reading import (
@@ -33,6 +34,7 @@ from src.application.reading import (
     units_of,
 )
 from src.application.rereading import READER, faults
+from src.application.shop import PAID_PER_DAY, refusal
 from src.domain.knowledge.verify import ANSWER, SHAPE, Problem, form, verify
 
 # Checking and waiting for another attempt are the worker's business.
@@ -94,9 +96,13 @@ class Readings:
         assert committed is not None
         return bool(committed + cost <= config.monthly_budget_cents * _CENT)
 
-    async def turns(self, owner: UUID, config: Row[Any], kind: str = "reading") -> dict[str, Any]:
+    async def turns(
+        self, owner: UUID, config: Row[Any], kind: str = "reading", bought: bool = False
+    ) -> dict[str, Any]:
         """A turn is what was asked for in the last day and was delivered or still may be."""
         per_day = config.daily_questions if kind == "question" else config.daily_turns
+        if bought:
+            per_day = PAID_PER_DAY
         rows = (
             await self.db.execute(
                 text("""
@@ -228,13 +234,21 @@ class Readings:
         return found
 
     async def ask(
-        self, owner: UUID, profile: UUID, request_key: UUID, pack: Mapping[str, Any]
+        self,
+        owner: UUID,
+        profile: UUID,
+        request_key: UUID,
+        pack: Mapping[str, Any],
+        shop: Shop | None = None,
     ) -> UUID:
         """The reading that answers this request: one that is there already, or a new job."""
         await self.db.execute(text(LOCK))
         config, about = await self.settings(), subject(pack)
         assert about
         palace = about["id"]
+        # It may have been given back since it was looked up. From here on that has to wait.
+        if shop and palace not in await shop.opened(profile):
+            raise refusal("PAYMENT_REQUIRED")
         prompt = prompt_of(pack, config.prompt)
         mark = self._mark(pack, config.model, config.reader, prompt)
         existing = await self.known(owner, request_key, profile, palace) or await self.db.scalar(
@@ -249,7 +263,7 @@ class Readings:
         existing = existing or await self._given_up(profile, palace, mark)
         if existing is not None:
             return existing
-        return await self.taken(owner, profile, request_key, pack, config, None)
+        return await self.taken(owner, profile, request_key, pack, config, None, shop)
 
     async def taken(
         self,
@@ -259,18 +273,23 @@ class Readings:
         pack: Mapping[str, Any],
         config: Row[Any],
         thread: UUID | None,
+        shop: Shop | None = None,
     ) -> UUID:
         """A new job for one turn, when there is one left and money for it. Needs LOCK."""
         kind = "question" if thread else "reading"
         if not self._ready(config, kind):
             raise ReadingError(503, "AI_OFF")
-        if not (await self.turns(owner, config, kind))["left"]:
+        grant = await shop.charged(owner, profile) if shop and thread else None
+        if not (await self.turns(owner, config, kind, shop is not None))["left"]:
             raise ReadingError(429, "NO_TURNS_LEFT")
         chosen = config.model, config.reader, prompt_of(pack, config.prompt)
         ident = await self._queue(owner, profile, request_key, pack, config, *chosen, thread)
         await self.db.execute(
-            text("INSERT INTO tuvi.turns(owner_id,kind,reading_id) VALUES (:owner,:kind,:id)"),
-            {"owner": owner, "kind": kind, "id": ident},
+            text("""
+                INSERT INTO tuvi.turns(owner_id,kind,reading_id,grant_id)
+                VALUES (:owner,:kind,:id,:grant)
+            """),
+            {"owner": owner, "kind": kind, "id": ident, "grant": grant},
         )
         return ident
 

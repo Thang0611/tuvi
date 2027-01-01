@@ -45,7 +45,9 @@ def test_permissions_keep_duties_apart() -> None:
     # One owner must be able to run a rule change alone. The machine check is the gate.
     assert {"releases:draft", "releases:publish"} <= of["admin"]
     assert "reviewer" not in staff.ROLES and "releases:approve" not in staff.PERMISSIONS
+    # Whoever sets the prices cannot send money out, and the other way round.
     assert "orders:refund" not in of["support"] | of["admin"]
+    assert [role for role in staff.ROLES if "sales:manage" in of[role]] == ["admin"]
     assert not any("chat" in name or "profile" in name for name in staff.PERMISSIONS)
     assert staff.granted(frozenset()) == []
 

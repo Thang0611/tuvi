@@ -13,11 +13,13 @@ from apps.api.settings import Settings
 from src.adapters.knowledge import Shelf
 from src.adapters.readings import Readings
 from src.adapters.releases import utc
+from src.adapters.shop import selling
 from src.adapters.threads import Threads
 from src.adapters.writers import available
 from src.application.chat import SUGGESTED, asked, past, sent_away, tidy, unsorted
 from src.application.profiles import invalid
 from src.application.reading import ANSWERABLE, PLACES, ReadingError, reading_key
+from src.application.shop import shop_key
 from src.application.topics import TOPICS
 
 THREADS = "/v1/threads"
@@ -55,6 +57,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
     owner = Owner(settings, profile_key)
     routes, store = owner.routes(), owner.store
     key, models = reading_key(profile_key), available(settings.environment, settings.writer_enabled)
+    sold = shop_key(profile_key)
 
     @routes.get(PROFILES + "/{id}/thread", operation_id="readProfileThread")
     async def read(request: Request, id: str) -> JSONResponse:
@@ -68,13 +71,21 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                 await counted(profiles.session, shelf, chart),
             )
             thread = await threads.of(ident)
+            shop = await selling(profiles.session, sold, settings.shop_enabled)
             _, questions = await readings.counts(ident)
             return JSONResponse(
                 {
                     "state": await readings.state(config, "question"),
                     "simulated": config.model in models and models[config.model].simulated,
                     "consent": agreed,
-                    "turns": await readings.turns(profiles.owner, config, "question"),
+                    "turns": await readings.turns(
+                        profiles.owner, config, "question", shop is not None
+                    ),
+                    "shop": shop
+                    and {
+                        "mode": (await shop.settings()).mode,
+                        "questions_left": await shop.questions(profiles.owner, ident),
+                    },
                     "subjects": [
                         {
                             "id": about,
@@ -125,8 +136,9 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                     pack = asked(next(iter(packs.values())), said, turns, about)
                 else:
                     pack = unsorted(packs, said, turns)
+                shop = await selling(profiles.session, sold, settings.shop_enabled)
                 question = await threads.ask(
-                    profiles.owner, profile, ident, request_key, pack, said, about
+                    profiles.owner, profile, ident, request_key, pack, said, about, shop
                 )
             reading = await readings.read(profiles.owner, question)
             return JSONResponse(reading, 202 if reading["finished_at"] is None else 200)

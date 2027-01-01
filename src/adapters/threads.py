@@ -11,6 +11,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.adapters.readings import WHOLE, Readings
+from src.adapters.shop import Shop
 from src.application.chat import same
 from src.application.reading import ACTIVE, LOCK, ReadingError
 
@@ -103,6 +104,7 @@ class Threads:
         pack: Mapping[str, Any],
         said: str,
         about: str | None,
+        shop: Shop | None = None,
     ) -> UUID:
         await self.db.execute(text(LOCK))
         # It may have been deleted since it was looked up. From here on that has to wait.
@@ -119,7 +121,7 @@ class Threads:
         if busy:
             raise ReadingError(409, "QUESTION_RUNNING")
         config = await self.readings.settings()
-        return await self.readings.taken(owner, profile, request_key, pack, config, thread)
+        return await self.readings.taken(owner, profile, request_key, pack, config, thread, shop)
 
     async def delete(self, owner: UUID, thread: UUID) -> None:
         await self.db.execute(text(LOCK))

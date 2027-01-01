@@ -24,6 +24,8 @@ from apps.api import (
     preview,
     profiles,
     readings,
+    sales,
+    shop,
     threads,
     tickets,
 )
@@ -33,6 +35,7 @@ from apps.api.observability import RequestLog, failure
 from apps.api.settings import Settings
 from src.adapters.knowledge import Shelf
 from src.adapters.usage import Usage
+from src.application.shop import Bank, shop_key
 from src.application.system_health import Health
 
 
@@ -99,6 +102,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
         settings.environment not in {"local", "test"} or settings.dev_http_enabled
     ):
         raise ValueError("S05 requires the local/test TLS overlay")
+    if settings.shop_enabled and not accounts_enabled:
+        raise ValueError("The shop needs accounts")
     admin_flag = os.getenv("ADMIN_ENABLED", "0")
     if admin_flag not in {"0", "1"} or (admin_flag == "1" and not accounts_enabled):
         raise ValueError("Invalid ADMIN_ENABLED")
@@ -150,6 +155,13 @@ def create_app(config: Settings | None = None) -> FastAPI:
             app.include_router(admin.router(settings, profile_key))
             app.include_router(knowledge.router(settings))
             app.include_router(ai.router(settings, profile_key, shelf))
+        if settings.shop_enabled:
+            bank, webhook_key = Bank.load(), own_key(settings, "sepay_webhook")
+            if webhook_key == profile_key:
+                raise ValueError("Secrets must be distinct")
+            app.include_router(shop.router(settings, profile_key, webhook_key, shelf, bank))
+            if usage:
+                app.include_router(sales.router(settings, shop_key(profile_key), bank))
     if tickets_enabled:
         ticket_key = own_key(settings, "ticket_key")
         if ticket_key == profile_key:
