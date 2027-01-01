@@ -175,7 +175,9 @@ def test_status_contract(
         patch("apps.api.accounts.cleanup", new=AsyncMock()),
         patch("apps.api.tickets.cleanup", new=AsyncMock()),
         patch("apps.api.main.Usage.flush", new=AsyncMock()),
-        TestClient(create_app(config.model_copy(update={"shop_enabled": True}))) as enabled,
+        TestClient(
+            create_app(config.model_copy(update={"shop_enabled": True, "reports_enabled": True}))
+        ) as enabled,
     ):
         # Registered, and refused over plain HTTP before a handler touches the database.
         # Only the prices are for everybody, like the sample chart.
