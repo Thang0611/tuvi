@@ -8,6 +8,7 @@ fault with is left out or sent back to the writer, and an article nobody has rea
 
 import json
 from collections.abc import Iterable, Mapping, Sequence
+from hashlib import sha256
 from typing import Any
 
 from src.domain.knowledge.verify import CODES, PARTS, Problem, questions_of, verify
@@ -160,18 +161,83 @@ def _part(at: str) -> str:
     return at.split(".")[0 if at.startswith(("limitations", "next")) else -1]
 
 
+def stamped(answer: str, asked: str) -> str:
+    """The answer as it is stored: with the prompt and a print of the questions it belongs to."""
+    return json.dumps({**_stamp(asked), "answer": answer}, ensure_ascii=False)
+
+
+def answer_to(review: str | None, asked: str) -> str | None:
+    """A stored answer, if it was given to these questions. Another build may have asked others: a
+    number of a doubt would then clear a word nobody looked at."""
+    value = _stored(review)
+    answer = value.pop("answer", None)
+    return answer if isinstance(answer, str) and value == _stamp(asked) else None
+
+
+def of_claims(review: str | None, claims: int) -> tuple[Problem, ...]:
+    """What a stored answer says of the claims, whatever else was asked. Before there were stamps
+    the answer was stored alone."""
+    value = _stored(review)
+    value = _stored(value["answer"]) if isinstance(value.get("answer"), str) else value
+    return faults(json.dumps(value | {"doubts": []}), claims) or ()
+
+
+def _stamp(asked: str) -> dict[str, str]:
+    return {"reader": READER, "asked": sha256(asked.encode()).hexdigest()}
+
+
+def _stored(review: str | None) -> dict[str, Any]:
+    try:
+        value = json.loads(review or "")
+    except ValueError, RecursionError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+# What is on record about a doubt: that code had it, and that the reader cleared it. Codes only.
+DOUBTED, CLEARED = "doubt_", "cleared_"
+_NOBODY, _CLEARED = "Máy nghi chỗ này, chưa có ai xét.", "Máy nghi chỗ này, người đọc lại cho qua."
+
+
+def waiting(doubts: Iterable[Problem]) -> tuple[Problem, ...]:
+    """Doubts that hold an article as long as nobody judges them."""
+    return tuple(_noted(DOUBTED, doubt, _NOBODY) for doubt in doubts)
+
+
+def cleared(answer: str, doubts: Sequence[Problem]) -> tuple[Problem, ...]:
+    """Doubts the reader did not share. answer went through faults()."""
+    broken = {item["k"] for item in json.loads(answer).get("doubts", []) if item["broken"]}
+    return tuple(
+        _noted(CLEARED, doubt, _CLEARED) for k, doubt in enumerate(doubts) if k not in broken
+    )
+
+
+def _noted(kind: str, doubt: Problem, what: str) -> Problem:
+    return Problem(kind + doubt.code, doubt.at, f"“{doubt.words}”: {what}" if doubt.words else what)
+
+
+def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """An answer that says a thing twice says nothing: JSON would keep the last."""
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("repeated key")
+    return value
+
+
 def faults(answer: str, claims: int, doubts: Sequence[Problem] = ()) -> tuple[Problem, ...] | None:
     """What the reader found, or None when it did not judge every item and every doubt exactly
-    once."""
+    once, or says what is wrong with an item and that nothing is."""
     try:
-        value = json.loads(answer)
+        value = json.loads(answer, object_pairs_hook=_once)
         checks, weighed = value["checks"], value.get("doubts", [])
         # As in verify(): half a character can be neither stored nor sent on.
         json.dumps(checks, ensure_ascii=False).encode()
         said = {
             item["n"]: (_FAULTS[item["fault"]], item["why"])
             for item in checks
-            if type(item["n"]) is int and type(item["why"]) is str
+            if type(item["n"]) is int
+            and type(item["why"]) is str
+            and (item["fault"] != "khong" or not item["why"].strip())
         }
         broken = {
             item["k"]: item["broken"]
