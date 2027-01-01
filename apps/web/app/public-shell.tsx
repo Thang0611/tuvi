@@ -4,7 +4,8 @@ import { Brand } from "./symbols";
 import "./public.css";
 
 // The edge forwards HTML navigation without Next's RSC request headers.
-type Destination = "/" | "/mau" | "/ho-so" | "/ho-tro" | `/thong-tin/${Topic}` |
+type Destination = "/" | "/cong-cu" | "/lich" | "/chon-ngay" | "/bat-tu" | "/gieo-que" | "/que" | `/que/${number}` | "/sao" |
+  `/sao/${string}` | "/van-han" | "/kien-thuc" | `/kien-thuc/${string}` | "/mau" | "/ho-so" | "/ho-tro" | `/thong-tin/${Topic}` |
   "/bang-gia" | `/mua${string}` | "/don-hang" | `/don-hang/${string}` | "/vi-xu" | `/ho-so?${string}` | `/bao-cao/${string}`;
 export function PublicLink({href, children, ...props}:React.ComponentProps<"a"> & {href:Destination}) {
   return <a href={href} {...props}>{children}</a>;
@@ -17,6 +18,7 @@ export function PublicShell({children}: {children:React.ReactNode}) {
       <PublicLink href="/" aria-label="Tử Vi AI · Trang chủ"><Brand /></PublicLink>
       <nav aria-label="Điều hướng chính">
         {process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED==="1" && <PublicLink href="/ho-so">Hồ sơ</PublicLink>}
+        <PublicLink href="/cong-cu">Công cụ</PublicLink>
         <PublicLink href="/thong-tin/huong-dan">Hướng dẫn</PublicLink>
         <PublicLink href="/ho-tro">Hỗ trợ</PublicLink>
         <PublicLink href="/thong-tin/lien-he">Liên hệ</PublicLink>

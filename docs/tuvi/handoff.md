@@ -561,3 +561,16 @@ Chưa thử trên trang này: mua lẻ cho tới khi đủ mọi phần (ca tự
 - Sửa: tiến trình thử tự thoát khi xong, việc đóng trình duyệt có hạn 5 giây và được ghi ra nếu quá hạn. Không đổi ca kiểm nào của trang.
 - Sau khi sửa: 40/40 lượt trên GitHub và 8/8 lượt trên máy chủ đạt, không lượt nào báo đóng quá hạn. Vì vậy chỗ kẹt nhiều khả năng là tiến trình Node không tự thoát, chưa biết thứ gì giữ nó lại.
 - Từ nay mốc nào trượt thì `Stages` ghi chỗ trượt ra chú thích, đọc được không cần đăng nhập.
+
+### S11 đến S20, bắt đầu 01/01/2027
+
+Chủ dự án yêu cầu làm đủ S11–S20 và luôn đưa lên production. Đợt 1 là các công cụ không cần tài khoản, đợt 2 là phần cần tài khoản.
+
+Khung chung đã chốt: `POST /v1/tools/{tool}` (OpenAPI 1.16.0), bảng công cụ ở `src/domain/tools.py`, `apps/web/lib/tools.ts`, trang `/cong-cu`. Một cổng thay cho các đường dẫn riêng trong phiếu S14, S16, S18 để máy chủ web chỉ mở một chỗ nhận dữ liệu.
+
+| Phần | Nhánh | Tệp |
+|---|---|---|
+| S14, S16 lịch và chọn ngày | `work/s14-lich` | `src/domain/day_calendar.py`, `src/domain/day_choice.py`, `apps/web/app/lich/`, `apps/web/app/chon-ngay/`, `apps/web/lib/days.ts` |
+| S18 Bát Tự | `work/s18-bat-tu` | `src/domain/solar_terms.py`, `src/domain/bat_tu*.py`, `apps/web/app/bat-tu/`, `apps/web/lib/bat-tu.ts` |
+| S19 gieo quẻ, S12 tra sao | `work/s19-que` | `apps/web/app/gieo-que/`, `apps/web/app/que/`, `apps/web/app/sao/`, `apps/web/lib/que*.ts`, `apps/web/lib/stars.ts` |
+| Khung, S12 vận hạn, S11, S13, S15, S17, S20, ghép | `feature/S07-deep-reading`, phiên chính | tệp còn lại |

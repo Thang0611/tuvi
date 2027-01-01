@@ -29,6 +29,7 @@ from apps.api import (
     shop,
     threads,
     tickets,
+    tools,
 )
 from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
@@ -170,6 +171,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
                 app.include_router(sales.router(settings, shop_key(profile_key), bank))
             if settings.reports_enabled:
                 app.include_router(reports.router(settings, profile_key, shelf))
+    app.include_router(tools.router(settings))
     if tickets_enabled:
         ticket_key = own_key(settings, "ticket_key")
         if ticket_key == profile_key:

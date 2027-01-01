@@ -33,7 +33,11 @@ def test_edge_reaches_every_customer_operation() -> None:
     paths = [path for path in SPEC["paths"] if not path.startswith(("/v1/admin/", "/health/"))]
     assert len(paths) > 20
     for path in paths:
-        concrete = path.replace("{id}", IDENT).replace("{slug}", "huong-dan")
+        concrete = (
+            path.replace("{id}", IDENT)
+            .replace("{slug}", "huong-dan")
+            .replace("{tool}", "lich-thang")
+        )
         body = next((body for pattern, body in places if re.search(pattern, concrete)), None)
         assert body is not None, path
         # What the browser sends to say who it is depends on the route, never on the client.
