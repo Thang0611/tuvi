@@ -17,7 +17,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
-from src.application.report import Content, mail_key, report_key
+from src.application.report import PRODUCT, Content, mail_key, report_key
 from tests.unit.test_profiles_db import AUTH, PASSWORD, PROFILES
 from tests.unit.test_readings_db import PALACE, checked
 from tests.unit.test_shop_api import SaleCase
@@ -124,6 +124,14 @@ class ReportCase(SaleCase):
 
 
 class ReportTest(ReportCase):
+    def test_the_price_list_names_it_only_where_it_is_made(self) -> None:
+        for on in ("1", "0"):
+            env = {"REPORTS_ENABLED": on, "MAIL_ENABLED": on}
+            with patch.dict(os.environ, env), TestClient(create_app()) as client:
+                listed = client.get("/v1/products").json()["products"]
+            named = [one["id"] for one in listed if "PDF" in one["summary"]]
+            self.assertEqual(named, [PRODUCT] if on == "1" else [])
+
     def test_from_the_contents_to_the_file(self) -> None:
         client, profile = self.owner()
         board = self.shelf(client, profile)

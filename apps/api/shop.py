@@ -23,6 +23,7 @@ from src.adapters.shop import Shop
 from src.adapters.writers import available
 from src.application.profiles import ProfileError, invalid
 from src.application.reading import SILENT, ReadingError, reading_key
+from src.application.report import PRODUCT
 from src.application.shop import (
     PRODUCTS,
     SECTIONS,
@@ -43,6 +44,8 @@ WALLET = "/v1/wallet"
 WEBHOOK = "/v1/payments/webhook"
 # What the gateway sends is under 1 KB.
 _MESSAGE = 8192
+# Said only where reports are made.
+WITH_REPORT = " Có kèm báo cáo PDF để tải về."
 
 
 def router(
@@ -52,6 +55,7 @@ def router(
     routes, store = owner.routes(), owner.store
     key, readings_key = shop_key(profile_key), reading_key(profile_key)
     models = available(settings.environment, settings.writer_enabled)
+    reports = settings.reports_enabled
 
     async def shown(request: Request, ident: UUID) -> JSONResponse:
         """Makes its own transaction: whoever changed an order lets go of the books first."""
@@ -157,7 +161,8 @@ def router(
                         "id": ident,
                         "version": product.version,
                         "name": product.name,
-                        "summary": product.summary,
+                        "summary": product.summary
+                        + (WITH_REPORT if reports and ident == PRODUCT else ""),
                         "xu": prices[ident]["xu"],
                         "per_section": product.per_section,
                         "questions": product.questions,
