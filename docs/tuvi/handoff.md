@@ -524,4 +524,11 @@ Rà soát độc lập S10 tìm ra bảy điểm. Sáu điểm đã sửa kèm c
 
 Chưa kiểm: máy chủ thư thật, mô hình thật viết đủ một báo cáo, trình đọc màn hình, trình duyệt khác Chromium. Giới hạn 2 MB có thể vượt nếu mọi bài đều dài tối đa; bài thật đo tới nay ngắn hơn nhiều.
 
+Kết quả trước khi đưa lên production:
+
+- `tools/ci.py all` trên `a31dbe3`: đạt đủ 11 mốc S00–S10, không bỏ qua ca nào, mã thoát 0. Các commit sau đó chỉ đổi tài liệu, tệp CI và một ca kiểm.
+- GitHub trên `51a36d8`: CI, Preflight và `Stages` đạt. Đây là lần đầu 11 mốc chạy trên GitHub.
+- CI trượt một lần trên `6fa1132` vì một ca đo sai: Linux cho tiến trình con thừa hưởng `ru_maxrss` của tiến trình mẹ, nên ca đo bộ nhớ của pytest chứ không phải của worker. Nay đọc `VmHWM`: 196 MB, không tăng dần. Bỏ bước dọn bộ nhớ thì ca trượt ở 962 MB. Từ nay CI ghi tên ca trượt ra chú thích.
+- Tập nâng bản và quay lại trên bản chép cơ sở dữ liệu đạt. Production lên `51a36d8`, schema `0015_reports` ngày 01/01/2027: ngừng 29 giây, số lá số và phiếu không đổi, sao lưu và lượt đi thử đạt. Tài khoản, AI, cửa hàng, báo cáo và thư đều tắt.
+
 Chờ chủ dự án: người mua lẻ đủ mọi phần có được PDF không. Nay là không, theo lời đã duyệt "kèm gói trọn lá số".

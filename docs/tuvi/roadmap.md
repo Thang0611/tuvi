@@ -2,6 +2,8 @@
 
 Lập ngày 01/01/2027, sau khi S09 xong ở chế độ thử. Nền: nhánh `feature/S07-deep-reading`, commit `c633678`. Production chạy `e913708`, tài khoản, AI và cửa hàng đều tắt.
 
+**Hiện trạng 01/01/2027:** bước 1 và phần mã của bước 2 đã xong và đã lên production ở `51a36d8` với mọi phần mới đều tắt. Còn lại của hai bước: câu hỏi về PDF cho người mua lẻ, chuyển tiếp `main`, và chủ dự án nghiệm thu. Việc kế tiếp là bước 3.
+
 ## Đích và thứ tự
 
 Đích gần nhất là **bán được lá số trọn gói cho khách thật**. Muốn vậy phải qua bốn cửa: có tài khoản khách, AI đủ tốt, có đủ giấy tờ, tiền đi đúng. Mỗi cửa là một công tắc riêng, chỉ bật khi đạt đủ điều kiện ở mục [Điều kiện bật](#điều-kiện-bật).
