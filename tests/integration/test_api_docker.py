@@ -8,11 +8,10 @@ import tempfile
 import time
 from base64 import b64encode
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 
-from tests.integration.worker_network import release_network
+from tests.integration.cleanup import isolated_project, remove_project
 
 pytestmark = pytest.mark.skipif(os.getenv("TUVI_DOCKER_TEST") != "1", reason="Docker opt-in")
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,9 +116,13 @@ with ThreadPoolExecutor(max_workers=len(cases)) as pool:
 
 
 def test_api_lifecycle() -> None:
+    with isolated_project() as project:
+        api_lifecycle(project)
+
+
+def api_lifecycle(project: str) -> None:
     assert os.environ.get("TUVI_DOCKER_TEST") == "1"
     test_api_entrypoint()
-    project = "tuviqa" + uuid4().hex
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     env = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
 
@@ -326,7 +329,7 @@ while True:
         assert compose("ps", "-q", "api") == api
     finally:
         compose("stop", timeout=120)
-        release_network(run, project)
+    remove_project(run, project, config, directory.parent)
 
 
 def check_logs(logs: str, ids: dict[str, tuple[str, int]], directory: Path) -> None:

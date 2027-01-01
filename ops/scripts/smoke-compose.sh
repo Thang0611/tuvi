@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Explicit local run only. Keep volumes and their matching secrets for inspection.
+# Explicit local run only. A passed run removes its own project and secrets. A failed one, or any
+# run with TUVI_KEEP=1, keeps both for inspection.
 set -euo pipefail
 if [[ $# != 1 || $1 != --run ]]; then
     echo "Usage: bash ops/scripts/smoke-compose.sh --run" >&2
@@ -57,7 +58,31 @@ for service in c["services"].values():
             sys.exit("Writable bind")
 ' "$project"
 
-trap 'compose stop' EXIT
+finish() {
+    local status=$? volume left
+    trap - EXIT
+    compose stop || status=1
+    if [[ $status != 0 || ${TUVI_KEEP:-} == 1 ]]; then
+        printf 'Exit %s, kept for inspection: %s, %s\n' "$status" "$project" "$work"
+        exit "$status"
+    fi
+    # The data outlived its containers up to here. Only now may it go.
+    for volume in pgdata redisdata; do
+        docker volume inspect --format '{{.Name}}' "${project}_$volume"
+    done
+    # local: only images this project built, not the shared ones it pulled.
+    compose down --volumes --rmi local
+    left=$({
+        docker container ls -a --format '{{.Names}}'
+        docker network ls --format '{{.Name}}'
+        docker volume ls --format '{{.Name}}'
+        docker image ls --format '{{.Repository}}'
+    } | grep -F "$project" || true)
+    [[ -z $left ]] || { printf 'Still there: %s\n' "$left" >&2; exit 1; }
+    rm -rf "${work:?}"
+    printf 'Removed %s\n' "$project"
+}
+trap finish EXIT
 compose up -d --wait --wait-timeout 120 postgres redis
 compose build migrate
 compose run --rm migrate
