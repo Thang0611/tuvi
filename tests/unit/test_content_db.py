@@ -3,6 +3,7 @@
 import asyncio
 import os
 import subprocess
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -54,15 +55,15 @@ class ContentTest(foundation.TemporaryPostgres):
             self.assertEqual(reader.execute(READ, key).fetchall(), [])
 
     def test_the_pages_of_the_repository_are_published_once(self) -> None:
-        where = {"host": self.socket, "secret": Path(self.socket) / "migrator"}
+        put = partial(publish, "qa", host=self.socket, secret=Path(self.socket) / "migrator")
         with self.connect("tuvi_api") as reader, TemporaryDirectory() as folder:
             for slug, page in pages().items():
                 Path(folder, slug + ".md").write_text(f"# {page['title']}\n\n{page['body']}\n")
-            first = publish("qa", Path(folder), **where)
+            first = put(Path(folder))
             self.assertEqual({line.split()[0] for line in first}, PAGE_SLUGS)
-            self.assertEqual(publish("qa", Path(folder), **where), [])
+            self.assertEqual(put(Path(folder)), [])
             Path(folder, "don-vi.md").write_text("# Thông tin đơn vị\n\nBản mới\n")
-            changed = publish("qa", Path(folder), **where)
+            changed = put(Path(folder))
             self.assertEqual([line.split()[0] for line in changed], ["don-vi"])
             now = reader.execute("SELECT payload FROM tuvi.published_content WHERE slug='don-vi'")
             self.assertEqual(now.fetchall(), [({"title": "Thông tin đơn vị", "body": "Bản mới"},)])
