@@ -36,6 +36,16 @@ upgrade.add_argument(
     action="store_true",
     help="Keep the key of the AI provider, read from standard input",
 )
+upgrade.add_argument(
+    "--add-s09",
+    action="store_true",
+    help="Derive the key of the shop and draw the secret the payment gateway signs with",
+)
+upgrade.add_argument(
+    "--add-sepay",
+    action="store_true",
+    help="Keep the API token of the payment gateway, read from standard input",
+)
 args = parser.parse_args()
 directory = Path(os.environ.get("TUVI_SECRETS_DIR", ".secrets"))
 base = ("postgres", "migrator", "api", "worker", "backup", "redis")
@@ -47,6 +57,8 @@ added = (
     or args.add_s07
     or args.add_s08
     or args.add_writer
+    or args.add_s09
+    or args.add_sepay
 )
 if added:
     if (
@@ -67,18 +79,19 @@ else:
         parser.error("Thư mục đã tồn tại. Chỉ dùng --add-status để nâng cấp S00.04.")
 
 given = {}
-if args.add_s07:
-    # The reading worker must not hold the key of profiles, only one that follows from it.
+if args.add_s07 or args.add_s09:
+    # A worker must not hold the key of profiles, only one that follows from it.
+    derived, label = (
+        ("shop_key", b"tuvi shop v1") if args.add_s09 else ("reading_key", b"tuvi readings v1")
+    )
     path = directory / "profile_key"
     profile_key = path.read_text(encoding="ascii").strip() if path.is_file() else ""
     if not re.fullmatch("[a-f0-9]{64}", profile_key):
         parser.error("Thiếu profile_key hợp lệ. Chạy --add-s05 trước.")
-    given["reading_key"] = hmac.new(
-        bytes.fromhex(profile_key), b"tuvi readings v1", "sha256"
-    ).hexdigest()
-    path = directory / "reading_key"
-    if path.is_file() and path.read_text(encoding="ascii").strip() != given["reading_key"]:
-        parser.error("reading_key không khớp profile_key. Kiểm tra lại trước khi thay.")
+    given[derived] = hmac.new(bytes.fromhex(profile_key), label, "sha256").hexdigest()
+    path = directory / derived
+    if path.is_file() and path.read_text(encoding="ascii").strip() != given[derived]:
+        parser.error(f"{derived} không khớp profile_key. Kiểm tra lại trước khi thay.")
 
 if args.add_writer:
     given["writer_key"] = sys.stdin.read(1000).strip()
@@ -87,6 +100,14 @@ if args.add_writer:
     path = directory / "writer_key"
     if path.is_file() and path.read_text(encoding="ascii").strip() != given["writer_key"]:
         parser.error("Đã có writer_key khác. Xóa tệp cũ rồi chạy lại nếu muốn thay.")
+
+if args.add_sepay:
+    given["sepay_token"] = sys.stdin.read(1000).strip()
+    if not re.fullmatch("[A-Za-z0-9]{64}", given["sepay_token"]):
+        parser.error("Đưa mã API của SePay, 64 chữ và số, qua đầu vào chuẩn, một dòng.")
+    path = directory / "sepay_token"
+    if path.is_file() and path.read_text(encoding="ascii").strip() != given["sepay_token"]:
+        parser.error("Đã có sepay_token khác. Xóa tệp cũ rồi chạy lại nếu muốn thay.")
 
 # Each file is mounted individually for different UIDs. Its parent on the
 # host must prevent traversal by other users.
@@ -104,6 +125,10 @@ roles = (
     if args.add_s08
     else ("writer_key",)
     if args.add_writer
+    else ("shop_key", "sepay_webhook")
+    if args.add_s09
+    else ("sepay_token",)
+    if args.add_sepay
     else base + monitor
 )
 for role in roles:

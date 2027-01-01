@@ -1,0 +1,59 @@
+# S09 opt-in: the shop, with transfers that are made up. Layer after compose.accounts.yaml. No real
+# money: the worker refuses the address of real accounts and APP_ENV=production.
+# Needs the secret files shop_key and sepay_webhook: ops/scripts/init-secrets.py --add-s09, and
+# sepay_token: --add-sepay. The payment gateway signs its messages with what is in sepay_webhook.
+services:
+  api:
+    environment:
+      SHOP_ENABLED: "1"
+      # Where people pay to. Nothing here is a real account.
+      SHOP_BANK_BIN: ${SHOP_BANK_BIN:-970400}
+      SHOP_BANK_NAME: ${SHOP_BANK_NAME:-Ngân hàng thử}
+      SHOP_ACCOUNT_NUMBER: ${SHOP_ACCOUNT_NUMBER:-0000000001}
+      SHOP_ACCOUNT_HOLDER: ${SHOP_ACCOUNT_HOLDER:-TUVI THU NGHIEM}
+    secrets: [sepay_webhook, shop_key]
+  shop-worker:
+    profiles: [workers]
+    image: ${COMPOSE_PROJECT_NAME}-worker:local
+    pull_policy: never
+    restart: unless-stopped
+    user: "10001:10001"
+    # The way out is its own. The API stays without one.
+    networks: [backend, gateway]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      # A worker that books money never guesses where it runs.
+      APP_ENV: ${APP_ENV:?set APP_ENV}
+      BUILD_SHA: ${BUILD_SHA:-}
+      SEPAY_API: ${SEPAY_API:-https://userapi-sandbox.sepay.vn/v2}
+      SHOP_ACCOUNT_NUMBER: ${SHOP_ACCOUNT_NUMBER:-0000000001}
+      SHOP_EVERY_SECONDS: ${SHOP_EVERY_SECONDS:-600}
+    secrets: [worker, shop_key, sepay_token]
+    command: ["python", "-m", "apps.worker.shop"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    # Holds the sign of life only.
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=1m,mode=0700,uid=10001,gid=10001"]
+    cpus: 0.5
+    mem_limit: 256m
+    # Long enough for the page it is reading.
+    stop_grace_period: 40s
+    healthcheck:
+      # The worker shows itself before every page, which may take 30 seconds, and while it rests.
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime < 90"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+networks:
+  gateway:
+secrets:
+  shop_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/shop_key
+  sepay_webhook:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/sepay_webhook
+  sepay_token:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/sepay_token

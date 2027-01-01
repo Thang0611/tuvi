@@ -48,6 +48,7 @@ STAFF = (*BASE[:3], "compose.accounts.yaml", "compose.admin.yaml", "compose.back
         (*STAFF, "compose.library.yaml", "compose.offsite.yaml"),
         (*STAFF, "compose.readings.yaml", "compose.writer.yaml"),
         (*STAFF, "compose.readings.yaml", "compose.tickets.yaml"),
+        (*STAFF, "compose.readings.yaml", "compose.tickets.yaml", "compose.shop.yaml"),
     ],
     ids=lambda files: files[-1] + str(len(files)),
 )

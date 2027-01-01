@@ -153,10 +153,10 @@ def test_preview_edge_boundary() -> None:
     assert 'map "$request_method:$uri" $allowed_method' in config
     assert "POST:/v1/charts/preview 1;" in config
     assert "POST:/v1/charts/preview/delete 1;" in config
-    # Guest chart, S05 account, S06 staff commands and S08 tickets are the only routes that forward
-    # a body.
-    assert config.count("proxy_pass_request_body on;") == 4
-    assert config.count("client_max_body_size 8k;") == 4
+    # Guest chart, S05 account, S06 staff commands, S08 tickets and the S09 payment gateway are the
+    # only routes that forward a body.
+    assert config.count("proxy_pass_request_body on;") == 5
+    assert config.count("client_max_body_size 8k;") == 5
     assert "client_max_body_size 8k;" in config
     assert "proxy_set_header X-Tuvi-Preview $http_x_tuvi_preview;" in config
     assert "proxy_set_header Cookie $guest_cookie;" in config
@@ -174,8 +174,9 @@ def test_chart_edge_boundary() -> None:
     assert "default /v1/charts/invalid;" in config
     assert "proxy_pass http://$api$chart_path;" in config
     assert config.count("proxy_set_header Cookie $guest_cookie;") == 3
-    # Three guest chart locations, two S05 account locations, the S06 staff location and tickets.
-    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 7
+    # Three guest chart locations, two S05 account locations, the S06 staff location, tickets and the
+    # S09 payment gateway.
+    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 8
     # Three of those, and the export of a profile inside one of them.
     assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 4
     assert "CHART_ENABLED: ${CHART_ENABLED:-1}" in (ROOT / "compose.yaml").read_text()
