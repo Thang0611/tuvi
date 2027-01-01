@@ -13,7 +13,7 @@ export const modeTexts:Record<Mode,string>={
   open:"Khách đặt được đơn mới, và phải mở phần nào thì mới xin được bài phần đó.",
 };
 /** The server sends their names. */
-export const products=["tron_la_so","mot_phan","cau_hoi","nap_nho","nap_vua","nap_lon"] as const;
+export const products=["tron_la_so","mot_phan","cau_hoi","the_30_ngay","nap_nho","nap_vua","nap_lon"] as const;
 export type Product=typeof products[number];
 export const orderStates={
   quoted:"Mới báo giá",waiting:"Đang chờ tiền",expired:"Quá hạn chuyển tiền",paid:"Đã trả",canceled:"Đã hủy",
@@ -80,7 +80,21 @@ const isOrders=shape<{items:SalesOrder[]}>({items:list(shape<SalesOrder>({id,cod
   state:one(...names(orderStates)),product,product_name:text,pay:one("bank","xu"),total_xu:some,total_vnd:some,opened:count,
   delivered:count,returned:count,created_at:moment,expires_at:moment,paid_at:maybe(moment),transfers:list(isTransfer)}))});
 
+export type Voucher={id:string;code:string;campaign:string;xu:number;uses:number;used:number;starts_at:string;ends_at:string;
+  closed_at:string|null};
+const isVouchers=shape<{items:Voucher[]}>({items:list(shape<Voucher>({id,code:text,campaign:text,xu:some,uses:some,used:count,
+  starts_at:moment,ends_at:moment,closed_at:maybe(moment)}))});
+export type VoucherDraft={code:string;campaign:string;xu:number;uses:number;ends_at:string};
+/** What a code is worth at this moment to somebody who types it. */
+export function voucherState({closed_at,starts_at,ends_at,used,uses}:Voucher,now=Date.now()) {
+  if (closed_at) return "Đã đóng";
+  if (Date.parse(ends_at)<=now) return "Hết hạn";
+  if (used>=uses) return "Hết lượt";
+  return Date.parse(starts_at)>now?"Chưa tới ngày":"Đang dùng được";
+}
+
 const sentences:Record<string,string>={
+  VOUCHER_EXISTS:"Đã có mã này, kể cả mã đã đóng. Hãy chọn mã khác.",
   SETTINGS_CHANGED:"Người khác vừa đổi chế độ bán. Trang đã lấy chế độ mới, hãy xem lại rồi chọn lại nếu vẫn cần.",
   PRICE_EXISTS:"Sản phẩm này đã có một giá đặt đúng lúc đó. Hãy chọn giờ khác.",
   ALREADY_SETTLED:"Khoản này vừa được xử lý ở nơi khác. Trang đã tải lại, hãy xem trạng thái mới trước khi làm tiếp.",
@@ -123,7 +137,7 @@ export const refundable=({direction,state}:Transfer)=>direction==="in" &&
 
 export function salesClient(send:typeof fetch=fetch) {
   const {json}=accountRequests(send,refuseSale);
-  const at=(thing:"transfers"|"refunds",ident:string,action:string)=>{
+  const at=(thing:"transfers"|"refunds"|"vouchers",ident:string,action:string)=>{
     if (!hasId(ident)) throw new AccountRequestError(422);
     return `/v1/admin/${thing}/${ident}/${action}`;
   };
@@ -157,6 +171,12 @@ export function salesClient(send:typeof fetch=fetch) {
     async refund(ident:string,reason:string,signal?:AbortSignal) {
       return json(at("transfers",ident,"refund"),{method:"POST",body:{reason},signal},isTransfer);
     },
+    vouchers:(signal?:AbortSignal)=>json("/v1/admin/vouchers",{signal},isVouchers).then(({items})=>items),
+    /** It begins at once. */
+    makeVoucher:(draft:VoucherDraft,reason:string,signal?:AbortSignal)=>
+      json("/v1/admin/vouchers",{method:"POST",body:{...draft,starts_at:null,reason},signal},isVouchers).then(({items})=>items),
+    closeVoucher:async(ident:string,reason:string,signal?:AbortSignal)=>
+      json(at("vouchers",ident,"close"),{method:"POST",body:{reason},signal},isVouchers).then(({items})=>items),
     async cancelRefund(ident:string,reason:string,signal?:AbortSignal) {
       return json(at("refunds",ident,"cancel"),{method:"POST",body:{reason},signal},isTransfer);
     },

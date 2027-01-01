@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
 import {allStatements,askKey,isLate,isPending,kept as still,readingApi,readText,RefusedError,reworded,stopText,
   type SubjectId} from "../lib/readings";
-import {buyPath} from "../lib/shop";
+import {buyPath,cardLeft} from "../lib/shop";
 import {aboutText,boughtText,closedText,emptied,hasOwnWords,isUsedUp,isWaiting,longest,questionTurns,shortest,soldRefusals,suggestions,
   threadApi,unheard,waitingText,withQuestion,type Question,type ThreadBoard} from "../lib/threads";
 import {tidy} from "../lib/tickets";
@@ -149,9 +149,10 @@ export function ProfileChat({profile,agreement,sessionLost}:{
 
 /** What is left of the questions that were bought, and the way to more. */
 function Bought({shop,turns,typed}:{shop:NonNullable<ThreadBoard["shop"]>;turns:ThreadBoard["turns"];typed:boolean}) {
-  const {questions_left,mode}=shop;
+  const {questions_left,card,mode}=shop;
   return <div data-chat-questions={questions_left}>
     <p role="status">{boughtText(questions_left,turns)}</p>
+    {card && <p data-chat-card={card.left_today}>Thẻ 30 ngày: {cardLeft(card)}</p>}
     {!questions_left && (mode==="open"?<PublicLink href={buyPath({product:"cau_hoi"})} target={typed?"_blank":undefined}>
       Mua thêm câu hỏi{typed && " (mở trang mới, câu đang viết vẫn còn ở đây)"}</PublicLink>:
       <p>Trang đang tạm dừng nhận đơn mới nên chưa mua thêm được.</p>)}

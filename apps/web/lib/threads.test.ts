@@ -43,7 +43,8 @@ test("FR-29 takes no answer without a question, nor one that is half there",asyn
     {...desk,subjects:[{id:"menh",name:"Mệnh",questions:[]}]},{...desk,subjects:[{id:"than",name:"Thân",questions:["?"]}]},
     {...desk,messages:[{...turn,question:null}]},{...desk,messages:[{...turn,article:null}]},
     {...desk,messages:[{...turn,state:"running"}]},{...desk,messages:[{...turn,reason:"other"}]},
-    {...desk,shop:undefined},{...desk,shop:{mode:"open"}},{...desk,shop:{mode:"open",questions_left:-1}}])
+    {...desk,shop:undefined},{...desk,shop:{mode:"open"}},{...desk,shop:{mode:"open",questions_left:-1,card:null}},
+    {...desk,shop:{mode:"open",questions_left:1}}])
     await assert.rejects(client(wrong).board(profile),refused(502),JSON.stringify(wrong)?.slice(0,100));
   await assert.rejects(client({...answer,question:null}).ask(thread.id,"Câu nào?",null,"key-1"),refused(502));
   const waiting={...turn,state:"queued",article:null};
@@ -171,8 +172,8 @@ test("FR-29 says why nothing can be asked, and speaks of old questions only wher
 });
 
 test("FR-60 counts the questions that were bought and says when there are none",async()=>{
-  const sold=(questions_left:number):ThreadBoard=>({...desk,shop:{mode:"open",questions_left}});
-  assert.deepEqual((await client(sold(3)).board(profile)).shop,{mode:"open",questions_left:3});
+  const sold=(questions_left:number):ThreadBoard=>({...desk,shop:{mode:"open",questions_left,card:null}});
+  assert.deepEqual((await client(sold(3)).board(profile)).shop,{mode:"open",questions_left:3,card:null});
   assert.deepEqual([desk,sold(1),sold(0)].map(isUsedUp),[false,false,true]);
   assert.match(boughtText(3),/^Còn 3 câu hỏi/);
   assert.match(boughtText(0),/không có câu hỏi nào/);

@@ -22,6 +22,7 @@ function PriceList({shop}:{shop:ProductList}) {
   const whole=productOf(shop,"tron_la_so");
   const part=productOf(shop,"mot_phan");
   const questions=productOf(shop,"cau_hoi");
+  const card=productOf(shop,"the_30_ngay");
   const middle=example(shop);
   const open=shop.mode==="open";
   return <div data-shop={shop.mode} className="shop-prices">
@@ -53,8 +54,8 @@ function PriceList({shop}:{shop:ProductList}) {
 
     <div className="shop-pair">
       <section aria-labelledby="single-title">
-        <h2 id="single-title">Mua lẻ, trả bằng xu</h2>
-        <ul className="shop-rows">{[part,questions].map(item=><li key={item.id}>
+        <h2 id="single-title">Mua lẻ</h2>
+        <ul className="shop-rows">{[part,questions,card].map(item=><li key={item.id}>
           <div><h3>{item.name}</h3><p>{item.summary}</p></div>
           <p className="shop-price"><strong>{xuText(item.xu)}</strong> {dongText(item.xu*shop.xu_vnd)}</p>
           {open && <PublicLink href={buyPath({product:item.id})} aria-label={`Mua ${item.name}, ${xuText(item.xu)}`}>Mua</PublicLink>}
@@ -87,8 +88,8 @@ function PriceList({shop}:{shop:ProductList}) {
         bạn, phần lẻ dưới {dongText(shop.xu_vnd)} thì bỏ. Chuyển đúng số tiền nhưng muộn thì vẫn mua được. Khoản chuyển không ghi
         đúng nội dung thì phải chờ nhân viên xem.</p>
       <h3>Trả lại phần chưa dùng</h3>
-      <p>Phần nào chưa có bài, hoặc gói câu hỏi chưa dùng câu nào, thì bạn tự trả lại được ở trang Đơn hàng vào bất cứ lúc nào và
-        nhận lại xu ngay, không cần ai duyệt. Mỗi phần mua trong gói {whole.name} trả lại được {price(whole.xu)}
+      <p>Phần nào chưa có bài, hoặc gói câu hỏi hay thẻ chưa dùng câu nào, thì bạn tự trả lại được ở trang Đơn hàng vào bất cứ lúc nào và
+        nhận lại xu ngay, không cần ai duyệt. Thẻ đã hết hạn thì không trả lại được. Mỗi phần mua trong gói {whole.name} trả lại được {price(whole.xu)}
         {whole.questions>0 && `, và ${whole.questions} câu hỏi kèm theo phần đó đóng lại cùng`}. Phần đã có bài hoặc đã dùng câu hỏi kèm
         theo thì không trả lại được.</p>
       <h3>Xu dùng vào việc gì</h3>

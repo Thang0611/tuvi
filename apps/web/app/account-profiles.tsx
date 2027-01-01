@@ -302,8 +302,8 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       <h3>Ảnh hưởng khi xóa</h3>
       <p>Quyền truy cập bị thu hồi ngay. Dữ liệu sẽ được dọn sau đó.</p>
       {impact && <p data-account-impact="">Bài luận {impact.readings} · Câu hỏi {impact.chat} · Cặp {impact.pairs} · PDF {impact.pdfs}</p>}
-      {impact && impact.paid>0 && <p data-account-paid={impact.paid}>Bạn đã mua {impact.paid} phần cho lá số này. Xóa hồ sơ là mất các
-        phần đó, không đổi lại thành xu. Phần nào chưa có bài thì hãy trả lại trước ở trang{" "}
+      {impact && impact.paid>0 && <p data-account-paid={impact.paid}>Bạn đã mua {impact.paid} phần hoặc thẻ cho lá số này. Xóa hồ sơ là mất các
+        thứ đó, không đổi lại thành xu. Phần nào chưa có bài thì hãy trả lại trước ở trang{" "}
         <PublicLink href="/don-hang">Đơn hàng</PublicLink> để nhận lại xu.</p>}
     </div>}
     {(action==="export" || (action==="delete" && impact)) && <form method="post" key={action}

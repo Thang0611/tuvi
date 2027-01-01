@@ -489,7 +489,7 @@ def test_a_shopper_reaches_the_pages_and_nothing_near_them() -> None:
                 return target
         return "/missing"
 
-    for uri in ("/bang-gia", "/mua", "/don-hang", "/vi-xu"):
+    for uri in ("/bang-gia", "/mua", "/gio", "/don-hang", "/vi-xu"):
         assert page(uri) == uri
         assert page(uri + "/x") == page(uri + "/") == "/missing"
     assert page(f"/don-hang/{IDENT}") == "$uri"

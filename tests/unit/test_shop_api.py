@@ -554,7 +554,8 @@ class RightsTest(SaleCase):
         self.assertIsNotNone(made["closed_at"])
         self.assertEqual(self.redeem(client, "TET2027", 409)["code"], "VOUCHER_USED")
         trail = self.admin.execute("SELECT action FROM tuvi.audit_log ORDER BY id").fetchall()
-        self.assertEqual([row[0] for row in trail][-2:], ["voucher.make", "voucher.close"])
+        made_by_hand = [row[0] for row in trail if row[0].startswith("voucher")]
+        self.assertEqual(made_by_hand, ["voucher.make", "voucher.close"])
 
     def test_nobody_guesses_codes(self) -> None:
         client, _ = self.customer()

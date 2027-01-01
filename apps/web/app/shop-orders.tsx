@@ -3,7 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
 import {RefusedError,subjectText} from "../lib/readings";
-import {alongside,buyPath,chartPath,dongText,grantText,needsChart,orderPath,receiptText,shopApi,stateNames,sumText,xuText,type Grant,
+import {alongside,buyPath,chartPath,dongText,grantText,needsChart,orderPath,cardText,receiptText,shopApi,stateNames,sumText,xuText,type Grant,
   type Order,type OrderSummary} from "../lib/shop";
 import {retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
@@ -141,11 +141,12 @@ function CheckAgain({order,loading,error,reload}:{order:Order;loading:boolean;er
 }
 
 function Done({order}:{order:Order}) {
-  const {paid_at,pay,profile,product,sections,tops_up,questions}=order;
+  const {paid_at,pay,profile,product,sections,tops_up,questions,card_days}=order;
   const open=order.grants.filter(item=>item.state==="open" && item.section).length;
   return <div className="shop-done" data-order-done="">
     <p>Đã trả {sumText(order)}, {pay==="xu"?"bằng xu trong ví":"bằng chuyển khoản"}, lúc {when(paid_at!)}.{" "}
       {tops_up>0?`Ví đã nhận ${xuText(tops_up)}.`:
+        card_days?profile?order.grants.every(item=>item.state!=="open")?"Thẻ này đã đóng.":`Bạn hỏi được ${cardText(questions,card_days)}.`:"Lá số của đơn này đã bị xóa nên thẻ cũng không còn.":
         needsChart(product)?!profile?"Lá số của đơn này đã bị xóa nên các phần đã mở cũng không còn.":open?`Đang mở ${open} phần.`:`Không còn phần nào đang mở trong ${sections.length} phần đã mua.`:
         `Bạn có thêm ${questions} câu hỏi, dùng cho lá số nào cũng được.`}</p>
     {tops_up>0?<PublicLink className="primary" href="/vi-xu">Xem ví xu</PublicLink>:
@@ -158,7 +159,8 @@ function Done({order}:{order:Order}) {
 }
 
 type Change={order:Order;setOrder:(order:Order)=>void;refresh:()=>void;sessionLost:SessionLost};
-const nameOf=({section,questions}:Grant)=>section?subjectText(section.id,section.name):`${questions} câu hỏi`;
+const nameOf=({section,questions,ends_at}:Grant)=>section?subjectText(section.id,section.name):
+  ends_at?"Thẻ 30 ngày":`${questions} câu hỏi`;
 
 /** What the order opened. What was never used goes back for its xu, and the customer alone decides that. */
 function Grants({order,setOrder,refresh,sessionLost}:Change) {
@@ -206,7 +208,7 @@ function GiveBack({order,grant,busy,error,keep,give}:{
   useEffect(()=>title.current?.focus(),[]);
   return <div className="shop-give" data-return-confirm="" ref={box}>
     <h4 tabIndex={-1} ref={title}>Trả lại {nameOf(grant)}?</h4>
-    <p>Bạn nhận {xuText(grant.xu)} vào ví ngay, không nhận tiền mặt. {grant.section?"Phần này đóng lại":"Gói câu hỏi này đóng lại"}
+    <p>Bạn nhận {xuText(grant.xu)} vào ví ngay, không nhận tiền mặt. {grant.section?"Phần này đóng lại":grant.ends_at?"Thẻ này đóng lại":"Gói câu hỏi này đóng lại"}
       {along>0 && ` cùng ${along} câu hỏi kèm theo nó`}. Muốn dùng nữa thì phải mua lại theo giá lúc đó.</p>
     <AccountError message={error}/>
     <div className="shop-actions">

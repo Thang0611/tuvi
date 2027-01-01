@@ -4,7 +4,7 @@ import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {accountApi,AccountRequestError,aiNotice,type Profile} from "../lib/accounts";
 import {when} from "../lib/format";
 import {readingApi,RefusedError,subjectText} from "../lib/readings";
-import {buyPath,changeText,dongText,isTrading,needsChart,orderPath,payNames,price,productIds,productOf,quoteEnd,readChoice,shelf,
+import {buyPath,changeText,dongText,isTrading,cardText,needsChart,opensParts,orderPath,payNames,price,productIds,productOf,quoteEnd,readChoice,shelf,
   shopApi,sumText,topUps,xuText,type Choice,type Order,type PayWith,type Product,type ProductId,type ProductList,
   type Quoting} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
@@ -90,6 +90,7 @@ function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,as
   useEffect(()=>{
     if (agreed) next.current?.focus();
   },[agreed]);
+  const hint=useId();
   /** What the chosen chart still has for sale. Null until it is known. */
   const [stock,setStock]=useState<Stock|null>(null);
   const chosen=choice.product?productOf(shop,choice.product):null;
@@ -99,7 +100,7 @@ function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,as
   // The stock of another chart says nothing about this one.
   const here=stock?.profile===choice.profile?stock:null;
   const part=here?.parts.find(item=>item.id===choice.section);
-  const ready=chosen!==null && way!==undefined && (!inChart || (here!==null && here.parts.length>0)) &&
+  const ready=chosen!==null && way!==undefined && (!inChart || (opensParts(choice.product)?here!==null && here.parts.length>0:choice.profile!=="")) &&
     (choice.product!=="mot_phan" || part!==undefined);
 
   const option=(id:ProductId)=>{
@@ -117,12 +118,14 @@ function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,as
       section:choice.product==="mot_phan"?part!.id:null,pay:way});
   }}>
     <h2 tabIndex={-1} ref={title}>Chọn nội dung</h2>
-    <fieldset className="shop-choices"><legend>Mở phần của một lá số</legend>{productIds.filter(needsChart).map(option)}</fieldset>
-    <fieldset className="shop-choices"><legend>Mua thêm câu hỏi</legend>{option("cau_hoi")}</fieldset>
+    <fieldset className="shop-choices"><legend>Mở phần của một lá số</legend>{productIds.filter(opensParts).map(option)}</fieldset>
+    <fieldset className="shop-choices"><legend>Mua thêm câu hỏi</legend>{option("cau_hoi")}{option("the_30_ngay")}</fieldset>
     <fieldset className="shop-choices"><legend>Nạp xu vào ví</legend>{topUps.map(option)}</fieldset>
 
-    {inChart && <Chart choice={choice} change={change} product={choice.product!} shop={shop} stock={here} setStock={setStock}
-      sessionLost={sessionLost}/>}
+    {inChart && <ChartPicker profile={choice.profile} pick={profile=>change({...choice,profile})} sessionLost={sessionLost}>
+      {profile=>opensParts(choice.product) && <Parts key={profile} profile={profile} choice={choice} change={change}
+        product={choice.product!} shop={shop} stock={here} setStock={setStock} hint={hint} sessionLost={sessionLost}/>}
+    </ChartPicker>}
 
     {chosen && ways.length>1 && <fieldset className="shop-choices shop-pay-with">
       <legend>Cách trả</legend>
@@ -144,15 +147,13 @@ const optionPrice=({per_section,xu,tops_up}:Product)=>tops_up?dongText(xu*1000):
 
 type Stock={profile:string;parts:{id:Quoting["section"] & string;name:string}[]};
 
-/** Which chart, and which part of it. */
-function Chart({choice,change,product,shop,stock,setStock,sessionLost}:{
-  choice:Choice;change:(choice:Choice)=>void;product:ProductId;shop:ProductList;stock:Stock|null;setStock:(stock:Stock)=>void;
-  sessionLost:SessionLost;
+/** Which chart of the library, and then what is asked about it. */
+export function ChartPicker({profile,pick,sessionLost,children}:{
+  profile:string;pick:(profile:string)=>void;sessionLost:SessionLost;children:(profile:string)=>React.ReactNode;
 }) {
-  const hint=useId();
   const [pages,setPages]=useState(1);
   // The chart the address names may stand on a later page of the library.
-  const [named]=useState(choice.profile);
+  const [named]=useState(profile);
   const load=useCallback(async(signal:AbortSignal)=>{
     const lists=await Promise.all(Array.from({length:pages},(_,at)=>accountApi.history("","newest",at+1,signal)));
     const items:Profile[]=lists.flatMap(list=>list.items);
@@ -170,20 +171,18 @@ function Chart({choice,change,product,shop,stock,setStock,sessionLost}:{
   const {items,more}=data;
   if (!items.length) return <p className="shop-state" data-buy-charts="none">Bạn chưa lưu lá số nào.{" "}
     <PublicLink href="/">Lập một lá số rồi lưu lại</PublicLink>, sau đó quay lại đây.</p>;
-  const picked=items.find(item=>item.id===choice.profile);
+  const picked=items.find(item=>item.id===profile);
   return <div className="shop-chart" data-buy-charts={items.length}>
     <LoadState ready error={error} reload={reload}/>
     <label>Lá số
-      <select name="profile" required value={picked?.id??""} onChange={event=>
-        change({...choice,profile:event.currentTarget.value})}>
+      <select name="profile" required value={picked?.id??""} onChange={event=>pick(event.currentTarget.value)}>
         <option value="" disabled>Chọn một lá số đã lưu</option>
         {items.map(item=><option key={item.id} value={item.id}>{item.name}, sinh {item.birth_date}</option>)}
       </select>
     </label>
     {more && <button type="button" className="plain" disabled={loading} onClick={()=>setPages(pages+1)}>
       {loading?"Đang tải…":"Tải thêm lá số cũ hơn"}</button>}
-    {picked && <Parts key={picked.id} profile={picked.id} choice={choice} change={change} product={product} shop={shop}
-      stock={stock} setStock={setStock} hint={hint} sessionLost={sessionLost}/>}
+    {picked && children(picked.id)}
   </div>;
 }
 
@@ -234,7 +233,7 @@ function Confirm({quote:{order,asked,came,change},shop,operation,again,closed,ba
     return ()=>clearTimeout(timer);
   },[ends]);
 
-  const {id,product_name,profile,sections,questions,tops_up,unit_xu,total_xu,total_vnd,pay,balance,expires_at}=order;
+  const {id,product_name,profile,sections,card_days,questions,tops_up,unit_xu,total_xu,total_vnd,pay,balance,expires_at}=order;
   const missing=pay==="xu"?Math.max(0,total_xu-balance):0;
   const topUp=topUps.find(item=>productOf(shop,item).tops_up>=missing)??"nap_lon";
   const other=productOf(shop,order.product).pay.find(item=>item!==pay);
@@ -271,7 +270,7 @@ function Confirm({quote:{order,asked,came,change},shop,operation,again,closed,ba
         <dd><ul>{sections.map(item=><li key={item.id} data-section={item.id}>{subjectText(item.id,item.name)}</li>)}</ul></dd></div>}
       {sections.length>1 && <div><dt>Giá mỗi phần</dt><dd>{price(unit_xu)}</dd></div>}
       {questions>0 && <div><dt>{sections.length?"Câu hỏi kèm theo":"Câu hỏi"}</dt>
-        <dd>{questions} câu{sections.length?" cho lá số này":", dùng cho lá số nào cũng được"}</dd></div>}
+        <dd>{card_days?cardText(questions,card_days):`${questions} câu${sections.length?" cho lá số này":", dùng cho lá số nào cũng được"}`}</dd></div>}
       {tops_up>0 && <div><dt>Ví nhận</dt><dd>{xuText(tops_up)}</dd></div>}
       <div><dt>Cách trả</dt><dd>{payNames[pay]}</dd></div>
       <div className="shop-sum"><dt>Tổng</dt><dd>{pay==="xu"?xuText(total_xu):dongText(total_vnd)}

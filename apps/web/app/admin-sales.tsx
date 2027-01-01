@@ -6,6 +6,7 @@ import {bankState,codeHint,dong,modes,modeTexts,orderStates,pricePreview,priceTe
   settleCode,settledText,startsAt,tidyCode,transferStates,wrongCode,xuText,type Mode,type Product,type Refund,
   type SalesBoard,type SalesOrder,type Transfer,type TransferState} from "../lib/sales";
 import {AccountError,useAccountOperation} from "./account-access";
+import {Vouchers} from "./admin-vouchers";
 import {LoadState,Notice,onReturn,Refresh,refreshing,useLoaded,type Guarded} from "./loaded";
 
 type Shared={sessionLost:()=>void;guarded:Guarded};
@@ -141,6 +142,7 @@ export function SalesArea({staff,sessionLost,guarded}:Shared & {staff:Staff}) {
     {sales.data && <Month month={sales.data.board.month}/>}
     {sales.data && <Prices board={sales.data.board} manages={can("sales:manage")} sessionLost={sessionLost}
       guarded={refreshing(guarded,sales.refresh)} onDone={board=>sales.setData({board,read:Date.now()})}/>}
+    <Vouchers manages={can("sales:manage")} sessionLost={sessionLost} guarded={guarded}/>
   </div>;
 }
 

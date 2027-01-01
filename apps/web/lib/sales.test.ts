@@ -8,7 +8,7 @@ import transfersSample from "../../../contracts/examples/transfers.json" with {t
 import {AccountRequestError} from "./accounts.ts";
 import {AdminRequestError} from "./admin.ts";
 import {bankState,codeHint,modes,modeTexts,orderStates,pricePreview,priceText,products,reasonNames,refundable,salesClient,
-  settleCode,settledText,startsAt,tidyCode,transferStates,typicalSections,type SalesBoard,type SalesOrder,
+  settleCode,settledText,startsAt,tidyCode,transferStates,voucherState,typicalSections,type SalesBoard,type SalesOrder,
   type Transfer} from "./sales.ts";
 
 const board=boardSample as unknown as SalesBoard;
@@ -171,7 +171,7 @@ test("FR-76 says what a new price means before it is sent",()=>{
   assert.equal(pricePreview(plain,10,null),"Một lá số 11 phần: 99.000đ → 110.000đ.");
   assert.equal(pricePreview({...plain,xu:9},9,null),"Một lá số 11 phần: 99.000đ, không đổi.");
   assert.equal(pricePreview(section,18,null),"Một phần: 15.000đ → 18.000đ.");
-  assert.match(pricePreview(board.prices[3]!,60,null),/^Nạp 50 xu: 50\.000đ → 60\.000đ\. Số xu khách nhận được không đổi\.$/);
+  assert.match(pricePreview(board.prices.find(item=>item.product==="nap_nho")!,60,null),/^Nạp 50 xu: 50\.000đ → 60\.000đ\. Số xu khách nhận được không đổi\.$/);
   // A price that is waiting already takes over on its day all the same.
   assert.match(pricePreview(whole,12,null),/99\.000đ → 132\.000đ\. Giá đã hẹn 10 xu vẫn thay giá này từ 07:00 1\/2\/27\.$/);
   assert.match(pricePreview(whole,12,"2027-01-15T00:00:00Z"),/99\.000đ → 132\.000đ\. Giá đã hẹn 10 xu vẫn thay/);
@@ -204,4 +204,25 @@ test("FR-76 has a name for every code of the contract",()=>{
     ["TransferReason",reasonNames]] as const) assert.deepEqual(Object.keys(labels).sort(),listed(name),name);
   assert.deepEqual([...products].sort(),listed("ProductId"));
   assert.deepEqual(Object.keys(modeTexts),Object.keys(modes));
+});
+
+test("FR-60 makes and closes codes that give xu",async()=>{
+  const item={id:"00000000-0000-4000-8000-0000000000a1",code:"TET2027",campaign:"Tết",xu:10,uses:5,used:1,
+    starts_at:"2027-01-01T00:00:00Z",ends_at:"2027-02-01T00:00:00Z",closed_at:null};
+  const sent:unknown[]=[];
+  const api=salesClient(async(input,options)=>{
+    sent.push([String(input),options!.method,options!.body && JSON.parse(String(options!.body))]);
+    return Response.json({items:[item]});
+  });
+  const draft={code:"TET2027",campaign:"Tết",xu:10,uses:5,ends_at:item.ends_at};
+  assert.deepEqual(await api.vouchers(),[item]);
+  assert.deepEqual(await api.makeVoucher(draft,"Quà"),[item]);
+  assert.deepEqual(await api.closeVoucher(item.id,"Xong"),[item]);
+  assert.deepEqual(sent,[["/v1/admin/vouchers","GET",undefined],
+    ["/v1/admin/vouchers","POST",{...draft,starts_at:null,reason:"Quà"}],
+    [`/v1/admin/vouchers/${item.id}/close`,"POST",{reason:"Xong"}]]);
+  const at=Date.parse("2027-01-15T00:00:00Z");
+  assert.deepEqual([item,{...item,closed_at:item.ends_at},{...item,ends_at:"2027-01-02T00:00:00Z"},{...item,used:5},
+    {...item,starts_at:"2027-01-20T00:00:00Z"}].map(one=>voucherState(one,at)),
+    ["Đang dùng được","Đã đóng","Hết hạn","Hết lượt","Chưa tới ngày"]);
 });

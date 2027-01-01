@@ -5,6 +5,7 @@ import {count,flag,id,list,maybe,shape,text} from "./guards.ts";
 import {some,words} from "./overview.ts";
 import {isGate,isPending,isSubject,isTopic,isTrade,isTurns,path,refusing,written,type BoardShop,type Gate,type PalaceId,
   type Reading,type SubjectId,type Turns} from "./readings.ts";
+import {isCard,type Card} from "./shop.ts";
 
 /** The subject is unknown until the machine has read the question, and stays so when the question stops before that. */
 export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"palace_name"> & {
@@ -13,8 +14,8 @@ export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"pala
 /** Something there are enough statements about, with questions people may start from. */
 export type Subject={id:SubjectId;name:string;questions:string[]};
 export type Thread={id:string;created_at:string};
-/** Null where nothing is sold. questions_left: those of this chart and those for any chart together. */
-export type ThreadShop=Pick<BoardShop,"mode"> & {questions_left:number};
+/** Null where nothing is sold. questions_left: those of this chart, today's of its card and those for any chart together. */
+export type ThreadShop=Pick<BoardShop,"mode"> & {questions_left:number;card:Card|null};
 export type ThreadBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turns;shop:ThreadShop|null;
   subjects:Subject[];thread:Thread|null;
   /** messages holds the last fifty of them only, and none at all without the consent. */
@@ -29,7 +30,7 @@ const isQuestion=(value:unknown):value is Question=>isShape(value) && (value.art
   (value.palace!==null)===(value.palace_name!==null) && (value.article===null || value.palace!==null);
 const isThread=shape<Thread>({id,created_at:text});
 const isBoard=shape<ThreadBoard>({state:isGate,simulated:flag,consent:flag,turns:isTurns,
-  shop:maybe(shape<ThreadShop>({mode:isTrade,questions_left:count})),
+  shop:maybe(shape<ThreadShop>({mode:isTrade,questions_left:count,card:maybe(isCard)})),
   subjects:list(shape<Subject>({id:isSubject,name:words,questions:some(words)})),
   thread:maybe(isThread),total:count,messages:list(isQuestion)});
 const isGone=shape<{id:string}>({id});

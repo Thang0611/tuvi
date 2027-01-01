@@ -11,7 +11,7 @@ export function TestNote() {
   return <p className="shop-test" data-shop-test="">Chế độ thử, không phải tiền thật. Đừng chuyển khoản tiền thật.</p>;
 }
 
-const places={"/bang-gia":"Bảng giá","/mua":"Đặt mua","/don-hang":"Đơn hàng","/vi-xu":"Ví xu"} as const;
+const places={"/bang-gia":"Bảng giá","/mua":"Đặt mua","/gio":"Mua nhiều phần","/don-hang":"Đơn hàng","/vi-xu":"Ví xu"} as const;
 export type ShopPlace=keyof typeof places;
 export function ShopLinks({here,only}:{here?:ShopPlace;only?:ShopPlace[]}) {
   return <nav className="shop-links" aria-label="Mua hàng">{(only??Object.keys(places) as ShopPlace[]).map(place=>

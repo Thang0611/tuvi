@@ -1,22 +1,26 @@
 /** What is sold: prices, quotes, orders and the purse of xu. Every sum comes from the server, the page only says it. */
 import {accountRequests,AccountRequestError} from "./accounts.ts";
-import {number} from "./format.ts";
+import {number,when} from "./format.ts";
 import {count,flag,id,list,maybe,names,one,shape,text,type Guard} from "./guards.ts";
 import {some,words} from "./overview.ts";
 import {isSubject,path,refusing,type PalaceChoice,type ReadingBoard,type SubjectId,type TopicChoice} from "./readings.ts";
 
-export const productIds=["tron_la_so","mot_phan","cau_hoi","nap_nho","nap_vua","nap_lon"] as const;
+export const productIds=["tron_la_so","mot_phan","cau_hoi","the_30_ngay","nap_nho","nap_vua","nap_lon"] as const;
 export type ProductId=typeof productIds[number];
 export const topUps=["nap_nho","nap_vua","nap_lon"] as const satisfies readonly ProductId[];
-/** What opens something in one saved chart. */
-export const needsChart=(product:ProductId|null)=>product==="tron_la_so" || product==="mot_phan";
+/** What opens parts of one saved chart. */
+export const opensParts=(product:ProductId|null)=>product==="tron_la_so" || product==="mot_phan";
+/** What is for one saved chart: its parts, or questions about it every day. */
+export const needsChart=(product:ProductId|null)=>opensParts(product) || product==="the_30_ngay";
 export const payNames={bank:"Chuyển khoản",xu:"Xu trong ví"} as const;
 export type PayWith=keyof typeof payNames;
 /** off: nothing is for sale and articles are free. paused: what was bought still works. */
 export type ShopMode="off"|"paused"|"open";
 export type Product={id:ProductId;version:number;name:string;summary:string;
   /** The price, of one section when per_section. One number for both ways to pay, because one xu is 1,000 dong. */
-  xu:number;per_section:boolean;questions:number;tops_up:number;pay:PayWith[];since:string};
+  xu:number;per_section:boolean;questions:number;tops_up:number;
+  /** Of a card: its questions are the same number on each of these days. */
+  card_days:number|null;pay:PayWith[];since:string};
 export type Section={id:SubjectId;name:string};
 /** test is true as long as no money is real. Every page with a price has to say so. */
 export type ProductList={mode:ShopMode;test:true;xu_vnd:1000;typical_sections:number;products:Product[];sections:Section[]};
@@ -32,13 +36,13 @@ export type OrderState=keyof typeof stateNames;
 export type OrderSummary={id:string;state:OrderState;product:ProductId;product_name:string;
   /** Null when the product belongs to no chart, or when the chart was deleted. */
   profile:{id:string;name:string}|null;
-  sections:Section[];questions:number;tops_up:number;total_xu:number;total_vnd:number;pay:PayWith;created_at:string;
+  sections:Section[];questions:number;tops_up:number;card_days:number|null;total_xu:number;total_vnd:number;pay:PayWith;created_at:string;
   paid_at:string|null};
 export type Payment={bank:string;account_number:string;account_holder:string;amount_vnd:number;content:string;
   /** Rows of the code, 1 is dark. The quiet zone is not in it. */
   qr:string[]};
-/** Either a section or a number of questions. xu is what comes back, 0 for questions that came along. */
-export type Grant={id:string;section:Section|null;questions:number|null;questions_left:number|null;xu:number;
+/** Either a section or a number of questions. xu is what comes back, 0 for questions that came along. ends_at is of a card. */
+export type Grant={id:string;section:Section|null;questions:number|null;questions_left:number|null;ends_at:string|null;xu:number;
   state:"open"|"returned"|"refunded";returnable:boolean};
 const whys=["on_time","late","short","over","second","conflict","tiny","twin"] as const;
 export type Received={amount_vnd:number;booked_at:string;outcome:"paid"|"converted"|"ignored"|"refunding"|"refunded";
@@ -53,9 +57,14 @@ export const entryNames={
   converted:"Tiền không khớp đơn, đổi thành xu",
   taken_back:"Lấy lại để hoàn tiền",
   restored:"Trả lại ví vì không hoàn tiền nữa",
+  gifted:"Nhận từ mã tặng",
 } as const;
 export type Entry={id:number;kind:keyof typeof entryNames;amount:number;at:string;order_id:string|null};
-export type Wallet={mode:ShopMode;balance:number;questions_left:number;entries:Entry[]};
+/** A card that still runs. */
+export type Card={per_day:number;left_today:number;questions_left:number;ends_at:string};
+export type Wallet={mode:ShopMode;balance:number;questions_left:number;
+  cards:(Card & {profile:{id:string;name:string}})[];entries:Entry[]};
+export type Gift={xu:number;balance:number};
 
 const some1:Guard<number>=(value):value is number=>count(value) && value>0;
 const moment:Guard<string>=(value):value is string=>text(value) && !Number.isNaN(Date.parse(value));
@@ -65,7 +74,7 @@ const isMode=one<ShopMode>("off","paused","open");
 const isPay=one(...names(payNames));
 const isSections=list(shape<Section>({id:isSubject,name:words}));
 const isProduct=shape<Product>({id:one(...productIds),version:some1,name:words,summary:words,xu:some1,per_section:flag,
-  questions:count,tops_up:count,pay:some(isPay),since:moment});
+  questions:count,tops_up:count,card_days:maybe(some1),pay:some(isPay),since:moment});
 const isListShape=shape<ProductList>({mode:isMode,
   test:(value):value is true=>value===true,
   xu_vnd:(value):value is 1000=>value===1000,
@@ -75,14 +84,14 @@ const isProducts=(value:unknown):value is ProductList=>isListShape(value) && val
 
 const summary={id,state:one(...names(stateNames)),product:one(...productIds),product_name:words,
   profile:maybe(shape<NonNullable<OrderSummary["profile"]>>({id,name:text})),sections:isSections,questions:count,
-  tops_up:count,total_xu:some1,total_vnd:some1,pay:isPay,created_at:moment,paid_at:maybe(moment)};
+  tops_up:count,card_days:maybe(some1),total_xu:some1,total_vnd:some1,pay:isPay,created_at:moment,paid_at:maybe(moment)};
 const isCode=(value:unknown):value is string[]=>list(like(/^[01]{21,97}$/))(value) && value.length>=21 &&
   value.every(row=>row.length===value.length);
 const payCode=like(/^TVA[2-9A-HJ-NP-Z]{8}$/);
 const isPayment=shape<Payment>({bank:words,account_number:like(/^[0-9A-Z]{6,19}$/),account_holder:words,amount_vnd:some1,
   content:payCode,qr:isCode});
 const isGrantShape=shape<Grant>({id,section:maybe(shape<Section>({id:isSubject,name:words})),questions:maybe(some1),
-  questions_left:maybe(count),xu:count,state:one("open","returned","refunded"),returnable:flag});
+  questions_left:maybe(count),ends_at:maybe(moment),xu:count,state:one("open","returned","refunded"),returnable:flag});
 const isGrant=(value:unknown):value is Grant=>isGrantShape(value) &&
   (value.section===null)===(value.questions!==null) && (value.questions===null)===(value.questions_left===null);
 const isReceived=shape<Received>({amount_vnd:some1,booked_at:moment,
@@ -94,14 +103,18 @@ const isOrder=(value:unknown):value is Order=>{
   if (!isOrderShape(value)) return false;
   const {state,code,pay,payment,sections,product,total_xu,total_vnd,unit_xu,paid_at}=value;
   return total_vnd===total_xu*1000 && total_xu===unit_xu*(product==="tron_la_so"?sections.length:1) &&
-    (sections.length>0)===needsChart(product) && (paid_at!==null)===(state==="paid") &&
+    (sections.length>0)===opensParts(product) && (paid_at!==null)===(state==="paid") &&
     (code!==null)===(pay==="bank" && state!=="quoted") && (payment!==null)===(state==="waiting") &&
     (payment===null || payment.amount_vnd===total_vnd && payment.content===code);
 };
 const isQuote=(value:unknown):value is Order=>isOrder(value) && value.state==="quoted";
 const isPlaced=(value:unknown):value is Order=>isOrder(value) && value.state!=="quoted";
 const isOrders=shape<{items:OrderSummary[]}>({items:list(shape<OrderSummary>(summary))});
-const isWallet=shape<Wallet>({mode:isMode,balance:count,questions_left:count,entries:list(shape<Entry>({
+const ofCard={per_day:some1,left_today:count,questions_left:count,ends_at:moment};
+export const isCard=shape<Card>(ofCard);
+const isGift=shape<Gift>({xu:some1,balance:count});
+const isWallet=shape<Wallet>({mode:isMode,balance:count,questions_left:count,
+  cards:list(shape<Wallet["cards"][number]>({...ofCard,profile:shape<{id:string;name:string}>({id,name:text})})),entries:list(shape<Entry>({
   id:some1,kind:one(...names(entryNames)),amount:whole,at:moment,order_id:maybe(id)}))});
 
 const refusals:Record<string,string>={
@@ -114,7 +127,7 @@ const refusals:Record<string,string>={
 };
 const ofQuotes={...refusals,
   NOT_FOUND:"Không còn thấy lá số này trong tài khoản của bạn. Hãy chọn lá số khác.",
-  ALREADY_OPEN:"Những gì bạn chọn đều đã mở cho lá số này, không cần mua nữa.",
+  ALREADY_OPEN:"Những gì bạn chọn đều đã mở cho lá số này, hoặc thẻ của lá số này chưa hết hạn, nên không cần mua nữa.",
   NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách để mở lựa chọn này ở lá số của bạn nên trang không bán. Hãy chọn phần khác.",
   CONSENT_REQUIRED:"Bài luận và lời đáp do AI viết, nên bạn cần đồng ý cho xử lý dữ liệu bằng AI trước khi mua.",
   AI_OFF:"Phần viết bài đang tạm tắt. Mua lúc này thì chưa đọc được, nên trang chưa nhận.",
@@ -129,6 +142,16 @@ const ofOrders={...refusals,
   TOO_MANY_ORDERS:"Bạn đang có 10 đơn chờ chuyển khoản. Hãy trả hoặc hủy bớt ở trang Đơn hàng rồi đặt tiếp.",
 };
 
+const ofCodes={...refusals,
+  VOUCHER_UNKNOWN:"Không có mã này. Hãy xem lại từng chữ và số.",
+  VOUCHER_USED:"Bạn đã dùng mã này rồi. Mỗi tài khoản dùng một mã một lần.",
+  VOUCHER_EARLY:"Mã này chưa tới ngày dùng.",
+  VOUCHER_EXPIRED:"Mã này đã hết hạn.",
+  VOUCHER_GONE:"Mã này đã hết lượt.",
+  VOUCHER_TRIES:"Bạn đã thử nhiều mã. Hãy đợi 15 phút rồi thử lại.",
+  VALIDATION_ERROR:"Mã gồm 6 đến 20 chữ cái không dấu và chữ số.",
+};
+
 /** Where no shop was set up none of its routes exist. What belongs to everybody, or to the account as a whole, is null then. */
 const orNone=(failure:unknown)=>{
   if (failure instanceof AccountRequestError && failure.status===404) return null;
@@ -139,6 +162,7 @@ export function shopClient(send:typeof fetch=fetch) {
   const {json}=accountRequests(send,refusing(refusals));
   const quoting=accountRequests(send,refusing(ofQuotes));
   const ordering=accountRequests(send,refusing(ofOrders));
+  const redeeming=accountRequests(send,refusing(ofCodes));
   return {
     /** For everybody, signed in or not. */
     products:(signal?:AbortSignal)=>json("/v1/products",{signal},isProducts).catch(orNone),
@@ -155,6 +179,8 @@ export function shopClient(send:typeof fetch=fetch) {
     giveBack:async(grant:string,signal?:AbortSignal)=>
       json(path(grant,"/v1/grants/","/return"),{method:"POST",body:{},signal},isPlaced),
     wallet:(signal?:AbortSignal)=>json("/v1/wallet",{signal},isWallet).catch(orNone),
+    redeem:(code:string,signal?:AbortSignal)=>
+      redeeming.json("/v1/wallet/vouchers",{method:"POST",body:{code},signal},isGift),
   };
 }
 export const shopApi=shopClient();
@@ -177,6 +203,14 @@ export function example(shop:ProductList) {
   const sections=shop.typical_sections;
   return {sections,xu:sections*xu,questions:sections*questions};
 }
+
+/** What a card gives, in words. */
+export const cardText=(questions:number,days:number)=>`${questions/days} câu mỗi ngày trong ${days} ngày, chỉ cho lá số này`;
+export const cardLeft=({left_today,per_day,questions_left,ends_at}:Card)=>
+  `Hôm nay còn ${left_today} trong ${per_day} câu. Cả thẻ còn ${questions_left} câu, dùng đến ${when(ends_at)}.`;
+/** Several parts one by one against the whole chart. The whole costs less, or as much, and opens more. */
+export const wholeIsBetter=(shop:ProductList,picked:number,locked:number)=>picked>0 && locked>picked &&
+  locked*productOf(shop,"tron_la_so").xu<=picked*productOf(shop,"mot_phan").xu;
 
 /** What the address of the order page may say. IDs only: never a name or a date of birth. */
 export type Choice={product:ProductId|null;profile:string;section:SubjectId|""};
@@ -249,9 +283,11 @@ export function receiptText({outcome,why,xu,amount_vnd}:Received) {
 /** Questions that go back along with a section: the same part for each. */
 export const alongside=({questions,sections}:Pick<Order,"questions"|"sections">,{section}:Pick<Grant,"section">)=>
   section && sections.length?questions/sections.length:0;
-export function grantText({section,questions,questions_left,xu,state}:Grant) {
+export function grantText({section,questions,questions_left,ends_at,xu,state}:Grant) {
   if (state==="refunded") return "Đã đóng vì hoàn tiền";
   if (state==="returned") return xu?`Đã trả lại, nhận ${xuText(xu)}`:"Đã đóng cùng phần trả lại";
+  if (ends_at && state==="open") return Date.parse(ends_at)<=Date.now()?`Đã hết hạn lúc ${when(ends_at)}`:
+    `Còn ${questions_left} trong ${questions} câu, dùng đến ${when(ends_at)}`;
   return section?"Đang mở":`Còn ${questions_left} trong ${questions} câu`;
 }
 

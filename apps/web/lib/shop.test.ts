@@ -10,8 +10,8 @@ import wanted from "../../../contracts/examples/quote-create.json" with {type:"j
 import waits from "../../../contracts/examples/order-waiting.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
 import {RefusedError,type ReadingBoard} from "./readings.ts";
-import {alongside,buyPath,changeText,chartPath,entryNames,entryText,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
-  quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,sumText,type Order,type OrderSummary,type ProductList,
+import {alongside,buyPath,changeText,chartPath,entryNames,entryText,cardLeft,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
+  quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,sumText,wholeIsBetter,type Order,type OrderSummary,type ProductList,
   type Quoting,type Wallet} from "./shop.ts";
 
 const shop=prices as unknown as ProductList;
@@ -232,7 +232,7 @@ test("FR-64 says what giving back a section takes along",()=>{
 test("FR-61 names every change of the purse",()=>{
   assert.deepEqual(wallet.entries.map(entry=>entryText(entry.amount)),["+9 xu","+105 xu"]);
   assert.equal(entryText(-27),"−27 xu");
-  assert.equal(new Set(Object.values(entryNames)).size,6);
+  assert.equal(new Set(Object.values(entryNames)).size,7);
   for (const words of Object.values(stateNames)) assert.ok(words);
   const {state}=listed.items[0] as unknown as OrderSummary;
   assert.equal(stateNames[state],"Đã trả");
@@ -249,4 +249,38 @@ test("FR-60 sorts the parts of a chart into open, for sale and not for sale",()=
   // An old article keeps its section open, also when the books of today have too little to write another.
   const old=shelf({...sold,shop:{...sold.shop,open:["menh","quan_loc"]}})!;
   assert.deepEqual([ids(old.open),old.missing.length],[["menh","quan_loc"],10]);
+});
+
+test("FR-31 FR-60 reads cards and gifts, and shows neither when half of it is there",async()=>{
+  const card={profile:{id:profile,name:"An"},per_day:3,left_today:2,questions_left:80,ends_at:"2027-01-31T05:00:00Z"};
+  const mine={...wallet,cards:[card],entries:[{id:9,kind:"gifted" as const,amount:10,at:card.ends_at,order_id:null}]};
+  assert.deepEqual(await client(mine).wallet(),mine);
+  for (const wrong of [{...mine,cards:undefined},{...mine,cards:[{...card,ends_at:null}]},{...mine,cards:[{...card,per_day:0}]},
+    {...mine,cards:[{...card,profile:null}]}]) await assert.rejects(client(wrong).wallet(),status(502));
+  assert.match(cardLeft(card),/còn 2 trong 3 câu.*80 câu/);
+
+  const sold={...quote,product:"the_30_ngay",product_name:"Thẻ 30 ngày",sections:[],questions:90,card_days:30,unit_xu:49,total_xu:49,
+    total_vnd:49000} as Order;
+  assert.deepEqual(await client(sold,201).quote(wanted as Quoting),sold);
+  await assert.rejects(client({...sold,sections:quote.sections},201).quote(wanted as Quoting),status(502));
+  const grant={id:profile,section:null,questions:90,questions_left:80,xu:49,state:"open" as const,returnable:false};
+  assert.match(grantText({...grant,ends_at:"2999-01-01T00:00:00Z"}),/Còn 80 trong 90 câu, dùng đến/);
+  assert.match(grantText({...grant,ends_at:"2020-01-01T00:00:00Z"}),/hết hạn/);
+
+  const sent:unknown[]=[];
+  const api=shopClient(async(input,options)=>{
+    sent.push([String(input),JSON.parse(String(options!.body))]);
+    return Response.json({xu:10,balance:12});
+  });
+  assert.deepEqual(await api.redeem("tet 2027"),{xu:10,balance:12});
+  assert.deepEqual(sent,[["/v1/wallet/vouchers",{code:"tet 2027"}]]);
+  for (const [code,number,words] of [["VOUCHER_UNKNOWN",404,/Không có mã/],["VOUCHER_USED",409,/đã dùng mã/],["VOUCHER_EARLY",409,/chưa tới/],
+    ["VOUCHER_EXPIRED",410,/hết hạn/],["VOUCHER_GONE",409,/hết lượt/],["VOUCHER_TRIES",429,/15 phút/]] as const)
+    await assert.rejects(client({code},number).redeem("ABCDEF"),words);
+});
+
+test("FR-58 says when the whole chart costs no more than its parts",()=>{
+  // 15 xu for one part, 9 for each part of the whole.
+  assert.deepEqual([[0,11],[6,11],[7,11],[3,5],[2,5],[4,4]].map(([picked,locked])=>wholeIsBetter(shop,picked!,locked!)),
+    [false,false,true,true,false,false]);
 });
