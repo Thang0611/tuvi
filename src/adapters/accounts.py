@@ -1,4 +1,4 @@
-"""PostgreSQL transactions for local/test identities and opaque sessions."""
+"""PostgreSQL transactions for identities and opaque sessions."""
 
 import secrets
 from datetime import datetime
@@ -69,7 +69,11 @@ async def create(db: AsyncSession, email: str, record: PasswordRecord) -> None:
     )
 
 
-async def send_code(db: AsyncSession, ident: UUID, purpose: str) -> None:
+async def send_code(
+    db: AsyncSession, ident: UUID, purpose: str, mail_key: str | None = None
+) -> None:
+    """With a key the code goes out as a letter and is nowhere in clear. Without one nothing is sent,
+    and a test reads it from its own table."""
     key = {"id": ident, "purpose": purpose}
     code = secrets.token_hex(16)
     await db.execute(
@@ -85,6 +89,25 @@ async def send_code(db: AsyncSession, ident: UUID, purpose: str) -> None:
             {**key, "code": digest(code)},
         )
     ).scalar_one()
+    if mail_key is not None:
+        # Only the newest code is good.
+        await db.execute(
+            text("""
+                UPDATE tuvi.mails SET state='canceled', why='gone', encrypted_to=NULL,
+                    lease_token=NULL, lease_until=NULL, finished_at=clock_timestamp()
+                WHERE owner_id=:id AND kind=:purpose AND finished_at IS NULL
+            """),
+            key,
+        )
+        await db.execute(
+            text("""
+                INSERT INTO tuvi.mails(owner_id,kind,encrypted_to,state)
+                SELECT id, :purpose, tuvi.profile_encrypt(email||' '||:code,:mail), 'queued'
+                FROM tuvi.accounts WHERE id=:id
+            """),
+            {**key, "code": code, "mail": mail_key},
+        )
+        return
     await db.execute(
         text("""
             INSERT INTO tuvi.account_test_mail(account_id,purpose,code,expires_at)

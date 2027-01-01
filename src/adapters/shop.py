@@ -5,7 +5,7 @@ so this file, the API and the worker cannot disagree about it.
 """
 
 from collections.abc import Awaitable, Callable, Collection, Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -53,6 +53,8 @@ _TRANSFER = """
     LEFT JOIN LATERAL (SELECT * FROM tuvi.refunds WHERE transfer_id=t.id OR out_id=t.id
         ORDER BY created_at DESC LIMIT 1) f ON true
 """
+# In front of the reference of every transfer that nobody made.
+PRETENDED = "GIALAP-"
 # The names of those charts of one person that are still there.
 Names = Callable[[Collection[UUID]], Awaitable[Mapping[UUID, str]]]
 _MONTH = """
@@ -302,7 +304,9 @@ class Shop:
             raise refusal("NOT_FOUND")
         return row
 
-    async def order(self, owner: UUID, ident: UUID, names: Names, bank: Bank) -> dict[str, Any]:
+    async def order(
+        self, owner: UUID, ident: UUID, names: Names, bank: Bank, pretend: bool = False
+    ) -> dict[str, Any]:
         row = await self._found(owner, ident)
         waiting = row.shown == "waiting"
         return _summary(row, await names(_charts([row]))) | {
@@ -311,7 +315,9 @@ class Shop:
             "unit_xu": row.unit_xu,
             "expires_at": utc(row.expires_at),
             "balance": await self.balance(owner),
-            "payment": _instruction(bank, row.code, row.total_xu * XU_VND) if waiting else None,
+            "payment": _instruction(bank, row.code, row.total_xu * XU_VND) | {"pretend": pretend}
+            if waiting
+            else None,
             "grants": await self._grants(ident),
             "received": await self._received(ident),
         }
@@ -455,6 +461,22 @@ class Shop:
                     :codes,:words,:key)
             """),
             {**one._asdict(), "key": self.key},
+        )
+
+    async def pretend(self, owner: UUID, order: UUID) -> None:
+        """The customer says it is paid, and it counts as if the bank had said so. Asked for twice it
+        is one transfer. No money is behind it: PRETENDED in the reference tells it from real one."""
+        row = await self._found(owner, order)
+        if row.state == "paid":
+            return
+        if row.state != "waiting" or row.code is None:
+            raise refusal("ORDER_CLOSED")
+        amount = row.total_xu * XU_VND
+        reference, moment = f"{PRETENDED}{row.code}", datetime.now(UTC)
+        await self.book(
+            Incoming(
+                None, order, "in", amount, reference, moment, [row.code], "Chuyển khoản giả lập"
+            )
         )
 
     # --- Staff

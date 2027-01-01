@@ -13,8 +13,8 @@ from src.adapters.writers import real_enabled
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
-    # production is the public site. It serves guests as test does, but over HTTPS only, and
-    # accounts, models and the plain HTTP of a developer's machine stay out of it.
+    # production is the public site. It serves guests as test does, but over HTTPS only. main.py
+    # says what else it asks for before it lets accounts and the shop in.
     environment: Literal["local", "test", "production"]
     build: str = Field(pattern="^[a-f0-9]{40}$")
     db_host: str = Field(min_length=1)
@@ -27,6 +27,8 @@ class Settings(BaseModel):
     dev_http_enabled: bool = False
     writer_enabled: bool = False
     shop_enabled: bool = False
+    # A button of the customer counts as the transfer. No money moves.
+    shop_pretend: bool = False
     reports_enabled: bool = False
     mail_enabled: bool = False
     api: SecretStr
@@ -60,7 +62,7 @@ class Settings(BaseModel):
         if shop_flag not in {"0", "1"}:
             raise ValueError("Invalid SHOP_ENABLED")
         switches = {}
-        for name in ("REPORTS_ENABLED", "MAIL_ENABLED"):
+        for name in ("REPORTS_ENABLED", "MAIL_ENABLED", "SHOP_PRETEND"):
             flag = os.getenv(name, "0")
             if flag not in {"0", "1"}:
                 raise ValueError(f"Invalid {name}")

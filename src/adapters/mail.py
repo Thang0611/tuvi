@@ -1,7 +1,7 @@
-"""FR-69. The letter that says a report is there, and the line to a server that takes it.
+"""FR-18, FR-69. The letters, and the line to a server that takes them.
 
-The letter holds a link to the account and nothing about whoever it is for: a service that carries
-mail keeps what it carried. Another way to send is another module with a Post. What a server says
+The one about a report holds a link to the account and nothing about whoever it is for: a service
+that carries mail keeps what it carried. A code is of no use after a quarter of an hour. Another way to send is another module with a Post. What a server says
 may quote the address, so no answer gets further than its number.
 """
 
@@ -65,6 +65,50 @@ Tệp được giữ {days} ngày kể từ lúc tạo xong. Sau đó bạn có 
 </html>
 """
 
+# As long as tuvi.account_challenges keeps one.
+CODE_MINUTES = 15
+_CODES = {
+    "verify": (
+        "Mã xác minh tài khoản Tử Vi AI",
+        "Mã xác minh địa chỉ thư của bạn",
+        "Đã có mã xác minh",
+    ),
+    "reset": (
+        "Mã đặt lại mật khẩu Tử Vi AI",
+        "Mã đặt lại mật khẩu của bạn",
+        "Quên mật khẩu, rồi Đã có mã khôi phục",
+    ),
+}
+_CODE_TEXT = """\
+Chào bạn,
+
+{what}:
+
+{code}
+
+Mở {link}, chọn {button} và dán mã vào. Mã dùng được một lần, trong {minutes} phút.
+
+Nếu bạn không yêu cầu mã này, hãy bỏ qua thư. Đừng gửi mã cho ai, kể cả người tự nhận là nhân viên.
+
+Đây là thư tự động, bạn không cần trả lời.
+"""
+_CODE_HTML = """\
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>{subject}</title></head>
+<body>
+<p>Chào bạn,</p>
+<p>{what}:</p>
+<p><code style="font-size:1.2em">{code}</code></p>
+<p>Mở <a href="{link}">{link}</a>, chọn <b>{button}</b> và dán mã vào. Mã dùng được một lần, trong
+{minutes} phút.</p>
+<p>Nếu bạn không yêu cầu mã này, hãy bỏ qua thư. Đừng gửi mã cho ai, kể cả người tự nhận là nhân
+viên.</p>
+<p>Đây là thư tự động, bạn không cần trả lời.</p>
+</body>
+</html>
+"""
+
 
 # --- The letter
 
@@ -92,17 +136,39 @@ def sender(text: str) -> Address:
 def letter(site: str, report: UUID, mail: UUID, by: Address, to: Address) -> EmailMessage:
     """site: where the pages are, without a path. mail: the row it is sent for. The same one gives
     the same Message-ID, so a second copy can be told from a second letter."""
-    link = f"{site}/bao-cao/{report}"
+    told = {"link": f"{site}/bao-cao/{report}", "days": DAYS}
+    return _made(mail, by, to, SUBJECT, _TEXT, _HTML, told)
+
+
+def code_letter(
+    site: str, purpose: str, code: str, mail: UUID, by: Address, to: Address
+) -> EmailMessage:
+    subject, what, button = _CODES[purpose]
+    told = {"link": f"{site}/ho-so", "what": what, "code": code, "button": button}
+    return _made(mail, by, to, subject, _CODE_TEXT, _CODE_HTML, told | {"minutes": CODE_MINUTES})
+
+
+def _made(
+    mail: UUID,
+    by: Address,
+    to: Address,
+    subject: str,
+    plain: str,
+    page: str,
+    told: dict[str, object],
+) -> EmailMessage:
     made = EmailMessage(policy=WIRE)
-    made["From"], made["To"], made["Subject"] = by, to, SUBJECT
+    made["From"], made["To"], made["Subject"] = by, to, subject
     made["Date"] = datetime.now(UTC)
     made["Message-ID"] = f"<{mail}@{by.domain}>"
     # No mailbox answers it with a note about a holiday.
     made["Auto-Submitted"] = "auto-generated"
     # Seven bits, so that it does not depend on what a server offers.
-    made.set_content(_TEXT.format(link=link, days=DAYS), cte="quoted-printable")
-    page = _HTML.format(subject=escape(SUBJECT), link=escape(link), days=DAYS)
-    made.add_alternative(page, subtype="html", cte="quoted-printable")
+    made.set_content(plain.format(**told), cte="quoted-printable")
+    safe = {name: escape(str(value)) for name, value in told.items()}
+    made.add_alternative(
+        page.format(subject=escape(subject), **safe), subtype="html", cte="quoted-printable"
+    )
     return made
 
 

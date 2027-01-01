@@ -170,5 +170,10 @@ async def _enter(db: Database, settings: Settings, person: Person) -> JSONRespon
         account = await store.find(session, ident=ident, lock=True)
         if account is None or not account.verified:
             raise AccountError(401, "INVALID_CREDENTIALS")
+        try:
+            auth.email(account.email)
+        except ValueError:
+            # Linked before, and not on the list of those who may come in any more.
+            raise AccountError(422, "GOOGLE_EMAIL") from None
         token = await store.issue_session(session, account.id)
     return accounts.signed_in(account, token)

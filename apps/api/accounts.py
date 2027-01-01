@@ -1,4 +1,4 @@
-"""S05 test-only authentication. Never send mail codes in HTTP responses."""
+"""S05 authentication. Never send mail codes in HTTP responses."""
 
 import asyncio
 import logging
@@ -44,7 +44,7 @@ FIELDS = {
 
 
 def allowed(request: Request, settings: Settings) -> bool:
-    if settings.environment not in {"local", "test"} or not preview.via_https(request):
+    if not preview.via_https(request):
         return False
     if request.method == "GET":
         return True
@@ -141,7 +141,12 @@ def signed_in(account: store.Account, token: str) -> JSONResponse:
 
 
 async def _challenge(
-    db: Database, action: str, address: str, value: str | None, code: str | None
+    db: Database,
+    action: str,
+    address: str,
+    value: str | None,
+    code: str | None,
+    mail_key: str | None,
 ) -> JSONResponse:
     record = await auth.new_password(value) if value is not None else None
     async with db.sessions.begin() as session:
@@ -153,11 +158,11 @@ async def _challenge(
             if account and not account.verified:
                 assert value is not None
                 if account.password == record or await auth.matches(value, account.password):
-                    await store.send_code(session, account.id, "verify")
+                    await store.send_code(session, account.id, "verify", mail_key)
             return JSONResponse({"accepted": True}, 202)
         if action == "recovery":
             if account and account.verified:
-                await store.send_code(session, account.id, "reset")
+                await store.send_code(session, account.id, "reset", mail_key)
             return JSONResponse({"accepted": True}, 202)
         assert code is not None
         purpose = "verify" if action == "verify" else "reset"
@@ -175,7 +180,9 @@ async def _challenge(
     return JSONResponse({"ok": True})
 
 
-async def _command(request: Request, db: Database, action: str) -> JSONResponse:
+async def _command(
+    request: Request, db: Database, action: str, mail_key: str | None
+) -> JSONResponse:
     data = await preview.body(request)
     if data.keys() != FIELDS[action]:
         raise ValueError("Unexpected body")
@@ -196,10 +203,10 @@ async def _command(request: Request, db: Database, action: str) -> JSONResponse:
     if action == "login":
         assert value is not None
         return await _login(db, address, value, prior)
-    return await _challenge(db, action, address, value, code)
+    return await _challenge(db, action, address, value, code, mail_key)
 
 
-def router(settings: Settings) -> APIRouter:
+def router(settings: Settings, mail_key: str | None = None) -> APIRouter:
     routes = APIRouter()
 
     async def dispatch(request: Request, action: str) -> JSONResponse:
@@ -211,7 +218,7 @@ def router(settings: Settings) -> APIRouter:
                 raise ValueError("Unexpected query")
             async with asyncio.timeout(settings.timeout):
                 if action != "me":
-                    return await _command(request, db, action)
+                    return await _command(request, db, action, mail_key)
                 async with db.sessions.begin() as session:
                     ident = await require_account(session, request)
                     account = await store.find(session, ident=ident)

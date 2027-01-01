@@ -42,6 +42,7 @@ from src.adapters.google import Google
 from src.adapters.knowledge import Shelf
 from src.adapters.usage import Usage
 from src.application.accounts import invited
+from src.application.report import mail_key
 from src.application.shop import Bank, shop_key
 from src.application.system_health import Health
 
@@ -105,22 +106,30 @@ def create_app(config: Settings | None = None) -> FastAPI:
     if accounts_flag not in {"0", "1"}:
         raise ValueError("Invalid ACCOUNTS_ENABLED")
     accounts_enabled = accounts_flag == "1"
-    if accounts_enabled and (
-        settings.environment not in {"local", "test"} or settings.dev_http_enabled
-    ):
-        raise ValueError("S05 requires the local/test TLS overlay")
+    if accounts_enabled and settings.dev_http_enabled:
+        raise ValueError("Accounts need HTTPS")
     if accounts_enabled:
-        invited()
+        people = invited()
+        if settings.environment == "production" and not (
+            people and all("@" in one for one in people)
+        ):
+            raise ValueError("Production takes whole addresses in ACCOUNT_EMAILS only")
+        if settings.environment == "production" and not settings.mail_enabled:
+            raise ValueError("Without mail the codes would be kept in clear")
     google_flag = os.getenv("GOOGLE_ENABLED", "0")
     if google_flag not in {"0", "1"} or (google_flag == "1" and not accounts_enabled):
         raise ValueError("Invalid GOOGLE_ENABLED")
     if settings.shop_enabled and not accounts_enabled:
         raise ValueError("The shop needs accounts")
+    if settings.shop_pretend and not settings.shop_enabled:
+        raise ValueError("Invalid SHOP_PRETEND")
+    if settings.environment == "production" and settings.shop_enabled != settings.shop_pretend:
+        raise ValueError("No real money in production yet")
     # A report comes along with a chart that was bought, and prints the facts of a year.
     if settings.reports_enabled and not (settings.shop_enabled and periods_flag == "1"):
         raise ValueError("Reports need the shop and the layer of periods")
-    if settings.mail_enabled and not settings.reports_enabled:
-        raise ValueError("There is no mail without reports")
+    if settings.mail_enabled and not accounts_enabled:
+        raise ValueError("There is no mail without accounts")
     admin_flag = os.getenv("ADMIN_ENABLED", "0")
     if admin_flag not in {"0", "1"} or (admin_flag == "1" and not accounts_enabled):
         raise ValueError("Invalid ADMIN_ENABLED")
@@ -165,7 +174,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
     profile_key = None
     if accounts_enabled:
         profile_key = own_key(settings, "profile_key")
-        app.include_router(accounts.router(settings))
+        letters = mail_key(profile_key) if settings.mail_enabled else None
+        app.include_router(accounts.router(settings, letters))
         if google_flag == "1":
             app.include_router(google.router(settings, Google.load(settings.environment)))
         app.include_router(profiles.router(settings, profile_key, shelf))

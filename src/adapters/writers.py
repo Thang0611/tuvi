@@ -404,11 +404,12 @@ MODELS = {
 
 
 def available(environment: str, real: bool = False) -> dict[str, Model]:
-    """Nothing for customers yet: a simulated model says nothing, and the way to the real ones
-    leads through a service that is not their maker."""
-    if environment not in ("local", "test"):
-        return {}
-    return {ident: model for ident, model in MODELS.items() if real or model.simulated}
+    """A simulated model says nothing, so customers never get one. The way to the real ones leads
+    through a service that is not their maker, and the notice customers agree to says so."""
+    made_up = environment in ("local", "test")
+    return {
+        ident: model for ident, model in MODELS.items() if (made_up if model.simulated else real)
+    }
 
 
 def real_enabled() -> bool:

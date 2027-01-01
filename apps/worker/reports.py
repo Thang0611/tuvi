@@ -376,7 +376,7 @@ class Desk:
         environment = os.getenv("APP_ENV", "local")
         build, host = os.getenv("BUILD_SHA", ""), os.getenv("DB_HOST", "postgres")
         if (
-            environment not in {"local", "test"}
+            environment not in {"local", "test", "production"}
             or not re.fullmatch("[a-f0-9]{40}", build)
             or not re.fullmatch("[a-zA-Z0-9./_-]+", host)
         ):

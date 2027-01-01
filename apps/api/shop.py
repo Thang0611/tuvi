@@ -1,5 +1,6 @@
 """S09 routes of the shop: prices for everybody, orders and the wallet for their owner, and the one
-route the payment gateway calls. Test mode only, no real money."""
+route the payment gateway calls. Test mode only, no real money. With SHOP_PRETEND a button of the
+customer takes the place of that route."""
 
 import asyncio
 import time
@@ -63,13 +64,15 @@ def router(
     routes, store = owner.routes(), owner.store
     key, readings_key = shop_key(profile_key), reading_key(profile_key)
     models = available(settings.environment, settings.writer_enabled)
-    reports = settings.reports_enabled
+    reports, pretend = settings.reports_enabled, settings.shop_pretend
 
     async def shown(request: Request, ident: UUID) -> JSONResponse:
         """Makes its own transaction: whoever changed an order lets go of the books first."""
         async with store(request) as profiles:
             shop = Shop(profiles.session, key)
-            return JSONResponse(await shop.order(profiles.owner, ident, profiles.names, bank))
+            return JSONResponse(
+                await shop.order(profiles.owner, ident, profiles.names, bank, pretend)
+            )
 
     async def deliverable(profiles: Profiles, kind: str) -> None:
         """Nothing is sold that could not be written today."""
@@ -104,7 +107,7 @@ def router(
             elif PRODUCTS[wish.product].questions:
                 await deliverable(profiles, "question")
             ident = await shop.quote(profiles.owner, wish, sections)
-            order = await shop.order(profiles.owner, ident, profiles.names, bank)
+            order = await shop.order(profiles.owner, ident, profiles.names, bank, pretend)
             return JSONResponse(order, 201)
 
     @routes.post(ORDERS, operation_id="confirmQuote")
@@ -131,6 +134,16 @@ def router(
         async with store(request) as profiles:
             await Shop(profiles.session, key).cancel(profiles.owner, ident)
         return await shown(request, ident)
+
+    if pretend:
+
+        @routes.post(ORDERS + "/{id}/pretend-payment", operation_id="pretendPayment")
+        async def pay(request: Request, id: str) -> JSONResponse:
+            ident = object_id(id)
+            await json_body(request, set())
+            async with store(request) as profiles:
+                await Shop(profiles.session, key).pretend(profiles.owner, ident)
+            return await shown(request, ident)
 
     @routes.post(GRANTS + "/{id}/return", operation_id="returnGrant")
     async def give_back(request: Request, id: str) -> JSONResponse:
@@ -204,7 +217,6 @@ def router(
             }
         )
 
-    @public.post(WEBHOOK, operation_id="receiveTransfer", dependencies=[Depends(secure)])
     async def webhook(request: Request) -> JSONResponse:
         """Known by its signature alone. Anything but this exact answer makes the gateway ask again."""
         raw = bytearray()
@@ -232,6 +244,16 @@ def router(
             response.headers["Retry-After"] = "5"
             return response
         return JSONResponse({"success": True})
+
+    # Where transfers are made up nobody else has to tell of one.
+    if not pretend:
+        public.add_api_route(
+            WEBHOOK,
+            webhook,
+            methods=["POST"],
+            operation_id="receiveTransfer",
+            dependencies=[Depends(secure)],
+        )
 
     whole = APIRouter()
     whole.include_router(routes)

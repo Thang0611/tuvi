@@ -1,4 +1,5 @@
-"""Sends the mail that says a report is there: one after another, each with a link and nothing else.
+"""Sends the letters: that a report is there, with a link and nothing else, and the codes of
+accounts. One after another.
 
 PostgreSQL is the queue. A mail is leased for longer than one talk with the mail server can take, so
 a worker that dies gives it back, and a worker that comes too late can no longer write to it.
@@ -24,7 +25,18 @@ from uuid import UUID
 import psycopg
 
 from apps.worker.runtime import event, run_cli
-from src.adapters.mail import PATIENCE, Down, Line, Post, Rejected, letter, recipient, sender
+from src.adapters.mail import (
+    CODE_MINUTES,
+    PATIENCE,
+    Down,
+    Line,
+    Post,
+    Rejected,
+    code_letter,
+    letter,
+    recipient,
+    sender,
+)
 from src.application.accounts import invited
 from src.application.profiles import NOTICES
 
@@ -61,8 +73,7 @@ class Desk:
     def load(cls) -> Self:
         host, site = os.getenv("DB_HOST", "postgres"), os.getenv("SITE_URL", "")
         if (
-            # No real mail yet.
-            os.getenv("APP_ENV", "local") not in {"local", "test"}
+            os.getenv("APP_ENV", "local") not in {"local", "test", "production"}
             or not re.fullmatch("[a-f0-9]{40}", os.getenv("BUILD_SHA", ""))
             or not re.fullmatch("[a-zA-Z0-9./_-]+", host)
             or not re.fullmatch("https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?", site)
@@ -94,19 +105,19 @@ def step(desk: Desk, db: Database) -> str | None:
             WHERE (state='queued' AND next_at<=clock_timestamp())
                 OR (state='sending' AND lease_until<clock_timestamp())
             ORDER BY next_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-        RETURNING id, lease_token, report_id, attempt
+        RETURNING id, lease_token, report_id, kind, attempt
         """,
         (_LEASE,),
     ).fetchone()
     if row is None:
         return None
-    mail, token, report, attempt = row
+    mail, token, report, kind, attempt = row
     lease = mail, token
     if attempt > ATTEMPTS:
         # Its worker died each time, maybe of it.
         return _finish(db, lease, "failed", "unavailable")
     try:
-        return _send(desk, db, lease, report)
+        return _send(desk, db, lease, report) if report else _code(desk, db, lease, kind)
     except Rejected as no:
         event("mail", f"server_{no.code}")
         return _finish(db, lease, "failed", "rejected")
@@ -147,6 +158,29 @@ def _send(desk: Desk, db: Database, lease: tuple[UUID, UUID], report: UUID) -> s
         ended = _finish(db, lease, "failed", "rejected")
         return "outside" if ended == "rejected" else ended
     desk.line.send(letter(desk.site, report, lease[0], desk.sender, to))
+    return _finish(db, lease, "sent")
+
+
+def _code(desk: Desk, db: Database, lease: tuple[UUID, UUID], purpose: str) -> str:
+    row = db.execute(
+        f"""
+        SELECT CASE WHEN created_at>clock_timestamp()-interval '{CODE_MINUTES} minutes'
+            THEN tuvi.profile_decrypt(encrypted_to,%s) END
+        FROM tuvi.mails WHERE id=%s AND lease_token=%s
+        """,
+        (desk.key, *lease),
+    ).fetchone()
+    if row is None:
+        return "lost"
+    if row[0] is None:
+        # Nobody can use the code any more.
+        return _finish(db, lease, "canceled", "gone")
+    address, _, code = row[0].partition(" ")
+    to = recipient(address)
+    if to is None:
+        ended = _finish(db, lease, "failed", "rejected")
+        return "outside" if ended == "rejected" else ended
+    desk.line.send(code_letter(desk.site, purpose, code, lease[0], desk.sender, to))
     return _finish(db, lease, "sent")
 
 
