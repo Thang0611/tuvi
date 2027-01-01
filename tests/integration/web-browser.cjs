@@ -7,7 +7,7 @@ const [origin, secrets, evidence, sha] = process.argv.slice(2);
 const secret = user => fs.readFileSync(secrets + '/status_' + user, 'utf8').trim();
 const viewports = [360,390,768,1440];
 
-// Chromium on a busy machine sometimes does not answer a close. Every check is over by then, so the wait has an end.
+// Every check is over when this runs, so a close that hangs is reported and does not fail the suite.
 async function shut(name, closing) {
   let timer;
   const late = new Promise(resolve => { timer = setTimeout(resolve, 5000, true) });
@@ -235,5 +235,6 @@ async function main() {
     await shut('context', context.close());
   } finally { await shut('browser', browser.close()) }
 }
-// The exit ends whatever is still open. Playwright stops its Chromium with the process.
+// Without this exit the process now and then stayed alive after its last check, in about one run of twelve.
+// Playwright stops its Chromium with the process.
 main().then(()=>process.exit(0), e=>{console.error((String(e.stack).match(/integration\/[\w-]+\.cjs:\d+/g)||[]).join(' < '));console.error(String(e).replaceAll(secret('admin'),'***').replaceAll(secret('viewer'),'***').slice(0,600));process.exit(1)});

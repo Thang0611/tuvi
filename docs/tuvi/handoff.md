@@ -552,3 +552,12 @@ Chủ dự án muốn thấy và thử mọi chức năng, không ẩn gì. Prod
 | 390 | Khách mới đăng ký, xác minh, lập và lưu lá số, nạp xu bằng chuyển khoản giả, mua lẻ một phần, mua câu hỏi, hỏi, viết bài | Đạt, các trang chụp lại không tràn ngang |
 
 Chưa thử trên trang này: mua lẻ cho tới khi đủ mọi phần (ca tự động đã có), điện thoại thật, trình duyệt khác Chromium.
+
+### S03 trượt lúc có lúc không trên GitHub, 01/01/2027
+
+`main` được chuyển tiếp từ `efde9f5` lên `7776a72`. Lượt `Stages` trên `main` trượt ở S03, mười mốc kia đạt.
+
+- Tái hiện: 1/12 lượt lặp trên GitHub và một lượt trên máy chủ này. Cả bốn bước của S03 đều đạt, chỉ tiến trình trình duyệt thử không thoát trong 10 giây sau ca kiểm cuối. Lượt trượt trên `main` không để lại lý do đọc được, thời gian chạy khớp với lỗi này.
+- Sửa: tiến trình thử tự thoát khi xong, việc đóng trình duyệt có hạn 5 giây và được ghi ra nếu quá hạn. Không đổi ca kiểm nào của trang.
+- Sau khi sửa: 40/40 lượt trên GitHub và 8/8 lượt trên máy chủ đạt, không lượt nào báo đóng quá hạn. Vì vậy chỗ kẹt nhiều khả năng là tiến trình Node không tự thoát, chưa biết thứ gì giữ nó lại.
+- Từ nay mốc nào trượt thì `Stages` ghi chỗ trượt ra chú thích, đọc được không cần đăng nhập.
