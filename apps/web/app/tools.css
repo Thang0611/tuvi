@@ -27,3 +27,10 @@
 .tool input:is([type=checkbox],[type=radio]) { flex: none; width: 22px; height: 22px; min-height: 22px; margin: 0; padding: 0; accent-color: var(--teal) }
 .tool div > ul, .tool > ul:not(.tool-cards) { padding-left: 20px }
 .tool div > ul > li { display: list-item; margin-block: 6px }
+/* The tools inside a saved chart, under its articles. */
+.profile-tools { margin-block: 32px; padding-block: 24px 0; border-top: 1px solid var(--hairline) }
+.profile-tools > h2 { margin-top: 0; color: var(--teal); font-size: inherit; scroll-margin-top: 16px }
+.tool.profile-tools > h2 { font: bold 1.5rem/1.3 var(--serif) }
+.profile-tools h3 { margin-block: 24px 12px; font: bold 1.25rem/1.4 var(--serif); color: var(--teal) }
+.profile-tools-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px }
+.profile-tools-kinds [aria-pressed=true] { background: var(--teal); color: white }

@@ -6,11 +6,12 @@ usual and "Tử vi hàm số" gives alone (register items N04 and N05). A leap m
 its number. No score: there is no approved table of weights.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
-from src.domain import lunar
+from src.domain import day_calendar, lunar
 from src.domain.calendar import CALENDAR_VERSION, CalendarError, resolve
+from src.domain.day_choice import chosen_day, relation
 from src.domain.lunar import label, year_stem_branch
 from src.domain.rulesets import BUILTIN
 from src.domain.tool_error import ToolError
@@ -52,6 +53,15 @@ def _month(value: Any, year: int) -> tuple[int, bool] | None:
     return value["month"], value["leap"]
 
 
+def _seat(palace: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": palace["id"],
+        "name": palace["name"],
+        "branch": palace["branch"],
+        "stars": [star["name"] for star in palace["stars"] if star["kind"] == "major"],
+    }
+
+
 def luck(payload: dict[str, Any]) -> dict[str, Any]:
     if not payload.keys() <= {*_BIRTH, "zone", "year", "month"}:
         raise ToolError("Dữ liệu gửi lên không hợp lệ.")
@@ -73,13 +83,7 @@ def luck(payload: dict[str, Any]) -> dict[str, Any]:
     born = found.basis.lunar_year
 
     def place(index: int) -> dict[str, Any]:
-        palace = palaces[index % 12]
-        return {
-            "id": palace["id"],
-            "name": palace["name"],
-            "branch": palace["branch"],
-            "stars": [star["name"] for star in palace["stars"] if star["kind"] == "major"],
-        }
+        return _seat(palaces[index % 12])
 
     current = period(facts, year)
     age = current["age"]
@@ -154,6 +158,7 @@ def luck(payload: dict[str, Any]) -> dict[str, Any]:
         "warnings": list(found.warnings),
         "birth": {
             "solar": found.civil.isoformat(),
+            "lunar_year": born,
             "polarity": facts["heaven"]["polarity"],
             "cuc": facts["heaven"]["cuc"],
         },
@@ -170,4 +175,43 @@ def luck(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-TOOLS = {"van-han": luck}
+def personal_day(payload: dict[str, Any]) -> dict[str, Any]:
+    """One day for one chart: the palaces it opens, and what the folk calendar says of it."""
+    if not payload.keys() <= {*_BIRTH, "zone", "on"}:
+        raise ToolError("Dữ liệu gửi lên không hợp lệ.")
+    on: date = chosen_day(payload.get("on"), "on")
+    moon = lunar.to_lunar(on)
+    asked = {key: value for key, value in payload.items() if key != "on"}
+    try:
+        whole = luck(
+            {**asked, "year": moon.year, "month": {"month": moon.month, "leap": moon.leap}}
+        )
+    except ToolError as exc:
+        # The viewed year is not something the visitor typed here.
+        raise ToolError(exc.message, "on" if exc.field == "year" else exc.field, exc.code) from None
+    if on.isoformat() < whole["birth"]["solar"]:
+        raise ToolError("Ngày xem phải từ ngày sinh trở đi.", "on")
+    month = next(
+        row for row in whole["months"] if (row["month"], row["leap"]) == (moon.month, moon.leap)
+    )
+    day = whole["days"][moon.day - 1]
+    info = day_calendar.day_info(on)
+    born = whole["birth"]["lunar_year"]
+    branch = year_stem_branch(born)[1]
+    return {
+        "version": f"{VERSION}+{day_calendar.DAY_VERSION}",
+        "status": "unverified",
+        "on": on.isoformat(),
+        "info": info,
+        "age": whole["age"],
+        "born": label(*year_stem_branch(born)),
+        "relation": relation(branch, lunar.day_stem_branch(on)[1]),
+        "day": day["palace"],
+        "month": month["palace"],
+        "year": whole["minor"],
+        "major": whole["major"],
+        "warnings": whole["warnings"],
+    }
+
+
+TOOLS = {"van-han": luck, "ngay-ca-nhan": personal_day}

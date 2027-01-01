@@ -200,7 +200,7 @@ def _work(payload: dict[str, Any]) -> str:
     return work
 
 
-def _day(value: Any, field: str) -> date:
+def chosen_day(value: Any, field: str) -> date:
     if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
         try:
             found = date.fromisoformat(value)
@@ -237,7 +237,7 @@ def _head(work: str) -> dict[str, Any]:
 
 def search(payload: dict[str, Any]) -> dict[str, Any]:
     work = _work(payload)
-    start, end = _day(payload.get("from"), "from"), _day(payload.get("to"), "to")
+    start, end = chosen_day(payload.get("from"), "from"), chosen_day(payload.get("to"), "to")
     if end < start:
         raise ToolError("Ngày cuối phải bằng hoặc sau ngày đầu.", "to")
     if (end - start).days + 1 > MAX_DAYS:
@@ -279,7 +279,7 @@ def compare(payload: dict[str, Any]) -> dict[str, Any]:
     values = payload.get("days")
     if not isinstance(values, list) or not 2 <= len(values) <= 3:
         raise ToolError("Hãy chọn hai hoặc ba ngày để so.", "days")
-    days = [_day(value, "days") for value in values]
+    days = [chosen_day(value, "days") for value in values]
     if len(set(days)) != len(days):
         raise ToolError("Các ngày đem so phải khác nhau.", "days")
     birth, hour = _person(payload)

@@ -9,8 +9,9 @@ import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
 import {LoadState,onReturn,useLoaded} from "./loaded";
-import {ProfileChat} from "./profile-chat";
+import {ProfileChat,type Draft} from "./profile-chat";
 import {ProfileReading} from "./profile-reading";
+import {ProfileTools} from "./profile-tools";
 import {PublicLink} from "./public-shell";
 import {ProfileReports} from "./report-block";
 import {SharePanel} from "./share-panel";
@@ -221,6 +222,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
   const [impact,setImpact]=useState<Impact|null>(null);
   const [notice,setNotice]=useState("");
   const [reports,setReports]=useState(false);
+  const [offer,setOffer]=useState<Draft|null>(null);
   const operation=useAccountOperation(sessionLost);
   const chart=readSavedChart(initial.chart);
 
@@ -322,10 +324,12 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       reading={<>
         <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
         <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement} found={setReports}/>
-        <ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
+        <ProfileTools profile={initial.id} sessionLost={sessionLost} ask={next=>{setOffer(next);goTo("chat-title");}}/>
+        <ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement} offer={offer}/>
       </>}>
       <button type="button" className="plain" data-to-reading="" onClick={()=>goTo("reading-title")}>Bài luận</button>
       {reports && <button type="button" className="plain" data-to-reports="" onClick={()=>goTo("report-title")}>Báo cáo PDF</button>}
+      <button type="button" className="plain" data-to-tools="" onClick={()=>goTo("tools-title")}>Ngày, vận hạn, Bát Tự</button>
       <button type="button" className="plain" data-to-chat="" onClick={()=>goTo("chat-title")}>Hỏi về lá số</button>
     </ChartReader>}
   </section>;

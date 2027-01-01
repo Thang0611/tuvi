@@ -120,6 +120,16 @@ class BackupTest(TemporaryPostgres):
         # The live database was only read.
         self.assertEqual(self.db.execute("SELECT count(*) FROM tuvi.staff_roles").fetchone(), (1,))
 
+    def test_a_backup_older_than_the_newest_tables_can_still_be_rehearsed(self) -> None:
+        self.profile()
+        self.addCleanup(self.migrate, "upgrade", "head")
+        self.migrate("downgrade", "0017_library")
+        self.script("backup")
+        self.script("drill")
+        ok, detail = self.last("drill")
+        self.assertTrue(ok, detail)
+        self.assertIn("revision=0017_library", detail)
+
     def journal(self) -> None:
         # One pass of the schedule between two backups.
         self.script("journal")

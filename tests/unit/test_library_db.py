@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from apps.api.main import create_app
 from src.domain.chart import RULES_VERSION
+from src.domain.tools import TOOLS
 from tests.unit.test_profiles_db import AUTH, GUEST, HISTORY, PROFILES, SOLAR, AccountCase
 
 SHARES = "/v1/shares"
@@ -150,4 +151,42 @@ class LibraryTest(AccountCase):
         self.assertEqual(owner.post(SHARES + "/open", json={"token": "a" * 64}).status_code, 403)
         self.assertEqual(
             owner.post(SHARES + "/open", headers=GUEST, json={"token": "a"}).status_code, 422
+        )
+
+    def test_tools_read_the_saved_birth(self) -> None:
+        owner, other = self.account(), self.account()
+        self.consent(owner, True)
+        ident = self.saved(owner, "Tôi")
+        birth = {key: value for key, value in SOLAR.items() if key not in {"system", "target_year"}}
+
+        def call(client: TestClient, tool: str, body: dict[str, Any], of: str = ident) -> Any:
+            return client.post(f"{PROFILES}/{of}/tools/{tool}", headers=AUTH, json=body)
+
+        for tool, body in (
+            ("van-han", {"year": 2027, "month": {"month": 1, "leap": False}}),
+            ("ngay-ca-nhan", {"on": "2027-02-06"}),
+            ("bat-tu", {"target_year": 2027}),
+        ):
+            reply = call(owner, tool, body)
+            self.assertEqual(reply.status_code, 200, reply.text)
+            self.assertEqual(reply.json(), TOOLS[tool]({**birth, **body}))
+            self.assertEqual(call(other, tool, body).status_code, 404)
+            self.assertEqual(call(owner, tool, body, str(uuid4())).status_code, 404)
+        # Nobody slips in another birth, another hour or another tool.
+        for tool, body, field in (
+            ("van-han", {"year": 2027, "date": "1990-01-01"}, "body"),
+            ("van-han", {"year": 1800}, "year"),
+            ("bat-tu", {"local": "03:00"}, "local"),
+            ("bat-tu", {"local": "3h"}, "local"),
+        ):
+            reply = call(owner, tool, body)
+            self.assertEqual((reply.status_code, reply.json()["field"]), (422, field))
+        self.assertEqual(call(owner, "tim-ngay", {}).status_code, 404)
+        bare = owner.post(f"{PROFILES}/{ident}/tools/bat-tu", json={})
+        self.assertEqual(bare.status_code, 403)
+        self.assertEqual(
+            TestClient(owner.app)
+            .post(f"https://testserver{PROFILES}/{ident}/tools/bat-tu", headers=AUTH, json={})
+            .status_code,
+            401,
         )

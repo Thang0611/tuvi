@@ -118,13 +118,20 @@ DO $$ BEGIN
 END $$;
 -- A link that was taken back after the backup must not open again.
 DELETE FROM tuvi.shares;
--- A circle may have been left or closed after the backup. No list says which, so every one closes
--- and the reason is kept. Its open invitations stop working with it.
-UPDATE tuvi.circles SET closed_at = clock_timestamp(), closed_reason = 'restore'
-    WHERE closed_at IS NULL;
-UPDATE tuvi.circle_members SET invite_hash = NULL WHERE invite_hash IS NOT NULL;
--- Nor does any list say who used a code after the backup, so no code gives xu a second time.
-UPDATE tuvi.vouchers SET closed_at = clock_timestamp() WHERE closed_at IS NULL;
+-- A backup may be older than these tables.
+DO $$ BEGIN
+    -- A circle may have been left or closed after the backup. No list says which, so every one
+    -- closes and the reason is kept. Its open invitations stop working with it.
+    IF to_regclass('tuvi.circles') IS NOT NULL THEN
+        UPDATE tuvi.circles SET closed_at = clock_timestamp(), closed_reason = 'restore'
+            WHERE closed_at IS NULL;
+        UPDATE tuvi.circle_members SET invite_hash = NULL WHERE invite_hash IS NOT NULL;
+    END IF;
+    -- Nor does any list say who used a code after the backup, so no code gives xu a second time.
+    IF to_regclass('tuvi.vouchers') IS NOT NULL THEN
+        UPDATE tuvi.vouchers SET closed_at = clock_timestamp() WHERE closed_at IS NULL;
+    END IF;
+END $$;
 SELECT 'accounts=' || (SELECT count(*) FROM tuvi.accounts)
     || ' profiles=' || (SELECT count(*) FROM tuvi.profiles)
     || ' revision=' || (SELECT version_num FROM tuvi.alembic_version);

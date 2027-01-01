@@ -210,6 +210,9 @@ class FoundationTest(TemporaryPostgres):
                     # S15 and S17 comparisons that every seat agreed to.
                     ("circles",),
                     ("circle_members",),
+                    # S13 codes that give xu. Only a function may write who used one.
+                    ("vouchers",),
+                    ("voucher_uses",),
                 ],
             )
 

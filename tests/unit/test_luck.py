@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from src.domain.luck import first_month, luck, months_of
+from src.domain.luck import first_month, luck, months_of, personal_day
 from src.domain.tool_error import ToolError
 
 BIRTH: dict[str, Any] = {
@@ -75,4 +75,28 @@ def test_months_follow_each_other_without_a_gap() -> None:
 def test_what_is_wrong_names_its_field(change: dict[str, Any], field: str) -> None:
     with pytest.raises(ToolError) as caught:
         luck({**BIRTH, **change})
+    assert caught.value.field == field
+
+
+def test_a_personal_day_agrees_with_the_month_it_is_in() -> None:
+    day = personal_day({**BIRTH, "on": "2027-02-06"})
+    # Tết of Đinh Mùi: the first day of the first month.
+    assert (day["info"]["lunar"]["month"], day["info"]["lunar"]["day"]) == (1, 1)
+    whole = luck({**BIRTH, "year": 2027, "month": {"month": 1, "leap": False}})
+    assert day["day"] == whole["days"][0]["palace"] and day["year"] == whole["minor"]
+    assert day["month"] == whole["months"][0]["palace"] == day["day"]
+    # Tân Mùi met a day of Dần: nothing named between the two.
+    assert day["born"] == "Tân Mùi" and day["age"] == 37
+    # The day before belongs to the old year, its palace and its age.
+    before = personal_day({**BIRTH, "on": "2027-02-05"})
+    assert before["age"] == 36 and before["year"] != day["year"]
+
+
+@pytest.mark.parametrize(
+    ("on", "field"),
+    [("1991-05-16", "on"), ("1980-01-01", "on"), ("2027-02-30", "on"), (None, "on")],
+)
+def test_a_personal_day_names_the_box_to_correct(on: Any, field: str) -> None:
+    with pytest.raises(ToolError) as caught:
+        personal_day({**BIRTH, "on": on})
     assert caught.value.field == field

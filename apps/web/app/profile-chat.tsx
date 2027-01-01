@@ -18,7 +18,7 @@ import {PublicLink} from "./public-shell";
 import {ReadingFeedback} from "./ticket-form";
 import "./chat.css";
 
-type Draft={text:string;about:SubjectId|null};
+export type Draft={text:string;about:SubjectId|null};
 const empty:Draft={text:"",about:null};
 const follow=(board:ThreadBoard)=>isWaiting(board)?2000:0;
 /** How many questions show at first. The rest is one key away. */
@@ -28,8 +28,9 @@ const recent=3;
 let kept:{profile:string;draft:Draft}|null=null;
 
 /** Questions about the chart of a saved profile, under its articles. What is typed lives in this component, and in kept. */
-export function ProfileChat({profile,agreement,sessionLost}:{
+export function ProfileChat({profile,agreement,sessionLost,offer=null}:{
   profile:string;agreement:Agreement;sessionLost:()=>void;
+  /** A question another part of the page suggests. Each new one replaces what is in the box. */ offer?:Draft|null;
 }) {
   const {refresh:askConsents}=agreement;
   const agreed=agreement.consents?.choices.ai_processing;
@@ -37,6 +38,11 @@ export function ProfileChat({profile,agreement,sessionLost}:{
   const load=useCallback((signal:AbortSignal)=>threadApi.board(profile,signal),[profile,agreed]);
   const {data:board,setData,error,reload,refresh}=useLoaded(load,sessionLost,follow);
   const [draft,setDraft]=useState(()=>kept?.profile===profile?kept.draft:empty);
+  const [offered,setOffered]=useState(offer);
+  if (offer!==offered) {
+    setOffered(offer);
+    if (offer) setDraft(offer);
+  }
   useEffect(()=>{
     kept=null;
   },[]);

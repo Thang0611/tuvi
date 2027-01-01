@@ -1,3 +1,4 @@
+import {isCalendarDay,type CalendarDay} from "./days.ts";
 import {count,flag,list,shape,text,type Guard} from "./guards.ts";
 
 export type Seat={id:string;name:string;branch:string;stars:string[]};
@@ -18,3 +19,11 @@ export const isLuck:Guard<Luck>=shape<Luck>({
 });
 export const monthName=({month,leap}:{month:number;leap:boolean})=>`Tháng ${month}${leap?" nhuận":""}`;
 export const seatText=({name,branch,stars}:Seat)=>`${name} (${branch})${stars.length?": "+stars.join(", "):": không có chính tinh"}`;
+
+/** One day for one chart. relation is what the branch of the day is to the branch of the birth year. */
+export type PersonalDay={version:string;on:string;info:CalendarDay;age:number;born:string;relation:string;day:Seat;month:Seat;year:Seat;
+  major:{start_age:number;end_age:number;palace:Seat};warnings:string[]};
+export const isPersonalDay:Guard<PersonalDay>=shape<PersonalDay>({version:text,on:text,info:isCalendarDay,age:count,born:text,relation:text,
+  day:seat,month:seat,year:seat,major:shape({start_age:count,end_age:count,palace:seat}),warnings:list(text)});
+/** The question a day leads to. It names the palace and no date, because dates are covered before a question is kept. */
+export const dayQuestion=({day}:PersonalDay)=>`Ngày tôi đang xem rơi vào cung ${day.name}. Tôi nên lưu ý điều gì về cung này?`;

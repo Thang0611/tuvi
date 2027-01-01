@@ -28,13 +28,13 @@ export type Found={status:"unverified";ten_viec:string;ghi_chu:string;
 export type Compared={status:"unverified";ten_viec:string;ghi_chu:string;days:Judged[]};
 
 const lunar=shape<Lunar>({year:count,month:count,day:count,leap:flag});
-const day=shape<CalendarDay>({date:text,thu:count,lunar,
+export const isCalendarDay=shape<CalendarDay>({date:text,thu:count,lunar,
   can_chi:shape<CalendarDay["can_chi"]>({ngay:text,thang:text,nam:text}),nap_am:text,truc:text,
   tu:shape<CalendarDay["tu"]>({ten:text,loai:text}),
   ngay_dao:shape<CalendarDay["ngay_dao"]>({ten:text,hoang_dao:flag}),
   gio_hoang_dao:list(shape<CalendarDay["gio_hoang_dao"][number]>({chi:text,khung:text,ten:text})),
   tiet_khi:maybe(text),ngay_ky:list(text)});
-export const isMonth=shape<Month>({status:one("unverified"),year:count,month:count,days:list(day)});
+export const isMonth=shape<Month>({status:one("unverified"),year:count,month:count,days:list(isCalendarDay)});
 
 const judged=shape<Judged>({date:text,thu:count,lunar,can_chi_ngay:text,du_can_cu:flag,
   ung_ho:list(text),can_tro:list(text),thieu:list(text),ky:list(text),

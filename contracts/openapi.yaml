@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.20.0
+  version: 1.21.0
 paths:
   /health/live:
     get:
@@ -4925,6 +4925,79 @@ paths:
           $ref: '#/components/responses/StaffError422'
         '503':
           $ref: '#/components/responses/StaffError503'
+  /v1/profiles/{id}/tools/{tool}:
+    post:
+      operationId: runSavedTool
+      description: Chạy một công cụ trên lá số đã lưu. Ngày giờ sinh đọc từ hồ sơ, không gửi lại. van-han nhận year và month, ngay-ca-nhan nhận on (YYYY-MM-DD), bat-tu nhận target_year và local (HH:mm, phải nằm trong giờ sinh đã lưu). Không lưu kết quả. Lỗi 422 có message và field như công cụ công khai.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: tool
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - van-han
+          - ngay-ca-nhan
+          - bat-tu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                year:
+                  type: integer
+                month:
+                  type: object
+                  required:
+                  - month
+                  - leap
+                  additionalProperties: false
+                  properties:
+                    month:
+                      type: integer
+                    leap:
+                      type: boolean
+                'on':
+                  type: string
+                  format: date
+                target_year:
+                  type: integer
+                local:
+                  type: string
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
 components:
   securitySchemes:
     previewHeader:

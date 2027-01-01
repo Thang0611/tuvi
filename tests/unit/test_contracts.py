@@ -46,6 +46,7 @@ def test_openapi() -> None:
         "/v1/profiles/{id}": {"get", "patch", "delete"},
         "/v1/profiles/{id}/impact": {"get"},
         "/v1/profiles/{id}/place": {"put"},
+        "/v1/profiles/{id}/tools/{tool}": {"post"},
         "/v1/shares": {"get", "post"},
         "/v1/shares/preview": {"post"},
         "/v1/shares/{id}": {"delete"},

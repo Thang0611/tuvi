@@ -20,6 +20,13 @@ class ShopCase(TemporaryPostgres):
 
     db: psycopg.Connection[tuple[Any, ...]]
 
+    def refund(self, transfer: UUID, staff: UUID) -> tuple[UUID | None, str | None]:
+        row = self.api.execute(
+            "SELECT * FROM tuvi.open_refund(%s,%s)", (transfer, staff)
+        ).fetchone()
+        assert row is not None
+        return row[0], row[1]
+
     def setUp(self) -> None:
         self.db = self.enterContext(self.connect("bootstrap"))
         self.db.execute("TRUNCATE tuvi.accounts CASCADE")
@@ -602,6 +609,21 @@ class CardTest(ShopCase):
         self.assertEqual(self.balance(owner), 150)
         self.order_of(second, owner)
 
+    def test_a_canceled_refund_never_gives_a_second_card(self) -> None:
+        staff, owner = self.person(), self.person()
+        profile = self.profile(owner)
+        orders = [self.order_of(self.card(owner, profile, "bank"), owner)]
+        paid, *_ = self.pay(self.code(orders[0]), amount=49_000)
+        refund, _ = self.refund(paid, staff)
+        # Nothing was bought meanwhile: the card runs on.
+        self.assertIsNone(self.one("SELECT tuvi.cancel_refund(%s)", refund))
+        refund, _ = self.refund(paid, staff)
+        orders.append(self.order_of(self.card(owner, profile, "bank"), owner))
+        self.assertEqual(self.pay(self.code(orders[1]), amount=49_000)[1], "paid")
+        self.assertEqual(self.one("SELECT tuvi.cancel_refund(%s)", refund), "ALREADY_OPEN")
+        running = "SELECT count(*) FROM tuvi.grants WHERE returned_at IS NULL AND ends_at > now()"
+        self.assertEqual(self.one(running), 1)
+
     def order_of(self, quote: UUID, owner: UUID) -> UUID:
         ident, refused = self.confirm(quote, owner)
         self.assertIsNone(refused)
@@ -707,13 +729,6 @@ class VoucherTest(ShopCase):
 
 
 class RefundTest(ShopCase):
-    def refund(self, transfer: UUID, staff: UUID) -> tuple[UUID | None, str | None]:
-        row = self.api.execute(
-            "SELECT * FROM tuvi.open_refund(%s,%s)", (transfer, staff)
-        ).fetchone()
-        assert row is not None
-        return row[0], row[1]
-
     def out(self, refund: UUID, amount: int) -> str:
         code = self.one("SELECT code FROM tuvi.refunds WHERE id=%s", refund)
         return self.pay(code, amount=amount, way="out")[1]

@@ -98,7 +98,7 @@ def _lunar(payload: dict[str, Any]) -> tuple[date, lunar.LunarDate]:
     return civil, lunar.LunarDate(year, month, day, leap)
 
 
-def _branch(time: Any) -> str | None:
+def branch_of(time: Any) -> str | None:
     invalid = CalendarError(
         "INVALID_TIME", "time", "Hãy kiểm tra giờ sinh hoặc chọn chưa biết giờ."
     )
@@ -133,7 +133,7 @@ def resolve(payload: dict[str, Any]) -> Resolved:
     if payload.get("system") != "tuvi" or payload.get("calendar") not in ("solar", "lunar"):
         raise CalendarError("VALIDATION_ERROR", "body", "Hãy kiểm tra hệ thống và loại lịch.")
     civil, entered = _solar(payload) if payload["calendar"] == "solar" else _lunar(payload)
-    branch = _branch(payload.get("time"))
+    branch = branch_of(payload.get("time"))
     kind = payload["time"]["kind"]
 
     warnings = ["Bản phát triển: lịch và quy tắc an sao chưa được chuyên gia đối chứng."]

@@ -74,6 +74,44 @@ def left(card: bool) -> None:
     """)
 
 
+def cancel_refund(card: bool) -> None:
+    """The same as in 0014, and a card comes back only while no other card of its chart runs."""
+    bought = f"""
+            IF EXISTS (SELECT FROM tuvi.grants o JOIN tuvi.grants g ON {CARD_NOW}
+                WHERE o.refund_id = r.id AND o.ends_at > clock_timestamp())
+            THEN RETURN 'ALREADY_OPEN'; END IF;
+    """
+    op.execute(f"""
+        CREATE OR REPLACE FUNCTION tuvi.cancel_refund(target uuid) RETURNS text
+        LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+        DECLARE r tuvi.refunds; person uuid;
+        BEGIN
+            {MONEY};
+            SELECT * INTO r FROM tuvi.refunds WHERE id = target FOR UPDATE;
+            IF NOT FOUND THEN RETURN 'NOT_FOUND'; END IF;
+            IF r.state <> 'waiting' THEN RETURN 'ALREADY_SETTLED'; END IF;
+            -- Somebody may have bought the same section again meanwhile.
+            IF EXISTS (SELECT FROM tuvi.grants g JOIN tuvi.grants now
+                ON now.profile_id = g.profile_id AND now.section = g.section
+                    AND now.returned_at IS NULL WHERE g.refund_id = r.id)
+            THEN RETURN 'ALREADY_OPEN'; END IF;
+            {bought if card else ""}
+            UPDATE tuvi.grants SET returned_at = NULL, refund_id = NULL WHERE refund_id = r.id;
+            UPDATE tuvi.refunds SET state = 'canceled', finished_at = clock_timestamp()
+            WHERE id = r.id;
+            UPDATE tuvi.transfers SET state = r.before WHERE id = r.transfer_id;
+            IF r.xu > 0 THEN
+                SELECT owner_id INTO STRICT person FROM tuvi.xu_entries
+                WHERE kind = 'taken_back' AND ref = r.id;
+                INSERT INTO tuvi.xu_entries(owner_id, kind, ref, amount)
+                VALUES (person, 'restored', r.id, r.xu);
+            END IF;
+            RETURN NULL;
+        END;
+        $$
+    """)
+
+
 def names_of_products(pattern: str) -> None:
     op.execute("ALTER TABLE tuvi.prices DROP CONSTRAINT prices_product_check")
     op.execute(f"""
@@ -107,6 +145,7 @@ def upgrade() -> None:
     op.execute("GRANT INSERT(card_days) ON tuvi.orders TO tuvi_api")
     deliver(card=True)
     left(card=True)
+    cancel_refund(card=True)
     # A day is a day in Vietnam, and an answer that failed gives its question back to the day it
     # was asked on.
     op.execute(f"""
@@ -207,6 +246,7 @@ def downgrade() -> None:
     kinds()
     deliver(card=False)
     left(card=False)
+    cancel_refund(card=False)
     op.execute("ALTER TABLE tuvi.grants DROP COLUMN per_day, DROP COLUMN ends_at")
     op.execute("ALTER TABLE tuvi.orders DROP COLUMN card_days")
     op.execute("ALTER TABLE tuvi.prices DISABLE TRIGGER written_once")

@@ -154,7 +154,7 @@ def test_status_contract(
             )
         )
     }
-    assert len(account) == 83
+    assert len(account) == 84
     # The tools need no account, so they answer here; they come from a router of their own.
     tools = {"/v1/tools/{tool}"}
     assert routes(app) == set(spec["paths"]) - account - tools
@@ -165,7 +165,7 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 97
+    assert len(calls) == 98
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     for name in ("profile_key", "ticket_key", "sepay_webhook"):
