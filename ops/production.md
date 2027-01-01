@@ -177,6 +177,8 @@ Mục này dành cho trang đã chạy bằng lớp `compose.production.yaml`. B
    dc run --rm --no-deps migrate
    ```
 
+   Muốn quay lại được nhanh thì trước lệnh này ngừng trang rồi chép nguyên volume `pgdata`, như bước 3 của mục [Chuyển bản thử cũ sang production](#chuyển-bản-thử-cũ-sang-production-làm-một-lần). Bản chép không mã hóa, nên xóa khi bản mới đã chạy ổn.
+
 5. **Đổi bản.** Ghi thêm `tunnel`, `offsite` vào lệnh đầu nếu trang dùng các lớp đó. Hai lệnh sau luôn tạo lại `edge` và `backup`: hai dịch vụ này đọc tệp từ thư mục mã, và Compose không nhận ra khi chỉ nội dung tệp đổi. Bật riêng từng dịch vụ, để `backup` lỗi không giữ trang ở trạng thái đóng.
 
    ```sh
