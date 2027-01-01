@@ -13,9 +13,9 @@ from src.domain.rulesets import BUILTIN
 from src.domain.tuvi_engine import Basis, _Chart, tu_vi_branch
 
 SOURCE = Path(__file__).resolve().parents[2] / "apps/web/lib/stars.ts"
-STARS = json.loads(
-    re.search(r"/\* du-lieu \*/(.*)/\* het-du-lieu \*/", SOURCE.read_text("utf-8"), re.S)[1]
-)
+_FOUND = re.search(r"/\* du-lieu \*/(.*)/\* het-du-lieu \*/", SOURCE.read_text("utf-8"), re.S)
+assert _FOUND
+STARS = json.loads(_FOUND[1])
 BY_NAME = {star["name"]: star for star in STARS}
 
 
@@ -29,7 +29,10 @@ def position(name: str, chart: _Chart, done: dict[str, int]) -> int:
     if name in done:
         return done[name]
     place, basis = BY_NAME[name]["place"], chart.basis
-    of = lambda: position(place["of"], chart, done)  # noqa: E731
+
+    def of() -> int:
+        return position(place["of"], chart, done)
+
     step = 1 if chart.forward else -1
     match place["t"]:
         case "tuvi":
