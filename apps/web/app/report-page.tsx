@@ -3,7 +3,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {day,when} from "../lib/format";
 import {RefusedError} from "../lib/readings";
-import {contentGroups,downloadPath,followReport,isOngoing,leftText,mailText,needsText,reportApi,sectionName,sizeText,stateText,type Report,
+import {contentGroups,downloadPath,followReport,isOngoing,leftText,mailText,needsText,reportApi,sectionName,sizeText,stateText,
+  templateNames,type Report,
   type ReportFile,type ReportMail,type ReportSection} from "../lib/reports";
 import {chartPath} from "../lib/shop";
 import {isFinal,retryText} from "../lib/waiting";
@@ -57,7 +58,7 @@ function OneReport({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
     </div>}
     <Code code={report.code}/>
     <Sections report={report}/>
-    <p className="shop-small">Bấm làm lúc {when(report.created_at)}. Mẫu {report.versions.template}, quy tắc {report.versions.rules}
+    <p className="shop-small">Bấm làm lúc {when(report.created_at)}. Mẫu {templateNames[report.template]} ({report.versions.template}), quy tắc {report.versions.rules}
       {report.versions.knowledge && `, bản tri thức ${report.versions.knowledge}`}.</p>
     {report.state!=="stopped" && <PublicLink href={chartPath(report.profile.id)}>Mở lá số này</PublicLink>}
   </article>;

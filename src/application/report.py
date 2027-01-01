@@ -63,9 +63,18 @@ class Content(NamedTuple):
     overview: Mapping[str, Any]
     # All of SECTIONS in their order.
     sections: list[Section]
+    # bat_tu(...) of the saved birth, for a template that shows it.
+    bat_tu: Mapping[str, Any] | None = None
+
+    def _frozen(self) -> dict[str, Any]:
+        """Without what a template does not use, so that its reports keep their bytes and marks."""
+        whole = self._asdict()
+        if whole["bat_tu"] is None:
+            del whole["bat_tu"]
+        return whole
 
     def sealed(self) -> str:
-        whole = json.dumps(self._asdict(), ensure_ascii=False)
+        whole = json.dumps(self._frozen(), ensure_ascii=False)
         return whole + " " * (-len(whole.encode()) % _BLOCK)
 
     @classmethod
@@ -75,7 +84,7 @@ class Content(NamedTuple):
     def mark(self, key: str) -> str:
         """The same words, chart, year and sections. There are only so many births to try, so it
         takes the key."""
-        same = self._asdict() | {"made_on": ""}
+        same = self._frozen() | {"made_on": ""}
         whole = json.dumps(same, ensure_ascii=False, sort_keys=True)
         return hmac.new(bytes.fromhex(key), whole.encode(), sha256).hexdigest()
 
@@ -130,10 +139,12 @@ def content(
     overview: Mapping[str, Any],
     sections: list[Section],
     today: date,
+    template: str = TEMPLATE,
+    bat_tu: Mapping[str, Any] | None = None,
 ) -> Content:
     """values: of a saved profile that has a chart."""
     return Content(
-        TEMPLATE,
+        template,
         today.isoformat(),
         values["name"],
         values["birth"],
@@ -142,4 +153,5 @@ def content(
         period,
         overview,
         sections,
+        bat_tu,
     )

@@ -1,0 +1,17 @@
+/* The library of report templates. One column on a narrow screen, no sideways scrolling at 360px. */
+.shop .templates {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); align-items: start; gap: 20px;
+  margin: 24px 0; padding: 0; list-style: none
+}
+.shop .templates > li {
+  min-width: 0; padding: clamp(16px,3vw,28px); overflow-wrap: anywhere; background: #fffefa; border: 1px solid #a4b5ae;
+  border-radius: 16px
+}
+.templates h2 { margin-top: 0 }
+.templates dt { color: var(--ink); font-weight: 600 }
+.templates dd { margin: 0 0 10px; color: var(--muted) }
+.templates ol { padding-left: 1.4em }
+.templates summary { min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--teal); font-weight: 600 }
+.templates summary:focus-visible { outline: 3px solid #985214; outline-offset: 2px }
+.template-page { margin-top: 12px; padding: 14px; border: 1px dashed var(--line); border-radius: 8px }
+.template-page h3 { margin-top: 0 }

@@ -70,6 +70,7 @@ def _summary(row: Row[Any]) -> dict[str, Any]:
         "id": str(row.id),
         "code": row.code,
         "year": row.year,
+        "template": row.template,
         "state": _state(row),
         "reason": row.reason,
         "late": row.late,
@@ -252,7 +253,7 @@ class Reports:
         return found
 
     async def begin(self, profile: UUID, year: int, content: Content, mark: str) -> UUID:
-        """A new one. What was not finished for the same year makes room."""
+        """A new one. What was not finished for the same year and template makes room."""
         recent = await self._run(
             """
             SELECT count(*) FROM tuvi.reports
@@ -267,7 +268,7 @@ class Reports:
                 UPDATE tuvi.reports SET state='canceled', reason='replaced', lease_token=NULL,
                     lease_until=NULL, finished_at=clock_timestamp()
                 WHERE owner_id=:owner AND profile_id=:profile AND year=:year
-                    AND state IN ('writing','building','failed')
+                    AND template=:template AND state IN ('writing','building','failed')
                 RETURNING id
             )
             UPDATE tuvi.mails SET state='canceled', why='gone', encrypted_to=NULL,
@@ -276,6 +277,7 @@ class Reports:
             """,
             profile=profile,
             year=year,
+            template=content.template,
         )
         row = await self._run(
             """

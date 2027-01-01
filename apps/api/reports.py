@@ -5,12 +5,12 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 
 from apps.api import overview
-from apps.api.profiles import PROFILES, Owner, chart_of, json_body, object_id
+from apps.api.profiles import PROFILES, Owner, ProfileRoute, chart_of, json_body, object_id
 from apps.api.readings import consent, counted, evidence
 from apps.api.settings import Settings
 from src.adapters import releases
@@ -24,6 +24,7 @@ from src.adapters.writers import available
 from src.application.profiles import invalid
 from src.application.reading import LOCK, ReadingError, reading_key
 from src.application.report import (
+    TEMPLATE,
     ReportError,
     content,
     contents,
@@ -32,6 +33,8 @@ from src.application.report import (
     report_key,
     year_asked,
 )
+from src.application.report_bat_tu import four_pillars
+from src.application.report_templates import TEMPLATES, input_schema
 from src.application.shop import shop_key
 from src.domain.lunar import MAX_YEAR, MIN_YEAR
 from src.domain.periods import for_year
@@ -39,6 +42,7 @@ from src.domain.rulesets import BUILTIN
 from src.domain.tuvi_engine import MAX_AGE
 
 REPORTS = "/v1/reports"
+CATALOGUE = "/v1/report-templates"
 # Everything a whole chart rests on is put together for one request.
 SECONDS = 10
 
@@ -122,9 +126,10 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
 
     @routes.post(REPORTS, operation_id="createReport")
     async def create(request: Request) -> JSONResponse:
-        data = await json_body(request, {"profile_id", "year"})
+        data = await json_body(request, {"profile_id", "year"}, ("template",))
         profile, year = object_id(data["profile_id"]), year_asked(data["year"])
-        if year is None:
+        template = data.get("template", TEMPLATE)
+        if year is None or not isinstance(template, str) or template not in TEMPLATES:
             raise invalid()
         async with store(request, SECONDS) as profiles:
             values, db = await profiles.read(profile), profiles.session
@@ -145,12 +150,17 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             # The engine knows its snapshots without the ID they were stored under.
             facts = {name: value for name, value in chart.items() if name != "chart_version_id"}
             period = for_year(facts, year, ruleset)
+            # Before anything is asked of the AI: a birth too rough for its pillars is refused.
+            systems = TEMPLATES[template].systems
+            bat_tu = four_pillars(chart["birth"]["input"], year) if "bat_tu" in systems else None
             whole = content(
                 values.values,
                 period,
                 await overview.compose(request.app.state.health.db, shelf, chart),
                 sections,
                 datetime.now(VIETNAM).date(),
+                template,
+                bat_tu,
             )
             if not whole.articles():
                 raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")
@@ -224,4 +234,36 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             },
         )
 
-    return routes
+    # --- Without an account
+
+    async def bare(request: Request) -> None:
+        if request.query_params:
+            raise invalid()
+
+    public = APIRouter(route_class=ProfileRoute, dependencies=[Depends(bare)])
+
+    @public.get(CATALOGUE, operation_id="listReportTemplates")
+    async def templates() -> JSONResponse:
+        return JSONResponse(
+            {
+                "templates": [
+                    {
+                        "id": one.id,
+                        "version": one.version,
+                        "name": one.name,
+                        "summary": one.summary,
+                        "contents": list(one.contents),
+                        "charts": one.charts,
+                        "systems": list(one.systems),
+                        "conditions": one.conditions,
+                        "input": input_schema(one),
+                    }
+                    for one in TEMPLATES.values()
+                ]
+            }
+        )
+
+    whole = APIRouter()
+    whole.include_router(routes)
+    whole.include_router(public)
+    return whole

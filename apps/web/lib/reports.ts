@@ -30,8 +30,15 @@ const reasons={
   consent:"stopped",returned:"stopped",replaced:"stopped",
 } as const satisfies Record<string,ReportState>;
 type Reason=keyof typeof reasons;
+/** The templates this site knows how to name. The API says what each of them holds. */
+export const templateNames={"bao-cao-1":"Trọn lá số","song-he-1":"Tử Vi và Bát Tự"} as const;
+export type TemplateId=keyof typeof templateNames;
+export const firstTemplate:TemplateId="bao-cao-1";
+export const systemNames={tu_vi:"Tử Vi",bat_tu:"Bát Tự"} as const;
+export type ReportTemplate={id:TemplateId;version:number;name:string;summary:string;contents:string[];charts:number;
+  systems:(keyof typeof systemNames)[];conditions:string};
 /** done and total count articles. late: half an hour went by and it is not there yet. */
-export type ReportSummary={id:string;code:string;year:number;state:ReportState;reason:Reason|null;late:boolean;done:number;
+export type ReportSummary={id:string;code:string;year:number;template:TemplateId;state:ReportState;reason:Reason|null;late:boolean;done:number;
   total:number;created_at:string;finished_at:string|null};
 export type ReportFile={bytes:number;pages:number;built_at:string;expires_at:string};
 export type ReportMail={state:"none"|"held"|"sending"|"sent"|"failed";at:string|null;resends_left:number};
@@ -49,7 +56,8 @@ const moment:Guard<string>=(value):value is string=>text(value) && !Number.isNaN
 const isYear:Guard<number>=(value):value is number=>count(value) && value>=1900 && value<=2100;
 const isCode:Guard<string>=(value):value is string=>text(value) && /^TVP[2-9A-HJ-NP-Z]{8}$/.test(value);
 const contents={id:isSubject,name:words,kind:one(...kinds)};
-const summary={id,code:isCode,year:isYear,state:one(...names(stateNames)),reason:maybe(one(...names(reasons))),late:flag,done:count,
+const isTemplateId=one(...names(templateNames));
+const summary={id,code:isCode,year:isYear,template:isTemplateId,state:one(...names(stateNames)),reason:maybe(one(...names(reasons))),late:flag,done:count,
   total:some1,created_at:moment,finished_at:maybe(moment)};
 
 export const isOngoing=({state}:Pick<ReportSummary,"state">)=>state==="waiting" || state==="writing" || state==="checking";
@@ -74,6 +82,9 @@ const isReportShape=shape<Report>({...summary,
 /** A button to a file that is not there is worse than no page. */
 const isReport=(value:unknown):value is Report=>isReportShape(value) && fits(value) && (value.file!==null)===(value.state==="ready");
 
+const isTemplates=shape<{templates:ReportTemplate[]}>({templates:some(shape<ReportTemplate>({id:isTemplateId,version:some1,
+  name:words,summary:words,contents:some(words),charts:some1,systems:some(one(...names(systemNames))),conditions:words}))});
+
 const refusals:Record<string,string>={
   PAYMENT_REQUIRED:"Báo cáo PDF đi kèm khi mua trọn lá số hoặc mua lẻ đủ mọi phần. Lá số này còn phần chưa mở.",
   CONSENT_REQUIRED:"Báo cáo có bài do AI viết, nên bạn cần đồng ý cho xử lý dữ liệu bằng AI trước. Hãy mở lá số và chọn ở phần "+
@@ -87,6 +98,9 @@ const refusals:Record<string,string>={
   REPORT_GONE:"Báo cáo này không làm tiếp được nữa. Hãy mở lá số và làm báo cáo mới, không tính thêm tiền.",
   REPORT_NOT_READY:"Tệp này lúc này chưa tải được. Hãy xem trạng thái mới nhất trên trang này.",
   TOO_MANY_MAILS:"Bạn đã bấm gửi lại thư nhiều lần trong 24 giờ qua. Hãy thử lại sau. Tệp vẫn tải được ở đây.",
+  TERM_BOUNDARY:"Giờ sinh rơi sát lúc đổi tiết khí nên chưa biết chắc trụ Bát Tự. Mẫu Trọn lá số vẫn làm được. Muốn có mẫu "+
+    "Tử Vi và Bát Tự, cần giờ phút sinh chính xác.",
+  BAT_TU_UNSUPPORTED:"Bát Tự chỉ tính cho ngày sinh từ 02/1900. Hãy chọn mẫu Trọn lá số.",
   NOT_FOUND:"Không tìm thấy báo cáo này trong tài khoản của bạn.",
 };
 const ofCharts={...refusals,NOT_FOUND:"Không còn thấy lá số này trong tài khoản của bạn."};
@@ -103,10 +117,17 @@ export function reportClient(send:typeof fetch=fetch) {
         if (failure instanceof AccountRequestError && failure.status===404) return null;
         throw failure;
       }),
+    /** Null where no reports are made. Needs no account. */
+    templates:async(signal?:AbortSignal)=>json("/v1/report-templates",{signal},isTemplates).then(found=>found.templates)
+      .catch((failure:unknown)=>{
+        if (failure instanceof AccountRequestError && failure.status===404) return null;
+        throw failure;
+      }),
     /** Asked for twice, the same contents are the same report. The answer may be one that is there already. */
-    async create(profile_id:string,year:number,signal?:AbortSignal) {
+    async create(profile_id:string,year:number,signal?:AbortSignal,template:TemplateId=firstTemplate) {
       if (!id(profile_id)) throw new AccountRequestError(422);
-      return asking.json("/v1/reports",{method:"POST",body:{profile_id,year},signal},isReport);
+      const body={profile_id,year,...(template===firstTemplate?{}:{template})};
+      return asking.json("/v1/reports",{method:"POST",body,signal},isReport);
     },
     read:async(report:string,signal?:AbortSignal)=>json(path(report,"/v1/reports/"),{signal},isReport),
     resume:async(report:string,signal?:AbortSignal)=>change(report,"/resume",signal),

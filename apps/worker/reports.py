@@ -31,6 +31,7 @@ from src.application.profiles import NOTICES
 from src.application.reading import LOCK
 from src.application.report import Content
 from src.application.report_pages import Misfit, Written, pages, quoted
+from src.application.report_templates import TEMPLATES
 
 # How often an article may fail for what it says, in a day and over all reports of a chart, because
 # each of them is paid for by us. And how often it is asked for in all.
@@ -224,7 +225,7 @@ def _make(hand: Hand, job: Job) -> tuple[File, list[str]]:
         )
     ]
     result = pages(whole, code, found, _withdrawn(hand, quoted(whole, found)))
-    source = Path(__file__).with_name(f"{whole.template}.typ").read_bytes()
+    source = Path(__file__).with_name(TEMPLATES[whole.template].file).read_bytes()
     return typeset(source, result.data, result.chapters), result.units
 
 

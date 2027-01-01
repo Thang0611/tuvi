@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import broken from "../../../contracts/examples/report-failed.json" with {type:"json"};
 import finished from "../../../contracts/examples/report-ready.json" with {type:"json"};
+import library from "../../../contracts/examples/report-templates.json" with {type:"json"};
 import listed from "../../../contracts/examples/reports.json" with {type:"json"};
 import wanted from "../../../contracts/examples/report-create.json" with {type:"json"};
 import writes from "../../../contracts/examples/report-writing.json" with {type:"json"};
@@ -188,4 +189,29 @@ test("FR-68 FR-69 says what the file is and where the mail is",()=>{
   assert.match(mailText(mail),/09:06/);
   // A mail that did not arrive takes nothing away from the file.
   assert.match(mailText({...mail,state:"failed"}),/vẫn tải được/);
+});
+
+test("FR-71 reads the templates, and asks for the first one as before",async()=>{
+  assert.deepEqual(await client(library).templates(),library.templates);
+  assert.equal(await client({code:"NOT_FOUND"},404).templates(),null);
+  for (const wrong of [{templates:[]},{templates:[{...library.templates[0],id:"bao-cao-9"}]},
+    {templates:[{...library.templates[0],systems:["khac"]}]}])
+    await assert.rejects(client(wrong).templates(),status(502),brief(wrong));
+  const sent:unknown[]=[];
+  const api=reportClient(async(_,options)=>{
+    sent.push(JSON.parse(String(options!.body)));
+    return Response.json(writing);
+  });
+  await api.create(profile,year,undefined,"bao-cao-1");
+  await api.create(profile,year,undefined,"song-he-1");
+  assert.deepEqual(sent,[wanted,{...wanted,template:"song-he-1"}]);
+});
+
+test("FR-52 says why the report of both systems is refused, and what still works",async()=>{
+  for (const code of ["TERM_BOUNDARY","BAT_TU_UNSUPPORTED"]) {
+    const error=await client({code},409).create(profile,year,undefined,"song-he-1")
+      .then(()=>assert.fail("must refuse"),(failure:unknown)=>failure);
+    assert.ok(error instanceof RefusedError);
+    assert.match(error.message,/Trọn lá số/);
+  }
 });

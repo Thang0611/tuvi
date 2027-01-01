@@ -150,10 +150,11 @@ def test_status_contract(
                 "/v1/shares",
                 "/v1/circles",
                 "/v1/invitations/",
+                "/v1/report-templates",
             )
         )
     }
-    assert len(account) == 79
+    assert len(account) == 80
     # The tools need no account, so they answer here; they come from a router of their own.
     tools = {"/v1/tools/{tool}"}
     assert routes(app) == set(spec["paths"]) - account - tools
@@ -164,7 +165,7 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 92
+    assert len(calls) == 93
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     for name in ("profile_key", "ticket_key", "sepay_webhook"):
@@ -186,8 +187,9 @@ def test_status_contract(
         ) as enabled,
     ):
         # Registered, and refused over plain HTTP before a handler touches the database.
-        # Only the prices are for everybody, like the sample chart.
+        # Only the prices and the templates are for everybody, like the sample chart.
         calls.remove(("GET", "/v1/products"))
+        calls.remove(("GET", "/v1/report-templates"))
         for method, path in calls:
             assert enabled.request(method, path).status_code == 403, (method, path)
     probe = client.app.state.health  # type: ignore[attr-defined]

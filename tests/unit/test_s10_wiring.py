@@ -56,6 +56,7 @@ def test_the_edge_lets_through_what_reports_need_and_nothing_near_it() -> None:
 
 def test_the_page_of_a_report_is_reached_by_its_whole_id_only() -> None:
     assert passes("$web_path", f"/bao-cao/{IDENT}")
+    assert passes("$web_path", "/mau-bao-cao")
     for uri in ("/bao-cao", "/bao-cao/", "/bao-cao/x", f"/bao-cao/{IDENT}/x", f"/bao-cao/{IDENT}x"):
         assert not passes("$web_path", uri), uri
 
