@@ -7,7 +7,9 @@ file, no clock and no database: what it needs, such as today, comes in the body.
 from collections.abc import Callable
 from typing import Any
 
+from src.domain import bat_tu
+
 Tool = Callable[[dict[str, Any]], dict[str, Any]]
 
 # Each module keeps its own dict of the same name. Add one import and one line here.
-TOOLS: dict[str, Tool] = {}
+TOOLS: dict[str, Tool] = {**bat_tu.TOOLS}
