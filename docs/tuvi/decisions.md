@@ -92,6 +92,11 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   7. Mã QR do máy chủ tự dựng theo chuẩn VietQR. Không gọi dịch vụ ảnh ngoài, nên mã đơn và số tiền không lọt ra ngoài.
   8. Sổ xu (FR-61, vốn ở S13) làm luôn ở S09 vì hoàn tiền bằng xu cần nó. Gửi lại thông báo của FR-76 chờ S10, vì chưa có kênh gửi.
   9. Chủ dự án đồng ý giữ như hiện tại ngày 01/01/2027: ai mua trọn lá số, đọc một phần rồi trả lại các phần khác thì phần đó chỉ tốn 9 xu và còn kèm 2 câu hỏi, rẻ hơn mua lẻ 15 xu. Người đó phải trả đủ tiền trước, và phần trả lại vẫn là xu trong ví. Nếu sau này bị lợi dụng thì có hai cách khác: hạ giá mua lẻ xuống 9 xu ở trang quản trị, hoặc chỉ cho trả lại khi chưa đọc phần nào.
+- **Quyết định 01/01/2027 · D09 và khởi động S10 · Chủ dự án đồng ý ba đề nghị.** Nguyên lời: "đồng ý cả ba đề nghị trên và cho tôi bắt đầu bước 1 cùng bước 2 (S10)".
+  1. PDF kèm sẵn trong gói trọn lá số, không bán riêng.
+  2. Thêm thư viện Typst để dựng PDF. Đây là thư viện mới duy nhất của S10.
+  3. Gửi thư thật bằng Resend, tài khoản do chủ dự án đứng tên. Khi phát triển chỉ dùng hộp thư giả. Chưa gửi thư nào cho người thật.
+  4. Thời hạn tệp 30 ngày và ngưỡng chờ 30 phút là lựa chọn của phiên chính, xem bước 2 của [roadmap.md](roadmap.md).
 
 [1] https://tuvithienluong.com/bang-gia/ · https://tuvithienluong.com/chinh-sach-cham-dut-dich-vu-va-hoan-tien/ · [2] https://tuviai.app/thanh-toan
 
@@ -107,7 +112,7 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
 | D06 | S07 | Biên tập và kỹ thuật | Quyền khai thác sách, nguồn duyệt, nhà cung cấp AI, dữ liệu gửi ra, trần chi phí | Chỉ dùng nội dung mẫu có quyền |
 | D07 | S08 | Chủ sản phẩm | Đã quyết 01/01/2027, xem trên. Còn chờ: lời cam kết hỗ trợ trên trang bán | Chỉ cấp quyền thử nội bộ |
 | D08 | S09 | Vận hành và tài chính | Đã chọn cổng và cách hoàn, xem trên. Còn chờ: đăng ký kinh doanh, xác nhận thông báo trang bán hàng trước khi vận hành (Nghị định 248/2026/NĐ-CP, Điều 23), hỏi SePay về ngành hàng, tài khoản nhận tiền | Giữ thanh toán thật ở trạng thái tắt |
-| D09 | S10 | Vận hành | Thời gian giao, thời hạn tệp, thu hồi, gửi lại và kênh báo lỗi. Đề nghị ở bước 2 của [roadmap.md](roadmap.md), chờ chủ dự án | Không niêm yết PDF |
+| D09 | S10 | Vận hành | Thời gian giao, thời hạn tệp, thu hồi, gửi lại và kênh báo lỗi. Đã quyết 01/01/2027, xem trên | Không niêm yết PDF |
 | D10 | S11–S20 | Chủ từng mô-đun | Quyền chia sẻ, xu, hệ lịch, luật theo từng môn và ca đối chứng riêng | Chỉ mở sản phẩm đủ điều kiện |
 
 ## Mẫu quyết định

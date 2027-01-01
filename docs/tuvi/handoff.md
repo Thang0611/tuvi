@@ -480,3 +480,13 @@ Trước khi bán thật: lời "Chế độ thử" là chữ viết sẵn trong
 Kế hoạch các bước sau S09 nằm ở [roadmap.md](roadmap.md). Phiên chính ghi `docs/tuvi/{roadmap,decisions,handoff}.md`. S10 chưa bắt đầu.
 
 [1] https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc · [2] https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook · [3] https://developer.sepay.vn/vi/sepay-api/v2/giao-dich/danh-sach · [4] https://developer.sepay.vn/vi/sepay-api/v2/hoan-tien · [5] https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh · [6] https://sepay.vn/terms-of-service.html
+
+### Bước 1 và S10, từ 01/01/2027
+
+Nhận nhánh `work/s07-chan-nham` (`34c2b42`) từ phiên đã đóng.
+
+| Phần | Người ghi | Tệp |
+|---|---|---|
+| Gộp bản giảm chặn nhầm | Phiên chính, sau khi có rà soát độc lập | `src/domain/knowledge/{verify,wording}.py`, `src/application/rereading.py`, `apps/worker/readings.py`, ca kiểm của chúng |
+| Nợ CI và dọn đồ thử | Tác tử vận hành, nhánh `work/ci-don-dep` | `.github/workflows/`, `tools/ci.py`, phần dọn cuối lượt của `tests/integration/test_web_docker.py` và các tệp ca Docker khác |
+| Hợp đồng S10, ghép, tài liệu | Phiên chính | `db/migrations/versions/0015_*`, `contracts/`, `apps/api/`, `docs/`, `pyproject.toml`, `uv.lock` |
