@@ -535,3 +535,20 @@ Chủ dự án quyết định ngày 01/01/2027: người mua lẻ đủ mọi p
 
 - "Đủ" nghĩa là không còn phần nào của lá số đang bán mà chưa mở. API xét điều này lúc khách bấm làm, vì nó tùy sách đang dùng. Sau đó cơ sở dữ liệu chỉ xét các phần trong báo cáo còn mở hay không.
 - Nếu sau này thêm sách làm lá số có thêm phần bán được, người mua lẻ phải mua phần mới thì mới làm được báo cáo mới. Báo cáo đã làm vẫn tải và dựng lại được. Người mua trọn không bị ảnh hưởng.
+
+### Trang Development bật mọi phần, 01/01/2027
+
+Chủ dự án muốn thấy và thử mọi chức năng, không ẩn gì. Production không bật được vì mã chỉ cho tài khoản, AI, cửa hàng, báo cáo và thư chạy khi `APP_ENV` là `local` hoặc `test`. Vì vậy có một trang riêng, tách cơ sở dữ liệu và khóa khỏi production, có mật khẩu ở cổng. Tệp cấu hình, địa chỉ và mật khẩu nằm ngoài Git.
+
+- Bật: tài khoản, khu quản trị có mã hai lớp, bài luận, hỏi đáp, cửa hàng, báo cáo PDF, thư.
+- Giả lập: ngân hàng, hộp thư, mô hình viết và mô hình đọc lại. Chữ trong bài luận là chữ thử, không đánh giá được chất lượng AI.
+- Kho sách là bản `tan-bien-13`. Các trang thông tin mang chữ "Nội dung thử".
+
+Đã đi bằng Chromium qua đúng địa chỉ công khai:
+
+| Khổ | Đường đi | Kết quả |
+|---|---|---|
+| 1280 | Khách có sẵn mở lá số, mở báo cáo, tải PDF. Nhân sự vào quản trị bằng mã hai lớp | Đạt |
+| 390 | Khách mới đăng ký, xác minh, lập và lưu lá số, nạp xu bằng chuyển khoản giả, mua lẻ một phần, mua câu hỏi, hỏi, viết bài | Đạt, các trang chụp lại không tràn ngang |
+
+Chưa thử trên trang này: mua lẻ cho tới khi đủ mọi phần (ca tự động đã có), điện thoại thật, trình duyệt khác Chromium.

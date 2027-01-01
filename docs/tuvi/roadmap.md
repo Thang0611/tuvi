@@ -2,7 +2,9 @@
 
 Lập ngày 01/01/2027, sau khi S09 xong ở chế độ thử. Nền: nhánh `feature/S07-deep-reading`, commit `c633678`. Production chạy `e913708`, tài khoản, AI và cửa hàng đều tắt.
 
-**Hiện trạng 01/01/2027:** bước 1 và phần mã của bước 2 đã xong và đã lên production ở `51a36d8` với mọi phần mới đều tắt. Còn lại của hai bước: chủ dự án nghiệm thu. Việc kế tiếp là bước 3.
+**Hiện trạng 01/01/2027:** bước 1 và phần mã của bước 2 đã xong và đã lên production ở `51a36d8` với mọi phần mới đều tắt. Còn lại của hai bước: chủ dự án nghiệm thu.
+
+Chủ dự án quyết định **hoãn bước 3**: tài khoản khách trên production, kho sao lưu ngoài máy chủ, dịch vụ gửi thư thật và nơi cất khóa ngoài máy chủ để làm sau. Trước đó chủ dự án tự thử mọi phần trên trang Development, nơi mọi công tắc đều bật, còn ngân hàng, thư và AI là giả lập.
 
 ## Đích và thứ tự
 
@@ -39,7 +41,7 @@ Muốn chạy thêm đề bằng mô hình thật thì tài khoản dịch vụ 
 |---|---|
 | CI trên GitHub chưa chạy bộ thử Docker và Chromium. Đủ 10 mốc mới chỉ chạy trên máy chủ này | Thêm một lượt chạy `tools/ci.py all` trên GitHub, tách khỏi CI nhanh. Thử một mốc trước để biết thời gian |
 | Bộ thử dừng container rồi để lại container, volume, ảnh và thư mục khóa thử | Sửa để lượt đạt thì tự xóa đúng thứ nó tạo, lượt trượt thì giữ lại. Đồ cũ chờ chủ dự án cho xóa |
-| Nhánh `main` vẫn là commit đầu tiên | Chuyển tiếp `main` tới bản đang chạy khi chủ dự án đồng ý |
+| Nhánh `main` vẫn là commit đầu tiên | Chủ dự án đồng ý ngày 01/01/2027: chuyển tiếp `main`, không ghi đè lịch sử, sau khi CI đạt trên đúng commit đó |
 
 ## Bước 2 · S10: báo cáo PDF và thông báo
 
