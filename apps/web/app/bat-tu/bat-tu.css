@@ -1,0 +1,19 @@
+.bat-tu ul { padding-inline-start: 1.2rem }
+.bat-tu-leap { display: flex; align-items: center; gap: 10px; min-height: 48px }
+.bat-tu-leap input { width: 22px; height: 22px; flex: none }
+.bat-tu-line { display: block }
+.bat-tu-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.bat-tu-pillars strong { font: bold 1.35rem/1.3 var(--serif) }
+.bat-tu-pillars button { width: 100%; min-height: 44px; padding: 4px; font: inherit; font-weight: 700; color: var(--teal); border: 1px solid var(--teal); border-radius: 8px }
+.bat-tu-pillars button[aria-pressed=true] { background: var(--teal); color: white }
+.bat-tu-bar { display: flex; width: 100%; min-width: 3rem; height: 8px; margin-top: 6px; background: #e8efea }
+.bat-tu-bar span:first-child { background: var(--teal) }
+.bat-tu-bar span:last-child { background: #b09058 }
+.tool .bat-tu-luck { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,13rem),1fr)); gap: 12px; padding: 0; list-style: none }
+.bat-tu-luck li { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 14px; background: #fffefa; border: 1px solid var(--line); border-radius: 12px }
+.bat-tu-luck li[aria-current] { border: 2px solid var(--teal) }
+@media (max-width: 30rem) {
+  .bat-tu table { font-size: .82rem }
+  .bat-tu th, .bat-tu td { padding: 6px 4px }
+  .bat-tu-pillars strong { font-size: 1.05rem }
+}

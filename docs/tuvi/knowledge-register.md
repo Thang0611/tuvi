@@ -217,6 +217,27 @@ Mã nằm ở `src/domain/knowledge/`. Đây là các chỗ sách không định
 
 Điều đã biết là sai mà chưa sửa: một câu ở trang 54 về cung Mệnh vô chính diệu có Hồng, Đào, Sát tinh bị máy đọc sai điều kiện. Câu này thuộc loại lời nặng nên không hiện ra và không gửi cho AI.
 
+## B · Bát Tự
+
+Mã nằm ở `src/domain/bat_tu.py`, `src/domain/bat_tu_rules.py` và `src/domain/solar_terms.py`. Bát Tự là hệ riêng, không dùng các quy ước của nhóm K, S, D, H. Kết quả mang `status: "unverified"`. Các nguồn dưới đây là trang web, bản chép sách cổ trên Wikisource hoặc mã nguồn mở, đọc ngày 01/01/2027; không nguồn nào do chủ dự án chỉ định.
+
+| Mã | Kiến thức đang dùng | Nguồn đã đọc và chỗ lệch | Cần để kiểm chứng |
+|---|---|---|---|
+| B01 | Giờ phút tiết khí theo hoàng kinh biểu kiến của mặt trời: VSOP87D rút gọn, chương 22 và 25 sách Meeus, Delta T của Espenak và Meeus | https://ftp.imcce.fr/pub/ephem/planets/vsop87/VSOP87D.ear, https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html. Lệch không quá 1 phút so với https://www.hko.gov.hk/en/gts/astron2015/Solar_Term_2015.htm (12 tiết và 3 khí), https://en.wikipedia.org/wiki/Lichun và https://en.wikipedia.org/wiki/Jingzhe (2016–2036). Chưa so năm trước 2015; sau hiện tại Delta T là dự báo | Lịch thiên văn in cho 1900–2100 |
+| B02 | Năm đổi ở Lập Xuân, tháng đổi ở 12 tiết, so theo thời điểm tuyệt đối. Can tháng theo can năm, can giờ theo can ngày. Ngày theo chu kỳ 60 (L07). Từ 23:00 tính sang ngày sau (L03). Giờ đồng hồ +7, không dùng giờ mặt trời thật (L05) | https://zh.wikipedia.org/wiki/八字, https://www.hko.gov.hk/en/gts/time/stemsandbranches.htm. Lệch: có phái giữ nguyên trụ ngày từ 23:00 đến 24:00; có phái định giờ theo mặt trời thật | Nguồn chuẩn chọn phái |
+| B03 | Ngũ hành và âm dương của mười can | https://zh.wikipedia.org/wiki/天干 | Sách in |
+| B04 | Tàng Can của 12 chi; can đầu là bản khí và cho hành của chi | Bài "地支藏遁歌" trong https://zh.wikisource.org/zh-hant/淵海子平大全; thứ tự bản khí theo https://en.wikibooks.org/wiki/Ba_Zi/Earthly_Branches. Lệch: có bản chép Tý tàng cả Nhâm và Quý | Sách in, cả thứ tự trung khí và dư khí |
+| B05 | Thiên can ngũ hợp và tương xung (Giáp Canh, Ất Tân, Bính Nhâm, Đinh Quý). Không kết luận hợp hóa | https://zh.wikipedia.org/wiki/天干 | Sách in, điều kiện hợp hóa |
+| B06 | Địa chi lục hợp, tam hợp, tam hội (chỉ khi đủ ba chi), lục xung, lục hại, tương hình (hai chi bất kỳ trong một nhóm), tự hình | https://zh.wikipedia.org/wiki/地支, đối chiếu mục hình và hại ở https://zh.wikisource.org/wiki/三命通會_(四庫全書本)/全覽. Lệch: hành hóa của lục hợp khác nhau giữa các nguồn nên không ghi; bán hợp, ám hợp, tương phá chưa làm | Sách in, cách tính hình khi chỉ có hai chi |
+| B07 | Thập Thần so với can ngày theo ngũ hành sinh khắc và âm dương | https://zh.wikisource.org/zh-hant/淵海子平大全 | Sách in |
+| B08 | Nạp âm của cặp can chi, dùng chung bảng của K04 | https://zh.wikisource.org/wiki/三命通會_(四庫全書本)/全覽 | Như K04 |
+| B09 | Đếm ngũ hành: đếm riêng tám chữ hiện và các tàng can, không cộng trọng số | Lựa chọn của dự án, không phải kiến thức từ sách | Chủ dự án quyết cách đếm |
+| B10 | Đại vận: dương nam và âm nữ đi thuận, âm nam và dương nữ đi nghịch, bắt đầu từ trụ liền sau hoặc liền trước trụ tháng | https://zh.wikisource.org/wiki/三命通會_(四庫全書本)/全覽, mục đại vận | Sách in |
+| B11 | Khởi vận tính từ lúc sinh đến tiết kế tiếp (thuận) hoặc tiết trước (nghịch), ba ngày bằng một năm | Như B10. Cách xử lý phần lẻ là của dự án: tính theo phút, một ngày thành bốn tháng, tháng 30 ngày, tuổi là tuổi tròn. https://github.com/6tail/lunar-javascript tính theo giờ địa chi nên có thể lệch vài ngày đến vài tuần | Nguồn chuẩn chọn cách làm tròn và cách tính tuổi |
+| B12 | Lưu niên là Can Chi của năm xem, tính từ Lập Xuân đến Lập Xuân sau | Suy từ B02 | Sách in |
+| B13 | Giờ chưa chính xác: nếu khoảng giờ có thể sinh (khung giờ, ước lượng cộng trừ một giờ, hoặc cả ngày khi chưa biết giờ) chứa một tiết thì hỏi lại. Giờ chính xác cách tiết không quá 2 phút thì vẫn lập và cảnh báo | Lựa chọn của dự án | Chủ dự án quyết độ rộng |
+| B14 | Vượng suy, dụng thần, cách cục: không làm, vì chưa có bộ quy tắc được duyệt | Không phải kiến thức | Bộ quy tắc được duyệt |
+
 ## Việc cần làm khi có kiến thức chuẩn
 
 1. Chủ dự án chỉ định nguồn chuẩn cho từng nhóm L, K, S, D, H, N. Ghi tên sách, lần in vào [decisions.md](decisions.md) ở D03 và D04.
