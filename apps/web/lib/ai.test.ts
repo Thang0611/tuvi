@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import sample from "../../../contracts/examples/ai.json" with {type:"json"};
-import {aiClient,budgetState,cents,dollars,fitsReader,gateText,problemNames,reasonNames,type AiBoard,type AiSettings} from "./ai.ts";
+import {aiClient,budgetState,cents,dollars,fitsReader,gateText,isDoubt,problemNames,reasonNames,type AiBoard,type AiSettings} from "./ai.ts";
 import {AdminRequestError} from "./admin.ts";
 
 const board=sample as unknown as AiBoard;
@@ -119,4 +119,13 @@ test("FR-29 tells staff what somebody with a question meets, apart from articles
   assert.match(at("off",false),/^Đang tắt\. Khách vẫn đọc được các câu đã hỏi\.$/);
   assert.match(at("budget"),/không nhận câu hỏi, vì tiền còn lại/);
   assert.match(at("off"),/không nhận câu hỏi, vì mô hình viết gia-lap/);
+});
+
+test("FR-75 keeps what code only doubted apart from faults",()=>{
+  for (const code of ["time","absolute","health","money","heavy","opposite"]) {
+    assert.equal(problemNames[`doubt_${code}`],`Máy nghi: ${problemNames[code]}`);
+    assert.equal(problemNames[`cleared_${code}`],`Người đọc lại cho qua: ${problemNames[code]}`);
+    assert.deepEqual([code,`doubt_${code}`,`cleared_${code}`].map(isDoubt),[false,true,true]);
+  }
+  assert.equal(isDoubt("reread_opposite"),false);
 });

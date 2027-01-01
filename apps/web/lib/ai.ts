@@ -91,6 +91,13 @@ export const problemNames:Record<string,string>={
   reread_opposite:"AI đọc lại thấy ngược ý sách",
   reread_added:"AI đọc lại thấy thêm điều sách không nói",
 };
+// A doubt is no fault: code only suspected a word, and the second reader decides. Each code comes in both forms.
+const doubted=["time","absolute","health","money","heavy","opposite"];
+for (const code of doubted) {
+  problemNames[`doubt_${code}`]=`Máy nghi: ${problemNames[code]}`;
+  problemNames[`cleared_${code}`]=`Người đọc lại cho qua: ${problemNames[code]}`;
+}
+export const isDoubt=(code:string)=>/^(doubt|cleared)_/.test(code);
 
 /** A program that simulates a reader finds nothing, so a real writer needs a real one. */
 export const fitsReader=(models:AiModel[],model:string,reader:string)=>{
