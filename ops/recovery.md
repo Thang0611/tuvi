@@ -67,11 +67,14 @@ python3 ops/scripts/init-secrets.py --add-s07              # tính lại reading
 # Chỉ khi máy cũ có ghép compose.shop.yaml:
 python3 ops/scripts/init-secrets.py --add-s09              # tính lại shop_key, sinh sepay_webhook mới
 python3 ops/scripts/init-secrets.py --add-sepay            # dán lại mã API của SePay
+# Chỉ khi máy cũ có ghép compose.reports.yaml:
+python3 ops/scripts/init-secrets.py --add-s10              # tính lại report_key và mail_key
+python3 ops/scripts/init-secrets.py --add-mail             # nếu có compose.mail.yaml: dán lại mật khẩu máy chủ thư
 ```
 
 Chưa ghép `compose.library.yaml` lúc này: thư mục sách chưa có trên máy mới, và lớp đó làm `backup` không khởi động được. Lấy lại kho sách trước, rồi mới ghép.
 
-`reading_key` và `shop_key` không cần cất riêng. `sepay_webhook` là khóa mới, nên phải dán lại vào webhook ở trang SePay; chưa dán thì tin báo bị từ chối và chỉ còn lượt đối soát ghi nhận tiền. Nếu lệnh cuối báo "Thiếu tệp gốc hợp lệ cho postgres" thì lệnh đầu chưa chạy. Tạo chứng thư TLS như lần cài đầu. Rồi:
+`reading_key`, `shop_key`, `report_key` và `mail_key` không cần cất riêng, vì tính lại được từ `profile_key`. `sepay_webhook` là khóa mới, nên phải dán lại vào webhook ở trang SePay; chưa dán thì tin báo bị từ chối và chỉ còn lượt đối soát ghi nhận tiền. Nếu lệnh cuối báo "Thiếu tệp gốc hợp lệ cho postgres" thì lệnh đầu chưa chạy. Tạo chứng thư TLS như lần cài đầu. Rồi:
 
 ```sh
 dc up -d --wait --no-deps postgres
@@ -143,7 +146,7 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 6. Bật lại và kiểm tra.
 
    ```sh
-   dc up -d --wait api worker worker-monitor worker-readings backup    # thêm shop-worker nếu có bán hàng
+   dc up -d --wait api worker worker-monitor worker-readings backup    # thêm shop-worker nếu có bán hàng, worker-reports và worker-mail nếu có báo cáo
    ```
 
 7. Cấp lại quản trị viên đầu tiên từ máy chủ, rồi cấp lại vai trò cho từng người. Production chưa có tài khoản thì bỏ bước này.
@@ -164,6 +167,8 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
    2. Mở thẻ **Bán hàng**, xem các khoản chưa rõ. Khoản mang mã của một đơn đặt sau bản sao lưu sẽ nằm ở đây, vì đơn đó đã mất. Khách đặt lại thì gắn khoản tiền vào đơn mới, không thì hoàn tiền.
    3. Xem **Tiền ra chưa khớp yêu cầu hoàn**. Khoản nào là tiền đã trả cho khách thì đó là lần hoàn làm sau bản sao lưu. Mở lại yêu cầu hoàn cho đơn đó, rồi gắn khoản tiền ra vào mã hoàn mới. Đừng chuyển tiền lần nữa.
    4. Xong thì chuyển sang chế độ mở bán.
+
+10. Chỉ khi có báo cáo PDF: không phải làm gì thêm. Báo cáo đang dở chạy tiếp khi công tắc AI được bật lại. Thư đang đợi gửi lúc sao lưu thì **bị hủy**, vì có thể đã gửi rồi. Khách vẫn thấy tệp trong tài khoản và bấm gửi lại thư được.
 
 ### Điều thay đổi sau khi phục hồi
 

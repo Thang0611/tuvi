@@ -1,0 +1,42 @@
+# S10 opt-in: one PDF of a chart that was bought whole. Layer after compose.shop.yaml and
+# compose.readings.yaml.
+# Needs the secret files report_key and mail_key: ops/scripts/init-secrets.py --add-s10.
+services:
+  api:
+    environment:
+      REPORTS_ENABLED: "1"
+  worker-reports:
+    profiles: [workers]
+    image: ${COMPOSE_PROJECT_NAME}-worker:local
+    pull_policy: never
+    restart: unless-stopped
+    user: "10001:10001"
+    # No way out, and none is to be added: what sets the pages would fetch packages if it could.
+    networks: [backend]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:?set APP_ENV}
+      BUILD_SHA: ${BUILD_SHA:-}
+    # It opens articles and what was frozen, and no profile.
+    secrets: [worker, reading_key, report_key]
+    command: ["python", "-m", "apps.worker.reports"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    # Holds the sign of life only.
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=1m,mode=0700,uid=10001,gid=10001"]
+    cpus: 0.5
+    # Setting 30 pages takes about 200 MB.
+    mem_limit: 512m
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime < 90"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+secrets:
+  report_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/report_key

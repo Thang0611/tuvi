@@ -5,6 +5,7 @@
 !package-lock.json
 !apps/api/__init__.py
 !apps/worker/*.py
+!apps/worker/*.typ
 !ops/backup/offsite.py
 !apps/web/package.json
 !apps/web/tsconfig.json

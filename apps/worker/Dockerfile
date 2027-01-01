@@ -10,6 +10,6 @@ RUN groupadd --gid 10001 tuvi && useradd --uid 10001 --gid 10001 --no-create-hom
 USER 10001:10001
 
 FROM dependencies AS runtime
-COPY apps/worker/*.py ./apps/worker/
+COPY apps/worker/*.py apps/worker/*.typ ./apps/worker/
 COPY contracts/events/*.json ./contracts/events/
 CMD ["python", "-m", "apps.worker.celery_app"]

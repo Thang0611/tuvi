@@ -248,13 +248,13 @@ def test_workers_profile(tmp_path: Path) -> None:
 
 def test_worker_build_inputs() -> None:
     allowlist = (ROOT / ".dockerignore").read_text().splitlines()
-    assert "!apps/worker/*.py" in allowlist
+    assert "!apps/worker/*.py" in allowlist and "!apps/worker/*.typ" in allowlist
     assert "!contracts/events/*.json" in allowlist
     dockerfile = (ROOT / "apps/worker/Dockerfile").read_text()
     assert "COPY src/ ./src/" in dockerfile
     assert "groupadd --gid 10001" in dockerfile
     runtime = dockerfile.split("FROM dependencies AS runtime", 1)[1]
-    assert "COPY apps/worker/*.py ./apps/worker/" in runtime
+    assert "COPY apps/worker/*.py apps/worker/*.typ ./apps/worker/" in runtime
     assert "COPY contracts/events/*.json ./contracts/events/" in runtime
     assert "WORKER_ENABLED=0" in (ROOT / ".env.example").read_text().splitlines()
     assert "CHART_ENABLED=1" in (ROOT / ".env.example").read_text().splitlines()

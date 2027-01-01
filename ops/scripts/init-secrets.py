@@ -46,6 +46,16 @@ upgrade.add_argument(
     action="store_true",
     help="Keep the API token of the payment gateway, read from standard input",
 )
+upgrade.add_argument(
+    "--add-s10",
+    action="store_true",
+    help="Derive the keys of reports and of mail from the profile key of an existing project",
+)
+upgrade.add_argument(
+    "--add-mail",
+    action="store_true",
+    help="Keep the password of the mail server, read from standard input",
+)
 args = parser.parse_args()
 directory = Path(os.environ.get("TUVI_SECRETS_DIR", ".secrets"))
 base = ("postgres", "migrator", "api", "worker", "backup", "redis")
@@ -59,6 +69,8 @@ added = (
     or args.add_writer
     or args.add_s09
     or args.add_sepay
+    or args.add_s10
+    or args.add_mail
 )
 if added:
     if (
@@ -79,19 +91,30 @@ else:
         parser.error("Thư mục đã tồn tại. Chỉ dùng --add-status để nâng cấp S00.04.")
 
 given = {}
-if args.add_s07 or args.add_s09:
+if args.add_s07 or args.add_s09 or args.add_s10:
     # A worker must not hold the key of profiles, only one that follows from it.
-    derived, label = (
-        ("shop_key", b"tuvi shop v1") if args.add_s09 else ("reading_key", b"tuvi readings v1")
-    )
+    derived = {"reading_key": b"tuvi readings v1"}
+    if args.add_s09:
+        derived = {"shop_key": b"tuvi shop v1"}
+    elif args.add_s10:
+        derived = {"report_key": b"tuvi reports v1", "mail_key": b"tuvi mail v1"}
     path = directory / "profile_key"
     profile_key = path.read_text(encoding="ascii").strip() if path.is_file() else ""
     if not re.fullmatch("[a-f0-9]{64}", profile_key):
         parser.error("Thiếu profile_key hợp lệ. Chạy --add-s05 trước.")
-    given[derived] = hmac.new(bytes.fromhex(profile_key), label, "sha256").hexdigest()
-    path = directory / derived
-    if path.is_file() and path.read_text(encoding="ascii").strip() != given[derived]:
-        parser.error(f"{derived} không khớp profile_key. Kiểm tra lại trước khi thay.")
+    for name, label in derived.items():
+        given[name] = hmac.new(bytes.fromhex(profile_key), label, "sha256").hexdigest()
+        path = directory / name
+        if path.is_file() and path.read_text(encoding="ascii").strip() != given[name]:
+            parser.error(f"{name} không khớp profile_key. Kiểm tra lại trước khi thay.")
+
+if args.add_mail:
+    given["mail_password"] = sys.stdin.read(1000).strip()
+    if not re.fullmatch("[!-~]{8,300}", given["mail_password"]):
+        parser.error("Đưa mật khẩu máy chủ thư qua đầu vào chuẩn, một dòng.")
+    path = directory / "mail_password"
+    if path.is_file() and path.read_text(encoding="ascii").strip() != given["mail_password"]:
+        parser.error("Đã có mail_password khác. Xóa tệp cũ rồi chạy lại nếu muốn thay.")
 
 if args.add_writer:
     given["writer_key"] = sys.stdin.read(1000).strip()
@@ -129,6 +152,10 @@ roles = (
     if args.add_s09
     else ("sepay_token",)
     if args.add_sepay
+    else ("report_key", "mail_key")
+    if args.add_s10
+    else ("mail_password",)
+    if args.add_mail
     else base + monitor
 )
 for role in roles:

@@ -1,0 +1,53 @@
+# S10 opt-in: the mail that says a report is there. Layer after compose.reports.yaml. Without it
+# reports work as before and their page says nothing about mail.
+# Needs the secret files mail_key (ops/scripts/init-secrets.py --add-s10) and mail_password
+# (--add-mail). No real people yet: accounts only take addresses at example.test.
+services:
+  api:
+    environment:
+      MAIL_ENABLED: "1"
+  worker-mail:
+    profiles: [workers]
+    image: ${COMPOSE_PROJECT_NAME}-worker:local
+    pull_policy: never
+    restart: unless-stopped
+    user: "10001:10001"
+    # The way out is its own.
+    networks: [backend, mail]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:?set APP_ENV}
+      BUILD_SHA: ${BUILD_SHA:-}
+      MAIL_HOST: ${MAIL_HOST:?set the mail server}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_TLS: ${MAIL_TLS:-starttls}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_FROM: ${MAIL_FROM:?set the sender}
+      SITE_URL: ${SITE_URL:?set the address of the site}
+    # It opens addresses, and neither a chart nor an article.
+    secrets: [worker, mail_key, mail_password]
+    command: ["python", "-m", "apps.worker.mail"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    # Holds the sign of life only.
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=1m,mode=0700,uid=10001,gid=10001"]
+    cpus: 0.25
+    mem_limit: 256m
+    # Long enough for the letter it is handing over.
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime < 90"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+networks:
+  mail:
+secrets:
+  mail_key:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/mail_key
+  mail_password:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/mail_password
