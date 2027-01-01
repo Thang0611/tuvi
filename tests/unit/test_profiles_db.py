@@ -15,6 +15,7 @@ from httpx2 import Response
 
 from apps.api.main import create_app
 from src.application.profiles import NOTICES
+from src.application.report import mail_key
 from src.domain.chart import RULES_VERSION
 from tests.unit.test_db_foundation import ROOT, TemporaryPostgres
 
@@ -57,13 +58,26 @@ class AccountCase(TemporaryPostgres):
         self.assertEqual(
             client.post("/v1/auth/register", headers=AUTH, json=credentials).status_code, 202
         )
-        row = self.admin.execute(
-            """
-            SELECT m.code FROM tuvi.account_test_mail m JOIN tuvi.accounts a ON a.id=m.account_id
-            WHERE a.email=%s AND m.purpose='verify' AND m.expires_at>clock_timestamp()
-            """,
-            (email,),
-        ).fetchone()
+        if os.environ.get("MAIL_ENABLED") == "1":
+            # The code is in a letter, and in clear nowhere.
+            letters = mail_key((Path(self.socket) / "profile_key").read_text())
+            row = self.admin.execute(
+                """
+                DELETE FROM tuvi.mails m USING tuvi.accounts a
+                WHERE a.id=m.owner_id AND a.email=%s AND m.kind='verify'
+                RETURNING split_part(tuvi.profile_decrypt(m.encrypted_to,%s), ' ', 2)
+                """,
+                (email, letters),
+            ).fetchone()
+        else:
+            row = self.admin.execute(
+                """
+                SELECT m.code FROM tuvi.account_test_mail m
+                JOIN tuvi.accounts a ON a.id=m.account_id
+                WHERE a.email=%s AND m.purpose='verify' AND m.expires_at>clock_timestamp()
+                """,
+                (email,),
+            ).fetchone()
         assert row is not None
         self.assertEqual(
             client.post(

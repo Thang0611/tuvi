@@ -144,7 +144,7 @@ def test_a_real_writer_is_read_by_another_real_model_only() -> None:
         assert not pairs(*wrong)
 
 
-def test_every_model_is_only_for_trying_out() -> None:
+def test_which_models_each_site_may_use() -> None:
     simulated = {name for name, model in MODELS.items() if model.simulated}
     real = {"gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"}
     assert simulated and set(MODELS) - simulated == real
@@ -152,9 +152,10 @@ def test_every_model_is_only_for_trying_out() -> None:
         assert set(available(environment)) == simulated
         # One that costs money is there only where somebody turned it on.
         assert set(available(environment, real=True)) == set(MODELS)
-    # Nothing simulated, and nobody unknown in between, may ever answer a real customer.
+    # Nothing simulated may ever answer a real customer.
     for environment in ("staging", "production"):
-        assert available(environment) == available(environment, real=True) == {}
+        assert available(environment) == {}
+        assert set(available(environment, real=True)) == real
     json.dumps({name: model.name for name, model in MODELS.items()})
 
 

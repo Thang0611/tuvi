@@ -558,12 +558,14 @@ class ReportTest(ReportCase):
             {"REPORTS_ENABLED": "yes"},
             {"MAIL_ENABLED": "2"},
             {"SHOP_ENABLED": "0", "MAIL_ENABLED": "0"},
-            {"REPORTS_ENABLED": "0"},
             {"CHART_PERIODS_ENABLED": "0"},
         ):
             with self.subTest(changes), patch.dict(os.environ, changes):
                 with self.assertRaises(ValueError):
                     create_app()
+        # Codes of accounts need mail where there are no reports.
+        with patch.dict(os.environ, {"REPORTS_ENABLED": "0"}):
+            create_app()
         client, profile = self.owner()
         report = self.make(client, profile)["id"]
         off = {"REPORTS_ENABLED": "0", "MAIL_ENABLED": "0"}

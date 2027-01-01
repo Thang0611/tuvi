@@ -716,7 +716,7 @@ class WorkerTest(ReportCase):
         self.assertEqual(self.state(old), ("expired", None))
         self.assertLess(time.time() - (Path(self.socket) / "alive").stat().st_mtime, 30)
 
-    def test_it_starts_with_its_own_secrets_and_not_in_production(self) -> None:
+    def test_it_starts_with_its_own_secrets_and_right_settings(self) -> None:
         good = self.environment()
         with patch.dict(os.environ, good, clear=True):
             desk = reports.Desk.load()
@@ -725,7 +725,7 @@ class WorkerTest(ReportCase):
                 self.assertNotIn(private, repr(desk))
                 self.assertNotIn(private, repr(replace(self.hand, key=desk.key)))
             for name, wrong in (
-                ("APP_ENV", "production"),
+                ("APP_ENV", "staging"),
                 ("BUILD_SHA", "abc"),
                 ("DB_HOST", "a b"),
             ):

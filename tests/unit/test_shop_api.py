@@ -755,6 +755,68 @@ class StaffTest(SaleCase):
 TRAIL = ("sales", "transfers", "transfer", "refund")
 
 
+class PretendTest(SaleCase):
+    """SHOP_PRETEND: a button of the customer takes the place of the bank."""
+
+    def pretended(self, client: TestClient, ident: str, status: int = 200) -> Any:
+        reply = client.post(f"{ORDERS}/{ident}/pretend-payment", headers=AUTH, json={})
+        self.assertEqual(reply.status_code, status, reply.text)
+        return checked(reply, ORDERS + "/{id}/pretend-payment", "post")
+
+    def switched(self, client: TestClient, on: str = "1") -> TestClient:
+        self.enterContext(patch.dict(os.environ, {"SHOP_PRETEND": on}))
+        return self.enterContext(
+            TestClient(create_app(), base_url="https://testserver", cookies=client.cookies)
+        )
+
+    def test_a_button_pays_once(self) -> None:
+        first = self.account()
+        client = self.switched(first)
+        order = self.buy(client, "nap_nho")
+        self.assertIs(order["payment"]["pretend"], True)
+        paid = self.pretended(client, order["id"])
+        self.assertEqual((paid["state"], paid["balance"], paid["payment"]), ("paid", 50, None))
+        self.assertEqual(self.pretended(client, order["id"])["balance"], 50)
+        rows = self.admin.execute("SELECT amount, reference, state FROM tuvi.transfers").fetchall()
+        self.assertEqual(rows, [(50000, "GIALAP-" + order["code"], "paid")])
+
+    def test_two_at_once_pay_once(self) -> None:
+        first = self.account()
+        client = self.switched(first)
+        order = self.buy(client, "nap_nho")
+        with ThreadPoolExecutor(4) as pool:
+            seen = [*pool.map(lambda _: self.pretended(client, order["id"])["balance"], range(4))]
+        self.assertEqual(set(seen), {50})
+        self.assertEqual(self.wallet(client)["balance"], 50)
+
+    def test_what_it_does_not_pay(self) -> None:
+        first = self.account()
+        client = self.switched(first)
+        order = self.buy(client, "nap_nho")
+        stranger = self.enterContext(TestClient(create_app(), base_url="https://testserver"))
+        self.assertEqual(self.pretended(stranger, order["id"], 401)["code"], "UNAUTHENTICATED")
+        self.assertEqual(self.pretended(client, str(uuid4()), 404)["code"], "NOT_FOUND")
+        bare = client.post(f"{ORDERS}/{order['id']}/pretend-payment", json={})
+        self.assertEqual(bare.status_code, 403)
+        quote = self.quote(client, "nap_nho")
+        self.assertEqual(self.pretended(client, quote["id"], 409)["code"], "ORDER_CLOSED")
+        reply = client.post(f"{ORDERS}/{order['id']}/cancel", headers=AUTH, json={})
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(self.pretended(client, order["id"], 409)["code"], "ORDER_CLOSED")
+        self.assertEqual(self.wallet(client)["balance"], 0)
+        # No message of a bank is heard here.
+        self.assertEqual(client.post(WEBHOOK, json={}).status_code, 404)
+
+    def test_it_is_not_there_unless_switched_on(self) -> None:
+        first = self.account()
+        client = self.switched(first, "0")
+        order = self.buy(client, "nap_nho")
+        self.assertIs(order["payment"]["pretend"], False)
+        reply = client.post(f"{ORDERS}/{order['id']}/pretend-payment", headers=AUTH, json={})
+        self.assertEqual(reply.status_code, 404)
+        self.assertEqual(self.order(client, order["id"])["state"], "waiting")
+
+
 class SwitchTest(SaleCase):
     def test_prices_are_for_everybody_and_messages_of_the_bank_need_https(self) -> None:
         # The edge passes the price list on like the other public pages, without saying https.
@@ -779,6 +841,28 @@ class SwitchTest(SaleCase):
 
     def client(self) -> TestClient:
         return TestClient(create_app(), base_url="https://testserver")
+
+    def test_production_takes_no_real_money_and_no_strangers(self) -> None:
+        right = {
+            "APP_ENV": "production",
+            "MAIL_ENABLED": "1",
+            "ACCOUNT_EMAILS": "one@example.com,two@example.com",
+            "SHOP_PRETEND": "1",
+        }
+        with patch.dict(os.environ, right):
+            create_app()
+            for wrong in (
+                {"SHOP_PRETEND": "0"},
+                {"SHOP_ENABLED": "0"},
+                {"SHOP_PRETEND": "yes"},
+                {"MAIL_ENABLED": "0"},
+                {"ACCOUNT_EMAILS": "example.test"},
+                {"ACCOUNT_EMAILS": "one@example.com,example.com"},
+                {"ACCOUNT_EMAILS": ""},
+            ):
+                with self.subTest(wrong), patch.dict(os.environ, wrong):
+                    with self.assertRaises(ValueError):
+                        create_app()
 
     def test_every_product_has_a_price(self) -> None:
         reply: Response = self.boss.get(PRODUCTS_PATH)

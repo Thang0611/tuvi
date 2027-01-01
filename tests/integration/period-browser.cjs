@@ -5,7 +5,8 @@ module.exports = async ({page, snap, button, response, facts}) => {
   const periods = response.url() + '/periods?year=';
   const year = page.locator('[data-period-year]');
   const board = page.locator('[data-chart-view]');
-  const download = button('Tải PNG');
+  // It stands in a part of the page that is out of sight while a year is chosen.
+  const download = page.getByRole('button',{name:'Tải PNG',exact:true,includeHidden:true});
   const preview = page.locator('[data-export-image]');
   // The export stands in another part of the page. What it prints follows the year chosen here.
   await button('Thêm').press('Enter');

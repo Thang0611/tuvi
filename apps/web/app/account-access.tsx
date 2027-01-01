@@ -13,6 +13,8 @@ const labels:Record<Mode,string>={
   reset:"Đặt mật khẩu mới",
 };
 
+const letter="Có thể mất một phút. Nếu không thấy, hãy xem mục thư rác. Mã dùng được trong 15 phút.";
+
 /** Disabling or removing the control in use drops the focus, and a keyboard reader would start again at the top of the
  *  page. Call this before the change, and what it returns once the page has settled. */
 export function keepPlace() {
@@ -112,13 +114,13 @@ export function AccountAccess({ended,onLogin,onReset}:{
       void operation.run(signal=>accountApi.login(address,password,signal),onLogin);
     } else if (mode==="register") {
       void operation.run(signal=>accountApi.register(address,password,signal),()=>
-        switchMode("verify","Nếu yêu cầu hợp lệ, mã xác minh sẽ có trong hộp thư thử."));
+        switchMode("verify",`Nếu địa chỉ này dùng được, thư có mã xác minh đang tới. ${letter}`));
     } else if (mode==="verify") {
       void operation.run(signal=>accountApi.verify(address,code,signal),()=>
         switchMode("login","Đã xác minh email. Bạn có thể đăng nhập."));
     } else if (mode==="recovery") {
       void operation.run(signal=>accountApi.recover(address,signal),()=>
-        switchMode("reset","Nếu tài khoản đủ điều kiện, mã khôi phục sẽ có trong hộp thư thử."));
+        switchMode("reset",`Nếu địa chỉ này có tài khoản, thư có mã khôi phục đang tới. ${letter}`));
     } else {
       void operation.run(signal=>accountApi.reset(address,code,password,signal),()=>{
         onReset();
@@ -129,10 +131,10 @@ export function AccountAccess({ended,onLogin,onReset}:{
 
   return <section className="account-card" aria-label={labels[mode]}>
     <h2>{labels[mode]}</h2>
-    <p>Đây là bản thử. Chỉ địa chỉ thử @example.test và địa chỉ đã được mời mới dùng được.</p>
+    <p>Trang đang chạy thử. Chỉ địa chỉ thư đã được mời mới dùng được.</p>
     {notice && <p role="status" tabIndex={-1} ref={told}>{notice}</p>}
     <form method="post" data-account-form={mode} onSubmit={submit}>
-      <label>Email thử
+      <label>Email
         <input type="email" name="email" autoComplete="username" required maxLength={254}
           value={email} onChange={event=>setEmail(event.currentTarget.value)}/>
       </label>
@@ -155,7 +157,7 @@ export function AccountAccess({ended,onLogin,onReset}:{
         onClick={()=>switchMode("login")}>Về đăng nhập</button>}
       {mode==="login" && <>
         <button type="button" className="plain" disabled={operation.busy}
-          onClick={()=>switchMode("register")}>Tạo tài khoản thử</button>
+          onClick={()=>switchMode("register")}>Tạo tài khoản</button>
         <button type="button" className="plain" disabled={operation.busy}
           onClick={()=>switchMode("verify")}>Đã có mã xác minh</button>
         <button type="button" className="plain" disabled={operation.busy}

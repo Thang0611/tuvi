@@ -96,10 +96,17 @@ def mail_code(sql: Callable[[str], str], email: str, purpose: str, private: list
     return result
 
 
-def sign_up(client: Client, sql: Callable[[str], str], email: str, private: list[str]) -> None:
+def sign_up(
+    client: Client,
+    sql: Callable[[str], str],
+    email: str,
+    private: list[str],
+    posted: Callable[[str], str] | None = None,
+) -> None:
+    """posted: where mail is on, the code that arrived for an address."""
     credentials = {"email": email, "password": PASSWORD}
     assert client.request("POST", "/v1/auth/register", 202, credentials) == {"accepted": True}
-    verification = mail_code(sql, email, "verify", private)
+    verification = posted(email) if posted else mail_code(sql, email, "verify", private)
     assert client.request(
         "POST", "/v1/auth/verify", 200, {"email": email, "code": verification}
     ) == {"ok": True}

@@ -14,7 +14,7 @@ from pathlib import Path
 from threading import Event
 from typing import Any
 from unittest.mock import patch
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from psycopg.errors import InsufficientPrivilege
 
@@ -112,6 +112,48 @@ class MailWorkerTest(ReportCase):
         self.assertIsNone(self.step())
         self.assertEqual((len(self.box.mails), self.events), (1, []))
         self.assertEqual(self.reports(), before)
+
+    def test_a_code_goes_to_its_account_and_is_kept_nowhere(self) -> None:
+        for purpose, where in (("verify", "Đã có mã xác minh"), ("reset", "Quên mật khẩu")):
+            with self.subTest(purpose):
+                mail, code = self.letter_with_code(purpose)
+                self.assertEqual(self.step(), "sent")
+                self.assertEqual(self.row(mail), ("sent", None, 1))
+                self.assertIsNone(self.one("SELECT encrypted_to FROM tuvi.mails WHERE id=%s", mail))
+                got = self.box.mails[-1]
+                self.assertEqual(got["to"], TO)
+                for part in (code, where, f"{SITE}/ho-so", "15 phút"):
+                    self.assertIn(part, got["text"])
+                self.assertNotIn(code, str(self.events))
+
+    def test_a_code_that_is_too_old_is_not_sent(self) -> None:
+        mail, _ = self.letter_with_code("verify")
+        self.db.execute(
+            "UPDATE tuvi.mails SET created_at=now()-interval '16 minutes' WHERE id=%s", (mail,)
+        )
+        self.assertEqual(self.step(), "gone")
+        self.assertEqual(self.row(mail), ("canceled", "gone", 1))
+        self.assertEqual(self.box.mails, [])
+
+    def test_a_code_goes_to_nobody_who_was_not_invited(self) -> None:
+        mail, _ = self.letter_with_code("verify", "stranger@example.com")
+        self.assertEqual(self.step(), "outside")
+        self.assertEqual(self.row(mail), ("failed", "rejected", 1))
+        self.assertEqual(self.box.mails, [])
+
+    def letter_with_code(self, purpose: str, to: str = TO) -> tuple[UUID, str]:
+        code = uuid4().hex
+        mail = self.one(
+            """
+            INSERT INTO tuvi.mails(owner_id,kind,encrypted_to,state)
+            SELECT id, %s, tuvi.profile_encrypt(%s,%s), 'queued' FROM tuvi.accounts LIMIT 1
+            RETURNING id
+            """,
+            purpose,
+            f"{to} {code}",
+            KEY,
+        )
+        return mail if isinstance(mail, UUID) else mail[0], code
 
     def test_nothing_is_due(self) -> None:
         mail, _ = self.waiting()

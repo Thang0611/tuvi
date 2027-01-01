@@ -86,6 +86,14 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await page.locator('[data-shop=open]').waitFor();
     await page.locator('[data-shop-test]').first().waitFor();
     await snap('shop-prices');
+    // The first page names what there is and what it costs, in the numbers of the shop.
+    const price = await page.locator('.shop-whole .shop-price strong').innerText();
+    await page.goto(origin);
+    const offers = page.locator('[data-home-offers=open]');
+    await offers.locator('[data-shop-test]').waitFor();
+    assert.equal(await offers.locator('[data-offer]').count(),5);
+    assert.equal(await offers.locator('[data-offer=tron_la_so] strong').innerText(),price);
+    await snap('home-offers');
     await page.goto(origin+'/ho-so');
     const form = page.locator('[data-account-form="login"]');
     await form.locator('input[name=email]').fill('guest@example.test');

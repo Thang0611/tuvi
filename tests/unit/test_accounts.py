@@ -32,11 +32,12 @@ EMAIL = "account-qa@example.test"
 class AccountTest(TemporaryPostgres):
     def setUp(self) -> None:
         self.admin = self.enterContext(self.connect("bootstrap"))
-        for table in ("accounts", "account_attempts"):
+        # The last one goes first.
+        for table in ("accounts", "account_attempts", "mails"):
             self.addCleanup(self.admin.execute, f"DELETE FROM tuvi.{table}")
         self.client = self.browser()
 
-    def browser(self, url: str = "https://testserver") -> TestClient:
+    def browser(self, url: str = "https://testserver", letters: str | None = None) -> TestClient:
         config = Settings(
             environment="test",
             build="b" * 40,
@@ -54,7 +55,7 @@ class AccountTest(TemporaryPostgres):
         app = FastAPI()
         app.add_middleware(RequestLog, config=config)
         app.state.health = SimpleNamespace(db=db)
-        app.include_router(router(config))
+        app.include_router(router(config, letters))
         client = self.enterContext(TestClient(app, base_url=url))
         self.addCleanup(client.portal.call, db.close)  # type: ignore[union-attr]
         return client
@@ -103,6 +104,32 @@ class AccountTest(TemporaryPostgres):
             self.client.get(ME, headers={"Cookie": f"{COOKIE}={token}"}).status_code, 401
         )
         self.assertIsNone(self.admin.execute("SELECT 1 FROM tuvi.account_test_mail").fetchone())
+
+    def test_with_a_key_codes_go_out_as_letters_only(self) -> None:
+        self.client = self.browser(letters="7c" * 32)
+        for _ in range(2):
+            reply = self.post(AUTH + "register", email=EMAIL, password=PASSWORD)
+            self.assertEqual(reply.status_code, 202)
+        self.assertIsNone(self.admin.execute("SELECT 1 FROM tuvi.account_test_mail").fetchone())
+        rows = self.admin.execute(
+            "SELECT state, kind, tuvi.profile_decrypt(encrypted_to,%s) FROM tuvi.mails"
+            " ORDER BY created_at",
+            ("7c" * 32,),
+        ).fetchall()
+        # A new code makes the one before it useless, so its letter stays here.
+        self.assertEqual([row[:2] for row in rows], [("canceled", "verify"), ("queued", "verify")])
+        address, code = rows[1][2].split(" ")
+        self.assertEqual(address, EMAIL)
+        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 200)
+        # An account that nobody verified goes after a day, whatever is left in the queue.
+        self.post(AUTH + "register", email="late@example.test", password=PASSWORD)
+        self.admin.execute(
+            "UPDATE tuvi.accounts SET created_at=created_at-interval '25 hours'"
+            " WHERE email='late@example.test'"
+        )
+        self.admin.execute("SELECT tuvi.purge_account_state()")
+        left = self.admin.execute("SELECT email FROM tuvi.accounts").fetchall()
+        self.assertEqual(left, [(EMAIL,)])
 
     def test_recovery_is_generic_and_resets_all_sessions_once(self) -> None:
         self.verified()

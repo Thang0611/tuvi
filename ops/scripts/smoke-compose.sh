@@ -34,7 +34,7 @@ cache() {
     ' sh "$@"
 }
 verify_data() {
-    [[ $(sql "SELECT version_num FROM tuvi.alembic_version") == 0021_real_addresses ]]
+    [[ $(sql "SELECT version_num FROM tuvi.alembic_version") == 0022_code_letters ]]
     [[ $(sql "SELECT string_agg(id, ',' ORDER BY id) FROM public.qa_accounts") == qa_a,qa_b ]]
     [[ $(cache GET qa:accounts) == qa_a,qa_b ]]
 }

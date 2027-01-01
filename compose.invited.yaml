@@ -1,0 +1,20 @@
+# Accounts on the public site, for the people named in ACCOUNT_EMAILS and nobody else. The last layer
+# after compose.production.yaml and those of accounts, google, readings, writer, shop, reports and
+# mail. Needs the workers profile. ops/production.md says how to open and how to shut it.
+services:
+  api:
+    environment:
+      # Nobody pays: a button of the customer counts as the transfer. In production the API starts a
+      # shop in no other way.
+      SHOP_PRETEND: "1"
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_ACCOUNTS_ENABLED: "1"
+  worker:
+    restart: unless-stopped
+  worker-monitor:
+    restart: unless-stopped
+  # Asks a bank for its list, and there is no bank.
+  shop-worker:
+    profiles: !override [real-money]

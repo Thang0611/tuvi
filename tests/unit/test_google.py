@@ -144,6 +144,11 @@ class GoogleTest(AccountCase):
             (200, email),
         )
         self.assertEqual(again.get("/v1/me").json(), me)
+        # Somebody who is taken off the list does not come in through Google either.
+        with patch.dict(os.environ, {"ACCOUNT_EMAILS": "somebody@example.test"}):
+            late = self.browser()
+            self.assertEqual(self.finish(late, self.away(late, sub, email)), (422, "GOOGLE_EMAIL"))
+            self.assertEqual(late.get("/v1/me").status_code, 401)
         # Another person who was given that address is not.
         other = self.browser()
         self.assertEqual(

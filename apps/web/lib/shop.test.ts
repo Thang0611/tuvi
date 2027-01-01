@@ -26,7 +26,7 @@ const brief=(value:unknown)=>JSON.stringify(value)?.slice(0,120);
 
 test("FR-57 FR-58 uses one path for each step, and sends what the contract names",async()=>{
   const sent:[string,string|undefined,unknown,string|null][]=[];
-  const replies:unknown[]=[shop,quote,waiting,done,listed,{...waiting,state:"canceled",payment:null},done,wallet];
+  const replies:unknown[]=[shop,quote,waiting,done,listed,{...waiting,state:"canceled",payment:null},done,wallet,done];
   const api=shopClient(async(input,options)=>{
     const {method,body,headers}=options!;
     sent.push([String(input),method,body && JSON.parse(String(body)),new Headers(headers).get("X-Tuvi-Account")]);
@@ -41,6 +41,7 @@ test("FR-57 FR-58 uses one path for each step, and sends what the contract names
   assert.equal((await api.cancel(waiting.id)).state,"canceled");
   assert.deepEqual(await api.giveBack(grant),done);
   assert.deepEqual(await api.wallet(),wallet);
+  assert.deepEqual(await api.pretendPaid(waiting.id),done);
   assert.deepEqual(sent,[
     ["/v1/products","GET",undefined,null],
     ["/v1/quotes","POST",wanted,"1"],
@@ -50,10 +51,11 @@ test("FR-57 FR-58 uses one path for each step, and sends what the contract names
     [`/v1/orders/${waiting.id}/cancel`,"POST",{},"1"],
     [`/v1/grants/${grant}/return`,"POST",{},"1"],
     ["/v1/wallet","GET",undefined,null],
+    [`/v1/orders/${waiting.id}/pretend-payment`,"POST",{},"1"],
   ]);
-  for (const call of [()=>api.order("../me"),()=>api.cancel("x"),()=>api.giveBack("x"),()=>api.confirm("x")])
+  for (const call of [()=>api.order("../me"),()=>api.cancel("x"),()=>api.pretendPaid("x"),()=>api.giveBack("x"),()=>api.confirm("x")])
     await assert.rejects(call,status(422));
-  assert.equal(sent.length,8);
+  assert.equal(sent.length,9);
 });
 
 test("FR-57 takes a missing route for no shop, and nothing else",async()=>{
@@ -88,7 +90,7 @@ test("FR-58 shows no order whose parts do not fit together",async()=>{
     {...waiting,total_vnd:26000},withPayment({amount_vnd:26000}),{...waiting,unit_xu:10},{...waiting,sections:[]},
     // The words to pay with are the code of this order.
     withPayment({content:"TVA0000"}),withPayment({content:"TVA22222222"}),{...waiting,code:null},{...done,code:null},withPayment({account_number:"12 34"}),withPayment({bank:""}),
-    withPayment({qr:[]}),withPayment({qr:pay.qr.slice(1)}),withPayment({qr:pay.qr.map(row=>row.replace("0","2"))}),
+    withPayment({pretend:null}),withPayment({qr:[]}),withPayment({qr:pay.qr.slice(1)}),withPayment({qr:pay.qr.map(row=>row.replace("0","2"))}),
     {...waiting,profile:{id:"x",name:"A"}},{...waiting,balance:-1},{...waiting,pay:"card"},{...waiting,expires_at:null},
     withGrant(section!,{section:null}),withGrant(along!,{questions_left:null}),withGrant(section!,{state:"lost"}),
     withGrant(section!,{returnable:"yes"}),

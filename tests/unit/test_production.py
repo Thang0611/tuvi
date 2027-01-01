@@ -104,6 +104,52 @@ def test_production_can_take_tickets_without_accounts_or_staff(tmp_path: Path) -
     }
 
 
+INVITED = (
+    *BASE,
+    "compose.accounts.yaml",
+    "compose.google.yaml",
+    "compose.backup.yaml",
+    "compose.readings.yaml",
+    "compose.writer.yaml",
+    "compose.tickets.yaml",
+    "compose.shop.yaml",
+    "compose.reports.yaml",
+    "compose.mail.yaml",
+    "compose.invited.yaml",
+)
+
+
+def test_production_opens_to_invited_people_without_a_bank_or_staff(tmp_path: Path) -> None:
+    env = {
+        "TUVI_SECRETS_DIR": str(tmp_path),
+        "APP_ENV": "production",
+        "ACCOUNT_EMAILS": "one@example.com",
+        "GOOGLE_CLIENT_ID": "qa",
+        "SITE_URL": "https://tuvi.example",
+        "WRITER_URL": "https://writer.example/v1",
+        "MAIL_HOST": "mail.example",
+        "MAIL_FROM": "bao@tuvi.example",
+    }
+    found = services(*INVITED, COMPOSE_PROFILES="workers", **env)
+    api = found["api"]["environment"]
+    assert api["SHOP_PRETEND"] == api["SHOP_ENABLED"] == api["MAIL_ENABLED"] == "1"
+    assert "ADMIN_ENABLED" not in api
+    assert api["ACCOUNT_EMAILS"] == found["worker-mail"]["environment"]["ACCOUNT_EMAILS"]
+    assert "shop-worker" not in found
+    workers = {name for name in found if name.startswith("worker")}
+    assert workers == {
+        "worker",
+        "worker-monitor",
+        "worker-readings",
+        "worker-reports",
+        "worker-mail",
+    }
+    for name in {"api", *workers}:
+        assert found[name]["environment"]["APP_ENV"] == "production", name
+        assert found[name]["restart"] == "unless-stopped", name
+    assert not [name for name, one in found.items() if one.get("ports") and name != "edge"]
+
+
 def test_only_the_edge_has_a_loopback_port(tmp_path: Path) -> None:
     found = services(*BASE, TUVI_SECRETS_DIR=str(tmp_path), APP_ENV="test")
     edge = found.pop("edge")

@@ -93,6 +93,7 @@ def test_openapi() -> None:
         "/v1/orders": {"get", "post"},
         "/v1/orders/{id}": {"get"},
         "/v1/orders/{id}/cancel": {"post"},
+        "/v1/orders/{id}/pretend-payment": {"post"},
         "/v1/grants/{id}/return": {"post"},
         "/v1/wallet": {"get"},
         "/v1/wallet/vouchers": {"post"},

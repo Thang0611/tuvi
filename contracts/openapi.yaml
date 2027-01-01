@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.22.1
+  version: 1.23.0
 paths:
   /health/live:
     get:
@@ -2456,6 +2456,44 @@ paths:
       description: >-
         Hủy một đơn đang chờ. Hủy lần nữa vẫn nhận đơn đã hủy. Tiền đúng số về sau khi hủy vẫn mua
         được nội dung đã đặt. Đơn đã trả thì nhận ALREADY_PAID.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/orders/{id}/pretend-payment:
+    post:
+      operationId: pretendPayment
+      description: >-
+        Khách nói đã chuyển khoản và máy tính như tiền đã về. Không có tiền thật. Chỉ có khi máy chủ đặt
+        SHOP_PRETEND, không thì nhận 404. Gọi lại nhận đơn đã trả. Đơn đã hủy thì nhận ORDER_CLOSED.
       security:
       - accountSession: []
         accountHeader: []
@@ -6260,7 +6298,7 @@ components:
             Với bài luận: CONSENT_REQUIRED, IDEMPOTENCY_CONFLICT, NOT_ENOUGH_EVIDENCE,
             NO_TURNS_LEFT, AI_OFF, AI_BUDGET_REACHED. Với câu hỏi còn có INVALID_QUESTION, NEED_HELP,
             NOT_TOLD, QUESTION_RUNNING. Khi có bán hàng: PAYMENT_REQUIRED, QUESTIONS_USED_UP,
-            SHOP_CLOSED, QUOTE_EXPIRED, XU_SHORT, ALREADY_OPEN, ALREADY_PAID, TOO_MANY_ORDERS,
+            SHOP_CLOSED, QUOTE_EXPIRED, XU_SHORT, ALREADY_OPEN, ALREADY_PAID, ORDER_CLOSED, TOO_MANY_ORDERS,
             DELIVERED, READING_RUNNING, QUESTIONS_USED. Với báo cáo: YEAR_OUT_OF_RANGE,
             REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS, TERM_BOUNDARY,
             BAT_TU_UNSUPPORTED. Với vòng so sánh: DUPLICATE_PROFILE, TOO_MANY_CIRCLES, NOT_A_PAIR.
@@ -9354,7 +9392,7 @@ components:
                 minimum: 0
     PaymentInstruction:
       type: object
-      required: [bank, account_number, account_holder, amount_vnd, content, qr]
+      required: [bank, account_number, account_holder, amount_vnd, content, qr, pretend]
       additionalProperties: false
       properties:
         bank: {type: string, minLength: 1}
@@ -9371,6 +9409,11 @@ components:
           minItems: 21
           maxItems: 97
           items: {type: string, pattern: '^[01]{21,97}$'}
+        pretend:
+          description: >-
+            true khi không có ngân hàng nào đứng sau. Trang không hiện số tài khoản và mã QR, chỉ có nút
+            gọi pretendPayment.
+          type: boolean
     Grant:
       type: object
       required: [id, section, questions, questions_left, ends_at, xu, state, returnable]

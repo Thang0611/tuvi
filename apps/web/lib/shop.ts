@@ -40,7 +40,7 @@ export type OrderSummary={id:string;state:OrderState;product:ProductId;product_n
   paid_at:string|null};
 export type Payment={bank:string;account_number:string;account_holder:string;amount_vnd:number;content:string;
   /** Rows of the code, 1 is dark. The quiet zone is not in it. */
-  qr:string[]};
+  qr:string[];pretend:boolean};
 /** Either a section or a number of questions. xu is what comes back, 0 for questions that came along. ends_at is of a card. */
 export type Grant={id:string;section:Section|null;questions:number|null;questions_left:number|null;ends_at:string|null;xu:number;
   state:"open"|"returned"|"refunded";returnable:boolean};
@@ -89,7 +89,7 @@ const isCode=(value:unknown):value is string[]=>list(like(/^[01]{21,97}$/))(valu
   value.every(row=>row.length===value.length);
 const payCode=like(/^TVA[2-9A-HJ-NP-Z]{8}$/);
 const isPayment=shape<Payment>({bank:words,account_number:like(/^[0-9A-Z]{6,19}$/),account_holder:words,amount_vnd:some1,
-  content:payCode,qr:isCode});
+  content:payCode,qr:isCode,pretend:flag});
 const isGrantShape=shape<Grant>({id,section:maybe(shape<Section>({id:isSubject,name:words})),questions:maybe(some1),
   questions_left:maybe(count),ends_at:maybe(moment),xu:count,state:one("open","returned","refunded"),returnable:flag});
 const isGrant=(value:unknown):value is Grant=>isGrantShape(value) &&
@@ -121,6 +121,7 @@ const refusals:Record<string,string>={
   SHOP_CLOSED:"Trang đang tạm dừng nhận đơn mới. Đơn cũ và những phần đã mở vẫn dùng được.",
   NOT_FOUND:"Không tìm thấy đơn này trong tài khoản của bạn.",
   ALREADY_PAID:"Đơn này đã được trả nên không hủy nữa.",
+  ORDER_CLOSED:"Đơn này đã hủy nên không trả được nữa. Hãy đặt đơn mới.",
   DELIVERED:"Phần này đã có bài hoặc đã dùng câu hỏi nên không trả lại được.",
   READING_RUNNING:"Bài của phần này đang được viết. Hãy chờ bài xong rồi xem lại.",
   QUESTIONS_USED:"Câu hỏi kèm phần này đã dùng nên không trả lại được.",
@@ -176,6 +177,9 @@ export function shopClient(send:typeof fetch=fetch) {
     order:async(order:string,signal?:AbortSignal)=>json(path(order,"/v1/orders/"),{signal},isOrder),
     cancel:async(order:string,signal?:AbortSignal)=>
       json(path(order,"/v1/orders/","/cancel"),{method:"POST",body:{},signal},isPlaced),
+    /** Where no money moves: the customer says it is paid and it counts. Twice is still once. */
+    pretendPaid:async(order:string,signal?:AbortSignal)=>
+      json(path(order,"/v1/orders/","/pretend-payment"),{method:"POST",body:{},signal},isPlaced),
     giveBack:async(grant:string,signal?:AbortSignal)=>
       json(path(grant,"/v1/grants/","/return"),{method:"POST",body:{},signal},isPlaced),
     wallet:(signal?:AbortSignal)=>json("/v1/wallet",{signal},isWallet).catch(orNone),

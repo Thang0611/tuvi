@@ -77,13 +77,14 @@ function OneOrder({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
     {aimText(order) && <p>{aimText(order)}</p>}
     <p role="status" className="shop-badge" data-state={order.state}>{stateNames[order.state]}</p>
     {error && (waits?<p role="status" className="error">{retryText(failure!.status)}</p>:<LoadState ready error={error} reload={reload}/>)}
-    {waits && <Waiting order={order}/>}
+    {waits && !order.payment?.pretend && <Waiting order={order}/>}
     {order.state==="expired" && <p>Đơn này quá hạn chuyển khoản lúc {when(order.expires_at)}. Nếu bạn đã chuyển đúng số tiền và
       đúng nội dung, tiền về muộn vẫn mua được, bạn không cần đặt lại. Nếu chưa chuyển, hãy đặt đơn mới.</p>}
     {order.state==="canceled" && <p>Bạn đã hủy đơn này. Nếu tiền đúng số vẫn về sau đó thì nội dung đã đặt vẫn được mở.</p>}
     {order.state==="quoted" && <p>Đây mới là báo giá, chưa phải đơn hàng. Hãy chọn và xem báo giá lại để đặt mua.</p>}
     {order.state==="paid" && <Done order={order}/>}
-    {(waits || order.state==="expired") && <CheckAgain order={order} loading={loading} error={error} reload={reload}/>}
+    {order.payment?.pretend && <PretendPay order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
+    {(waits && !order.payment?.pretend || order.state==="expired") && <CheckAgain order={order} loading={loading} error={error} reload={reload}/>}
     {["expired","canceled","quoted"].includes(order.state) && <PublicLink href={buyPath({product:order.product,
       profile:order.profile?.id,section:order.product==="mot_phan"?order.sections[0]?.id:undefined})}>Đặt đơn mới</PublicLink>}
     {order.received.length>0 && <section aria-labelledby="received-title">
@@ -115,6 +116,23 @@ function Waiting({order}:{order:Order}) {
       <PayCode payment={payment}/>
       <p>Hoặc quét mã này bằng ứng dụng ngân hàng. Mã đã có sẵn số tiền và nội dung.</p>
     </div>
+  </section>;
+}
+
+/** Where no bank stands behind the shop. */
+function PretendPay({order,setOrder,refresh,sessionLost}:Change) {
+  const operation=useAccountOperation(sessionLost);
+  return <section aria-labelledby="pretend-title" data-order-pretend="">
+    <h3 id="pretend-title">Trả {dongText(order.total_vnd)}, chuyển khoản giả lập</h3>
+    <p>Trang đang chạy thử và chưa thu tiền. Bạn đừng chuyển tiền cho ai. Bấm nút dưới đây thì máy tính như tiền đã về và mở
+      nội dung của đơn.</p>
+    <AccountError message={operation.error}/>
+    <button type="button" className="primary" data-order-paid="" disabled={operation.busy} onClick={()=>
+      void operation.run(signal=>shopApi.pretendPaid(order.id,signal).catch(failure=>{
+        if (failure instanceof RefusedError) refresh();
+        throw failure;
+      }),setOrder)}>Tôi đã chuyển khoản (giả lập)</button>
+    {operation.busy && <p role="status">Đang ghi nhận…</p>}
   </section>;
 }
 

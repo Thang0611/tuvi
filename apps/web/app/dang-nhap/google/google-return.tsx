@@ -97,6 +97,13 @@ export function GoogleReturn() {
         {operation.busy && <p role="status">Đang liên kết…</p>}
         <AccountError message={operation.error}/>
       </form>
+      <h3>Hoặc vào bằng chính tài khoản Google đó</h3>
+      <p>Trình duyệt này đang mở sẵn tài khoản {step.account.email}. Bạn đăng xuất khỏi tài khoản đó, rồi chọn lại tài khoản Google.</p>
+      <div className="account-actions"><button type="button" className="plain" data-google-switch="" disabled={operation.busy} onClick={()=>
+        void operation.run(signal=>accountApi.logout(signal),()=>{
+          tell();
+          void go();
+        })}>Đăng xuất và vào bằng Google</button></div>
     </>}
     {(step.at==="cancelled" || step.at==="failed") && <div className="account-actions">
       <button type="button" className="primary" onClick={()=>void go()}>Thử lại với Google</button>

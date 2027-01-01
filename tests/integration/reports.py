@@ -23,6 +23,7 @@ from tests.integration.shop import ACCOUNT, ORDERS, PAYER, QUOTES, SALES, Bank, 
 REPORTS = "/v1/reports"
 SITE = "https://thu.example.test"
 CHART = "Hồ sơ báo cáo"
+CODE = r"\b[a-f0-9]{32}\b"
 # What the compose files of this stage read, next to those of the shop.
 ENV = {
     "MAIL_HOST": "mailbox",
@@ -57,6 +58,19 @@ class Mailbox:
     def mails(self) -> list[dict[str, Any]]:
         mails: list[dict[str, Any]] = self._run("show")["mails"]
         return mails
+
+    def code(self, email: str) -> str:
+        """The one that came for this address."""
+        found: list[str] = []
+
+        def came() -> bool:
+            for mail in self.mails():
+                if mail["to"] == email:
+                    found.extend(re.findall(CODE, mail["text"]))
+            return bool(found)
+
+        wait(came, 60)
+        return found[-1]
 
 
 def fetch(client: Client, report: str) -> bytes:
@@ -93,7 +107,13 @@ def exercise_reports(
     boss, other, guest = (clients[name] for name in ("boss", "editor", "guest"))
     private.extend([PASSWORD, *PEOPLE.values(), BIRTH["date"], PAYER, ACCOUNT])
     for name, email in PEOPLE.items():
-        sign_up(clients[name], sql, email, private)
+        sign_up(clients[name], sql, email, private, box.code)
+    private.extend(re.findall(CODE, str(box.mails())))
+    # Nothing of a code is in clear, and no address is left behind.
+    assert sql("SELECT count(*) FROM tuvi.account_test_mail") == "0"
+    wait(lambda: sql("SELECT count(*) FROM tuvi.mails WHERE state<>'sent'") == "0", 30)
+    assert sql("SELECT count(*) FROM tuvi.mails WHERE encrypted_to IS NOT NULL") == "0"
+    box.tell(forget=True)
     bootstrap(compose)
     enrol(boss, private, directory / "boss_totp")
     bank = Bank(compose, edge, (directory / "sepay_webhook").read_text().strip())
