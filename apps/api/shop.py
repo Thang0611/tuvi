@@ -45,7 +45,10 @@ WEBHOOK = "/v1/payments/webhook"
 # What the gateway sends is under 1 KB.
 _MESSAGE = 8192
 # Said only where reports are made.
-WITH_REPORT = " Có kèm báo cáo PDF để tải về."
+WITH_REPORT = {
+    PRODUCT: " Có kèm báo cáo PDF để tải về.",
+    "mot_phan": " Mua lẻ đến khi đủ mọi phần thì cũng có báo cáo PDF.",
+}
 
 
 def router(
@@ -162,7 +165,7 @@ def router(
                         "version": product.version,
                         "name": product.name,
                         "summary": product.summary
-                        + (WITH_REPORT if reports and ident == PRODUCT else ""),
+                        + (WITH_REPORT.get(ident, "") if reports else ""),
                         "xu": prices[ident]["xu"],
                         "per_section": product.per_section,
                         "questions": product.questions,

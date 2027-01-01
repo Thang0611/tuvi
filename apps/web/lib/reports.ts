@@ -1,4 +1,4 @@
-/** The PDF report that comes along with a whole chart: what would be in it, how far it is and where to get it. */
+/** The PDF report that comes along with a whole chart, however it was bought: what would be in it, how far it is and where to get it. */
 import {accountRequests,AccountRequestError} from "./accounts.ts";
 import {number,when} from "./format.ts";
 import {count,flag,id,list,maybe,names,one,shape,text,type Guard} from "./guards.ts";
@@ -40,7 +40,7 @@ export type Report=ReportSummary & {profile:{id:string;name:string};sections:Rep
   /** Null where no mail is sent at all. */
   mail:ReportMail|null;
   versions:{template:string;rules:string;knowledge:string|null}};
-/** available: the chart was bought whole. */
+/** available: the chart was bought whole, or every section of it was bought one by one. */
 export type ReportBoard={available:boolean;consent:boolean;state:Gate;years:{first:number;last:number;default:number};
   sections:PlannedSection[];items:ReportSummary[]};
 
@@ -75,7 +75,7 @@ const isReportShape=shape<Report>({...summary,
 const isReport=(value:unknown):value is Report=>isReportShape(value) && fits(value) && (value.file!==null)===(value.state==="ready");
 
 const refusals:Record<string,string>={
-  PAYMENT_REQUIRED:"Báo cáo PDF đi kèm khi mua trọn lá số. Lá số này chưa được mua trọn.",
+  PAYMENT_REQUIRED:"Báo cáo PDF đi kèm khi mua trọn lá số hoặc mua lẻ đủ mọi phần. Lá số này còn phần chưa mở.",
   CONSENT_REQUIRED:"Báo cáo có bài do AI viết, nên bạn cần đồng ý cho xử lý dữ liệu bằng AI trước. Hãy mở lá số và chọn ở phần "+
     "Bài luận.",
   YEAR_OUT_OF_RANGE:"Không làm được báo cáo cho năm này. Hãy chọn năm khác.",
@@ -169,7 +169,7 @@ const needs:Record<Reason,string>={
   source_revoked:"Có câu sách in trong tệp không còn được dùng nữa nên trang đã gỡ tệp. Bạn dựng lại được.",
   consent:"Quyền xử lý dữ liệu bằng AI đã bị tắt nên báo cáo này dừng lại. Muốn có báo cáo, hãy mở lá số, bật lại quyền đó rồi "+
     "làm báo cáo mới.",
-  returned:"Có phần trong báo cáo này đã được trả lại nên trang không giao báo cáo nữa. Nếu gói trọn lá số còn phần đang mở, bạn "+
+  returned:"Có phần trong báo cáo này đã được trả lại nên trang không giao báo cáo nữa. Nếu lá số vẫn đủ điều kiện, bạn "+
     "làm được báo cáo mới.",
   replaced:"Bạn đã làm một báo cáo mới hơn cho năm này. Hãy mở lá số để xem báo cáo đó.",
 };

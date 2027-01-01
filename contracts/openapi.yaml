@@ -2565,10 +2565,10 @@ paths:
     post:
       operationId: createReport
       description: >-
-        Làm báo cáo PDF của một lá số đã mua trọn, không tính thêm tiền. Máy chủ chốt ngay nội dung,
+        Làm báo cáo PDF của một lá số đã mua trọn hoặc mua lẻ đủ mọi phần, không tính thêm tiền. Máy chủ chốt ngay nội dung,
         mẫu và danh sách phần, rồi xin bài cho các phần chưa có. Bài đã có thì dùng lại. Xin lại cùng
         một nội dung thì nhận đúng báo cáo đang có, kèm mã 200. Báo cáo cũ của cùng năm chưa xong thì
-        bị thay. Lỗi riêng: PAYMENT_REQUIRED là lá số chưa mua trọn, CONSENT_REQUIRED,
+        bị thay. Lỗi riêng: PAYMENT_REQUIRED là lá số còn phần chưa mở, CONSENT_REQUIRED,
         YEAR_OUT_OF_RANGE, AI_OFF, AI_BUDGET_REACHED, NO_TURNS_LEFT, NOT_ENOUGH_EVIDENCE,
         TOO_MANY_REPORTS.
       security:
@@ -7346,7 +7346,7 @@ components:
       additionalProperties: false
       properties:
         available:
-          description: Lá số này đã mua trọn, nên làm báo cáo không tốn thêm tiền.
+          description: Lá số này đã mua trọn hoặc mua lẻ đủ mọi phần, nên làm báo cáo không tốn thêm tiền.
           type: boolean
         consent: {type: boolean}
         state:

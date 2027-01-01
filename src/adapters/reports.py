@@ -26,6 +26,7 @@ from src.application.report import (
     RESENDS_PER_DAY,
     Content,
     ReportError,
+    Section,
 )
 
 _PART = {"ready": "done", "running": "writing", "validating": "writing"}
@@ -90,18 +91,22 @@ class Reports:
     async def _run(self, sql: str, **values: Any) -> Any:
         return await self.db.execute(text(sql), {"owner": self.owner} | values)
 
-    async def whole(self, profile: UUID) -> bool:
-        """Whether this chart was bought whole, and not all of it went back."""
+    async def whole(self, profile: UUID, sections: Collection[Section]) -> bool:
+        """Whether this chart was bought whole and not all of it went back, or section by section
+        until nothing was left to buy. sections: what contents() says of it now."""
         found = await self._run(
             """
-            SELECT EXISTS (SELECT FROM tuvi.grants g JOIN tuvi.orders o ON o.id=g.order_id
-                WHERE g.owner_id=:owner AND g.profile_id=:profile AND g.section IS NOT NULL
-                    AND g.returned_at IS NULL AND o.product=:product)
+            SELECT coalesce(bool_or(o.product=:product), false) AS whole, count(*) AS bought
+            FROM tuvi.grants g JOIN tuvi.orders o ON o.id=g.order_id
+            WHERE g.owner_id=:owner AND g.profile_id=:profile AND g.section IS NOT NULL
+                AND g.returned_at IS NULL
             """,
             profile=profile,
             product=PRODUCT,
         )
-        return bool(found.scalar_one())
+        row = found.one()
+        left = any(one["kind"] == "closed" for one in sections)
+        return bool(row.whole or (row.bought and not left))
 
     async def listed(self, profile: UUID) -> list[dict[str, Any]]:
         rows = await self._run(

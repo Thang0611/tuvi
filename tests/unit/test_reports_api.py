@@ -131,7 +131,7 @@ class ReportTest(ReportCase):
             with patch.dict(os.environ, env), TestClient(create_app()) as client:
                 listed = client.get("/v1/products").json()["products"]
             named = [one["id"] for one in listed if "PDF" in one["summary"]]
-            self.assertEqual(named, [PRODUCT] if on == "1" else [])
+            self.assertEqual(named, [PRODUCT, "mot_phan"] if on == "1" else [])
 
     def test_from_the_contents_to_the_file(self) -> None:
         client, profile = self.owner()
@@ -252,6 +252,30 @@ class ReportTest(ReportCase):
         self.set(monthly_budget_cents=1000)
         self.allow(client, yes=False)
         self.assertEqual(self.make(client, profile, 403)["code"], "CONSENT_REQUIRED")
+
+    def test_every_section_bought_one_by_one_is_a_whole_chart(self) -> None:
+        client, profile = self.customer()
+        for _ in range(2):
+            self.topped_up(client)
+        closed = [
+            one["id"] for one in self.shelf(client, profile)["sections"] if one["kind"] == "closed"
+        ]
+        self.assertGreater(len(closed), 1)
+        for one in closed:
+            self.assertFalse(self.shelf(client, profile)["available"])
+            self.assertEqual(self.make(client, profile, 402)["code"], "PAYMENT_REQUIRED")
+            last = self.buy(client, "mot_phan", profile, one, "xu")
+        self.assertTrue(self.shelf(client, profile)["available"])
+        report = self.make(client, profile)
+        self.assertEqual(report["total"], len(closed))
+        self.work()
+        self.build(report["id"])
+        self.fetch(client, report["id"])
+        # Money that went back takes the file along, and no other year can be asked for.
+        self.put("UPDATE tuvi.grants SET returned_at=now() WHERE order_id=%s", last["id"])
+        self.assertEqual(self.fetch(client, report["id"], 402)["code"], "PAYMENT_REQUIRED")
+        self.assertFalse(self.shelf(client, profile)["available"])
+        self.assertEqual(self.make(client, profile, 402, 2030)["code"], "PAYMENT_REQUIRED")
 
     def test_a_report_of_written_articles_needs_no_ai(self) -> None:
         client, profile = self.owner()

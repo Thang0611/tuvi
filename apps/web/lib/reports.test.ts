@@ -103,7 +103,7 @@ test("FR-66 gives every refusal a sentence of its own",async()=>{
     return error.message;
   };
   const seen=new Set<string>();
-  for (const [code,number,words] of [["PAYMENT_REQUIRED",402,/mua trọn/],["CONSENT_REQUIRED",403,/đồng ý/],
+  for (const [code,number,words] of [["PAYMENT_REQUIRED",402,/mua trọn.*đủ mọi phần/],["CONSENT_REQUIRED",403,/đồng ý/],
     ["YEAR_OUT_OF_RANGE",422,/năm/],["AI_OFF",503,/tạm tắt/],["AI_BUDGET_REACHED",503,/mức chi/],
     ["NO_TURNS_LEFT",429,/24 giờ/],["NOT_ENOUGH_EVIDENCE",409,/câu sách/],["TOO_MANY_REPORTS",429,/báo cáo.*24 giờ/],
     ["REPORT_GONE",409,/báo cáo mới/],["REPORT_NOT_READY",409,/chưa tải được/],["TOO_MANY_MAILS",429,/gửi lại/],

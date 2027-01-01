@@ -583,7 +583,7 @@ Bộ thử Docker và Chromium dùng một ngân hàng giả nằm trong mạng 
 
 ## S10 · Báo cáo PDF và thư báo
 
-Ai mua trọn lá số thì tải được một tệp PDF, không trả thêm tiền. Tệp gồm lá số, phần đọc tổng quan, dữ kiện của năm muốn xem, các bài luận và câu sách kèm số trang. **Chưa gửi thư thật cho ai.** Tài khoản, AI, cửa hàng, báo cáo và thư chỉ bật được ở `local` và `test`.
+Ai mua trọn lá số, hoặc mua lẻ cho đến khi đủ mọi phần, thì tải được một tệp PDF, không trả thêm tiền. Tệp gồm lá số, phần đọc tổng quan, dữ kiện của năm muốn xem, các bài luận và câu sách kèm số trang. **Chưa gửi thư thật cho ai.** Tài khoản, AI, cửa hàng, báo cáo và thư chỉ bật được ở `local` và `test`.
 
 ### Một báo cáo đi đường nào
 

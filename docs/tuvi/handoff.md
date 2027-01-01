@@ -531,4 +531,7 @@ Kết quả trước khi đưa lên production:
 - CI trượt một lần trên `6fa1132` vì một ca đo sai: Linux cho tiến trình con thừa hưởng `ru_maxrss` của tiến trình mẹ, nên ca đo bộ nhớ của pytest chứ không phải của worker. Nay đọc `VmHWM`: 196 MB, không tăng dần. Bỏ bước dọn bộ nhớ thì ca trượt ở 962 MB. Từ nay CI ghi tên ca trượt ra chú thích.
 - Tập nâng bản và quay lại trên bản chép cơ sở dữ liệu đạt. Production lên `51a36d8`, schema `0015_reports` ngày 01/01/2027: ngừng 29 giây, số lá số và phiếu không đổi, sao lưu và lượt đi thử đạt. Tài khoản, AI, cửa hàng, báo cáo và thư đều tắt.
 
-Chờ chủ dự án: người mua lẻ đủ mọi phần có được PDF không. Nay là không, theo lời đã duyệt "kèm gói trọn lá số".
+Chủ dự án quyết định ngày 01/01/2027: người mua lẻ đủ mọi phần cũng có PDF. Làm ở migration `0016_report_rights`; phiên chính ghi mọi tệp.
+
+- "Đủ" nghĩa là không còn phần nào của lá số đang bán mà chưa mở. API xét điều này lúc khách bấm làm, vì nó tùy sách đang dùng. Sau đó cơ sở dữ liệu chỉ xét các phần trong báo cáo còn mở hay không.
+- Nếu sau này thêm sách làm lá số có thêm phần bán được, người mua lẻ phải mua phần mới thì mới làm được báo cáo mới. Báo cáo đã làm vẫn tải và dựng lại được. Người mua trọn không bị ảnh hưởng.

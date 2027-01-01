@@ -2,7 +2,7 @@
 
 Lập ngày 01/01/2027, sau khi S09 xong ở chế độ thử. Nền: nhánh `feature/S07-deep-reading`, commit `c633678`. Production chạy `e913708`, tài khoản, AI và cửa hàng đều tắt.
 
-**Hiện trạng 01/01/2027:** bước 1 và phần mã của bước 2 đã xong và đã lên production ở `51a36d8` với mọi phần mới đều tắt. Còn lại của hai bước: câu hỏi về PDF cho người mua lẻ, chuyển tiếp `main`, và chủ dự án nghiệm thu. Việc kế tiếp là bước 3.
+**Hiện trạng 01/01/2027:** bước 1 và phần mã của bước 2 đã xong và đã lên production ở `51a36d8` với mọi phần mới đều tắt. Còn lại của hai bước: chủ dự án nghiệm thu. Việc kế tiếp là bước 3.
 
 ## Đích và thứ tự
 
@@ -49,7 +49,7 @@ Phạm vi FR-65 đến FR-69, NF-06, QA-06. Theo [phiếu S10](flows/S10.md) và
 
 | Điểm | Đề nghị | Lý do |
 |---|---|---|
-| Ai được tải PDF | Kèm sẵn trong gói trọn lá số, không bán riêng. Mua lẻ thì đọc trên trang | Không thêm giá, không thêm đường hoàn tiền |
+| Ai được tải PDF | Kèm sẵn trong gói trọn lá số, không bán riêng. Mua lẻ đủ mọi phần cũng có | Không thêm giá, không thêm đường hoàn tiền |
 | Nội dung | Bìa, mục lục, lá số, tổng quan, các phần đã mua, dữ kiện năm xem, câu sách kèm số trang, giới hạn, phiên bản | Đúng FR-65. Phần sách chưa đủ căn cứ và Tật Ách được in rõ là không luận. Năm xem chỉ in dữ kiện, vì kho chưa có sách về hạn |
 | Cách dựng tệp | Typst, gói Python 0.15.2, khóa phiên bản | Giấy phép Apache-2.0, có bản cho Python 3.14, xuất được PDF có thẻ cho trình đọc màn hình [1]. WeasyPrint cần thêm Pango và mặc định tự tải tệp, mạng [2]. fpdf2 dùng LGPL và phải tự vẽ từng trang [3] |
 | Nơi giữ tệp | Mã hóa trong PostgreSQL, tối đa 2 MB, giữ 30 ngày. Hết hạn thì dựng lại miễn phí từ nội dung đã khóa | Xóa hồ sơ là mất theo, sao lưu có sẵn, không thêm kho tệp |

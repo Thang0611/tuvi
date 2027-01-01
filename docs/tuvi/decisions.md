@@ -93,7 +93,7 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
   8. Sổ xu (FR-61, vốn ở S13) làm luôn ở S09 vì hoàn tiền bằng xu cần nó. Gửi lại thông báo của FR-76 chờ S10, vì chưa có kênh gửi.
   9. Chủ dự án đồng ý giữ như hiện tại ngày 01/01/2027: ai mua trọn lá số, đọc một phần rồi trả lại các phần khác thì phần đó chỉ tốn 9 xu và còn kèm 2 câu hỏi, rẻ hơn mua lẻ 15 xu. Người đó phải trả đủ tiền trước, và phần trả lại vẫn là xu trong ví. Nếu sau này bị lợi dụng thì có hai cách khác: hạ giá mua lẻ xuống 9 xu ở trang quản trị, hoặc chỉ cho trả lại khi chưa đọc phần nào.
 - **Quyết định 01/01/2027 · D09 và khởi động S10 · Chủ dự án đồng ý ba đề nghị.** Nguyên lời: "đồng ý cả ba đề nghị trên và cho tôi bắt đầu bước 1 cùng bước 2 (S10)".
-  1. PDF kèm sẵn trong gói trọn lá số, không bán riêng.
+  1. PDF kèm sẵn trong gói trọn lá số, không bán riêng. Chủ dự án bổ sung cùng ngày: khách mua lẻ đủ mọi phần cũng được PDF.
   2. Thêm thư viện Typst để dựng PDF. Đây là thư viện mới duy nhất của S10.
   3. Gửi thư thật bằng Resend, tài khoản do chủ dự án đứng tên. Khi phát triển chỉ dùng hộp thư giả. Chưa gửi thư nào cho người thật.
   4. Thời hạn tệp 30 ngày và ngưỡng chờ 30 phút là lựa chọn của phiên chính, xem bước 2 của [roadmap.md](roadmap.md).

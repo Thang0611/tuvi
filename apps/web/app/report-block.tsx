@@ -58,11 +58,11 @@ export function ProfileReports({profile,agreement,sessionLost,found}:{
   </section>;
 }
 
-/** One line for whoever has not bought the whole chart. Without a closed section there is nothing left to buy. */
+/** One line for whoever still lacks a part of the chart. Without a closed section there is nothing left to buy. */
 function Offer({board:{sections,state},profile}:{board:ReportBoard;profile:string}) {
   const {data}=useLoaded(loadShop,nobody);
   const buying=data?.shop?.mode==="open" && state==="on" && sections.some(item=>item.kind==="closed");
-  return <p>Mua trọn lá số thì có kèm báo cáo PDF để tải về, không tính thêm tiền.
+  return <p>Mua trọn lá số, hoặc mua lẻ cho đến khi đủ mọi phần, thì có kèm báo cáo PDF để tải về, không tính thêm tiền.
     {buying && <> <PublicLink href={buyPath({product:"tron_la_so",profile})}>Xem báo giá trọn lá số</PublicLink></>}</p>;
 }
 
@@ -71,8 +71,8 @@ function Make({board,busy,error,make}:{board:ReportBoard;busy:boolean;error:stri
   const outlook=outlookOf(board);
   const missing=toWrite(board).length;
   return <>
-    <p>Một tệp để lưu lại hoặc in ra, gồm lá số, phần đọc tổng quan, các bài luận của bạn và câu sách kèm số trang. Lá số này đã
-      mua trọn nên bạn làm báo cáo không tốn thêm tiền.</p>
+    <p>Một tệp để lưu lại hoặc in ra, gồm lá số, phần đọc tổng quan, các bài luận của bạn và câu sách kèm số trang. Báo cáo
+      đi kèm những gì bạn đã mua, không tốn thêm tiền.</p>
     <ContentGroups groups={contentGroups(sections)}/>
     {outlook==="nothing" && <p data-report-closed="nothing">Chưa phần nào đang mở có đủ câu sách để viết bài, nên chưa làm được báo cáo.</p>}
     {(outlook==="off" || outlook==="budget") && <p className="overview-note" data-report-closed={outlook}>Lúc này chưa làm được báo

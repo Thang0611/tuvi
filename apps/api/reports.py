@@ -103,10 +103,11 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             readings, agreed = Readings(db, readings_key, models), await consent(profiles)
             there = {one for one, (_, ready) in (await readings.latest(ident)).items() if ready}
             opened = await Shop(db, sold).opened(ident)
+            sections = contents(await counted(db, shelf, chart), opened, there)
             first, last = span(chart)
             return JSONResponse(
                 {
-                    "available": await reports(profiles).whole(ident),
+                    "available": await reports(profiles).whole(ident, sections),
                     "consent": agreed,
                     "state": await readings.state(await readings.settings()),
                     "years": {
@@ -114,10 +115,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                         "last": last,
                         "default": min(max(datetime.now(VIETNAM).year, first), last),
                     },
-                    "sections": [
-                        {**one, "written": one["id"] in there}
-                        for one in contents(await counted(db, shelf, chart), opened, there)
-                    ],
+                    "sections": [{**one, "written": one["id"] in there} for one in sections],
                     "items": await reports(profiles).listed(ident) if agreed else [],
                 }
             )
@@ -133,7 +131,12 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             chart = chart_of(request, values)
             if not await consent(profiles):
                 raise ReportError("CONSENT_REQUIRED")
-            if not await reports(profiles).whole(profile):
+            readings = Readings(db, readings_key, models)
+            there = {one for one, (_, ready) in (await readings.latest(profile)).items() if ready}
+            sections = contents(
+                await counted(db, shelf, chart), await Shop(db, sold).opened(profile), there
+            )
+            if not await reports(profiles).whole(profile, sections):
                 raise ReportError("PAYMENT_REQUIRED")
             first, last = span(chart)
             if not first <= year <= last:
@@ -142,11 +145,6 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             # The engine knows its snapshots without the ID they were stored under.
             facts = {name: value for name, value in chart.items() if name != "chart_version_id"}
             period = for_year(facts, year, ruleset)
-            readings = Readings(db, readings_key, models)
-            there = {one for one, (_, ready) in (await readings.latest(profile)).items() if ready}
-            sections = contents(
-                await counted(db, shelf, chart), await Shop(db, sold).opened(profile), there
-            )
             whole = content(
                 values.values,
                 period,

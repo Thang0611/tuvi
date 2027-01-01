@@ -121,10 +121,22 @@ class ReportTest(ReportCase):
         # A report of what is left.
         self.assertIsNone(self.allowed(self.report(mark="b", sections=["menh", "phuc_duc"])))
 
-    def test_sections_bought_one_by_one_are_no_whole_chart(self) -> None:
-        other = self.profile(self.owner)
-        self.order(self.owner, "mot_phan", other, ["menh"], total_xu=15, pay="xu")
-        self.chart = other
+    def test_sections_bought_one_by_one(self) -> None:
+        """Whether they are all of them is for the API to say, which knows the books."""
+        self.chart = self.profile(self.owner)
+        nothing = self.report("canceled", sections=["menh"])
+        self.assertEqual(self.allowed(nothing), "returned")
+        bought = [
+            self.order(self.owner, "mot_phan", self.chart, [one], total_xu=15, pay="xu")
+            for one in ("menh", "quan_loc")
+        ]
+        report = self.report("canceled", "b", sections=["menh", "quan_loc"])
+        self.assertIsNone(self.allowed(report))
+        self.assertIsNone(self.give_back(self.grant(bought[1], "quan_loc"), self.owner))
+        self.assertEqual(self.allowed(report), "returned")
+
+    def test_articles_nobody_paid_for_are_no_report(self) -> None:
+        self.chart = self.profile(self.owner)
         self.assertEqual(self.allowed(self.report(sections=["menh"])), "returned")
 
     def test_an_article_from_before_the_shop_is_open_too(self) -> None:

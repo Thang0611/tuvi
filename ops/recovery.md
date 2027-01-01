@@ -142,7 +142,7 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 
    Trong lúc chạy, API, worker và tài khoản sao lưu không kết nối được. Quyền kết nối chỉ mở lại sau khi đã áp dụng danh sách xóa. Nếu lệnh lỗi giữa chừng, máy chủ mới vẫn đóng; bỏ nó và làm lại từ bước 3.
 
-5. Đọc dòng kết quả, ví dụ `reapplied=1 staff_revoked=3 accounts=4 profiles=2 revision=0015_reports`. `reapplied` là số hồ sơ bị xóa lại.
+5. Đọc dòng kết quả, ví dụ `reapplied=1 staff_revoked=3 accounts=4 profiles=2 revision=0016_report_rights`. `reapplied` là số hồ sơ bị xóa lại.
 6. Bật lại và kiểm tra.
 
    ```sh
