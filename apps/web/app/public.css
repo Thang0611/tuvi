@@ -30,8 +30,8 @@
 .copy { font-size: 1.1rem; line-height: 1.75 }
 .copy p { white-space: pre-wrap }
 .copy h2 { margin: 2rem 0 .5rem; font-size: 1.35rem; line-height: 1.35 }
-.copy ul { margin: .5rem 0 1rem; padding-left: 1.4rem; list-style: disc }
-.copy li { margin: .35rem 0 }
+.copy ul { margin: .5rem 0 1rem; padding-left: 1.4rem; list-style: disc outside }
+.copy li { display: list-item; margin: .35rem 0; padding: 0; border: 0 }
 .modes { gap: 8px; margin-block: 24px }
 .modes button {
   min-height: 44px; padding: 6px 14px; color: var(--teal);
