@@ -7,8 +7,11 @@ module.exports = async ({page, snap, button, response, facts}) => {
   const board = page.locator('[data-chart-view]');
   const download = button('Tải PNG');
   const preview = page.locator('[data-export-image]');
+  // The export stands in another part of the page. What it prints follows the year chosen here.
+  await button('Thêm').press('Enter');
   await button('Xem trước bản xuất').press('Enter');
   await preview.waitFor();
+  await button('Lá số').press('Enter');
   async function select(next) {
     const pending = page.waitForResponse(periods + next);
     await year.selectOption(String(next));
@@ -79,8 +82,9 @@ module.exports = async ({page, snap, button, response, facts}) => {
     await toggle.uncheck();
     await toggle.check();
   }
+  await button('Thêm').press('Enter');
   // Entered birth data, the four pillars and the age identify a person: hidden unless asked for.
-  const hidden = ['qa-export-private', '2023-01-22', '01:00', 'Tuổi năm xem', facts.birth.pillars.day,
+  const hidden = ['qa-export-private', '22/01/2023', '01:00', 'Tuổi năm xem', facts.birth.pillars.day,
     facts.chart_version_id];
   for (const field of hidden) assert(!(await preview.textContent()).includes(field));
   await page.getByLabel('Hiện biệt danh').check();

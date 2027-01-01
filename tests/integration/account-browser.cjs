@@ -22,7 +22,7 @@ module.exports = async function account({page,phase,origin,snap,button,title,err
     r.request().method() === method && new URL(r.url()).pathname === path);
 
   await page.goto(origin+'/ho-so');
-  await title('Hồ sơ của bạn');
+  await title('Lá số của tôi');
   await title('Đăng nhập');
   assert.equal(await area.count(),0);
   assert.deepEqual(await session(),[]);
@@ -58,14 +58,17 @@ module.exports = async function account({page,phase,origin,snap,button,title,err
   assert(await page.evaluate(() => !localStorage.length && !sessionStorage.length && !document.cookie));
   assert(!(await page.content()).includes(cookie.value));
 
-  // The private area shows what the API stored: one consent granted and an empty library.
+  // The private area shows what the API stored: one consent granted and an empty library. The choices wait behind one line.
+  const rights = page.locator('[data-account-rights]');
+  assert.equal(await rights.evaluate(e => e.open),false);
+  await rights.locator('summary').press('Enter');
   await consent('profile_storage').waitFor();
   assert.equal(await consent('profile_storage').isChecked(),true);
   assert.equal(await consent('ai_processing').isChecked(),false);
   assert.equal(await consent('marketing').isChecked(),false);
-  await page.getByText('Bạn chưa lưu hồ sơ nào.').waitFor();
+  await page.getByText('Bạn chưa lưu lá số nào.').waitFor();
   assert.equal(await page.locator('[data-account-history]').count(),0);
-  assert.equal(await page.locator('.account-library a[href="/"]').innerText(),'Đối chiếu ngày sinh');
+  assert.equal(await page.locator('.account-library a[href="/"]').innerText(),'Lập lá số mới');
   await snap('account-library');
 
   // A consent changed by keyboard reaches the database. The stage script reads it back afterwards.
@@ -80,8 +83,9 @@ module.exports = async function account({page,phase,origin,snap,button,title,err
   // The session survives a reload and holds the stored choice. Signing out revokes it on the server.
   await page.reload();
   await area.getByText('Đang đăng nhập với '+EMAIL,{exact:true}).waitFor();
+  await rights.locator('summary').press('Enter');
   await page.locator('[data-account-consent="marketing"]:checked').waitFor();
-  await page.getByText('Bạn chưa lưu hồ sơ nào.').waitFor();
+  await page.getByText('Bạn chưa lưu lá số nào.').waitFor();
   answer = reply('DELETE','/v1/sessions');
   await button('Đăng xuất').press('Enter');
   assert.equal((await answer).status(),200);

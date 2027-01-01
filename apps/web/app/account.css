@@ -35,8 +35,8 @@
   font: inherit;
 }
 .account-card input:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
-.account-card a { color: var(--teal); text-decoration: underline }
-.account-card a:hover { color: #064642 }
+.account-card a:not(.primary) { color: var(--teal); text-decoration: underline }
+.account-card a:not(.primary):hover { color: #064642 }
 .account-consents {
   display: grid;
   min-inline-size: 0;
@@ -71,3 +71,10 @@
 .account-inline { align-self: start; min-inline-size: 0; margin-block-start: .75rem }
 .birth-claim { grid-column: 1 / -1 }
 .account-tag { display: inline-block; margin-inline-start: .5rem; padding: 1px 8px; border-radius: 6px; background: #e8efea; color: var(--teal); font-size: .88rem; font-weight: 600 }
+.account-card summary > h2 { display: inline; font-size: 1.15rem; font-family: inherit; font-weight: 600 }
+.account-card summary { min-height: 44px; padding-block: 10px; color: var(--teal); cursor: pointer }
+.account-card summary + * { margin-top: .5rem }
+.account-card h2:focus { outline: none }
+.account-manage { border-block: 1px solid var(--hairline,#dddeda) }
+.account-manage[open] { padding-bottom: 1rem }
+.account-card [data-chart] { margin-block: 0 }

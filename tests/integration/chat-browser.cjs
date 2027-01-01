@@ -25,6 +25,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
   async function open() {
     await page.locator('[data-account-history]').waitFor();
     await button('Mở hồ sơ Hồ sơ hỏi đáp').press('Enter');
+    await button('Hỏi đáp').press('Enter');
     await area.waitFor();
   }
   /** Sends a question and sees the keyboard go with it. */
@@ -59,6 +60,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await area.getByText('Phần hỏi đáp đang tạm tắt.',{exact:true}).waitFor();
     assert.equal(await area.locator('form,button,li').count(),0);
     await quiet(true);
+    await button('Bài luận').press('Enter');
     const form = page.locator('[data-reading-ask]');
     const about = form.locator('[name=about]');
     assert.deepEqual(await about.evaluateAll(all => all.map(e => [e.value,e.checked,e.disabled])),
@@ -94,9 +96,8 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
   } else if (phase === 'chat-ask') {
     await page.reload();
     await open();
-    await button('Hỏi về lá số').press('Enter');
-    await focused('#chat-title');
     // From the title on nothing but the keyboard: the box, the subject, the button.
+    await page.locator('#chat-title').focus();
     await page.keyboard.press('Tab');
     await focused('#chat-question');
     await page.keyboard.type(FIRST);
@@ -164,6 +165,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await second.getByRole('status').filter({hasText:'Đã ghi nhận'}).waitFor();
     // The consent taken back and given again leaves the keyboard on its box, not on the question of a moment ago.
     const consent = '[data-account-consent=ai_processing]';
+    await page.locator('[data-account-rights] summary').press('Enter');
     await page.locator(consent).press('Space');
     await page.locator('[data-chat-consent]').waitFor();
     await quiet(true);

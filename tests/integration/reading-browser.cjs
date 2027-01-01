@@ -22,10 +22,11 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
   async function guestChart() {
     await page.goto(origin);
     await button('Điền ví dụ').press('Enter');
-    await button('Đối chiếu ngày sinh').press('Enter');
+    await button('Lập lá số').press('Enter');
     await button('Mở lá số').press('Enter');
     await page.locator('[data-chart]').waitFor();
     assert.equal(await page.locator('[data-chart] [data-palace]').count(),12);
+    await button('Tổng quan').press('Enter');
   }
   async function profile(name) {
     await button('Mở hồ sơ '+name).press('Enter');
@@ -168,7 +169,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     const board = page.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith('/readings'));
     await page.locator('[data-reading-consent] button').press('Enter');
     await focused('#reading-title');
-    await page.locator('[data-account-consent=ai_processing]:checked').waitFor();
+    await page.locator('[data-account-consent=ai_processing]:checked').waitFor({state:'attached'});
     assert.equal(await page.locator('[data-reading-turns]').getAttribute('data-reading-turns'),'20');
     // What a turn buys is said before it is spent, also how much of it is about this person alone.
     const {palaces} = await (await board).json();
@@ -234,6 +235,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await article('ready').locator('[data-claim]').first().waitFor();
   } else if (phase === 'reading-consent') {
     const box = '[data-account-consent=ai_processing]';
+    await page.locator('[data-account-rights] summary').press('Enter');
     await page.locator(box).press('Space');
     await page.locator('[data-reading-consent]').waitFor();
     assert.equal(await page.locator('[data-reading],[data-reading-list]').count(),0);
@@ -250,8 +252,10 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await page.reload();
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
+    await button('Tổng quan').press('Enter');
     await page.locator('[data-overview=ready] [data-overview-gap]').waitFor();
     assert.equal(await page.locator('[data-statement]').count(),0);
+    await button('Bài luận').press('Enter');
     await page.locator('[data-reading-list] button').filter({hasText:'Cung Mệnh'}).press('Enter');
     await article('ready').locator('[data-reading-withdrawn]').waitFor();
     assert.equal(await page.locator('[data-claim],[data-statement]').count(),0);

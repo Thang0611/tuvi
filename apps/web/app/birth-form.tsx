@@ -5,8 +5,10 @@ import { branches, exampleDraft, initialDraft, kinds, leapAllowed, pad, postPrev
   type Draft, type Issue, type Preview } from "../lib/preview";
 import { Icon } from "./symbols";
 import { chartRequest,type ChartResult } from "../lib/chart";
+import { day,when } from "../lib/format";
 import { ChartReader } from "./chart-reader";
 import { ClaimAccess } from "./account-panel";
+import { ReadingTeaser } from "./reading-teaser";
 
 const subscribe = () => () => {};
 const canSubmit = () => location.protocol==="https:" ||
@@ -14,16 +16,19 @@ const canSubmit = () => location.protocol==="https:" ||
 const server = () => false;
 const sex = {female:"Nữ",male:"Nam"};
 const work = {studying:"Đang học",working:"Đang làm việc",other:"Khác"};
+/** What somebody may leave alone. A mistake in one of them opens the part that holds it. */
+const optional=["target_year","nickname","work","relationship"];
+const thisYear=()=>new Intl.DateTimeFormat("en",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric"}).format();
 const relationship = {single:"Độc thân",partnered:"Có đôi",other:"Khác"};
 
 function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
-  const {day,month,year,is_leap_month}=p.lunar;
+  const {is_leap_month,...lunar}=p.lunar;
   return <section id="confirmation" aria-labelledby="review">
     <h2 id="review" tabIndex={-1}>Xác nhận thông tin</h2>
     <p>Bạn đã nhập {d.calendar==="solar"?"dương lịch":"âm lịch"}. Hãy kiểm tra hai ngày dưới đây.</p>
     <dl>
-      <dt>Dương lịch</dt><dd id="solar-date">{p.solar}</dd>
-      <dt>Âm lịch</dt><dd id="lunar-date">{pad(day)}/{pad(month)}/{year}{is_leap_month?" nhuận":""}</dd>
+      <dt>Dương lịch</dt><dd id="solar-date">{day(p.solar)}</dd>
+      <dt>Âm lịch</dt><dd id="lunar-date">{pad(lunar.day)}/{pad(lunar.month)}/{lunar.year}{is_leap_month?" nhuận":""}</dd>
       <dt>Giờ Việt Nam</dt><dd>{kinds[p.time_precision]} {["estimated","exact"].includes(d.kind) && d.local}</dd>
       <dt>Giờ địa chi</dt><dd id="hour-branch">{p.hour_branch ? branches[p.hour_branch] : "Chưa biết"}</dd>
       <dt>Giới tính</dt><dd>{sex[d.sex as keyof typeof sex]}</dd>
@@ -31,15 +36,14 @@ function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
       {d.nickname.trim() && <><dt>Biệt danh</dt><dd>{d.nickname.trim()}</dd></>}
       {d.work && <><dt>Công việc</dt><dd>{work[d.work as keyof typeof work]}</dd></>}
       {d.relationship && <><dt>Quan hệ</dt><dd>{relationship[d.relationship as keyof typeof relationship]}</dd></>}
-      <dt>Phiên bản lịch</dt><dd>{p.calendar_version}</dd>
-      <dt>Quy tắc an sao</dt><dd>{p.rules_version}</dd>
-      <dt>Hết hạn (giờ Việt Nam)</dt><dd>{new Date(p.expires_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})}</dd>
     </dl>
     {p.warnings.map((warning,i)=><p key={i}>{warning}</p>)}
+    <p className="version">Giữ đến {when(p.expires_at)}. Lịch {p.calendar_version}, quy tắc {p.rules_version}.</p>
   </section>;
 }
 
-export function BirthForm({children}:{children:React.ReactNode}) {
+/** children follow the form for as long as nothing has been sent. */
+export function BirthForm({aside,children}:{aside:React.ReactNode;children:React.ReactNode}) {
   const supportedOrigin=useSyncExternalStore(subscribe,canSubmit,server);
   const [draft,setDraft]=useState(initialDraft);
   const [preview,setPreview]=useState<Preview|null>(null);
@@ -50,6 +54,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   const [result,setResult]=useState<ChartResult|"loading"|null>(null);
   const requestRef=useRef<ReturnType<typeof chartRequest>|null>(null);
   const revision=useRef(0);
+  const [more,setMore]=useState(false);
   const dirty=draft!==initialDraft;
   const example=supportedOrigin && !busy && !preview && !retry ? exampleDraft(draft) : null;
   const linkProps=dirty ? {target:"_blank",rel:"noopener noreferrer"} : {};
@@ -64,7 +69,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
     const timer=setTimeout(()=>{
       cancelChart();
       setPreview(null);
-      setIssue({field:"body",message:"Bản nháp đã hết hạn. Hãy đối chiếu lại."});
+      setIssue({field:"body",message:"Bản nháp đã hết hạn. Hãy bấm “Lập lá số” lại."});
     },Math.max(0,Date.parse(preview.expires_at)-Date.now()));
     return ()=>{
       clearTimeout(timer);
@@ -123,12 +128,19 @@ export function BirthForm({children}:{children:React.ReactNode}) {
     if (!edit || preview) document.getElementById("calendar")?.focus();
   }
 
+  function refuse(wrong:Issue) {
+    if (optional.includes(wrong.field)) setMore(true);
+    setIssue(wrong);
+  }
+
   async function submit(event:React.FormEvent) {
     event.preventDefault();
     if (!supportedOrigin || busy || retry || preview) return;
     setNotice("");
-    const request=prepare(draft);
-    if (request.issue) return setIssue(request.issue);
+    const whole=draft.target_year.trim()?draft:{...draft,target_year:thisYear()};
+    const request=prepare(whole);
+    if (request.issue) return refuse(request.issue);
+    setDraft(whole);
     const current=revision.current;
     setBusy(true);
     setIssue(null);
@@ -137,7 +149,7 @@ export function BirthForm({children}:{children:React.ReactNode}) {
       const response=await postPreview(request.payload);
       if (current!==revision.current) {
         if (response.preview) await discard(response.preview.preview_id,"Đã hủy kết quả cũ. Hãy đối chiếu lại.");
-      } else if (response.issue) setIssue(response.issue);
+      } else if (response.issue) refuse(response.issue);
       else setPreview(response.preview);
     };
     try {
@@ -174,34 +186,30 @@ export function BirthForm({children}:{children:React.ReactNode}) {
     </div>;
   }
 
-  const clearActions=<>
-    <button type="button" className="plain" disabled={busy} onClick={()=>reset(false)}>Xóa nháp</button>
-    <button type="button" className="plain" disabled={busy} onClick={()=>reset(false)}>Nhập cho người khác</button>
-  </>;
+  const clearActions=(dirty || preview || retry) && <button type="button" className="plain" disabled={busy}
+    onClick={()=>reset(false)}>{preview?"Nhập cho người khác":"Xóa nháp"}</button>;
   const editAction=<button type="button" className={preview?.can_create?"plain":"primary"}
     disabled={busy} onClick={()=>reset(true)}>Sửa thông tin</button>;
   const claim=preview?.can_create?<ClaimAccess key={preview.preview_id} previewId={preview.preview_id}
     suggestedName={draft.nickname.trim()}/>:null;
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
-    return <>
-      <ChartReader key={result.chart.chart_version_id} chart={result.chart}
+    return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
         identity={{nickname:draft.nickname.trim(),
-          birth:`${preview.solar} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}>
+          birth:`${day(preview.solar)} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}
+        claim={claim} reading={<ReadingTeaser/>}>
         {editAction}{clearActions}
-      </ChartReader>
-      {claim}
-    </>;
+      </ChartReader>;
 
-  return <div className="birth-layout">
+  return <><div className="birth-layout">
     <div className="birth-intro">
-      <p className="eyebrow">Lịch Việt Nam · Bản phát triển</p>
-      <h1>Đối chiếu ngày sinh</h1>
-      <p>Đổi giữa âm lịch và dương lịch từ 1900 đến 2100, kiểm tra giờ sinh theo giờ Việt Nam rồi lập lá số 12 cung. Chỉ dùng dữ liệu giả để thử.</p>
+      <h1>Lập lá số Tử Vi, đọc lời luận có dẫn sách</h1>
+      <p className="birth-lead">Nhập ngày giờ sinh để xem lá số 12 cung, miễn phí. Muốn đọc kỹ hơn, AI viết bài luận cho riêng lá số
+        của bạn, và mỗi ý đều kèm câu sách làm căn cứ.</p>
       <a href="/mau" {...linkProps}>Xem lá số mẫu <Icon name="arrow" /></a>
-      <p className="caveat">Lá số chỉ để tham khảo. Quy tắc an sao chưa được chuyên gia đối chứng.</p>
-      {children}
+      <p className="caveat">Chỉ để tham khảo. Cách an sao chưa được chuyên gia đối chứng.</p>
+      {aside}
     </div>
-    {!supportedOrigin ? <p className="https-note">Hãy mở trang qua HTTPS để đối chiếu ngày sinh.</p> :
+    {!supportedOrigin ? <p className="https-note">Hãy mở trang qua HTTPS để lập lá số.</p> :
       <form id="birth" method="post" autoComplete="off" onSubmit={submit} noValidate>
         {preview ? <>
           <Confirmation preview={preview} draft={draft}/>
@@ -220,16 +228,16 @@ export function BirthForm({children}:{children:React.ReactNode}) {
             {example && <button type="button" className="plain" onClick={()=>{
               change(example);
               document.getElementById("calendar")?.focus();
-              setNotice("Đã điền dữ liệu giả. Hãy kiểm tra rồi bấm Đối chiếu ngày sinh.");
+              setNotice("Đã điền dữ liệu giả. Hãy bấm “Lập lá số”.");
             }}>Điền ví dụ</button>}
           </div>
           {field("calendar","Loại lịch",{solar:"Dương lịch",lunar:"Âm lịch"})}
-          <p>{draft.calendar==="solar"?"Ngày dương lịch từ 31/01/1900 đến 31/12/2100.":"Năm âm lịch từ 1900 đến 2100. Máy chủ kiểm tra số ngày của tháng và tháng nhuận."}</p>
           <div className="birth-date">
             {field("day","Ngày",undefined,"DD")}
             {field("month","Tháng",undefined,"MM")}
             {field("year","Năm sinh",undefined,"YYYY")}
           </div>
+          {draft.calendar==="lunar" && <p>Nhập năm âm lịch. Nếu sinh tháng nhuận thì đánh dấu ô dưới.</p>}
           {draft.calendar==="lunar" && <div>
             <label className="leap"><input type="checkbox" id="leap" checked={draft.leap}
               aria-invalid={issue?.field==="leap"} aria-describedby={issue?.field==="leap"?"birth-error":undefined}
@@ -241,27 +249,26 @@ export function BirthForm({children}:{children:React.ReactNode}) {
             {draft.kind==="branch" ? field("branch","Khung giờ sinh",branches) :
               draft.kind!=="unknown" && field("local","Giờ sinh (HH:mm)",undefined,"14:30")}
           </div>
-          <p>{draft.kind==="unknown"?"Chỉ đối chiếu ngày. Cần biết giờ sinh để lập lá số.":"Chỉ nhập giờ địa phương Việt Nam. Giờ Tý muộn (23:00–23:59) an sao theo ngày âm lịch hôm sau."}</p>
-          <div className="birth-pair">
-            {field("sex","Giới tính",sex)}
-            {field("target_year","Năm xem",undefined,"1900–2100")}
-          </div>
-          {field("nickname","Biệt danh (tùy chọn)",undefined,"Tối đa 60 ký tự")}
-          <h2>Bối cảnh (tùy chọn)</h2>
-          <p>Để cá nhân hóa lời giải thích sau này. Bối cảnh không ảnh hưởng đến vị trí sao.</p>
-          <div className="birth-pair">
-            {field("work","Công việc",work)}
-            {field("relationship","Quan hệ",relationship)}
-          </div>
-          <button type="button" className="plain" onClick={()=>change({work:"",relationship:""})}>Xóa bối cảnh</button>
-          <p>Khi gửi, máy chủ giữ bản nháp mã hóa tối đa 24 giờ. Bạn có thể xóa nháp trong phiên này.</p>
-          <button className="primary" disabled={busy || !!retry} type="submit">Đối chiếu ngày sinh</button>
+          <p>{draft.kind==="unknown"?"Chưa biết giờ sinh thì chỉ đổi được ngày âm dương, chưa lập được lá số.":"Giờ Việt Nam. Không nhớ rõ thì chọn “Khung giờ”. Sinh từ 23:00 được tính sang ngày âm hôm sau."}</p>
+          {field("sex","Giới tính",sex)}
+          <details className="birth-more" open={more} onToggle={event=>setMore(event.currentTarget.open)}>
+            <summary>Thêm tên, năm xem và bối cảnh</summary>
+            {field("nickname","Biệt danh",undefined,"Tối đa 60 ký tự")}
+            {field("target_year","Năm xem",undefined,"Để trống là năm nay")}
+            <div className="birth-pair">
+              {field("work","Công việc",work)}
+              {field("relationship","Quan hệ",relationship)}
+            </div>
+            <p>Công việc và quan hệ không làm đổi vị trí sao.</p>
+          </details>
+          <button className="primary" disabled={busy || !!retry} type="submit">Lập lá số</button>
+          <p>Máy chủ giữ bản nháp đã mã hóa tối đa 24 giờ. Bạn xóa được ngay trong phiên này.</p>
         </>}
         {issue?.field==="body" && <p tabIndex={-1} id="birth-error" role="alert">{issue.message}</p>}
         {retry && <button className="plain" disabled={busy} type="button" onClick={()=>reset(true)}>Thử xóa lại</button>}
         <p role="status">{result==="loading"?"Đang lập lá số…":busy?"Đang xử lý…":notice}</p>
-        <div className="birth-actions">{clearActions}</div>
+        {clearActions && <div className="birth-actions">{clearActions}</div>}
       </form>}
     {claim && <div className="birth-claim">{claim}</div>}
-  </div>;
+  </div>{!preview && children}</>;
 }

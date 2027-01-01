@@ -191,8 +191,8 @@ export const productOf=({products}:ProductList,wanted:ProductId)=>products.find(
 
 export const xuText=(xu:number)=>`${number(xu)} xu`;
 export const dongText=(dong:number)=>`${number(dong)} đồng`;
-/** One xu is 1,000 dong. */
-export const price=(xu:number)=>`${xuText(xu)} (${dongText(xu*1000)})`;
+/** One xu is 1,000 dong. People know what a dong is worth, so that comes first. */
+export const price=(xu:number)=>`${dongText(xu*1000)} (${xuText(xu)})`;
 /** What an order costs, in what it is paid with. */
 export const sumText=({pay,total_xu,total_vnd}:Pick<OrderSummary,"pay"|"total_xu"|"total_vnd">)=>
   pay==="xu"?xuText(total_xu):`${dongText(total_vnd)} (${xuText(total_xu)})`;

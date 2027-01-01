@@ -152,9 +152,9 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
         <p>Đang đăng nhập với {account.email}</p>
         <button className="plain" type="button" onClick={()=>void logout()}>Đăng xuất</button>
       </div>
-      {children?children(sessionLost):<AccountConsents sessionLost={sessionLost}>{agreement=>draft?
+      {children?children(sessionLost):<AccountConsents sessionLost={sessionLost} quiet={draft!==undefined}>{agreement=>draft?
         agreement.consents && <DraftClaim {...draft} canSave={agreement.consents.choices.profile_storage}
-          sessionLost={sessionLost}/>:
+          agreed={agreement.refresh} sessionLost={sessionLost}/>:
         <AccountLibrary sessionLost={sessionLost} agreement={agreement}/>}</AccountConsents>}
     </div>}
   </div>;
@@ -164,8 +164,11 @@ export function ClaimAccess({previewId,suggestedName}:Draft) {
   const [open,setOpen]=useState(false);
   if (!accountsEnabled) return null;
   return <section className="account-inline">
-    <button className="plain" type="button" aria-expanded={open} data-account-claim-access=""
-      onClick={()=>setOpen(!open)}>{open?"Đóng phần lưu hồ sơ":"Lưu hồ sơ này"}</button>
+    <div className="account-actions">
+      <button className={open?"plain":"primary"} type="button" aria-expanded={open} id="claim-access" data-account-claim-access=""
+        onClick={()=>setOpen(!open)}>{open?"Đóng phần lưu lá số":"Lưu lá số"}</button>
+      {!open && <p>Lưu vào tài khoản để đọc bài luận, hỏi đáp và mở lại bất cứ lúc nào.</p>}
+    </div>
     {open && <AccountPanel draft={{previewId,suggestedName}}/>}
   </section>;
 }

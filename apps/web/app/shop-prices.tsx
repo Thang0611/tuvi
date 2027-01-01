@@ -35,7 +35,7 @@ function PriceList({shop}:{shop:ProductList}) {
     <section className="shop-whole" aria-labelledby="whole-title">
       <div>
         <h2 id="whole-title">{whole.name}</h2>
-        <p className="shop-price"><strong>{xuText(whole.xu)}</strong> mỗi phần, tức {dongText(whole.xu*shop.xu_vnd)}</p>
+        <p className="shop-price"><strong>{dongText(whole.xu*shop.xu_vnd)}</strong> mỗi phần, tức {xuText(whole.xu)}</p>
         <p>{whole.summary}</p>
         <p>Trước khi trả, bạn thấy đúng danh sách các phần sẽ mở. Phần đã mở thì mở mãi cho lá số đó, và bài được viết khi bạn
           bấm xin. Trả bằng chuyển khoản hoặc bằng xu.</p>
@@ -44,7 +44,7 @@ function PriceList({shop}:{shop:ProductList}) {
       <div className="shop-example">
         <h3>Ví dụ: một lá số mở được {middle.sections} phần</h3>
         <dl>
-          <div><dt>{middle.sections} phần × {xuText(whole.xu)}</dt><dd>{xuText(middle.xu)}</dd></div>
+          <div><dt>{middle.sections} phần × {dongText(whole.xu*shop.xu_vnd)}</dt><dd>{dongText(middle.xu*shop.xu_vnd)}</dd></div>
           {middle.questions>0 && <div><dt>Câu hỏi kèm theo</dt><dd>{middle.questions} câu</dd></div>}
           <div className="shop-sum"><dt>Tổng khi chuyển khoản</dt><dd>{dongText(middle.xu*shop.xu_vnd)}</dd></div>
         </dl>
@@ -57,8 +57,8 @@ function PriceList({shop}:{shop:ProductList}) {
         <h2 id="single-title">Mua lẻ</h2>
         <ul className="shop-rows">{[part,questions,card].map(item=><li key={item.id}>
           <div><h3>{item.name}</h3><p>{item.summary}</p></div>
-          <p className="shop-price"><strong>{xuText(item.xu)}</strong> {dongText(item.xu*shop.xu_vnd)}</p>
-          {open && <PublicLink href={buyPath({product:item.id})} aria-label={`Mua ${item.name}, ${xuText(item.xu)}`}>Mua</PublicLink>}
+          <p className="shop-price"><strong>{dongText(item.xu*shop.xu_vnd)}</strong> {xuText(item.xu)}</p>
+          {open && <PublicLink href={buyPath({product:item.id})} aria-label={`Mua ${item.name}, ${dongText(item.xu*shop.xu_vnd)}`}>Mua</PublicLink>}
         </li>)}</ul>
       </section>
 
@@ -77,8 +77,7 @@ function PriceList({shop}:{shop:ProductList}) {
 
     <section aria-labelledby="before-title">
       <h2 id="before-title">Xem trước khi mua</h2>
-      <p>Trang <PublicLink href="/mau">Lá số minh họa</PublicLink> cho thấy một lá số trông ra sao. Trang đó chưa có bài luận
-        mẫu. Với ngày sinh bạn nhập, phần Đọc tổng quan in các câu sách khớp với từng cung, không mất xu.</p>
+      <p>Trang <PublicLink href="/mau">Lá số minh họa</PublicLink> cho thấy một lá số trông ra sao. Trang chủ có <PublicLink href="/#bai-mau">một đoạn bài luận mẫu</PublicLink>. Với ngày sinh bạn nhập, phần Tổng quan in các câu sách khớp với từng cung, không mất xu.</p>
     </section>
 
     <section aria-labelledby="rules-title" className="shop-rules">

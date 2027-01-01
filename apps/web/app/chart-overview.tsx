@@ -9,11 +9,19 @@ import "./chart-overview.css";
 
 export type Titles=Map<string,string>;
 
-/** The reader keeps their place: the title takes the focus and the page moves to it. */
+/** The reader keeps their place: the title takes the focus and the page moves to it. A title in a part that is out of sight
+ *  brings that part up first. */
 export function goTo(id:string) {
   const title=document.getElementById(id);
-  title?.focus({preventScroll:true});
-  title?.scrollIntoView();
+  const pane=title?.closest<HTMLElement>("[data-pane][hidden]");
+  const arrive=()=>{
+    title?.focus({preventScroll:true});
+    title?.scrollIntoView();
+  };
+  if (!pane) return arrive();
+  document.querySelector<HTMLElement>(`[data-tab="${pane.dataset.pane}"]`)?.click();
+  // The part is there once the page has been drawn again.
+  requestAnimationFrame(arrive);
 }
 
 /** The free reading beside the chart. It loads by itself, so a failure here never touches the chart. */

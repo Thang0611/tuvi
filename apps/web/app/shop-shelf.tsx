@@ -1,7 +1,7 @@
 "use client";
 
 import {amountText,subjectText,type ReadingBoard} from "../lib/readings";
-import {buyPath,price,productOf,shelf,xuText} from "../lib/shop";
+import {buyPath,dongText,price,productOf,shelf} from "../lib/shop";
 import {useLoaded} from "./loaded";
 import {PublicLink} from "./public-shell";
 import {loadShop,Paused,TestNote} from "./shop-parts";
@@ -32,16 +32,16 @@ export function Shelf({board,profile}:{board:ReadingBoard;profile:string}) {
       {buying && <div className="shop-offer" data-shelf-whole="">
         <div>
           <h4>Mở cả {count} phần{open.length>0 && " còn lại"}</h4>
-          {whole && <p>{count} phần × {xuText(whole.xu)} = <strong>{price(count*whole.xu)}</strong>
+          {whole && <p><strong>{price(count*whole.xu)}</strong>, tính {dongText(whole.xu*1000)} mỗi phần
             {whole.questions>0 && `, kèm ${count*whole.questions} câu hỏi cho lá số này`}.</p>}
         </div>
-        <PublicLink className="primary" href={buyPath({product:"tron_la_so",profile})}>Xem báo giá trọn lá số</PublicLink>
+        <PublicLink className="primary" href={buyPath({product:"tron_la_so",profile})}>Mở trọn lá số</PublicLink>
       </div>}
       <ul className="shop-locked">{locked.map(item=><li key={item.id} data-locked={item.id}>
         <Icon name="lock"/>
-        <div><strong>{subjectText(item.id,item.name)}</strong> <span>{amountText(item)}{buying && part && `, mở lẻ ${xuText(part.xu)}`}</span></div>
+        <div><strong>{subjectText(item.id,item.name)}</strong> <span>{amountText(item)}{buying && part && `, mở lẻ ${dongText(part.xu*1000)}`}</span></div>
         {buying && <PublicLink href={buyPath({product:"mot_phan",profile,section:item.id})}
-          aria-label={`Mở lẻ ${subjectText(item.id,item.name)}${part?`, ${xuText(part.xu)}`:""}`}>Mở lẻ</PublicLink>}
+          aria-label={`Mở lẻ ${subjectText(item.id,item.name)}${part?`, ${dongText(part.xu*1000)}`:""}`}>Mở lẻ</PublicLink>}
       </li>)}</ul>
     </>}
     {missing.length>0 && <p className="overview-small">Không bán vì chưa đủ câu sách, hoặc vì sách viết về bệnh:{" "}

@@ -96,7 +96,7 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await shelf.locator('[data-locked=menh]').waitFor();
     await page.locator('[data-reading-locked]').waitFor();
     await snap('shop-shelf');
-    await link(shelf,'Xem báo giá trọn lá số');
+    await link(shelf,'Mở trọn lá số');
     await page.locator('[data-buy=choose] [data-buy-parts]').waitFor();
     await offer();
     assert.equal(await page.locator('[data-quote-chart]').innerText(),CHART);

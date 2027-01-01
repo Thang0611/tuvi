@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 
 module.exports = async function preview({page,phase,origin,snap,button,title,errors}) {
   const field = id => page.locator('#'+id);
-  const submit = button('Đối chiếu ngày sinh');
+  const submit = button('Lập lá số');
   const alert = page.locator('#birth [role=alert]');
   const endpoint = origin+'/v1/charts/preview';
   const edit = async () => {
@@ -22,6 +22,7 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     await page.keyboard.press('Tab');
     assert(await field('day').evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle!=='none'));
     await snap('birth');
+    await page.locator('.birth-more summary').press('Enter');
     for(const [id,value] of Object.entries({day:'31',month:'04',year:'2023',target_year:'2027',nickname:'qa-private-marker'}))
       await field(id).fill(value);
     await field('sex').selectOption('female');
@@ -54,25 +55,27 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     const other = await page.context().newPage();
     other.setDefaultTimeout(8000);
     await other.goto(origin);
-    for(const [id,value] of Object.entries({day:'05',month:'02',year:'2000',target_year:'2027'}))
+    for(const [id,value] of Object.entries({day:'05',month:'02',year:'2000'}))
       await other.locator('#'+id).fill(value);
     await other.locator('#sex').selectOption('male');
     await other.locator('#kind').selectOption('branch');
     // A late Tý hour is accepted. The entered day is shown unchanged with a notice.
     await other.locator('#branch').selectOption('ty_late');
     await other.locator('#birth button[type=submit]').click();
+    // Nobody has to name the year to look at: it is the one of today.
+    const now = new Intl.DateTimeFormat('en',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric'}).format();
+    assert((await other.locator('#confirmation dd').allInnerTexts()).includes(now));
     assert.equal(await other.locator('#lunar-date').innerText(),'01/01/2000');
     assert.match(await other.locator('#hour-branch').innerText(),/Tý muộn/);
     assert.match(await other.locator('#confirmation').innerText(),/hôm sau, 2\/1\/2000/);
     const deleted = other.waitForResponse(endpoint+'/delete');
-    await other.getByRole('button',{name:'Xóa nháp',exact:true}).click();
+    await other.getByRole('button',{name:'Nhập cho người khác',exact:true}).click();
     assert.equal((await deleted).status(),200);
     await other.close();
-    assert.equal(await field('solar-date').innerText(),'2023-03-22');
+    assert.equal(await field('solar-date').innerText(),'22/03/2023');
     await edit();
     assert.equal(await field('nickname').inputValue(),'qa-private-marker');
-    await button('Xóa bối cảnh').click();
-    for(const key of ['work','relationship']) assert.equal(await field(key).inputValue(),'');
+    for(const key of ['work','relationship']) await field(key).selectOption('');
     await field('calendar').selectOption('lunar');
     await field('month').fill('2');
     await field('day').fill('1');
@@ -81,7 +84,7 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     await field('kind').selectOption('estimated');
     await submit.click();
     await title('Xác nhận thông tin');
-    assert.equal(await field('solar-date').innerText(),'2023-03-22');
+    assert.equal(await field('solar-date').innerText(),'22/03/2023');
     assert.match(await field('hour-branch').innerText(),/Sửu/);
     await edit();
     await field('kind').selectOption('unknown');
@@ -113,7 +116,7 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
   } else if(phase==='preview-retry') {
     await submit.click();
     await title('Xác nhận thông tin');
-    assert.equal(await field('solar-date').innerText(),'2023-03-24');
+    assert.equal(await field('solar-date').innerText(),'24/03/2023');
     assert.equal(await field('hour-branch').innerText(),'Chưa biết');
     await button('Nhập cho người khác').click();
     await page.locator('#birth button[type=submit]:enabled').waitFor();
