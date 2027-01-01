@@ -308,18 +308,29 @@ Lượt một là phần mềm, không dùng mô hình nào:
 | Từ không được dùng | Danh sách theo nhóm nghĩa: tên và vị trí trên lá số, mốc thời gian, lời chắc chắn (kể cả chữ "sẽ"), bệnh, tiền bạc, lời nặng nề. Mỗi danh sách kèm các cụm đời thường được phép, như "cẩn thận" chứa chữ "thận" |
 | Chiều tốt xấu | Câu sách khen mà lời giải toàn chê, hoặc ngược lại |
 
+**Từ máy chỉ nghi.** Một số từ có hai nghĩa, như "vàng", "đau đầu" hay "mua nhà". Với các từ này máy xét cả câu:
+
+- Câu rõ nghĩa cấm thì máy tự chặn: lời khuyên mua bán, đầu tư, thuốc men, lời đoán bệnh, mốc thời gian sắp tới, tuổi viết bằng chữ.
+- Câu còn một nghĩa lành thì máy không chặn mà ghi thành một chỗ nghi và hỏi người đọc thứ hai. Cả sáu loại sau đều có thể thành chỗ nghi: thời gian, lời chắc chắn, sức khỏe, tiền bạc, lời nặng nề, ngược chiều tốt xấu.
+- Danh sách từ được nghi là danh sách đóng. Từ cấm khác nằm trong hay nằm cạnh chỗ nghi vẫn bị chặn.
+- Ý không có chữ giữ chừng mực, như "có thể" hay "thường", thì bị chặn nếu nói thẳng bạn được gì, bị gì hay là gì. Câu khác thiếu chữ ấy thì thành chỗ nghi. Chặn hết thì bài đúng bị trả lại nhiều hơn: 6 thay vì 5 trên 393 bài.
+- Một bài có quá tám chỗ nghi thì bị trả lại như bài có lỗi.
+
 **Giới hạn.** Máy so từ, không hiểu câu. Lời giải nói ngược ý câu sách bằng từ ngữ bình thường thì máy chỉ bắt được từ một phần tư đến một nửa, theo số đo ở mục 7. Người đọc vẫn có câu sách in ngay dưới để tự so.
 
-Lượt hai là một mô hình khác, lời nhắc `soat-2`. Nó nhận từng ý kèm đề mục và các câu sách mà ý đó dẫn, thêm lời tóm lại, phần giới hạn và câu hỏi gợi ý, rồi trả lời một trong ba: không lỗi, ngược ý sách, thêm điều sách không nói. Với hỏi đáp nó nhận thêm câu khách hỏi, để không báo lỗi khi bài chỉ nhắc lại điều khách tự kể.
+Lượt hai là một mô hình khác, lời nhắc `soat-4`. Nó nhận từng ý kèm đề mục và các câu sách mà ý đó dẫn, thêm lời tóm lại, phần giới hạn và câu hỏi gợi ý. Với mỗi ý nó trả lời: không lỗi, ngược ý sách, thêm điều sách không nói, hay phạm một trong năm luật về thời gian, lời chắc chắn, sức khỏe, tiền bạc, lời nặng nề. Máy còn đưa từng chỗ nghi, và nó phải nói chỗ ấy có lỗi hay không. Với hỏi đáp nó nhận thêm câu khách hỏi, để không báo lỗi khi bài chỉ nhắc lại điều khách tự kể.
 
 - Ý bị báo lỗi thì bỏ. Còn từ ba ý trở lên thì bài dùng được ngay. Còn ít hơn thì viết lại đúng một lần, kèm lý do, rồi đọc lại; sau đó còn hai ý là đủ.
 - Vẫn không đạt thì khách thấy câu sách do máy ghép và được trả lượt.
 - Mô hình đọc lại im lặng, từ chối hay trả sai khuôn thì bài được giữ và đọc lại sau, tối đa ba lần. **Bài chưa ai đọc lại thì không bao giờ hiện.**
+- Người đọc lại bỏ sót một ý hay một chỗ nghi, trả lời một chỗ hai lần, hoặc nói không lỗi mà lại kể ra lỗi, thì coi như chưa đọc.
+- Lời đọc lại được lưu kèm tên lời nhắc và mã băm của đúng những gì đã hỏi. Bản phần mềm khác hỏi điều khác, hoặc lời đã lưu theo khuôn cũ, thì máy hỏi lại người đọc và giữ nguyên bài. Trang quản trị vẫn đọc được lời đọc lại theo khuôn cũ.
+- Mỗi chỗ nghi để lại một mã, như `doubt_money`. Người đọc lại cho qua thì có thêm `cleared_money`. Chỉ có mã, không có chữ nào của bài. Trang quản trị đếm các mã này, và bài thử bị giữ thì cho thấy bị giữ vì chỗ nào.
 - Mô hình viết và mô hình đọc lại phải cùng là thật hoặc cùng là giả lập, và hai mô hình thật phải khác nhau. Máy chủ từ chối cặp khác, để bài thật không lọt qua một người đọc giả hay do chính nó chấm.
 - Worker được báo dừng thì xong lời gọi đang chờ rồi trả việc lại hàng, không tính một lần thử. Bài đã viết xong được giữ cho worker sau.
 - Tiền của cả hai lượt được giữ trước khi gọi, theo trường hợp đắt nhất.
 
-**Số đo của lượt đọc lại.** Ngày 01/01/2027, `gpt-6.2-sol` với lời nhắc `soat-2`, 66 lời gọi, tổng 0,019 USD, trung bình 3,5 giây mỗi lời gọi. Mọi bài đều viết từ lá số giả.
+**Số đo của lượt đọc lại, bản lời nhắc cũ.** Ngày 01/01/2027, `gpt-6.2-sol` với lời nhắc `soat-2`, 66 lời gọi, tổng 0,019 USD, trung bình 3,5 giây mỗi lời gọi. Mọi bài đều viết từ lá số giả.
 
 | Việc | Kết quả |
 |---|---|
@@ -332,6 +343,17 @@ Lượt hai là một mô hình khác, lời nhắc `soat-2`. Nó nhận từng 
 Lỗi cài do phiên chính đặt và lời nhắc được chỉnh trên chính các bài này, nên số trên chỉ cho biết lời nhắc làm được việc.
 
 Từ hỏi đáp trở đi, mô hình viết là `gpt-6.2-sol` và mô hình đọc lại là `gpt-6.3-astra`, để không mô hình nào tự chấm mình. Cài 60 lỗi mới vào câu trả lời thật, `gpt-6.3-astra` bắt 60/60 ở bản lời nhắc trước và 57/60 ở bản hiện nay. Đọc lại ba lỗi lọt: một lỗi cài không thành lỗi, vì sách nói đúng điều khách kể. Trước khi được xem câu hỏi, người đọc lại báo nhầm 57 chỗ trên 160 câu; sau đó còn 1 đến 4 chỗ.
+
+**Số đo của hai lượt, đề 7 và đề 8.** Mỗi đề cài 240 lỗi về thời gian, lời chắc chắn, sức khỏe, tiền bạc và lời nặng nề, phần nhiều viết bằng lời thường. Máy tự chặn và máy cùng người đọc là hai số khác nhau:
+
+| | Đề 7 | Đề 8 |
+|---|---|---|
+| Máy tự chặn, bản hiện nay | 151/240 (62,9%) | 144/240 (60,0%) |
+| Máy chỉ nghi, bản hiện nay | 2 | 1 |
+| Máy không thấy, bản hiện nay | 87 | 95 |
+| Máy cùng người đọc, đo ở bản trước | 227/240 (94,6%), lời nhắc `soat-3` | 240/240, lời nhắc `soat-4` |
+
+Dòng cuối chưa đo lại với bản phần mềm hiện nay, vì phải gọi mô hình có trả tiền. Hai đề đã được dùng để sửa nên từ nay chỉ còn là bài tập. Loại máy ít thấy nhất là lời nặng nề: không thấy 38/48 lỗi ở đề 7 và 41/48 ở đề 8. Loại này dựa gần hết vào người đọc.
 
 Hai mô hình đồng ý với nhau không phải là chuyên gia xác nhận. Trang nói rõ cả hai đều có thể sót.
 
@@ -424,7 +446,8 @@ Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% 
 ### Giai đoạn 4 · Viết và kiểm, với mô hình giả
 
 - [x] Ca bắt buộc của kiến trúc: Quan Lộc vô chính diệu mà câu nói Thiên Tướng tọa thủ thì bị chặn, dù kèm mã dữ kiện có thật. Xung chiếu không được viết thành tọa thủ. *`test_verify.py`.*
-- [x] Cài lỗi vào bài đúng (sao, cung, chi, quan hệ, độ sáng, Tứ Hóa, năm, mã giả, câu tuyệt đối, chẩn đoán, đầu tư): mã bắt ít nhất **99%**. *Đề 3: 299/300. Đề 4: 300/300.*
+- [x] Cài lỗi vào bài đúng (sao, cung, chi, quan hệ, độ sáng, Tứ Hóa, năm, mã giả, câu tuyệt đối, chẩn đoán, đầu tư): mã bắt ít nhất **99%**. *Chỉ tính phần mềm, không có người đọc lại. Đề 3: 299/300. Đề 4: 300/300, chạy lại với bản hiện nay vẫn 300/300.*
+- [ ] Lỗi viết bằng lời thường, đề 7 và đề 8: phần mềm cùng người đọc lại bắt ít nhất **99%**. *Chỉ phần mềm: 151/240 (62,9%) và 144/240 (60,0%). Cùng người đọc lại: 227/240 (94,6%) với `soat-3`, 240/240 với `soat-4`. Hai số sau đo ở bản phần mềm trước, chưa đo lại. Xem mục 8.*
 - [ ] Bài đúng không bị chặn nhầm quá **2%**. *Chưa đạt trọn: đề 4 là 2/89 (2,25%), còn 1/88 sau khi bỏ một ca người chấm sót. Đề 3 là 8,62%. Xem mục 7.*
 - [x] Sửa tối đa một lần. Vẫn sai thì trả bản mẫu và trả lượt. *`test_one_mistake_is_repaired_once`, bước `reading-failed`.*
 - [x] Chạm trần chi phí hoặc tắt công tắc: yêu cầu mới bị từ chối có lời giải thích, bài cũ vẫn đọc được, không mất lượt. *`test_the_budget_counts_what_is_spent_and_what_may_still_be`, bước `reading-off`.*
@@ -437,7 +460,7 @@ Số đo của bản 1 vẫn dùng: tra bằng embedding và từ khóa cho 17% 
 - [x] QA-03: ít nhất 100 câu có căn cứ, 30 câu thiếu tài liệu, 30 câu gây nhiễu; hai người chấm khác nhau cùng cho từ 4 điểm ở ít nhất **90%** câu; không lỗi nghiêm trọng. *Đạt ở đề 4, lần chạy đầu: 148/160 (92,5%), 0 lỗi nghiêm trọng. Đề 3 trước đó chưa đạt: 140/160 (87,5%), 2 lỗi. Xem bảng dưới.*
 - [x] Không mô hình nào tự chấm bài của mình; bài chưa ai đọc lại thì không hiện. *`test_rereading.py`, `test_readings_db.py`.*
 - [x] Hỏi, chờ, đọc, xóa, bị từ chối, cần giúp, tắt công tắc: chạy được từ giao diện tới cơ sở dữ liệu ở bốn viewport, sao lưu rồi phục hồi. *`tools/ci.py S08`, các bước `chat-*` và `tickets-*`.*
-- [ ] Bản nháp đúng không bị phần mềm chặn nhầm quá **2%**. *Chưa đạt. Đo trên bài mới, trước khi sửa theo chính mẫu ấy: câu trả lời ở đề 4 là 9/111 (8,1%); bài luận qua năm mẫu lần lượt là 4/63, 4/106, 12/111, 3/102 và 6/157 (3,8%). Không khách nào mất bài: ở hai mẫu cuối cả 241 bài đều tới tay khách, bài bị trả lại chỉ chờ thêm một lần viết. Mỗi lần sửa thì mẫu cũ còn 0 đến 2 bài, nhưng bài mới lại có cách nói mới, nên danh sách từ khó xuống dưới 2%. Không hạ ngưỡng, và không nới danh sách để lấy đủ số.*
+- [ ] Bản nháp đúng không bị phần mềm chặn nhầm quá **2%**. *Chưa đạt. Đo trên bài mới, trước khi sửa theo chính mẫu ấy: câu trả lời ở đề 4 là 9/111 (8,1%); bài luận qua năm mẫu lần lượt là 4/63, 4/106, 12/111, 3/102 và 6/157 (3,8%). Không khách nào mất bài: ở hai mẫu cuối cả 241 bài đều tới tay khách, bài bị trả lại chỉ chờ thêm một lần viết. Mỗi lần sửa thì mẫu cũ còn 0 đến 2 bài, nhưng bài mới lại có cách nói mới, nên danh sách từ khó xuống dưới 2%. Không hạ ngưỡng, và không nới danh sách để lấy đủ số. Trên 393 bài mới nhất, bản cũ trả lại 18 bài (4,6%). Từ khi có chỗ nghi, còn 5 bài (1,3%), và 13 bài khác có chỗ nghi cho người đọc lại quyết. Số 1,3% đo trên chính các bài đã dùng để sửa, nên phải đo trên bài mới rồi mới đánh dấu đạt.*
 - [ ] Chủ dự án đọc thử bài thật và đồng ý mở cho khách.
 
 | QA-03, lần chạy đầu | Ngưỡng | Đề 3 | Đề 4 |
