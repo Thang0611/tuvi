@@ -103,7 +103,7 @@ def exercise_reports(
         boss, enabled=True, chat_enabled=True, model="gia-lap", reader="gia-lap",
         monthly_budget_cents=1000, daily_turns=20,
     )  # fmt: skip
-    revision = boss.request("GET", SALES, 200)["revision"]
+    revision = boss.request("GET", SALES, 200)["settings"]["revision"]
     opening = {"mode": "open", "revision": revision, "reason": "Bộ thử S10"}
     boss.request("PUT", SALES, 200, opening)
     for purpose in ("profile_storage", "ai_processing"):
