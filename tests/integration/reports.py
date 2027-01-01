@@ -259,7 +259,8 @@ def exercise_reports(
         "UPDATE tuvi.readings SET state='needs_review', reason='failed_check', reserved=0, "
         f"finished_at=clock_timestamp() WHERE profile_id='{away}' AND palace='quan_loc'"
     )
-    (grant,) = [one for one in shown(guest, order)["grants"] if one["section"] == "quan_loc"]
+    grants = {(one["section"] or {}).get("id"): one for one in shown(guest, order)["grants"]}
+    grant = grants["quan_loc"]
     guest.request("POST", f"/v1/grants/{grant['id']}/return", 200, {})
     up("worker-readings")
     wait(lambda: sql(f"SELECT state FROM tuvi.reports WHERE id='{third}'") == "canceled", 60)
