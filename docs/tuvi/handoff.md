@@ -477,7 +477,7 @@ Chưa kiểm được:
 
 Trước khi bán thật: lời "Chế độ thử" là chữ viết sẵn trong trang và trường `test` luôn đúng, nên phải sửa mã mới bỏ được. Lời về tiền và xu ở `/bang-gia` cần chủ dự án đọc lại cùng các trang chính sách.
 
-Kế hoạch các bước sau S09 nằm ở [roadmap.md](roadmap.md). Phiên chính ghi `docs/tuvi/{roadmap,decisions,handoff}.md`. S10 chưa bắt đầu.
+Kế hoạch các bước sau S09 nằm ở [roadmap.md](roadmap.md). Phiên chính ghi `docs/tuvi/{roadmap,decisions,handoff}.md`. S10 làm từ 01/01/2027, xem dưới.
 
 [1] https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc · [2] https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook · [3] https://developer.sepay.vn/vi/sepay-api/v2/giao-dich/danh-sach · [4] https://developer.sepay.vn/vi/sepay-api/v2/hoan-tien · [5] https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh · [6] https://sepay.vn/terms-of-service.html
 
@@ -497,3 +497,24 @@ Nhận nhánh `work/s07-chan-nham` (`34c2b42`) từ phiên đã đóng.
 Hợp đồng S10 đã chốt trước khi chia việc: migration `0015_reports`, OpenAPI 1.15.0, ví dụ `contracts/examples/report*.json`, nội dung đóng băng trong `src/application/report.py`.
 
 Kết quả thử Typst 0.15.2 ngày 01/01/2027, ngoài Git: tệp 30 trang chữ Việt dựng trong 0,05 giây, 115 KB, tiến trình chiếm khoảng 200 MB. Dựng hai lần ra cùng một tệp. Đạt chuẩn PDF/UA-1. Chữ của khách đưa qua dữ liệu chỉ in ra, không chạy. Hai điều phải chặn bằng cách chạy: Typst tự tải gói từ mạng và đọc được tệp cùng thư mục, nên worker không có Internet và thư mục gốc chỉ có mẫu.
+
+### S10 xong phần mã, 01/01/2027
+
+Các nhánh `work/ci-don-dep`, `work/s10-thu`, `work/s10-web`, `work/s10-bao-cao` và `work/s07-chan-nham` đã ghép vào `feature/S07-deep-reading`.
+
+| Ca bắt buộc | Chạy ở đâu |
+|---|---|
+| Tắt worker ở phần 4, bật lại không viết lại, không trừ tiền | `test_report_worker.py::test_a_worker_stopped_at_section_four_goes_on_from_there`. Bài thử đi trọn làm lại với worker chết khi đang giữ bài và khi đang dựng tệp |
+| Thư lỗi rồi gửi lại, tệp vẫn sẵn sàng, không gọi AI | `tools/ci.py S10` |
+| Trả phần đã mua, rút đồng ý, xóa hồ sơ khi đang làm | `tools/ci.py S10`, `test_report_worker.py` |
+| Người khác mở báo cáo: 404 như không có | `tools/ci.py S10`, `test_reports_api.py` |
+| Tệp thiếu byte, sai mã SHA-256, không giải mã được: không giao | Như trên |
+| Mua, rời trang, trở lại bằng thư, tải hai lần: một đơn, một bộ bài, cùng một tệp | `tools/ci.py S10` |
+| Phục hồi bản sao lưu: báo cáo dở chạy tiếp, thư cũ không gửi lại | `tools/ci.py S10` |
+| Bàn phím, bốn viewport, chữ phóng 200% | `reports-browser.cjs` |
+
+Rà soát độc lập S10 tìm ra bảy điểm. Sáu điểm đã sửa kèm ca kiểm: bấm làm tiếp nhiều lần gọi AI không giới hạn (nặng), trang báo lỗi thay vì báo đã trả lại, ước lượng sai khi không ai viết, giữ khóa chung lúc soạn, chữ lạ làm hỏng tệp, thứ tự khóa lúc tệp hết hạn. Điểm còn lại là vai trò cơ sở dữ liệu riêng cho worker thư, làm ở bước 3.
+
+Chưa kiểm: máy chủ thư thật, mô hình thật viết đủ một báo cáo, trình đọc màn hình, trình duyệt khác Chromium. Giới hạn 2 MB có thể vượt nếu mọi bài đều dài tối đa; bài thật đo tới nay ngắn hơn nhiều.
+
+Chờ chủ dự án: người mua lẻ đủ mọi phần có được PDF không. Nay là không, theo lời đã duyệt "kèm gói trọn lá số".
