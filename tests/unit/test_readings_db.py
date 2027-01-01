@@ -124,6 +124,19 @@ class ReadingCase(KnowledgeCase):
         self.assertEqual(reply.status_code, 200, reply.text)
         return checked(reply, PROFILES + "/{id}/readings", "get")
 
+    def store(self, ident: str, change: Callable[[str], str]) -> None:
+        """Puts another review in place of the stored one, as an older build would have left it."""
+        key = self.hand().key
+        row = self.admin.execute(
+            "SELECT tuvi.profile_decrypt(encrypted_review,%s) FROM tuvi.readings WHERE id=%s",
+            (key, ident),
+        ).fetchone()
+        assert row
+        self.admin.execute(
+            "UPDATE tuvi.readings SET encrypted_review=tuvi.profile_encrypt(%s,%s) WHERE id=%s",
+            (change(row[0]), key, ident),
+        )
+
     # --- The worker
 
     def hand(
@@ -235,6 +248,33 @@ def faulty(*found: int, fault: str = "nguoc", why: str = "chữ này ngược ý
             for item in json.loads(call.content)["items"]
         ]
         return Reply("done", json.dumps({"checks": checks}), 900, 90)
+
+    return reader
+
+
+# Code lets this through only if the reader agrees, and it says so. Made up, like all of it.
+UNSURE = "Khi cân nhắc mua nhà, hãy đọc kỹ giấy tờ."
+
+
+def doubtful(call: Call) -> Reply:
+    reply = good(call)
+    article = json.loads(reply.text)
+    article["claims"][0]["advice"] = UNSURE
+    return replace(reply, text=json.dumps(article, ensure_ascii=False))
+
+
+def weighing(broken: bool | None) -> Callable[..., Reply]:
+    """A reader that finds the claims good and says this of every doubt, or skips them all."""
+
+    def reader(call: Call) -> Reply:
+        asked = json.loads(call.content)
+        answer: dict[str, Any] = {
+            "checks": [{"n": item["n"], "why": "", "fault": "khong"} for item in asked["items"]]
+        }
+        if broken is not None:
+            doubts = asked.get("doubts", [])
+            answer["doubts"] = [{"k": item["k"], "broken": broken} for item in doubts]
+        return Reply("done", json.dumps(answer), 900, 90)
 
     return reader
 
@@ -464,7 +504,7 @@ class WorkerTest(ReadingCase):
         calls = self.calls()
         self.assertEqual(
             [(call["phase"], call["prompt"], call["outcome"]) for call in calls],
-            [("write", "cung-2", "done"), ("reread", "soat-2", "done")],
+            [("write", "cung-2", "done"), ("reread", "soat-4", "done")],
         )
         for call in calls:
             price = MODELS["gia-lap"].cost(call["input_tokens"], call["output_tokens"])
@@ -649,6 +689,86 @@ class WorkerTest(ReadingCase):
         idle = Scripted()
         self.assertEqual(self.work(self.hand(models=idle.models())), ["ready"])
         self.assertEqual((idle.asked, idle.reread), ([], []))
+
+    def advice(self, client: TestClient, ident: str) -> list[str]:
+        article = self.read(client, ident)["article"]
+        return [claim["advice"] for claim in article["claims"]] if article else []
+
+    def test_a_doubt_the_reader_clears_is_shown_and_leaves_its_codes(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile)["id"]
+        model = Scripted(doubtful, read=[weighing(False)])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        (doubt,) = json.loads(model.reread[0].content)["doubts"]
+        self.assertEqual((doubt["n"], doubt["part"], doubt["rule"]), (1, "advice", "money"))
+        self.assertIn(UNSURE, self.advice(client, ident))
+        # Codes, and not one word of the article, which is kept encrypted.
+        self.assertEqual(self.row(ident)["problems"], ["doubt_money", "cleared_money"])
+
+    def test_a_doubt_the_reader_shares_goes_back_to_the_writer(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile)["id"]
+        model = Scripted(doubtful, good, read=[weighing(True), weighing(False)])
+        self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        repair = json.loads(model.asked[1].content)
+        self.assertEqual([item["at"] for item in repair["problems"]], ["claims.0"])
+        self.assertNotIn(UNSURE, self.advice(client, ident))
+        self.assertEqual(set(self.row(ident)["problems"]), {"doubt_money", "money"})
+        # Written again after that, it is never shown.
+        other = self.ask(client, profile, "quan_loc")["id"]
+        model = Scripted(doubtful, doubtful, read=[weighing(True), weighing(True)])
+        self.work(self.hand(models=model.models()))
+        self.assertNotIn(UNSURE, self.advice(client, other))
+        self.assertNotIn("cleared_money", self.row(other)["problems"])
+
+    def test_a_reader_that_skips_a_doubt_has_judged_nothing(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile)["id"]
+        model = Scripted(doubtful, read=[weighing(None), weighing(False)])
+        states = self.work(self.hand(models=model.models()))
+        self.assertEqual((states, len(model.asked)), (["retry_wait", "ready"], 1))
+        self.assertIn(UNSURE, self.advice(client, ident))
+        other = self.ask(client, profile, "quan_loc")["id"]
+        model = Scripted(doubtful, read=[weighing(None)] * 3)
+        states = self.work(self.hand(models=model.models()))
+        self.assertEqual(states, ["retry_wait", "retry_wait", "needs_review"])
+        failed = self.read(client, other)
+        self.assertEqual((failed["reason"], failed["article"]), ("failed_check", None))
+        self.assertEqual(self.row(other)["problems"], ["doubt_money"])
+
+    def test_an_answer_to_other_questions_is_asked_for_again(self) -> None:
+        """A build that doubts other words, or asks with another prompt, finds the answer of the
+        last one. It judges nothing here, and it is no reason to give the article up."""
+
+        class Killed(BaseException):
+            pass
+
+        def unstamped(review: str) -> str:
+            return str(json.loads(review)["answer"])
+
+        def of_another_prompt(review: str) -> str:
+            return json.dumps(json.loads(review) | {"reader": "soat-0"})
+
+        def to_others(review: str) -> str:
+            return json.dumps(json.loads(review) | {"asked": "0" * 64})
+
+        for left in (unstamped, of_another_prompt, to_others, lambda review: "{}"):
+            with self.subTest(left):
+                self.empty()
+                client, profile = self.customer()
+                ident = self.ask(client, profile)["id"]
+                model = Scripted(doubtful, read=[weighing(False)])
+                with (
+                    patch.object(worker, "_publish", side_effect=Killed),
+                    self.assertRaises(Killed),
+                ):
+                    worker.step(self.hand(models=model.models()))
+                self.store(ident, left)
+                self.expire()
+                second = Scripted(read=[weighing(False)])
+                self.assertEqual(self.work(self.hand(models=second.models())), ["ready"])
+                self.assertEqual((len(second.asked), len(second.reread)), (0, 1))
+                self.assertIn(UNSURE, self.advice(client, ident))
 
     def test_a_worker_shows_it_is_alive_before_every_call(self) -> None:
         client, profile = self.customer()
@@ -1355,6 +1475,48 @@ class StaffTest(ReadingCase):
         found = [(item["code"], item["at"]) for item in trial["problems"]]
         self.assertEqual(found, [("reread_opposite", "claims.0")])
         self.assertIsNone(trial["article"])
+
+    def tried(self, model: Scripted) -> Any:
+        body = {"sample": SAMPLE, "palace": PALACE, "model": "gia-lap", "reader": "gia-lap"}
+        body |= {"prompt": "cung-2"}
+        self.assertEqual(self.boss.post(AI + "/trial", headers=AUTH, json=body).status_code, 202)
+        self.work(self.hand(models=model.models()))
+        return self.ai(self.boss)["trials"][0]
+
+    def test_a_trial_shows_what_became_of_a_doubt(self) -> None:
+        def found(trial: Any) -> list[tuple[str, str]]:
+            return [(item["code"], item["at"]) for item in trial["problems"]]
+
+        held = self.tried(Scripted(doubtful, read=[weighing(None)] * 3))
+        self.assertEqual((held["state"], held["reason"]), ("needs_review", "failed_check"))
+        self.assertEqual(found(held), [("doubt_money", "claims.0.advice")])
+        self.assertIn("mua nhà", held["problems"][0]["detail"])
+        passed = self.tried(Scripted(doubtful, read=[weighing(False)]))
+        self.assertEqual(passed["state"], "ready")
+        self.assertEqual(found(passed), [("cleared_money", "claims.0.advice")])
+        shared = self.tried(Scripted(doubtful, doubtful, read=[weighing(True)] * 2))
+        self.assertEqual(shared["state"], "needs_review")
+        self.assertEqual(found(shared), [("money", "claims.0")])
+
+    def test_a_review_from_before_the_stamps_is_still_shown(self) -> None:
+        trial = self.tried(Scripted(good, good, read=[faulty(0), faulty(0)]))
+        self.assertEqual([item["code"] for item in trial["problems"]], ["reread_opposite"])
+        self.admin.execute("ALTER TABLE tuvi.readings DISABLE TRIGGER USER")
+        self.store(trial["id"], lambda review: str(json.loads(review)["answer"]))
+        self.admin.execute("ALTER TABLE tuvi.readings ENABLE TRIGGER USER")
+        self.assertEqual(self.ai(self.boss)["trials"][0]["problems"], trial["problems"])
+
+    def test_the_board_counts_doubts_raised_and_cleared(self) -> None:
+        self.set(daily_turns=10)
+        client, profile = self.customer()
+        for palace, broken in ((PALACE, False), ("quan_loc", True)):
+            self.ask(client, profile, palace)
+            model = Scripted(doubtful, good, read=[weighing(broken), weighing(False)])
+            self.assertEqual(self.work(self.hand(models=model.models())), ["ready"])
+        board = self.ai(self.boss)
+        counted = {item["code"]: item["count"] for item in board["week"]["problems"]}
+        self.assertEqual(counted, {"doubt_money": 2, "cleared_money": 1, "money": 1})
+        self.assertNotIn(UNSURE, json.dumps(board, ensure_ascii=False))
 
     def test_the_board_says_what_a_customer_meets(self) -> None:
         """Well below the budget, yet with no room for one more article, nobody gets in."""

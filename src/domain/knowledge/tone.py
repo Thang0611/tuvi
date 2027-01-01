@@ -109,6 +109,8 @@ def _words(text: str) -> re.Pattern[str]:
 
 _GOOD_RE, _BAD_RE = _words(_GOOD), _words(_BAD)
 _CARE_RE = {name: _words(text) for name, text in CARE.items()}
+# The same lists for whoever reads them word by word, over a text that went through bare().
+HEAVY = tuple(_CARE_RE.values())
 _DENIAL = _words(
     "không|chẳng|chưa|kém|khó|(?<!giúp )(?<!nâng )(?<!che )(?<!nhờ )đỡ(?! đần)|ít(?= (?:khi|có|được|bị|gặp|mắc|phải))|hết|giải|bớt|"
     "(?:tránh|thoát|khỏi|tranh(?= được| khỏi| thoát))(?: thoát| khỏi)?"
@@ -128,7 +130,7 @@ _ABOUT_STARS = _words(
 _REACH = 6
 
 
-def _plain(text: str) -> str:
+def bare(text: str) -> str:
     """The words about the person: star names and what is said of the stars are left out."""
     text = re.sub(r"([qQ])úy", r"\1uý", text)
     words = re.findall(r"[^\W\d_]+|[^\w\s]", text)
@@ -154,7 +156,7 @@ def _denied(before: str) -> bool:
 
 def polarity(text: str) -> str:
     """tot, xau, lan (both) or khong_ro."""
-    text = _NO_DENIAL.sub("_", _plain(text))
+    text = _NO_DENIAL.sub("_", bare(text))
     found: set[bool] = set()
     for words, good in ((_GOOD_RE, True), (_BAD_RE, False)):
         for match in words.finditer(text):
@@ -170,7 +172,7 @@ def polarity(text: str) -> str:
 
 
 def care(text: str) -> list[str]:
-    text = _plain(text)
+    text = bare(text)
     return [name for name, words in _CARE_RE.items() if words.search(text)]
 
 
@@ -219,9 +221,3 @@ def mild(text: str) -> str:
         if stays or parts[-1:] != [CUT]:
             parts.append(sentence if stays else CUT)
     return " ".join(parts)
-
-
-def heavy(text: str) -> str:
-    """The first word that asks for care, or nothing."""
-    text = _plain(text)
-    return next((found[0] for words in _CARE_RE.values() if (found := words.search(text))), "")

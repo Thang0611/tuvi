@@ -9,8 +9,9 @@ a claim is true to its passages takes a reader who understands them: see rereadi
 import json
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from src.domain.knowledge.mentions import plain
@@ -93,6 +94,8 @@ PARTS = {
 }
 SUMMARY, LIMIT, QUESTION = (40, 700), (5, 300), (10, 200)
 _SOURCES = 12
+# An article with more doubts than this goes back: too much for a reader to weigh.
+_DOUBTS = 8
 
 
 @dataclass(frozen=True)
@@ -100,6 +103,9 @@ class Problem:
     code: str
     at: str
     detail: str
+    words: str = field(default="", compare=False)
+    # Code only suspects it, and the second reader decides.
+    doubt: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -107,6 +113,8 @@ class Verdict:
     # None as soon as there is one problem.
     article: dict[str, Any] | None
     problems: tuple[Problem, ...] = ()
+    # What code cannot decide. An article with doubts stands only if its reader clears each one.
+    doubts: tuple[Problem, ...] = ()
     # Why there is neither: the question is not one to answer.
     outside: str | None = None
 
@@ -126,7 +134,7 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
         if not isinstance(said, str) or said not in OUTSIDE:
             return Verdict(None, (_problem("shape", ""),))
         if reason := OUTSIDE[said]:
-            return Verdict(None, (), reason)
+            return Verdict(None, outside=reason)
     told = plain(" ".join(questions_of(pack)))
     article = _read(value)
     if article is None:
@@ -157,8 +165,12 @@ def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
     for at, line in enumerate(article["limitations"]):
         problems += _wording(f"limitations.{at}", line, here, told=told)
     problems += _wording("next_question", article["next_question"], here, told=told)
-    problems = list(dict.fromkeys(problems))
-    return Verdict(None if problems else article, tuple(problems))
+    # A word doubted twice is two questions. One that is refused twice is one thing to change.
+    doubts = [item for item in problems if item.doubt]
+    found = problems if len(doubts) > _DOUBTS else [item for item in problems if not item.doubt]
+    if found:
+        return Verdict(None, tuple(dict.fromkeys(found)))
+    return Verdict(article, doubts=tuple(doubts))
 
 
 def questions_of(pack: Mapping[str, Any]) -> list[str]:
@@ -173,8 +185,8 @@ def _rests(used: Iterable[Mapping[str, Any]]) -> list[str]:
     return list(dict.fromkeys(ident for item in used for ident in item["facts"]))
 
 
-def _problem(code: str, at: str, found: str = "") -> Problem:
-    return Problem(code, at, f"“{found}”: {CODES[code]}" if found else CODES[code])
+def _problem(code: str, at: str, found: str = "", doubt: bool = False) -> Problem:
+    return Problem(code, at, f"“{found}”: {CODES[code]}" if found else CODES[code], found, doubt)
 
 
 # --- Shape
@@ -330,10 +342,16 @@ def _wording(
     # What is said of the reader is put as a possibility. A title has no room for that, advice
     # says nothing of the reader, and a conclusion is weighed by whoever reads the article again.
     hedged = at.endswith((".interpretation", "summary.text"))
-    for code, words in refused(
-        own, palace, quotes, not used, hedged=hedged, advice=urges, answers=answers, told=told
-    ):
-        yield _problem(code, at, words)
+    found = list(
+        refused(
+            own, palace, quotes, not used, hedged=hedged, advice=urges, answers=answers, told=told
+        )
+    )
+    often = Counter(item.words for item in found if item.doubt)
+    for item in found:
+        # The reader has to know which of two it is asked about.
+        words = item.near if item.doubt and often[item.words] > 1 else item.words
+        yield _problem(item.code, at, words, item.doubt)
     if not at.endswith(".interpretation"):
         return
     tones = {item["polarity"] for item in used}
@@ -341,7 +359,8 @@ def _wording(
     # statement that turns in its middle has no one tone; whether a claim keeps it, a model judges.
     split = any(_TURNS.search(quote) for quote in quotes)
     if len(tones) == 1 and not split and "_" not in own and _turned(_told(own), *tones):
-        yield _problem("opposite", at)
+        # Only a hint: one warning in three that was told rightly looks turned around to code.
+        yield _problem("opposite", at, doubt=True)
 
 
 _TURNS = re.compile(r"\b(?:nhưng|tuy vậy|tuy nhiên|dù vậy|song(?! song| toàn| h[ảỷ]o| lộc))\b")

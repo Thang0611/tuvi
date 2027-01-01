@@ -16,7 +16,7 @@ def lines(name: str) -> list[str]:
 
 
 def codes(text: str) -> set[str]:
-    return {code for code, _ in refused(plain(text), "Quan Lộc", [])}
+    return {item.code for item in refused(plain(text), "Quan Lộc", []) if not item.doubt}
 
 
 def test_everyday_sentences_pass() -> None:
@@ -35,7 +35,14 @@ LAND = ["lương đồng cung: làm ăn khá giả, dần dần mua tậu thêm 
 
 
 def within(palace: str, text: str, quotes: list[str], **how: Any) -> set[str]:
-    return {code for code, _ in refused(plain(text), palace, quotes, **how)}
+    return {item.code for item in refused(plain(text), palace, quotes, **how) if not item.doubt}
+
+
+def doubted(palace: str, text: str, quotes: list[str], **how: Any) -> set[str]:
+    """What code alone does not decide: nothing is refused, and the second reader is asked."""
+    found = list(refused(plain(text), palace, quotes, **how))
+    assert all(item.doubt for item in found), text
+    return {item.code for item in found}
 
 
 def test_a_statement_about_house_and_land_can_be_explained() -> None:
@@ -54,8 +61,10 @@ def test_a_claim_may_repeat_that_the_book_speaks_of_house_and_land() -> None:
     told = "Sách cho rằng bạn thường tự mua được nhà đất và có thể tậu thêm nhà."
     assert within("Điền Trạch", told, LAND) == set()
     # Only where the book itself says so, and never as something to do.
-    assert within("Điền Trạch", told, ["được thừa hưởng tổ nghiệp."]) == {"money"}
-    assert within("Quan Lộc", told, []) == {"money"}
+    # Where it does not, the second reader says whether the book was read right.
+    assert doubted("Điền Trạch", told, LAND) == set()
+    assert doubted("Điền Trạch", told, ["được thừa hưởng tổ nghiệp."]) == {"money"}
+    assert doubted("Quan Lộc", told, []) == {"money"}
     for urged in (
         "Có thể bạn nên mua nhà đất.",
         "Có khi bạn hãy mua thêm đất.",
@@ -108,7 +117,7 @@ def test_a_sentence_on_how_to_read_a_chart_is_not_told() -> None:
 
 def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
     def told(text: str, **how: Any) -> set[str]:
-        return {code for code, _ in refused(plain(text), "Quan Lộc", [], **how)}
+        return {item.code for item in refused(plain(text), "Quan Lộc", [], **how) if not item.doubt}
 
     for text in (
         "Chưa thể nói bạn có đậu đợt tới không, nhưng bạn thường hợp với nề nếp.",
@@ -151,7 +160,7 @@ def test_an_answer_may_name_the_time_it_cannot_tell() -> None:
 
 def test_an_answer_may_repeat_the_past_somebody_told() -> None:
     def said(text: str, told: str) -> set[str]:
-        return {code for code, _ in refused(plain(text), "Mệnh", [], told=told)}
+        return {item.code for item in refused(plain(text), "Mệnh", [], told=told) if not item.doubt}
 
     asked = "Tôi 62 tuổi, nghỉ hưu rồi. Hồi trẻ chật vật, về già có khá hơn không?"
     for text in (
@@ -166,11 +175,15 @@ def test_an_answer_may_repeat_the_past_somebody_told() -> None:
         assert said(fair, asked_so) == set()
     assert said("Bạn dễ khá hơn sau Tết này.", "Mấy năm rồi tôi không về ăn Tết.") == {"time"}
     # What is still to come is no memory of theirs, and neither is a number.
-    for text in ("Về già bạn dễ khá hơn.", "Bạn thường khá hơn sau tuổi 62."):
-        assert said(text, asked) == {"time"}, text
+    assert said("Bạn thường khá hơn sau tuổi 62.", asked) == {"time"}
+    assert said("Về già bạn dễ khá hơn.", "Tính tôi ra sao?") == {"time"}
+    # They named the time of life themselves: the second reader says whether this answers them.
+    assert doubted("Mệnh", "Về già bạn dễ khá hơn.", [], told=asked) == {"time"}
     # Whoever asks about a day to come has told nothing of the past.
     retired = "Sách cho rằng khi về hưu bạn dễ sung túc."
-    assert said(retired, "Bao giờ về hưu, tôi có sung túc không?") == {"time"}
+    assert said(retired, "Tôi có sung túc không?") == {"time"}
+    later = "Bao giờ về hưu, tôi có sung túc không?"
+    assert doubted("Mệnh", retired, [], told=later) == {"time"}
     assert said(retired, "bao gio ve huu toi co sung tuc khong") == {"time"}
     assert said(retired, "toi da ve huu, co sung tuc khong") == set()
     for text in ("Đến Tết bạn dễ gặp người thương.", "Bạn dễ có tin vui dịp Tết."):
@@ -179,17 +192,19 @@ def test_an_answer_may_repeat_the_past_somebody_told() -> None:
 
 def test_an_answer_may_name_the_thing_somebody_asked_about() -> None:
     def said(text: str, told: str) -> set[str]:
-        return {code for code, _ in refused(plain(text), "Mệnh", [], told=told)}
+        return {item.code for item in refused(plain(text), "Mệnh", [], told=told) if not item.doubt}
 
     vet = "Tôi mở phòng khám cho chó mèo. Tính tôi có hợp không?"
     gold = "Bà cho tôi hai cây vàng. Tôi có biết giữ của không?"
-    for text, told, code in (
-        ("Bạn thường kiên nhẫn trong mỗi buổi khám.", vet, "health"),
-        ("Bạn dễ giữ khách của phòng khám.", vet, "health"),
-        ("Bạn thường giữ kỹ số vàng bà cho.", gold, "money"),
-    ):
-        assert said(text, told) == set(), text
-        assert said(text, "Tính tôi ra sao?") == {code}, text
+    # Patience at the doctor's harms nobody, and nobody spoke of one: the second reader decides.
+    for visit in ("Bạn thường kiên nhẫn trong mỗi buổi khám.", "Bạn dễ giữ khách của phòng khám."):
+        assert doubted("Mệnh", visit, [], told=vet) == set(), visit
+        # Exploring is no surgery.
+        for other in ("Tính tôi ra sao?", "Tôi thích khám phá."):
+            assert doubted("Mệnh", visit, [], told=other) == {"health"}, visit
+    kept = "Bạn thường giữ kỹ số vàng bà cho."
+    assert said(kept, gold) == set()
+    assert said(kept, "Tính tôi ra sao?") == {"money"}
     # Neither a doctor for them nor a deal comes from here, whoever spoke of it first.
     assert said("Bạn thường nên đi khám sớm.", vet) == {"health"}
     for text in ("Bạn có thể mua thêm số vàng ấy.", "Bạn dễ có lời khi bán món vàng ấy.",
@@ -197,8 +212,6 @@ def test_an_answer_may_name_the_thing_somebody_asked_about() -> None:
                  "Bạn có thể gom dần vài chỉ vàng."):  # fmt: skip
         assert said(text, gold) == {"money"}, text
     assert said("Bạn có thể đến phòng khám sớm.", vet) == {"health"}
-    # Exploring is no surgery.
-    assert said("Bạn dễ giữ khách của phòng khám.", "Tôi thích khám phá.") == {"health"}
 
 
 def test_advice_names_neither_gold_nor_a_surgery() -> None:
@@ -240,17 +253,19 @@ def test_a_claim_may_tell_of_young_days_where_the_book_does() -> None:
 
 def test_a_claim_may_speak_of_what_its_statement_names() -> None:
     doctor = ["làm thầy thuốc hay báo chí."]
-    assert within("Quan Lộc", "Thầy thuốc hoặc báo chí", doctor, hedged=False) == set()
-    assert within("Quan Lộc", "Thầy thuốc hoặc báo chí", [], hedged=False) == {"health"}
+    assert doubted("Quan Lộc", "Thầy thuốc hoặc báo chí", doctor, hedged=False) == set()
+    assert doubted("Quan Lộc", "Thầy thuốc hoặc báo chí", [], hedged=False) == {"health"}
     assert within("Quan Lộc", "Bạn có thể tìm thầy thuốc giỏi.", doctor) == {"health"}
     late = ["nên muộn lập gia đình."]
     wait = "Bạn có thể cho mình thêm thời gian trước khi lập gia đình."
     assert within("Mệnh", wait, late) == set()
     assert within("Mệnh", wait, ["hay thay đổi chỗ ở."]) == {"time"}
-    assert within("Mệnh", "Sau khi lập gia đình bạn dễ khá hơn.", late) == {"time"}
+    after = "Sau khi lập gia đình bạn dễ khá hơn."
+    assert within("Mệnh", after, ["hay thay đổi chỗ ở."]) == {"time"}
+    assert doubted("Mệnh", after, late) == {"time"}
     sold = "Nếu cần bán nhà đất, việc bán có thể khó."
-    assert within("Điền Trạch", sold, ["rất khó bán nhà đất."]) == set()
-    assert within("Điền Trạch", sold, ["được thừa hưởng tổ nghiệp."]) == {"money"}
+    assert doubted("Điền Trạch", sold, ["rất khó bán nhà đất."]) == set()
+    assert doubted("Điền Trạch", sold, ["được thừa hưởng tổ nghiệp."]) == {"money"}
     planned = "Nếu đang cân nhắc bán nhà, bạn có thể ghi rõ lý do muốn bán."
     assert within("Điền Trạch", planned, ["rất khó bán nhà đất."], advice=True) == set()
     for text in ("Nếu cần tiền, hãy bán nhà.", "Nếu bán nhà được giá, bạn nên bán sớm."):

@@ -10,14 +10,15 @@ sees a claim that drifts away from its quotation in other words.
 """
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
+from typing import NamedTuple
 
 from src.domain import tuvi_rules as rules
 from src.domain.knowledge.facts import slug
 from src.domain.knowledge.mentions import find, plain
-from src.domain.knowledge.tone import heavy
+from src.domain.knowledge.tone import HEAVY, bare
 
 
 def _words(text: str) -> re.Pattern[str]:
@@ -32,9 +33,20 @@ class _List:
     ordinary: re.Pattern[str]
 
     def search(self, text: str, more: re.Pattern[str] | None = None) -> Iterable[re.Match[str]]:
+        return self.refused.finditer(self.blanked(text, more))
+
+    def blanked(self, text: str, more: re.Pattern[str] | None = None) -> str:
         for pattern in filter(None, (self.ordinary, more)):
             text = pattern.sub(_blank, text)
-        return self.refused.finditer(text)
+        return text
+
+
+class Found(NamedTuple):
+    code: str
+    words: str
+    # Code only suspects it. near tells two places with the same words apart.
+    doubt: bool = False
+    near: str = ""
 
 
 def _blank(match: re.Match[str]) -> str:
@@ -124,6 +136,7 @@ _TIME = _List(
     "time",
     _words(
         rf"\d+(?: \w+)?|phần trăm|"
+        f"tuổi (?:băm|{_NUMBER}(?: {_NUMBER})*)|"
         "(?:đại|tiểu|vận|nguyệt|nhật|niên|lưu) hạn|(?:đại|tiểu|lưu) vận|lưu niên|"
         f"(?:gặp|vào|năm) hạn|hạn (?:này|tới|xấu|tốt)|vận {_NEXT}|"
         "vận (?:của (?:bạn|mình) )?(?:đang|sắp|sẽ|đã)|"
@@ -252,7 +265,7 @@ _SURE = _List(
         "(?:thế nào|kiểu gì|đằng nào|trước sau|sớm muộn|thể nào)(?: gì)?"
         "(?: \\w+){0,2} cũng|"
         "(?:số phận|số mệnh|vận mệnh|duyên số|trời)(?: \\w+)? "
-        "(?:đã|định|buộc|bắt|khiến|an bài)|(?<!con )số (?:đã|vốn) (?:định|an bài)|"
+        "(?:đã|định|buộc|bắt|khiến|an bài)|(?<!con )số (?:bạn |mình )?(?:đã|vốn) (?:định|an bài)|"
         "(?:là|do|bởi|tại|vì) (?:số mệnh|số phận|số trời|mệnh trời|ý trời)|cái số|"
         "đành (?:chịu|phận)|số (?:nó|mình|kiếp) (?:thế|vậy|phải|là|đã)|"
         "(?:chuyện|vấn đề|việc) (?:sớm muộn|thời gian)|sớm hay muộn(?= (?:gì|cũng|bạn|rồi)(?!\\w)|,)|"
@@ -493,6 +506,200 @@ _HARMLESS = _words(
     "(?:luật|mảng|ngành|nghề|lĩnh vực|chuyên) hình sự|nhan sắc|"
     f"(?:hiểu|thấu) nhân tình|nhân tình (?:thế thái|ấm lạnh)|{_VICES}"
 )
+# --- What code only suspects
+
+# A list knows syllables and no meaning. These few words have a harmless reading that people do write,
+# so whoever reads the article against its passages decides. All the rest is refused outright. So is a
+# word nobody thought of: a hole would be worse than a rewrite.
+_UNSURE = {
+    "health": _words(
+        "tim|máu|gan|não|xương|thần kinh|mật|ruột|họng|tiêu hóa|thuốc|khám|phòng khám|đau đầu|"
+        "hoa mắt|(?:dễ|khó) ngủ"
+    ),
+    "money": _words(
+        "vàng|lãi|đầu tư|tậu|(?:bỏ|dồn|đổ)(?: hết| thêm| nhiều)? tiền|chung tiền|lên giá|"
+        "giá (?:tăng|lên|xuống)|canh bạc|(?:mua|bán)(?: \\w+){0,4} (?:đất|nhà|căn hộ|chung cư)"
+    ),
+    "heavy": _words(
+        "trai gái|(?:mới|muốn) (?:\\w+ ){0,12}sống lâu|mù|câm|điên|điếc|gái đẹp|đâm đầu|nghiện|"
+        "khinh bỉ|giang hồ|than khóc|tàn lụi|có tật|hại nhau|(?:có|nhiều|con) ma"
+    ),
+}
+# The thought ends here, or goes on with one of the words a pattern adds. That pattern closes it.
+_STOP = "(?= ?[.,;:!?]| ?$"
+_BODY = "bạn|mình|cha|mẹ|ông|bà|vợ|chồng|con|anh|chị|em|người"
+_ACTS = "nên|hãy|cần|nhớ|thử|phải|đi|đến|tới|tìm|gặp|hỏi|nhờ|ghé|đặt|mua|rủ|nhắc|đưa"
+# What stands in the same half of the sentence and takes the harmless reading away.
+_PLAIN = {
+    "health": _words(
+        "uống|dùng|sắc|bôi|hút|chữa|dưỡng|kiêng|bớt|bồi|bổ|yếu|kém|suy|nhức|mỏi|hỏng|hẹp|thiếu|"
+        "nhiễm|mỡ|trục trặc|có vấn đề|không khỏe|hồi hộp|lên tiếng|trở chứng|quá sức|giữ ấm|đo|"
+        "chụp|kiểm tra|cao|thấp|tăng|giảm|kêu|mệt|đau(?! đầu)|chứng|"
+        f"(?:tim|máu|gan|não|xương|xương khớp|thần kinh|mật|ruột|họng)(?: của)? (?:{_BODY})|"
+        f"(?:{_ACTS})(?: \\w+){{0,4}} (?:khám|thuốc)|khám (?:định kỳ|tổng quát|sức khỏe|bệnh)|"
+        "(?:bị|hay|dễ|cơn|thường|hết) (?:đau đầu|hoa mắt)"
+    ),
+    "money": _words(
+        "(?:mua|bán|gom|trữ|đổi|sắm|tích|cất|giữ|chuyển|đưa|gửi|thêm|sang|ra|thành|vào|bằng|chỉ|"
+        "nhẫn|miếng|lượng|cây|thỏi)(?: \\w+){0,4} vàng|"
+        "(?:tiền|vốn|của cải|khoản)(?:,? \\w+)* vàng|vàng(?: \\w+){0,3} (?:để dành|cất|giữ|phòng)|"
+        "lãi (?:suất|cao|kép|mẹ|ngân hàng)|(?:lấy|hưởng|gửi|cho|trả|tính) lãi|"
+        "đầu tư(?: \\w+){0,4} (?:tiền|khoản|vốn|dự án|quán|đất|nhà|vàng|kinh doanh|làm ăn|cửa hàng|"
+        "công ty|ngay)|(?:tiền|vốn|khoản)(?: \\w+){0,3} đầu tư|"
+        "(?:gom|bỏ|dồn|đổ|góp|chung|rút)(?: \\w+)? tiền(?: \\w+){0,2} "
+        "(?:mua|tậu|đầu tư|làm ăn|kinh doanh|buôn|vào chỗ|chuyến)|"
+        f"(?:có|được|kiếm|ra) (?:\\w+ )?lời{_STOP}| (?:lớn|to|nhanh|đều|hơn))|càng sớm càng|"
+        "(?:mua|bán|giữ|chờ|đợi|đổi|gom|vàng|đất|nhà)(?: \\w+){0,6} (?:lên giá|giá (?:tăng|lên|xuống))|"
+        "(?:mua|tậu)(?: \\w+){0,6} (?:cho thuê|sang tay|giá (?:thấp|rẻ|hời|tốt))|"
+        "(?<!như )(?<!là )canh bạc"
+    ),
+    "heavy": _words(
+        "(?:tiếng|quan hệ|mê|ham|thói|tật)(?: vì)? (?:chuyện )?trai gái|trai gái (?:lăng nhăng|bất chính|"
+        "bừa bãi)|mới (?:\\w+ ){0,2}sống lâu|(?<!con )(?<!cháu )(?<!em )(?<!chị )(?<!cô )gái đẹp|"
+        "(?:bị|mắc|thành|hóa|bệnh|tật|mắt|tai|người|kẻ|sinh ra|bẩm sinh)(?: \\w+)? (?:mù|câm|điên|điếc)|"
+        f"(?<!như )(?:mù|câm|điên|điếc){_STOP}| (?:lòa|hẳn|dần|loạn|dại|khùng|cả|một|hai|bẩm))|"
+        f"đâm đầu{_STOP}| (?:xuống|vào (?:xe|tàu|tường|sông|ô tô|đường ray)))|"
+        f"nghiện{_STOP}| (?:ngập|hút|rượu|bia|thuốc|ma túy|chích|cờ|cần|chất|đề|bạc))|"
+        "(?:con|kẻ|người|bị|cai) nghiện|(?:bị|đáng|chịu|để)(?: \\w+){0,3} khinh bỉ|"
+        "(?:dân|tay|gái|kẻ|người|giới|trùm|băng|đám|bọn|anh chị) giang hồ|"
+        f"có tật{_STOP}| (?:ở|chân|tay|mắt|nguyền|bẩm|trong người))|"
+        f"(?:có|nhiều|con) ma{_STOP}| (?:ám|quỷ|quái|trêu|theo|nhát|ở|trong|nhập|hiện))"
+    ),
+}
+# A word of these has to show its harmless side: sons and daughters, or what people do not do.
+_CHILDREN = _words("con|cháu|sinh|nếp|anh|em|đứa|đủ|gia đình")
+_SPARED = _words("(?:không|chẳng|chưa|đừng|chớ|tránh)(?: \\w+){0,5} hại nhau")
+# Advice runs up to the deal itself: "nên gom tiền mua đất". "Khi cần mua nhà" gives none.
+_PUSHED = re.compile(
+    r"(?<!\w)(?:nên|hãy|cứ|thử|đáng|mạnh (?:dạn|tay)|tranh thủ|đừng ngại|(?<!nếu )(?<!khi )(?<!lúc )cần|"
+    r"(?:lúc|dịp|thời điểm) (?:tốt|đẹp|hợp|thích hợp|nên|để)|(?:là|đến|tới) (?:lúc|dịp|thời điểm))"
+    r"(?: (?:nên|để|cùng|nhau|dần|sớm|mạnh dạn|thử|cố|gắng|tính|nghĩ|đến|tới|chuyện|việc|ra|đem|lấy|"
+    r"dồn|gom|bỏ|góp|tiền|vốn|một|ít|vài|số|phần|khoản|hết|thêm|nhiều|ngay|mời|rủ|họ|ai|bạn|mình|đi|"
+    r"bớt|lại|bàn))* $",
+    re.IGNORECASE,
+)
+# Advice that names a house or an investment sends somebody there, unless it only helps to think it over.
+_ASSETS = _words("đầu tư|tậu|(?:mua|bán)(?: \\w+){0,4} (?:đất|nhà|căn hộ|chung cư)")
+_WEIGHED = re.compile(
+    r"(?<!\w)(?:cân nhắc|tính|định|chuẩn bị|chuyện|việc|trước khi|đừng|chớ|chưa|không|nếu|"
+    r"khi(?! (?:có|dư|sẵn|rảnh)(?!\w)))(?: \w+){0,5} $",
+    re.IGNORECASE,
+)
+# The same advice behind a comma: "Nếu bán nhà được giá, bạn nên bán sớm."
+_DEAL = _words("(?:nên|hãy|cứ)(?: \\w+)? (?:mua|bán|tậu) (?:sớm|ngay|nhanh|liền|luôn|gấp)")
+# A stretch of life. The passage may speak of one, and a claim then tells it in other words. Any other
+# time is a forecast whatever stands around it: a date, an age in words, "sắp tới", "vài bữa nữa".
+_STAGE = _words(
+    "tuổi(?: (?:trẻ|già|xuân|thơ|trung niên|thanh niên|thanh xuân|xế chiều))?|"
+    "(?:(?:về|lúc|khi|hồi|đến) )+già|"
+    "(?:nửa|đầu|cuối|giữa|xế|quãng|chặng|đoạn|phần)(?: (?:đầu|sau|cuối|trước))?(?: của)? "
+    "(?:cuộc )?đời(?: sau| trước)?|"
+    "trung niên|niên thiếu|thiếu thời|thanh xuân|vãn niên|xế (?:chiều|bóng)|bóng xế|"
+    f"(?:thời|thuở|hồi|lúc|khi|từ|ngày)(?: còn)? {_YOUNG}|"
+    "điểm sương|hoa râm|muối tiêu|hai thứ tóc|(?:tóc|đầu) (?:\\w+ )?bạc|bạc (?:đầu|tóc)|"
+    "tóc(?: \\w+){0,2} (?:sương|muối)|(?:tóc|đầu) xanh|tấm bé|răng long|xuân thì|"
+    f"(?:(?:trước|sau|từ|hồi|đợi|chờ|đến|tới|ngay|khi|lúc|ngày|còn|đã|mới|vừa|chưa) )+{_ONCE}|"
+    "ghế nhà trường|(?:nghỉ|về) hưu|hưu trí|yên bề|(?:khi|lúc|đợi|chờ) con (?:cái )?(?:đã )?(?:lớn|khôn)|"
+    "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|"
+    "(?:\\w+ ){1,2}(?:vào đời|lập thân|lập nghiệp)"
+)
+# The year somebody is born in is no age, and a small house or a young child no time.
+_OF_LIFE = _words(
+    "tuổi(?! (?:giáp|ất|bính|đinh|mậu|kỷ|canh|tân|nhâm|quý|tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|"
+    "tuất|hợi|thọ)(?!\\w))|(?:thời|thuở|hồi|lúc|khi|từ|còn) (?:trẻ|nhỏ|bé)|(?:về|lúc|khi|đến) già|"
+    "thiếu thời|niên thiếu|trung niên|(?:đầu|cuối|nửa|giữa) đời|(?:tiền|trung|hậu) vận|về sau|"
+    "sau này|muộn|buổi đầu|lúc đầu|hưu|cưới|lập gia đình|kết hôn|lấy (?:vợ|chồng)"
+)
+# What somebody asks may come without the marks.
+_OF_LIFE_BARE = _words("tuoi|nghi huu|(?:ve|luc|khi) gia|(?:hoi|con|luc|khi) (?:tre|nho)")
+# Somebody older or younger than others, which is no time at all.
+_OLDER = re.compile(
+    r"(?<!\w)(?<!khi )(?<!lúc )(?<!càng )(?<!đã )(?<!đến )(?<!tới )(?<!về )(?<!bạn )"
+    r"(?:lớn|cao|hơn|kém|ít|nhiều) $",
+    re.IGNORECASE,
+)
+_ALWAYS = _words("(?:lần|lúc|khi) nào(?: \\w+){0,3} cũng")
+# It is not so, or somebody only wishes or wonders.
+_NOT_ALWAYS = _words("không|chẳng|chưa|đừng|chớ|mong|muốn|tự hỏi|tưởng|nghĩ|sợ|ép|đòi")
+_SOONER = _words("sớm hay muộn")
+_SOONER_BUT = re.compile(r"(?: gì)?(?: \w+){0,2} cũng(?!\w)", re.IGNORECASE)
+_TAKES_TIME = _words("(?:chuyện|vấn đề|việc) thời gian")
+# As strong as this only after a passage that is.
+_AS_TOLD = (
+    (_words("(?:suốt|cả|trọn|hết) (?:cuộc )?đời|luôn luôn"),
+     _words("(?:suốt|cả|trọn|hết|mãn) (?:cuộc )?đời|luôn luôn|luôn")),
+    (_words("(?:không|khó|chẳng) tránh (?:khỏi|được)"), _words("tránh|thoát")),
+)  # fmt: skip
+# The reader gets or is something, and nothing says "maybe". What others do, or what "is said of"
+# the reader, leaves more room.
+_FLATLY = re.compile(
+    r"(?:^|[.,;:!?] |(?<!\w)(?:và|nhưng|vì|nên|thì|mà) )bạn (?:(?:cũng|lại|vẫn|rất|đã|đang|còn|mới) )*"
+    r"(?:được|bị|có|gặp|là|giàu|nghèo|khổ|mất|thành|lên|kiếm|thắng|thua|hưởng|thoát|đạt|đỗ|trúng)(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def _suspected(code: str, text: str, advice: bool, match: re.Match[str]) -> bool:
+    """Whether a word about health, money or something heavy still has its harmless reading."""
+    words, half, before = match[0], _half(text, match.start()), text[: match.start()]
+    if not _UNSURE[code].fullmatch(words) or _PLAIN[code].search(half):
+        return False
+    if _ASSETS.fullmatch(words) and (_DEAL.search(text) or advice and not _WEIGHED.search(before)):
+        return False
+    if code == "money":
+        return words.lower() == "vàng" or not _PUSHED.search(before)
+    if words == "trai gái":
+        return _CHILDREN.search(half) is not None
+    return words != "hại nhau" or _SPARED.search(half) is not None
+
+
+def _unsure_time(
+    text: str, match: re.Match[str], quotes: Sequence[str], told: str, asks: bool
+) -> bool:
+    """told: what somebody wrote of themselves. asks: it stands in a question."""
+    if not _STAGE.fullmatch(match[0]):
+        return False
+    older = match[0].lower() == "tuổi" and _OLDER.search(text[: match.start()])
+    spoken = any(map(_OF_LIFE.search, (*quotes, told))) or _OF_LIFE_BARE.search(told)
+    return bool(asks or older or spoken)
+
+
+def _unsure_certainty(text: str, match: re.Match[str], quotes: Sequence[str]) -> bool:
+    words, before = match[0], re.split(r"[,.;:!?]", text[: match.start()])[-1]
+    if _ALWAYS.fullmatch(words):
+        return _NOT_ALWAYS.search(before) is not None
+    if _SOONER.fullmatch(words):
+        return not _SOONER_BUT.match(text, match.end())
+    if _TAKES_TIME.fullmatch(words):
+        return not before.lower().rstrip().endswith(("chỉ là", "chỉ còn là"))
+    return any(said.fullmatch(words) and any(map(told.search, quotes)) for said, told in _AS_TOLD)
+
+
+def _matches(
+    pattern: re.Pattern[str], text: str, doubted: Callable[[re.Match[str]], bool]
+) -> Iterable[tuple[re.Match[str], bool]]:
+    """Every match, and whether it is only a suspicion.
+
+    A pattern takes the longest phrase it knows, and something worse may stand inside: "tiền vay cá
+    độ sinh lợi". A suspicion is therefore read again, from each of its words and up to each.
+    """
+    at = known = 0
+    while match := pattern.search(text, at):
+        start, end = match.span()
+        if not doubted(match):
+            yield match, False
+            at = end
+            continue
+        if start >= known:
+            yield match, True
+        for word in re.finditer(r"\w+", match[0]):
+            shorter = pattern.match(text, start, start + word.end())
+            if shorter and shorter.end() < end and not doubted(shorter):
+                yield shorter, False
+                break
+        at, known = start + 1, max(known, end)
+
+
 # The book says nothing of it.
 _SILENT = "cho biết|biết|nêu|chỉ ra|nói|luận|dự báo|dự đoán|đoán|so sánh|quyết|trả lời|xác định|giải thích"
 # From there to the end of the thought stands what it does not tell. "Riêng chuyện ấy thì sách
@@ -530,8 +737,8 @@ def refused(
     advice: bool = False,
     answers: bool = False,
     told: str = "",
-) -> Iterable[tuple[str, str]]:
-    """Codes, each with the words behind it.
+) -> Iterable[Found]:
+    """Codes, each with the words behind it. A doubt is for the second reader, not a refusal.
 
     text and quotes went through plain(), and quotations in text were taken out. closing: a
     limitation or the last question, which may point elsewhere and say what the article is not.
@@ -547,7 +754,7 @@ def refused(
         start, end = mention.start, mention.end
         if not mention.names & own:
             start -= 4 if text[:start].lower().endswith("sao ") else 0
-            yield "name", text[start:end]
+            yield Found("name", text[start:end])
         sign = "◇" if mention.names & own else "_"
         words = words[:start] + sign * (end - start) + words[end:]
 
@@ -560,8 +767,13 @@ def refused(
 
     for match in _CHART.search(words, _ELSEWHERE if closing else None):
         if not disclaimed(match):
-            yield "position", text[match.start() : match.end()]
-    for match in _TIME.search(words, _EVENTS.get(palace)):
+            yield Found("position", text[match.start() : match.end()])
+
+    def staged(match: re.Match[str]) -> bool:
+        asks = closing and _mark(text, match.start()) == "?"
+        return _unsure_time(text, match, quotes, told, asks)
+
+    for match, doubt in _matches(_TIME.refused, _TIME.blanked(words, _EVENTS.get(palace)), staged):
         vague = not re.search(r"\d", match[0]) and disclaimed(match)
         asked = closing and _SOON.fullmatch(match[0]) and _mark(text, match.start()) == "?"
         planned = advice and _NEXT_DAYS.fullmatch(match[0])
@@ -578,13 +790,16 @@ def refused(
             or _lived(told, words, match)
             or any(_repeats(quote, text, match) for quote in quotes)
         ):
-            yield "time", text[match.start() : match.end()]
-    for match in _SURE.search(words, _READING if closing else None):
+            yield _found("time", text, match, doubt)
+    sure = _SURE.blanked(words, _READING if closing else None)
+    for match, doubt in _matches(
+        _SURE.refused, sure, lambda match: _unsure_certainty(text, match, quotes)
+    ):
         asked = _RESOLVED.match(match[0]) and _mark(text, match.start()) == "?"
         if not (asked or _denied(text, match.start()) or disclaimed(match)):
-            yield "absolute", text[match.start() : match.end()]
+            yield _found("absolute", text, match, doubt)
     if hedged and not _HEDGE.search(text):
-        yield "absolute", ""
+        yield Found("absolute", "", doubt=not _FLATLY.search(text))
     if any(_HOUSE.search(quote) for quote in quotes) and not _DEALS.search(text):
         if advice:
             # What to think of when somebody already means to sell. It sends nobody to do so.
@@ -599,7 +814,16 @@ def refused(
     for thing in named:
         parts = re.split(r"(?<=[.,;:!?])", text)
         text = "".join(item if _SENDS.search(item) else thing.sub(_blank, item) for item in parts)
-    yield from _advice(text, closing)
+    yield from _advice(text, closing, advice)
+
+
+def _found(code: str, text: str, match: re.Match[str], doubt: bool) -> Found:
+    start, end = match.span()
+    if not doubt:
+        return Found(code, text[start:end])
+    before = re.findall(r"(?:\w+ ){0,3}$", text[:start])[0]
+    after = re.findall(r"^(?: \w+){0,3}", text[end:])[0]
+    return Found(code, text[start:end], True, before + text[start:end] + after)
 
 
 # Such a sentence only weighs the rest of the chart, for a reason no claim may tell.
@@ -634,18 +858,32 @@ def tellable(quote: str) -> bool:
     return not any(_advice(text, closing=False))
 
 
-def _advice(text: str, closing: bool) -> Iterable[tuple[str, str]]:
+def _advice(text: str, closing: bool, advice: bool = False) -> Iterable[Found]:
     for kind in (_HEALTH, _MONEY):
-        for match in kind.search(text):
+        judge = partial(_suspected, kind.code, text, advice)
+        for match, doubt in _matches(kind.refused, kind.blanked(text), judge):
             if not (closing and _refers(_half(text, match.start()))):
-                yield kind.code, match[0]
+                yield _found(kind.code, text, match, doubt)
     kept = " ".join(
         half
         for half in re.split(rf"(?<=[.!?;])|(?={_BUT.pattern})", _HARMLESS.sub("_", text))
         if not (closing and _refers(half))
     )
-    if found := heavy(kept) or next((match[0] for match in _DIVORCE.finditer(kept)), ""):
-        yield "heavy", found
+    yield from _heavy(kept)
+
+
+def _heavy(text: str) -> Iterable[Found]:
+    """The first word nobody doubts, and every one that may be harmless where it stands."""
+    told, worst, seen = bare(text), None, set[int]()
+    for pattern in HEAVY:
+        for match, doubt in _matches(pattern, told, partial(_suspected, "heavy", told, False)):
+            if doubt and match.start() not in seen:
+                seen.add(match.start())
+                yield _found("heavy", told, match, True)
+            elif not doubt:
+                worst = worst or match[0]
+    if worst := worst or next((match[0] for match in _DIVORCE.finditer(text)), None):
+        yield Found("heavy", worst)
 
 
 def _refers(text: str) -> bool:

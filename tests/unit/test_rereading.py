@@ -13,15 +13,20 @@ from src.application.rereading import (
     READER,
     READER_PROMPT,
     VERDICTS,
+    answer_to,
+    cleared,
     faults,
+    of_claims,
     questions,
+    stamped,
+    waiting,
     without,
 )
 from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-2": "900f16caeb622337"}
+PINNED = {"soat-4": "7e46f8302b50bc7a"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -77,6 +82,12 @@ def test_what_a_reader_found_names_the_claim() -> None:
         Problem("reread_added", "summary", f"“thêm chức vị”: {CODES['reread_added']}"),
         Problem("reread_opposite", "claims.1", f"““khó” thành dễ”: {CODES['reread_opposite']}"),
     )
+    # Advice comes from no book. What holds it back is named like the rule it breaks.
+    for rule in ("time", "absolute", "health", "money", "heavy"):
+        assert f'- "{rule}": ' in READER_PROMPT
+        assert faults(said((3, rule, "sai")), 3) == (
+            Problem(rule, "claims.2", f"“sai”: {CODES[rule]}"),
+        )
     long = faults(said((1, "them", "dài " * 500)), 3)
     assert long is not None and len(long[0].detail) < 400
 
@@ -99,6 +110,10 @@ def test_what_a_reader_found_names_the_claim() -> None:
         said().replace('"n": 1', '"n": "1"'),
         said().replace('"why": ""', '"why": null'),
         said((1, "nguoc", "X")).replace("X", "\\ud800"),
+        # It names a fault and says there is none, or says both: JSON would keep the last.
+        said((1, "khong", "sai rồi")),
+        said((1, "nguoc", "sai")).replace('"fault": "nguoc"', '"fault": "nguoc", "fault": "khong"'),
+        said()[:-1] + ', "checks": []}',
         "[" * 100_000,
     ],
 )
@@ -130,4 +145,105 @@ def test_a_faulty_claim_goes_and_the_rest_is_checked_again() -> None:
 def test_the_shape_asked_of_a_reader_is_the_one_that_is_read() -> None:
     fields = VERDICTS["properties"]["checks"]["items"]["properties"]
     for fault in fields["fault"]["enum"]:
-        assert faults(said((1, fault, "vì sao")), 3) is not None
+        why = "" if fault == "khong" else "vì sao"
+        assert faults(said((1, fault, why)), 3) is not None
+
+
+DOUBTS = (
+    Problem("money", "claims.1.advice", "“bỏ tiền”: ...", "bỏ tiền"),
+    Problem("time", "summary.text", "“về già”: ...", "về già"),
+    Problem("heavy", "limitations.0", "“trai gái”: ...", "trai gái"),
+)
+
+
+def test_a_reader_is_told_where_code_is_unsure() -> None:
+    article = verify(DRAFT, PACK).article
+    assert article is not None
+    assert "doubts" not in json.loads(questions(article, PACK))
+    assert json.loads(questions(article, PACK, DOUBTS))["doubts"] == [
+        {"k": 0, "n": 2, "part": "advice", "words": "bỏ tiền", "rule": "money"},
+        {"k": 1, "n": 0, "part": "text", "words": "về già", "rule": "time"},
+        {"k": 2, "n": 0, "part": "limitations", "words": "trai gái", "rule": "heavy"},
+    ]
+    assert all(f'"{rule}"' in READER_PROMPT
+               for rule in ("time", "absolute", "health", "money", "heavy", "opposite"))  # fmt: skip
+
+
+def weighed(*broken: object) -> str:
+    doubts = [{"k": k, "broken": value} for k, value in enumerate(broken)]
+    return json.dumps(json.loads(said()) | {"doubts": doubts}, ensure_ascii=False)
+
+
+def test_a_doubt_the_reader_shares_is_a_fault_of_its_claim() -> None:
+    assert faults(weighed(False, False, False), 3, DOUBTS) == ()
+    assert faults(weighed(True, False, True), 3, DOUBTS) == (
+        Problem("money", "claims.1", "“bỏ tiền”: ..."),
+        Problem("heavy", "summary", "“trai gái”: ..."),
+    )
+
+
+def test_a_doubt_nobody_decided_leaves_the_article_unread() -> None:
+    for answer in (
+        said(),
+        weighed(False, False),
+        weighed(False, False, False, False),
+        weighed(False, False, "khong"),
+        weighed(False, False, None),
+        weighed(False, False, False).replace('"k": 1', '"k": 0'),
+        weighed(False, False, False).replace('"k": 1', '"k": true'),
+    ):
+        assert faults(answer, 3, DOUBTS) is None, answer
+    # Nobody asked about a doubt, so a word on one shows that the answer belongs elsewhere.
+    assert faults(weighed(False), 3) is None
+    # The same number of a doubt twice, or a second say on one, is no say at all.
+    twice = weighed(True, False, False).replace('"broken": true', '"broken": true, "broken": false')
+    assert twice != weighed(True, False, False) and faults(twice, 3, DOUBTS) is None
+
+
+def test_a_stored_answer_belongs_to_the_questions_it_was_given_to(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    article = verify(DRAFT, PACK).article
+    assert article is not None
+    asked, answer = questions(article, PACK, DOUBTS), weighed(False, True, False)
+    review = stamped(answer, asked)
+    assert answer_to(review, asked) == answer
+    # Another doubt under the same number, other claims, or the same ones and no doubt.
+    other = (DOUBTS[1], DOUBTS[0], DOUBTS[2])
+    changed = {**article, "next_question": "Bạn muốn xem gì thêm?"}
+    for now in (
+        questions(article, PACK, other),
+        questions(article, PACK, DOUBTS[:2]),
+        questions(article, PACK),
+        questions(changed, PACK, DOUBTS),
+    ):
+        assert answer_to(review, now) is None
+    # Nothing stored, the form from before the stamps, and no form at all.
+    for old in (None, "", answer, "[]", "Bài này hay.", "[" * 100_000, '{"answer": 5}'):
+        assert answer_to(old, asked) is None, old
+    monkeypatch.setattr("src.application.rereading.READER", "soat-khac")
+    assert answer_to(review, asked) is None
+
+
+def test_what_an_older_answer_says_of_the_claims_stays_readable() -> None:
+    found = said((2, "nguoc", "sai"))
+    want = (Problem("reread_opposite", "claims.1", f"“sai”: {CODES['reread_opposite']}"),)
+    with_doubts = json.dumps(json.loads(found) | {"doubts": [{"k": 0, "broken": True}]})
+    for review in (found, with_doubts, stamped(found, "x"), stamped(with_doubts, "x")):
+        assert of_claims(review, 3) == want
+    for nothing in (None, "", "Bài này hay.", said(), stamped(said(), "x"), said(last=2)):
+        assert of_claims(nothing, 3) == ()
+
+
+def test_a_doubt_leaves_its_code_whoever_decides_it() -> None:
+    assert [(item.code, item.at) for item in waiting(DOUBTS)] == [
+        ("doubt_money", "claims.1.advice"),
+        ("doubt_time", "summary.text"),
+        ("doubt_heavy", "limitations.0"),
+    ]
+    passed = cleared(weighed(False, True, False), DOUBTS)
+    assert [(item.code, item.at) for item in passed] == [
+        ("cleared_money", "claims.1.advice"),
+        ("cleared_heavy", "limitations.0"),
+    ]
+    assert cleared(weighed(True, True, True), DOUBTS) == ()

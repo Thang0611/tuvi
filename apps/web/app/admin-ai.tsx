@@ -2,7 +2,7 @@
 
 import {useCallback,useState} from "react";
 import {number,when,type Staff} from "../lib/admin";
-import {aiApi,budgetState,cents,dollars,fitsReader,gateText,problemNames,reasonNames,type AiBoard,type AiModel,type AiSettings,
+import {aiApi,budgetState,cents,dollars,fitsReader,gateText,isDoubt,problemNames,reasonNames,type AiBoard,type AiModel,type AiSettings,
   type AiTrial,type AiWeek} from "../lib/ai";
 import {places} from "../lib/knowledge";
 import {allStatements,palaces,stateNames,subjectText,topicNames,type SubjectId} from "../lib/readings";
@@ -62,13 +62,17 @@ export function AiArea({staff,sessionLost,guarded}:Shared & {staff:Staff}) {
   </>;
 }
 
+const faults=(week:AiWeek)=>week.problems.filter(({code})=>!isDoubt(code));
+const doubts=(week:AiWeek)=>week.problems.filter(({code})=>isDoubt(code));
+
 function Status({data}:{data:AiBoard}) {
   const {settings,month,queue,week,week_questions:questions}=data;
   const {share,level}=budgetState(data);
   const [model,reader]=[settings.model,settings.reader].map(id=>data.models.find(item=>item.id===id));
   const lists=([["Vì sao bài dừng",tally(week.reasons,reasonNames)],["Vì sao câu hỏi dừng",tally(questions.reasons,reasonNames)],
-    ["Lỗi máy bắt được trong bài viết",tally(week.problems,problemNames)],
-    ["Lỗi máy bắt được trong lời đáp",tally(questions.problems,problemNames)]] as [string,string[]][])
+    ["Lỗi máy bắt được trong bài viết",tally(faults(week),problemNames)],
+    ["Lỗi máy bắt được trong lời đáp",tally(faults(questions),problemNames)],
+    ["Chỗ máy nghi, người đọc lại quyết",tally([...doubts(week),...doubts(questions)],problemNames)]] as [string,string[]][])
     .filter(([,lines])=>lines.length>0);
   const facts:[string,string][]=[
     ["Mô hình viết",model?.name??`${settings.model}, bản này không có`],

@@ -11,7 +11,7 @@ import os
 import re
 import signal
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from random import uniform
@@ -45,8 +45,12 @@ from src.application.rereading import (
     READER,
     READER_PROMPT,
     VERDICTS,
+    answer_to,
+    cleared,
     faults,
     questions,
+    stamped,
+    waiting,
     without,
 )
 from src.domain.knowledge.verify import Problem, form, verify
@@ -93,7 +97,7 @@ class Job:
     lease: UUID
     pack: Mapping[str, Any]
     draft: str | None
-    # What the reader said about this draft, once it said so in the asked form.
+    # What the reader said about this draft, once it said so in the asked form, with its stamp.
     review: str | None
 
 
@@ -185,7 +189,7 @@ def _work(hand: Hand, job: Job) -> str:
                 return _finish(hand, lease, "canceled", verdict.outside)
             article, problems, last = verdict.article, verdict.problems, "failed_check"
             if article is not None:
-                job, problems = _reread(hand, job, article)
+                job, problems = _reread(hand, job, article, verdict.doubts)
                 if problems:
                     # One claim may be all there is to say to a question, and it says so itself.
                     least = LEAST_LEFT if job.answers == 2 else ENOUGH
@@ -275,27 +279,42 @@ def _write(hand: Hand, job: Job, problems: Iterable[Problem]) -> Reply:
     )
 
 
-def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tuple[Problem, ...]]:
-    """What a second model finds wrong with an article that passed the check."""
-    claims = len(article["claims"])
-    if job.review is None:
+def _reread(
+    hand: Hand, job: Job, article: Mapping[str, Any], doubts: Sequence[Problem]
+) -> tuple[Job, tuple[Problem, ...]]:
+    """What a second model finds wrong with an article that passed the check, doubts and all."""
+    lease = job.id, job.lease
+    asked = questions(article, job.pack, doubts)
+
+    def found(review: str | None) -> tuple[Problem, ...] | None:
+        answer = answer_to(review, asked)
+        return None if answer is None else faults(answer, len(article["claims"]), doubts)
+
+    # An answer to other questions, left by another build, judges nothing here. Ask again.
+    wrong = found(job.review)
+    if wrong is None:
         model = hand.models.get(job.reader or "")
         if not pairs(hand.models.get(job.model), model):
-            raise _Stop(_finish(hand, (job.id, job.lease), "canceled", "off"))
-        asked = Call(READER_PROMPT, questions(article, job.pack), READ_TOKENS, job.timeout,
-                     VERDICTS)  # fmt: skip
+            raise _Stop(_finish(hand, lease, "canceled", "off"))
+        if doubts:
+            _note(hand, lease, waiting(doubts))
+
+        def kept(answer: str) -> str | None:
+            review = stamped(answer, asked)
+            return review if found(review) is not None else None
+
         reply = _ask(
             hand,
             job,
             model,
-            asked,
+            Call(READER_PROMPT, asked, READ_TOKENS, job.timeout, VERDICTS),
             (READER, "reread"),
             """
             UPDATE tuvi.readings SET state='validating',
                 encrypted_review=tuvi.profile_encrypt(%(text)s,%(key)s)
             WHERE id=%(id)s AND lease_token=%(lease)s AND finished_at IS NULL
             """,
-            lambda text: text if faults(text, claims) is not None else None,
+            kept,
         )
         if reply.stop != "done":
             # An article nobody has read is not shown. The article is kept and the reader is
@@ -304,11 +323,14 @@ def _reread(hand: Hand, job: Job, article: Mapping[str, Any]) -> tuple[Job, tupl
             # A reader that answers and never judges is no silent line: asked for again and again,
             # such an article would cost only us.
             why = "refused" if reply.stop == "refusal" else "failed_check"
-            raise _Stop(_later(hand, (job.id, job.lease), job.attempt, why))
+            raise _Stop(_later(hand, lease, job.attempt, why))
         job = replace(job, review=reply.text)
-    found = faults(job.review or "", claims)
-    assert found is not None
-    return job, found
+        wrong = found(job.review)
+    answer = answer_to(job.review, asked)
+    assert answer is not None and wrong is not None  # kept() let no other answer through.
+    if passed := cleared(answer, doubts):
+        _note(hand, lease, passed)
+    return job, wrong
 
 
 def _ask(

@@ -33,7 +33,15 @@ from src.application.reading import (
     subject,
     units_of,
 )
-from src.application.rereading import READER, faults
+from src.application.rereading import (
+    READER,
+    answer_to,
+    cleared,
+    faults,
+    of_claims,
+    questions,
+    waiting,
+)
 from src.application.shop import PAID_PER_DAY, refusal
 from src.domain.knowledge.verify import ANSWER, SHAPE, Problem, form, verify
 
@@ -604,10 +612,17 @@ def _found(row: Row[Any]) -> tuple[Problem, ...]:
 def _problems(draft: str, pack: str, review: str | None) -> tuple[Problem, ...]:
     """The check gives the same answer every time, so its findings are not stored. A board that is
     open asks every few seconds, though, and a long draft takes a while."""
-    verdict = verify(draft, json.loads(pack))
-    if verdict.article is None or review is None:
+    facts = json.loads(pack)
+    verdict = verify(draft, facts)
+    if verdict.article is None:
         return verdict.problems
-    return faults(review, len(verdict.article["claims"])) or ()
+    claims, doubts = len(verdict.article["claims"]), verdict.doubts
+    answer = answer_to(review, questions(verdict.article, facts, doubts))
+    found = None if answer is None else faults(answer, claims, doubts)
+    if answer is not None and found is not None:
+        return found + cleared(answer, doubts)
+    # Nobody judged these doubts. What an older answer says of the claims still holds.
+    return of_claims(review, claims) + waiting(doubts)
 
 
 def _article(row: Row[Any], pack: Mapping[str, Any], gone: set[str]) -> dict[str, Any] | None:
