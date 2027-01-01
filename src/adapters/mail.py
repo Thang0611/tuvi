@@ -29,11 +29,8 @@ from threading import Event, Timer
 from typing import Protocol, Self
 from uuid import UUID
 
-# No real mail yet: nobody has decided who carries it. An account cannot have another address
-# either, by a constraint in the database, so both are opened together.
-DOMAIN = "example.test"
-# The address as that constraint has it. Nothing that ends a line or starts another address fits.
-_TO = re.compile(r"([a-z0-9][a-z0-9._+-]{0,63})@" + re.escape(DOMAIN))
+from src.application.accounts import email
+
 _LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _BARE = rf"[a-z0-9]+(?:[._+-][a-z0-9]+)*@{_LABEL}(?:\.{_LABEL})+"
 _FROM = re.compile(rf'(?P<name>[^<>@",;:\\]{{1,60}}) <(?P<named>{_BARE})>|(?P<bare>{_BARE})')
@@ -73,9 +70,15 @@ Tệp được giữ {days} ngày kể từ lúc tạo xong. Sau đó bạn có 
 
 
 def recipient(text: str) -> Address | None:
-    """None for an address that gets no mail."""
-    found = _TO.fullmatch(text)
-    return Address(username=found[1], domain=DOMAIN) if found else None
+    """None for an address that gets no mail: only those who may have an account do. Nothing that ends
+    a line or starts another address fits."""
+    try:
+        if email(text) != text:
+            return None
+    except ValueError:
+        return None
+    name, _, domain = text.partition("@")
+    return Address(username=name, domain=domain)
 
 
 def sender(text: str) -> Address:

@@ -582,3 +582,5 @@ S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so ha
 **Đăng nhập Google (FR-18), phiên chính:** `src/adapters/google.py`, `apps/api/google.py`, `0020_google.py`, `ops/nginx.google.conf`, `compose.google.yaml`, `apps/web/app/dang-nhap/google/`, `apps/web/app/google-link.tsx`. Cổng chuyển tiếp đã hỏi Google thật bằng mã bịa và nhận 401. Chưa thử với một OAuth client thật vì chưa có.
 
 **Còn thiếu so với phiếu:** hỏi đáp AI cho hai người (FR-46), điểm và biểu đồ so sánh, Ngọc Hạp và Lục Diệu trong chọn ngày, mẫu báo cáo hai người. Ý chính 64 quẻ do phiên chính tự viết, chưa đối chứng.
+
+**Danh sách người được mời, phiên chính, 01/01/2027:** `ACCOUNT_EMAILS` quyết định ai có tài khoản và nhận thư, mặc định chỉ `example.test`. Ghi `src/application/accounts.py`, `src/adapters/mail.py`, `0021_real_addresses.py`, `compose.accounts.yaml`, `compose.mail.yaml`, OpenAPI 1.22.1. Google thật đã nhận OAuth client và hai địa chỉ quay về. Dịch vụ thư thật đã nhận thư từ mã của trang, chưa nối vào `worker-mail`. Production vẫn tắt tài khoản.

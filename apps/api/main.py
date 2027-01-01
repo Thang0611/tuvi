@@ -41,6 +41,7 @@ from apps.api.settings import Settings
 from src.adapters.google import Google
 from src.adapters.knowledge import Shelf
 from src.adapters.usage import Usage
+from src.application.accounts import invited
 from src.application.shop import Bank, shop_key
 from src.application.system_health import Health
 
@@ -108,6 +109,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
         settings.environment not in {"local", "test"} or settings.dev_http_enabled
     ):
         raise ValueError("S05 requires the local/test TLS overlay")
+    if accounts_enabled:
+        invited()
     google_flag = os.getenv("GOOGLE_ENABLED", "0")
     if google_flag not in {"0", "1"} or (google_flag == "1" and not accounts_enabled):
         raise ValueError("Invalid GOOGLE_ENABLED")

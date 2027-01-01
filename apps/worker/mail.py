@@ -25,6 +25,7 @@ import psycopg
 
 from apps.worker.runtime import event, run_cli
 from src.adapters.mail import PATIENCE, Down, Line, Post, Rejected, letter, recipient, sender
+from src.application.accounts import invited
 from src.application.profiles import NOTICES
 
 # Seconds before each further attempt. After the last one the mail is given up.
@@ -75,6 +76,7 @@ class Desk:
             secrets.append(raw.decode("ascii").strip())
         password, key = secrets
         by = sender(os.getenv("MAIL_FROM", ""))
+        invited()
         alive = Path(os.getenv("MAIL_ALIVE", ALIVE))
         return cls(host, password, key, site, by, Line.load(), alive)
 

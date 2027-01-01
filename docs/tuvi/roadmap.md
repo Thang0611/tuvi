@@ -96,7 +96,7 @@ Hiện mã chỉ cho tài khoản chạy ở `local` và `test`. Hồ sơ khách
 
 | Việc | Đạt khi |
 |---|---|
-| Kho sao lưu ngoài máy chủ và thử phục hồi thật từ kho đó | Phục hồi trên máy sạch, so đủ số dòng, đo thời gian. Mã đã có, chờ chủ dự án tạo kho |
+| Kho sao lưu ngoài máy chủ và thử phục hồi thật từ kho đó | Xong 01/01/2027: kho đã bật, phục hồi từ kho vào một project riêng mất 60 giây, số dòng và kho sách khớp |
 | Khóa `backup_key`, `ticket_key`, `profile_key` cất ngoài máy chủ | Chủ dự án xác nhận đã cất |
 | Thư thật: xác minh tên miền gửi, mã đăng ký, mã lấy lại mật khẩu | Nhận được ở ít nhất ba nhà cung cấp hộp thư phổ biến, không vào thư rác |
 | Vai trò cơ sở dữ liệu riêng cho `worker-mail`. Nay nó dùng chung `tuvi_worker`, nên đổi được trạng thái bài và báo cáo dù không có khóa mở nội dung | Chỉ đọc `mails`, `reports` và sửa `mails`. Làm cùng lúc mở thư thật, vì thêm vai trò phải chạy tay một lệnh trên production |

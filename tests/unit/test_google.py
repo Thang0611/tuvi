@@ -263,6 +263,13 @@ class GoogleTest(AccountCase):
         for email, sure in ((self.email(), False), ("nguoi@example.com", True), ("", True)):
             back = self.away(client, uuid4().hex, email, email_verified=sure)
             self.assertEqual(self.finish(client, back), (422, "GOOGLE_EMAIL"))
+        with patch.dict("os.environ", {"ACCOUNT_EMAILS": "nguoi@mail.example.com"}):
+            back = self.away(client, uuid4().hex, "ai.do@mail.example.com")
+            self.assertEqual(self.finish(client, back), (422, "GOOGLE_EMAIL"))
+            back = self.away(client, uuid4().hex, "Nguoi@mail.example.com")
+            self.assertEqual(self.finish(client, back)[0], 200)
+            self.assertEqual(client.get("/v1/me").json()["email"], "nguoi@mail.example.com")
+            client.cookies.clear()
         FakeGoogle.down = True
         back = self.away(client, uuid4().hex, self.email())
         self.assertEqual(self.finish(client, back), (503, "GOOGLE_UNAVAILABLE"))

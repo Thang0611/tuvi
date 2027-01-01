@@ -51,7 +51,7 @@ export function StaffRoles({sessionLost,guarded}:Shared) {
     </ul>}
     <h3>Đặt vai trò</h3>
     <form method="post" data-admin-roles-form="" onSubmit={submit}>
-      <label>Email đã xác minh<input type="email" name="email" required maxLength={77} value={chosen.email}
+      <label>Email đã xác minh<input type="email" name="email" required maxLength={254} value={chosen.email}
         autoComplete="off" onChange={event=>setChosen({...chosen,email:event.currentTarget.value})}/></label>
       <fieldset className="admin-checks">
         <legend>Vai trò. Bỏ hết để rút quyền</legend>

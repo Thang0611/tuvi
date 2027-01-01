@@ -1,6 +1,7 @@
 """Account input validation and password handling for S05."""
 
 import asyncio
+import os
 import re
 import secrets
 from concurrent.futures import ThreadPoolExecutor
@@ -26,12 +27,29 @@ _password_threads = ThreadPoolExecutor(max_workers=2, thread_name_prefix="tuvi-p
 _dummy = PasswordRecord(b"\0" * 16, b"\0" * 32)
 
 
+# The same shape as the constraint in the database.
+_DOMAIN = r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}"
+_ADDRESS = re.compile(rf"[a-z0-9][a-z0-9._+-]{{0,63}}@({_DOMAIN})")
+_LONGEST = 254
+
+
+def invited() -> frozenset[str]:
+    """Whole addresses and whole domains, with commas between. Only made-up people by default."""
+    given = os.getenv("ACCOUNT_EMAILS", "example.test").lower().split(",")
+    names = frozenset(name.strip() for name in given if name.strip())
+    if not all(_ADDRESS.fullmatch(name) or re.fullmatch(_DOMAIN, name) for name in names):
+        raise ValueError("Invalid ACCOUNT_EMAILS")
+    return names
+
+
 def email(value: object) -> str:
-    if not isinstance(value, str) or not value.isascii() or len(value) > 77:
-        raise ValueError("Invalid test email")
+    """Of somebody who may have an account."""
+    if not isinstance(value, str) or not value.isascii() or len(value) > _LONGEST:
+        raise ValueError("Invalid email")
     address = value.strip().lower()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9._+-]{0,63}@example[.]test", address) or ".." in address:
-        raise ValueError("Invalid test email")
+    found = _ADDRESS.fullmatch(address)
+    if not found or ".." in address or not {address, found[1]} & invited():
+        raise ValueError("Invalid email")
     return address
 
 

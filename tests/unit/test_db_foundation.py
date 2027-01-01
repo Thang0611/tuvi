@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0020_google"
+REVISION = "0021_real_addresses"
 
 
 class TemporaryPostgres(unittest.TestCase):

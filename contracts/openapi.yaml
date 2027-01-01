@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.22.0
+  version: 1.22.1
 paths:
   /health/live:
     get:
@@ -6158,7 +6158,7 @@ components:
         email:
           type: string
           format: email
-          pattern: '@example\.test$'
+          maxLength: 254
     AccountCredentials:
       type: object
       required:
@@ -6169,7 +6169,7 @@ components:
         email:
           type: string
           format: email
-          pattern: '@example\.test$'
+          maxLength: 254
         password:
           type: string
           minLength: 12
@@ -6184,7 +6184,7 @@ components:
         email:
           type: string
           format: email
-          pattern: '@example\.test$'
+          maxLength: 254
     AccountVerify:
       type: object
       required:
@@ -6195,7 +6195,7 @@ components:
         email:
           type: string
           format: email
-          pattern: '@example\.test$'
+          maxLength: 254
         code:
           type: string
           pattern: ^[0-9a-f]{32}$
@@ -6211,7 +6211,7 @@ components:
         email:
           type: string
           format: email
-          pattern: '@example\.test$'
+          maxLength: 254
         code:
           type: string
           pattern: ^[0-9a-f]{32}$
@@ -6661,7 +6661,7 @@ components:
       properties:
         email:
           type: string
-          maxLength: 77
+          maxLength: 254
         roles:
           type: array
           uniqueItems: true

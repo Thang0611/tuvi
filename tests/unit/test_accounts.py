@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import psycopg
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -15,6 +16,7 @@ from apps.api.accounts import router
 from apps.api.observability import RequestLog
 from apps.api.settings import Settings
 from src.adapters.database import Database
+from src.application import accounts as auth
 from tests.unit.test_db_foundation import TemporaryPostgres
 
 HEADER = {"X-Tuvi-Account": "1"}
@@ -186,3 +188,40 @@ class AccountTest(TemporaryPostgres):
         self.assertEqual(
             self.admin.execute("SELECT email FROM tuvi.accounts").fetchall(), [(EMAIL,)]
         )
+
+
+@pytest.mark.parametrize(
+    ("invited", "taken", "refused"),
+    [
+        (None, ["a@example.test"], ["a@example.com", "a@sub.example.test"]),
+        ("", [], ["a@example.test"]),
+        ("An@Example.com", ["an@example.com", " AN@example.com "], ["b@example.com"]),
+        ("example.org,a@b.example.com", ["x@example.org", "a@b.example.com"], ["x@a.example.org"]),
+        (
+            "example.org",
+            [],
+            ["a..b@example.org", "@example.org", "a@example.org\nb", "á@example.org"],
+        ),
+    ],
+)
+def test_who_may_have_an_account(
+    monkeypatch: pytest.MonkeyPatch, invited: str | None, taken: list[str], refused: list[str]
+) -> None:
+    if invited is None:
+        monkeypatch.delenv("ACCOUNT_EMAILS", raising=False)
+    else:
+        monkeypatch.setenv("ACCOUNT_EMAILS", invited)
+    for address in taken:
+        assert auth.email(address) == address.strip().lower()
+    for address in refused:
+        with pytest.raises(ValueError):
+            auth.email(address)
+
+
+@pytest.mark.parametrize("wrong", ["*", "@example.com", "a b@example.com", "com", "a@", "x;y.com"])
+def test_a_wrong_list_of_addresses_stops_the_start(
+    monkeypatch: pytest.MonkeyPatch, wrong: str
+) -> None:
+    monkeypatch.setenv("ACCOUNT_EMAILS", wrong)
+    with pytest.raises(ValueError, match="ACCOUNT_EMAILS"):
+        auth.invited()

@@ -129,11 +129,11 @@ export function AccountAccess({ended,onLogin,onReset}:{
 
   return <section className="account-card" aria-label={labels[mode]}>
     <h2>{labels[mode]}</h2>
-    <p>Chỉ dùng tài khoản thử có địa chỉ email @example.test.</p>
+    <p>Đây là bản thử. Chỉ địa chỉ thử @example.test và địa chỉ đã được mời mới dùng được.</p>
     {notice && <p role="status" tabIndex={-1} ref={told}>{notice}</p>}
     <form method="post" data-account-form={mode} onSubmit={submit}>
       <label>Email thử
-        <input type="email" name="email" autoComplete="username" required maxLength={77}
+        <input type="email" name="email" autoComplete="username" required maxLength={254}
           value={email} onChange={event=>setEmail(event.currentTarget.value)}/>
       </label>
       {hasCode && <label>{mode==="verify"?"Mã xác minh":"Mã khôi phục"}

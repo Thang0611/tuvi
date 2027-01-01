@@ -1,7 +1,7 @@
 # S10 opt-in: the mail that says a report is there. Layer after compose.reports.yaml. Without it
 # reports work as before and their page says nothing about mail.
 # Needs the secret files mail_key (ops/scripts/init-secrets.py --add-s10) and mail_password
-# (--add-mail). No real people yet: accounts only take addresses at example.test.
+# (--add-mail). Only those in ACCOUNT_EMAILS get mail, as in compose.accounts.yaml.
 services:
   api:
     environment:
@@ -20,6 +20,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:?set APP_ENV}
       BUILD_SHA: ${BUILD_SHA:-}
+      ACCOUNT_EMAILS: ${ACCOUNT_EMAILS:-example.test}
       MAIL_HOST: ${MAIL_HOST:?set the mail server}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_TLS: ${MAIL_TLS:-starttls}

@@ -3,6 +3,8 @@ services:
   api:
     environment:
       ACCOUNTS_ENABLED: "1"
+      # Who may have one: addresses and domains, with commas between.
+      ACCOUNT_EMAILS: ${ACCOUNT_EMAILS:-example.test}
     secrets: [profile_key]
   web:
     build:

@@ -128,6 +128,15 @@ def test_an_address_that_gets_nothing(address: str) -> None:
     assert recipient(address) is None
 
 
+def test_only_invited_real_addresses_get_mail(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ACCOUNT_EMAILS", "lan.tran@mail.example.com, example.test")
+    for address in ("lan.tran@mail.example.com", "a@example.test"):
+        to = recipient(address)
+        assert to and to.addr_spec == address
+    for address in ("b@mail.example.com", "lan.tran@mail.example.com\r\nBcc: b@example.test"):
+        assert recipient(address) is None
+
+
 def test_odd_but_allowed_addresses_stay_one_address() -> None:
     for address in (
         "a@example.test",
