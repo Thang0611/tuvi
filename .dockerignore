@@ -25,6 +25,8 @@
 !db/staff.py
 !db/knowledge.py
 !db/tickets.py
+!db/pages.py
+!db/pages/*.md
 !db/migrations/env.py
 !db/migrations/versions/*.py
 !apps/api/*.py

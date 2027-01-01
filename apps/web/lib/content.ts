@@ -39,6 +39,17 @@ export function parseContent(slug:Topic | null, value:unknown): Example | Page |
   return {is_example:true,version,palaces};
 }
 
+/** The text of a page: a line that starts with "## " is a heading, lines that start with "- " are a list. */
+export type Block = {kind:"heading" | "text"; text:string} | {kind:"list"; items:string[]};
+export function blocks(body:string): Block[] {
+  return body.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).map((part):Block => {
+    const lines = part.split("\n");
+    if (lines.length === 1 && part.startsWith("## ")) return {kind:"heading",text:part.slice(3).trim()};
+    if (lines.every(line => line.startsWith("- "))) return {kind:"list",items:lines.map(line => line.slice(2).trim())};
+    return {kind:"text",text:part};
+  });
+}
+
 export async function relayContent(slug:string | null, send:typeof fetch = fetch) {
   const headers = new Headers({"Cache-Control":"no-store","X-Request-ID":crypto.randomUUID()});
   const failure = (status:404 | 503) => {

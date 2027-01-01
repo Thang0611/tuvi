@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseContent, relayContent, topics } from "./content.ts";
+import { blocks, parseContent, relayContent, topics } from "./content.ts";
 
 const palaces = Array.from({length:12}, (_,i) => ({name: "Cung " + i, stars: ["Sao thử"]}));
 const example = {is_example:true, version:2, palaces};
@@ -67,3 +67,10 @@ for (const alias of [" Mệnh ", "Mệnh".normalize("NFD"), "Tài   Bạch", "M�
     assert.equal(parseContent(null, sample), null);
   });
 }
+
+test("A page has headings, lists and text, and nothing of it is markup", () => {
+  assert.deepEqual(blocks("Mở đầu\n\n## Mục\n\n- Một\n- Hai\n\n\n<b>chữ</b>\n- không phải danh sách\n"),[
+    {kind:"text",text:"Mở đầu"},{kind:"heading",text:"Mục"},{kind:"list",items:["Một","Hai"]},
+    {kind:"text",text:"<b>chữ</b>\n- không phải danh sách"},
+  ]);
+});

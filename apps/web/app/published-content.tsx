@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { endpoint, parseContent, topics, type Palace, type Topic } from "../lib/content";
+import { blocks, endpoint, parseContent, topics, type Palace, type Topic } from "../lib/content";
 import { Icon } from "./symbols";
 
 function Chart({palaces}:{palaces:Palace[]}) {
@@ -71,7 +71,11 @@ export function PublishedContent({slug}:{slug:Topic|null}) {
     </>}
     {typeof result === "object" && <>
       <p className="version">Phiên bản {result.version}</p>
-      {"palaces" in result ? <Chart palaces={result.palaces} /> : <div className="copy">{result.body}</div>}
+      {"palaces" in result ? <Chart palaces={result.palaces} /> : <div className="copy">
+        {blocks(result.body).map((block,i) => block.kind === "heading" ? <h2 key={i}>{block.text}</h2>
+          : block.kind === "list" ? <ul key={i}>{block.items.map((item,j) => <li key={j}>{item}</li>)}</ul>
+          : <p key={i}>{block.text}</p>)}
+      </div>}
     </>}
   </article>;
 }

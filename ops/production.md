@@ -31,7 +31,7 @@ Lập lá số, đối chiếu, xem năm, xuất ảnh và tổng quan miễn ph
 | `ACCOUNTS_ENABLED` | `compose.accounts.yaml` | Chưa gửi được thư thật. Mã xác minh nằm dạng rõ trong bảng thử. API từ chối khởi động nếu bật |
 | `ADMIN_ENABLED` | `compose.admin.yaml` | Cần tài khoản. Cổng vào cũng chặn `/quan-tri` và `/v1/admin` |
 | Worker `worker-readings` | `compose.readings.yaml` | Bài luận AI gắn với hồ sơ, nên cần tài khoản. QA-03 đã đạt, nhưng tỷ lệ bài bị chặn nhầm còn trên 2% và chủ dự án chưa đọc thử 20 bài. Worker từ chối `production` |
-| `WRITER_ENABLED` | `compose.writer.yaml` | Nhà cung cấp hiện dùng chỉ được nhận ngày sinh do máy sinh. Cần nhà cung cấp chính thức trước khi gửi dữ liệu của khách. Danh sách mô hình ở production luôn rỗng |
+| `WRITER_ENABLED` | `compose.writer.yaml` | Chờ tài khoản khách mở. Chủ dự án quyết ngày 02/01/2027: giữ nhà cung cấp hiện dùng, không đợi tài khoản chính hãng. Khách phải đồng ý riêng trước khi gửi. Danh sách mô hình ở production hiện rỗng trong mã |
 | `WORKER_ENABLED` | Profile `workers` | Chưa có việc nào cho worker khi các phần trên còn tắt |
 | `DEV_HTTP_ENABLED` | `compose.dev-http.yaml` | Chỉ cho máy phát triển |
 
@@ -82,6 +82,14 @@ Phần tổng quan dưới lá số ghi "chưa có tài liệu" cho tới khi c�
 dc run --rm --no-deps -T migrate python -m db.knowledge import < GOI.json
 dc run --rm --no-deps migrate python -m db.knowledge publish TEN_BAN MA_GOI
 dc run --rm --no-deps migrate python -m db.knowledge off      # ngừng dùng sách
+```
+
+## Mười trang thông tin
+
+Nội dung nằm ở `db/pages/`. Sau mỗi lần cập nhật, chạy lệnh dưới đây. Trang nào không đổi thì giữ nguyên, trang đổi thì thành phiên bản mới, bản cũ vẫn lưu.
+
+```sh
+dc run --rm --no-deps migrate python -m db.pages 'ai cho đăng, theo quyết định nào'
 ```
 
 ## Phiếu phản ánh

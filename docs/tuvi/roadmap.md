@@ -149,7 +149,7 @@ Tiền AI ước tính cho một lá số trọn gói khoảng 0,3 USD: 11 bài 
 | Hoàn tiền | Trường hợp, thời hạn, cách hoàn (Điều 10, 16). Quy tắc về xu, gồm việc không đổi ra tiền mặt (Điều 10 khoản 3) | Phiên chính soạn theo mã đang chạy |
 | Giới thiệu, Hướng dẫn, Câu hỏi | Không bắt buộc | Phiên chính soạn |
 
-Bản nháp chỉ viết điều hệ thống thật sự làm, chỗ thiếu để dấu `[CẦN ĐIỀN]`, và không công bố khi chưa có người đồng ý.
+**Mười trang đã soạn ngày 02/01/2027** ở `db/pages/`, đăng bằng `python -m db.pages`. Trang chỉ viết điều hệ thống thật sự làm. Trang Thông tin đơn vị ghi "đang cập nhật" cho tới khi có giấy đăng ký. Chủ dự án chưa đọc từng trang. Mỗi lần mở thêm một phần thì sửa trang Quyền riêng tư và Giới thiệu trong cùng commit.
 
 Cần hỏi người có chuyên môn, tôi chưa kiểm chứng được: dịch vụ luận giải tử vi có bị coi là hoạt động mê tín không và phải ghi ngành nghề nào; xu trả trước có vướng quy định nào khác không; thuế của hộ kinh doanh bán nội dung số.
 
@@ -178,7 +178,7 @@ S16 đến S20 (P2) lập kế hoạch lại sau khi có khách trả tiền, v�
 | Công tắc trên production | Chỉ bật khi |
 |---|---|
 | Tài khoản | Bước 3 đủ, kho sao lưu ngoài đã phục hồi thử, trang Quyền riêng tư và Điều khoản đã công bố |
-| AI | Tài khoản đã mở, bước 4 đủ, chủ dự án cho phép gửi dữ liệu khách tới nhà cung cấp chính thức |
+| AI | Tài khoản đã mở, khách đồng ý riêng, trang Quyền riêng tư ghi rõ bên nhận. Chủ dự án quyết ngày 02/01/2027: dùng tiếp nhà cung cấp hiện tại. Bước 4 còn thiếu thì mở cho người được mời trước |
 | PDF | S10 đạt, AI đã mở |
 | Cửa hàng | AI và PDF đã mở, thông báo đã được xác nhận, SePay nhận ngành hàng, chủ dự án cho phép thu tiền thật |
 

@@ -584,3 +584,5 @@ S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so ha
 **Còn thiếu so với phiếu:** hỏi đáp AI cho hai người (FR-46), điểm và biểu đồ so sánh, Ngọc Hạp và Lục Diệu trong chọn ngày, mẫu báo cáo hai người. Ý chính 64 quẻ do phiên chính tự viết, chưa đối chứng.
 
 **Danh sách người được mời, phiên chính, 01/01/2027:** `ACCOUNT_EMAILS` quyết định ai có tài khoản và nhận thư, mặc định chỉ `example.test`. Ghi `src/application/accounts.py`, `src/adapters/mail.py`, `0021_real_addresses.py`, `compose.accounts.yaml`, `compose.mail.yaml`, OpenAPI 1.22.1. Google thật đã nhận OAuth client và hai địa chỉ quay về. Dịch vụ thư thật đã nhận thư từ mã của trang, chưa nối vào `worker-mail`. Production vẫn tắt tài khoản.
+
+**Mười trang thông tin và luật làm việc mới, phiên chính, 02/01/2027:** `db/pages.py`, `db/pages/`, `apps/web/lib/content.ts`, `apps/web/app/published-content.tsx`, `AGENTS.md`, `ops/production.md`. Chờ chủ dự án: đọc mười trang, cho thông tin đăng ký kinh doanh. Tiếp theo: bước 3 của lộ trình, mở tài khoản trên production cho người được mời. Còn thiếu: xóa cả tài khoản, thư mã xác minh thật, vai trò riêng của `worker-mail`.

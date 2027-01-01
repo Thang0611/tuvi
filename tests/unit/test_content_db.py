@@ -4,10 +4,13 @@ import asyncio
 import os
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import psycopg
 
+from apps.api.content import PAGE_SLUGS, Page
+from db.pages import pages, publish
 from src.adapters.database import Database
 from tests.unit import test_db_foundation as foundation
 
@@ -49,6 +52,20 @@ class ContentTest(foundation.TemporaryPostgres):
                 first.execute(REVIEW, (*key, 1, "publish", "qa"))
                 second.execute(REVIEW, (*key, 1, "withdraw", "qa"))
             self.assertEqual(reader.execute(READ, key).fetchall(), [])
+
+    def test_the_pages_of_the_repository_are_published_once(self) -> None:
+        where = {"host": self.socket, "secret": Path(self.socket) / "migrator"}
+        with self.connect("tuvi_api") as reader, TemporaryDirectory() as folder:
+            for slug, page in pages().items():
+                Path(folder, slug + ".md").write_text(f"# {page['title']}\n\n{page['body']}\n")
+            first = publish("qa", Path(folder), **where)
+            self.assertEqual({line.split()[0] for line in first}, PAGE_SLUGS)
+            self.assertEqual(publish("qa", Path(folder), **where), [])
+            Path(folder, "don-vi.md").write_text("# Thông tin đơn vị\n\nBản mới\n")
+            changed = publish("qa", Path(folder), **where)
+            self.assertEqual([line.split()[0] for line in changed], ["don-vi"])
+            now = reader.execute("SELECT payload FROM tuvi.published_content WHERE slug='don-vi'")
+            self.assertEqual(now.fetchall(), [({"title": "Thông tin đơn vị", "body": "Bản mới"},)])
 
     def test_adapter_and_backup(self) -> None:
         async def read_page() -> None:
@@ -146,3 +163,14 @@ class DowngradeTest(foundation.TemporaryPostgres):
                 editor.execute("SELECT slug,version FROM tuvi.content_versions").fetchall(),
                 [("huong-dan", 1)],
             )
+
+
+def test_every_page_is_there_and_fits() -> None:
+    found = pages()
+    assert found.keys() == PAGE_SLUGS
+    for page in found.values():
+        Page.model_validate(page)
+        # A heading or a list stands alone, as apps/web/lib/content.ts reads it.
+        for part in page["body"].split("\n\n"):
+            lines = part.split("\n")
+            assert len(lines) == 1 or all(line.startswith("- ") for line in lines), part
