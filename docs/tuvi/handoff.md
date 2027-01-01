@@ -421,21 +421,55 @@ Hợp đồng trước phân công. Giữ OpenAPI, DB và sự kiện. Next.js A
   - Trang chủ lần đầu tải 227 KB và hiện chữ sau 264 ms. Lần sau chỉ tải lại trang, hiện chữ sau 132 ms. Đo từ chính máy chủ, nên khách thật sẽ chậm hơn.
   - Một phiếu phản ánh đi trọn vòng: gửi, tra mã từ máy khác, trả lời bằng lệnh, khách đọc được, xóa nội dung. Phiếu thử đã xóa.
 
-### S09 · Đề xuất, chờ chủ dự án quyết D07 và D08, 01/01/2027
+### S09 · Mua hàng ở chế độ thử, 01/01/2027
 
-Chưa viết mã. Đọc trang chính thức của hai cổng ngày 01/01/2027:
+Chủ dự án đã quyết D07 và D08, xem [decisions.md](decisions.md). Phạm vi: FR-57 đến FR-60, FR-64, FR-76 trừ gửi lại thông báo, và sổ xu của FR-61. Ngoài phạm vi: tiền thật, PDF, thư báo. Cửa hàng cần tài khoản khách, mà tài khoản chỉ chạy ở `local` và `test`, nên production chưa bán được dù bật cờ nào.
 
-| | SePay | payOS |
+Điều đã đọc ở SePay ngày 01/01/2027:
+
+- Tin báo ký HMAC SHA-256 trên giờ gửi và thân, lệch quá 5 phút thì bỏ [1]. Gửi lại tối đa 7 lần, mã giao dịch không đổi [2].
+- Danh sách giao dịch API v2 dùng mã khác với tin báo, nên ghép theo chiều, số tiền, mã tham chiếu và giờ [3]. Khoản gần giống mà không khớp hẳn thì để nhân viên xem, không tự cộng lần nữa.
+- **Sửa ghi chép trước:** SePay có hoàn tiền qua API, nhưng chỉ cho tài khoản doanh nghiệp ở VietinBank [4]. Bản này không dùng. Nhân viên chuyển khoản tay kèm mã hoàn, hệ thống đóng yêu cầu khi thấy khoản tiền ra.
+- Có chế độ thử với giao dịch giả [5]. Điều khoản không nhắc tử vi hay bói toán [6]. Không nhắc không có nghĩa là được phép, nên hỏi SePay trước khi bán thật.
+
+Hợp đồng đã chốt trước khi chia việc: migration `0014_shop`, OpenAPI 1.14.0 và ví dụ trong `contracts/examples`.
+
+Chỗ nối giữa các phần, cũng đã chốt:
+
+- `src/adapters/sepay.py` cho API: `received(raw, signature, timestamp, secret, now, account) -> Incoming`, lỗi `Refused(code)` với INVALID_SIGNATURE, VALIDATION_ERROR, WRONG_ACCOUNT. `Incoming` gồm `webhook, api, way, amount, reference, moment, codes, words`, đúng thứ tự tham số của `tuvi.book_transfer`.
+- `src/application/vietqr.py` cho API: `payload(bin, account, amount, content) -> str` và `matrix(text) -> tuple[str, ...]`.
+- Khóa mã hóa nội dung chuyển khoản: `shop_key`, suy từ `profile_key` bằng HMAC với nhãn `tuvi shop v1`. Worker đối soát ra được Internet nên không giữ `profile_key`.
+- Cờ và cấu hình: `SHOP_ENABLED`, `SHOP_BANK_BIN`, `SHOP_BANK_NAME`, `SHOP_ACCOUNT_NUMBER`, `SHOP_ACCOUNT_HOLDER`. Bí mật: `sepay_webhook` cho API, `sepay_token` cho worker, `shop_key` cho cả hai.
+- Đường trang: `/bang-gia`, `/mua`, `/don-hang`, `/don-hang/{id}`, `/vi-xu`. Trang quản trị nằm trong `/quan-tri` như cũ.
+
+| Phần | Người ghi | Tệp |
 |---|---|---|
-| Giá | 0 đồng cho 50 giao dịch mỗi tháng, gói sau từ 120.000 đồng mỗi tháng [1] | Gói miễn phí 1.000 giao dịch một năm qua BIDV ghi hạn 31/12/2026; không thấy bảng giá [2] |
-| Người đăng ký | Tài khoản ngân hàng cá nhân hoặc doanh nghiệp [1] | Cá nhân có căn cước [2] |
-| Báo tiền về | Mã giao dịch không đổi khi gửi lại, gửi lại tối đa 7 lần [3] | Có chữ ký HMAC; không thấy lời nào về gửi lại [4] |
-| Tra lại giao dịch để đối soát | Có [5] | Không thấy trên các trang đã đọc |
-| Hoàn tiền qua API | Không thấy | Không thấy |
-| Điều khoản nhắc tới tử vi, bói toán | Không | Không |
+| Dữ liệu, hợp đồng, API, tích hợp, tài liệu | Phiên chính | `db/migrations/versions/0014_shop.py`, `contracts/`, `src/application/{shop,staff}.py`, `src/adapters/{shop,readings,threads}.py`, `apps/api/`, `tests/unit/test_shop_db.py`, `tests/unit/test_shop_api.py`, `tests/unit/test_contracts.py`, `docs/`, `README.md` |
+| Cổng tiền, QR, đối soát, vận hành | Agent cổng tiền, worktree `s09-gateway` | `src/adapters/sepay.py`, `src/application/vietqr.py`, `apps/worker/shop.py`, `tests/unit/{test_sepay,test_vietqr,test_shop_worker}.py`, `compose.shop.yaml`, `ops/nginx-routes.conf`, `ops/scripts/init-secrets.py` và ca kiểm của chúng |
+| Trang khách | Agent trang khách, worktree `s09-web` | `apps/web/app/` trừ phần quản trị, `apps/web/lib/{shop,readings,threads}.ts` và ca kiểm |
+| Trang quản trị | Agent quản trị, worktree `s09-sales` | `apps/web/app/admin-sales.tsx`, `admin-panel.tsx`, `admin.css`, `apps/web/lib/{sales,admin}.ts` và ca kiểm |
+| Ca đi trọn từ trang tới dữ liệu | Phiên chính, sau khi ghép | `tests/stages/S09/` |
 
-- Đề xuất: SePay, vì tra lại được giao dịch khi mất tin báo, điều phiếu S09 bắt buộc. Phần nối cổng viết sau một lớp chung để đổi được. Hoàn tiền thì chủ dự án chuyển khoản tay, hệ thống ghi sổ khi thấy khoản tiền ra.
-- Chưa đọc: chi tiết chữ ký và môi trường thử của SePay, các điều 22 và 23 trong điều khoản. Đọc trước khi viết mã. Điều khoản không nhắc tới tử vi không có nghĩa là được phép; nên hỏi thẳng cổng trước khi bán.
-- Quyền mua nối vào chỗ đếm lượt có sẵn (`tuvi.turns`), không thêm hàng đợi.
+Kết quả ngày 01/01/2027:
 
-[1] https://sepay.vn/bang-gia.html · [2] https://payos.vn · [3] https://docs.sepay.vn/tich-hop-webhooks.html · [4] https://payos.vn/docs/tich-hop-webhook/kiem-tra-du-lieu-voi-signature · [5] https://docs.sepay.vn/api-giao-dich.html
+- Ba nhánh `work/s09-gateway`, `work/s09-sales`, `work/s09-web` đã xong và đã gộp. Không có xung đột.
+- Ca đi trọn S09 chạy trên Docker và Chromium với một ngân hàng giả: nhân viên mở bán, khách mua trọn lá số, trả tiền, đọc bài, nạp xu, mua câu hỏi, trả lại phần chưa dùng. Có thử câu trả lời bị mất giữa chừng, hai cửa sổ xác nhận cùng lúc, tin báo không tới, cơ sở dữ liệu ngừng, sao lưu rồi phục hồi. Chụp ở bốn bề rộng, đã xem bằng mắt ở 360 và 1440.
+- Bẻ thử 34 luật tiền trong `0014_shop`, từng luật một: bộ thử bắt được cả 34.
+- Rà soát độc lập phần máy chủ, một tác tử chỉ đọc: không có đường nào lấy được xu hay bài miễn phí. Năm điểm, xử lý như sau:
+  1. Worker nghỉ quá 3 ngày thì có thể sót khoản tiền mất tin. Đã sửa: luôn đọc lại từ lần đọc trọn gần nhất.
+  2. Một khách có hàng nghìn lá số giữ khóa tiền chung tới 1,3 giây. Đã sửa: nhả khóa rồi mới dựng câu trả lời, và chỉ mở đúng lá số của đơn.
+  3. Mua trọn, đọc một phần rồi trả phần còn lại thì rẻ hơn mua lẻ. Để chủ dự án chọn, xem mục 9 của S09 trong [decisions.md](decisions.md).
+  4. Bán câu hỏi lúc phần hỏi đáp đang tắt. Đã sửa: không báo giá.
+  5. Tiền ra không khớp yêu cầu hoàn nào thì không ai thấy. Đã sửa: hiện ở **Việc đang chờ**, và bỏ qua được khi đó là phí ngân hàng.
+  - Thêm một lời nhắc: worker viết bài dùng chung vai trò cơ sở dữ liệu với worker đối soát. Từ nay ghi tiền cần thêm `shop_key`, worker viết bài không có khóa này.
+- Hai lỗi tìm thấy khi ghép: hai người trả cùng số tiền trong cùng một giây mà ngân hàng không cho mã tham chiếu thì tiền vào nhầm đơn; bảng giá bị từ chối ở cổng vào. Đã sửa cả hai, có ca kiểm.
+
+Chưa kiểm được:
+
+- SePay thật. Cần tài khoản thử của chủ dự án để biết mã tham chiếu và giờ trong tin báo có trùng với danh sách hay không. Cách thử ở mục S09 của [README.md](../../README.md).
+- Quét mã QR bằng ứng dụng ngân hàng thật. Mã mới được đọc lại bằng hai bộ giải mã và so với một trang dựng VietQR khác.
+- Trình đọc màn hình, và trình duyệt khác Chromium.
+
+Trước khi bán thật: lời "Chế độ thử" là chữ viết sẵn trong trang và trường `test` luôn đúng, nên phải sửa mã mới bỏ được. Lời về tiền và xu ở `/bang-gia` cần chủ dự án đọc lại cùng các trang chính sách.
+
+[1] https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc · [2] https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook · [3] https://developer.sepay.vn/vi/sepay-api/v2/giao-dich/danh-sach · [4] https://developer.sepay.vn/vi/sepay-api/v2/hoan-tien · [5] https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh · [6] https://sepay.vn/terms-of-service.html

@@ -64,11 +64,14 @@ cp /noi/da/cat/ticket_key "$TUVI_SECRETS_DIR"/ && chmod 444 "$TUVI_SECRETS_DIR"/
 # Chỉ khi máy cũ có bật tài khoản:
 cp /noi/da/cat/profile_key "$TUVI_SECRETS_DIR"/ && chmod 444 "$TUVI_SECRETS_DIR"/profile_key
 python3 ops/scripts/init-secrets.py --add-s07              # tính lại reading_key từ profile_key
+# Chỉ khi máy cũ có ghép compose.shop.yaml:
+python3 ops/scripts/init-secrets.py --add-s09              # tính lại shop_key, sinh sepay_webhook mới
+python3 ops/scripts/init-secrets.py --add-sepay            # dán lại mã API của SePay
 ```
 
 Chưa ghép `compose.library.yaml` lúc này: thư mục sách chưa có trên máy mới, và lớp đó làm `backup` không khởi động được. Lấy lại kho sách trước, rồi mới ghép.
 
-`reading_key` không cần cất riêng. Nếu lệnh cuối báo "Thiếu tệp gốc hợp lệ cho postgres" thì lệnh đầu chưa chạy. Tạo chứng thư TLS như lần cài đầu. Rồi:
+`reading_key` và `shop_key` không cần cất riêng. `sepay_webhook` là khóa mới, nên phải dán lại vào webhook ở trang SePay; chưa dán thì tin báo bị từ chối và chỉ còn lượt đối soát ghi nhận tiền. Nếu lệnh cuối báo "Thiếu tệp gốc hợp lệ cho postgres" thì lệnh đầu chưa chạy. Tạo chứng thư TLS như lần cài đầu. Rồi:
 
 ```sh
 dc up -d --wait --no-deps postgres
@@ -136,11 +139,11 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 
    Trong lúc chạy, API, worker và tài khoản sao lưu không kết nối được. Quyền kết nối chỉ mở lại sau khi đã áp dụng danh sách xóa. Nếu lệnh lỗi giữa chừng, máy chủ mới vẫn đóng; bỏ nó và làm lại từ bước 3.
 
-5. Đọc dòng kết quả, ví dụ `reapplied=1 staff_revoked=3 accounts=4 profiles=2 revision=0013_threads`. `reapplied` là số hồ sơ bị xóa lại.
+5. Đọc dòng kết quả, ví dụ `reapplied=1 staff_revoked=3 accounts=4 profiles=2 revision=0014_shop`. `reapplied` là số hồ sơ bị xóa lại.
 6. Bật lại và kiểm tra.
 
    ```sh
-   dc up -d --wait api worker worker-monitor worker-readings backup
+   dc up -d --wait api worker worker-monitor worker-readings backup    # thêm shop-worker nếu có bán hàng
    ```
 
 7. Cấp lại quản trị viên đầu tiên từ máy chủ, rồi cấp lại vai trò cho từng người. Production chưa có tài khoản thì bỏ bước này.
@@ -155,6 +158,13 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
    2. Ở cùng thẻ đó, quay lui về bản đã phục vụ, hoặc chạy `dc run --rm --no-deps migrate python -m db.knowledge rollback TEN_BAN`.
    3. So sổ chi phí ở thẻ **AI** với hóa đơn của nhà cung cấp. Sổ thiếu phần sau bản sao lưu, nhiều nhất khoảng 15 phút; hạ trần nếu cần. Sau đó mới bật công tắc.
 
+9. Chỉ khi có bán hàng: đối chiếu tiền rồi mới mở bán lại. Cửa hàng **tự tạm ngưng** sau khi phục hồi.
+
+   1. Đọc lại danh sách giao dịch từ ngày của bản sao lưu: `dc run --rm --no-deps shop-worker python -m apps.worker.shop --since YYYY-MM-DD`. Mã thoát 1 nghĩa là còn khoản chưa ghi được, xem log rồi chạy lại. `shop-worker` cũng tự đọc lại từ lần đọc trọn gần nhất, lùi thêm 3 ngày. Lệnh này chỉ để biết ngay là đã đủ chưa.
+   2. Mở thẻ **Bán hàng**, xem các khoản chưa rõ. Khoản mang mã của một đơn đặt sau bản sao lưu sẽ nằm ở đây, vì đơn đó đã mất. Khách đặt lại thì gắn khoản tiền vào đơn mới, không thì hoàn tiền.
+   3. Xem **Tiền ra chưa khớp yêu cầu hoàn**. Khoản nào là tiền đã trả cho khách thì đó là lần hoàn làm sau bản sao lưu. Mở lại yêu cầu hoàn cho đơn đó, rồi gắn khoản tiền ra vào mã hoàn mới. Đừng chuyển tiền lần nữa.
+   4. Xong thì chuyển sang chế độ mở bán.
+
 ### Điều thay đổi sau khi phục hồi
 
 - Mọi phiên đăng nhập, mã xác minh, thiết bị tạo mã và vai trò nhân sự bị xóa có chủ ý. Người bị rút quyền sau thời điểm sao lưu không lấy lại được quyền.
@@ -163,6 +173,7 @@ Chỉ làm khi mất cơ sở dữ liệu. Muốn đảo một thay đổi quy t
 - Bản quy tắc đang phục vụ cũng về thời điểm sao lưu. Xem lại mục "Bản đang phục vụ" ngay sau khi bật.
 - Kho tri thức không phục vụ sách nào và công tắc AI tắt, cho tới khi làm xong bước 8. Bản phát hành cuối có thể phải phát hành lại nếu nó ra sau bản sao lưu.
 - Bài luận đang chờ viết lúc sao lưu bị dừng và khách được trả lượt.
+- Ví xu, đơn hàng và phần đã mở về thời điểm sao lưu. Xu đã tiêu sau đó trở lại ví, còn phần đã mở bằng số xu đó đóng lại. Tiền chuyển khoản sau bản sao lưu được ghi lại từ danh sách của SePay.
 - Ngày giờ sinh khách gửi kèm phiếu từ một bản nháp chưa lưu thành hồ sơ bị xóa khỏi phiếu, vì danh sách xóa không ghi bản nháp nào đã bị xóa. Lời nhắn của phiếu còn nguyên.
 - Khách mất phần lưu trong khoảng giữa bản sao lưu cuối và sự cố. Cần báo cho họ.
 

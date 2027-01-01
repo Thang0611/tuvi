@@ -74,7 +74,7 @@ Test DB dùng PostgreSQL server cục bộ với pg_config, initdb và pg_ctl c�
 
 ### Hợp đồng cho bước tích hợp
 
-- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0013_threads. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
+- [OpenAPI](contracts/openapi.yaml) và [ví dụ](contracts/examples/) mô tả API dự kiến. Live chỉ kiểm tiến trình. Ready kiểm DB và revision 0014_shop. Trả 503 trong giới hạn 2 giây khi DB lỗi hoặc schema lệch. Redis và worker độc lập. Proxy phải bảo vệ cả /internal/status và /v1/internal/status bằng HTTPS và xác thực nội bộ, kể cả khi PostgreSQL mất kết nối. Chặn đường vào trực tiếp, bỏ header nhận dạng do client tự gắn, lọc Authorization, Cookie, URL kết nối và bí mật khỏi log.
 - [Probe v1](contracts/events/worker-probe.v1.json) chỉ do bộ giám sát nội bộ phát 30 giây một lần. Worker gửi heartbeat 15 giây một lần, bỏ qua probe trùng ID hoặc quá 10 giây, chỉ ghi thời điểm thành công mới nhất và ID có TTL giới hạn. Đọc trạng thái gần nhất khi tải trang. Chưa có tín hiệu là starting, tín hiệu cũ từ 60 giây là degraded, từ 90 giây là unavailable khi broker còn quan sát được. Redis lỗi thì worker unknown. Không để thông tin cũ báo healthy.
 - [Bootstrap](db/bootstrap.sql) chạy một lần bằng quản trị viên trên cluster thử mới với DB tuvi trống. Cấp bí mật riêng từng tài khoản ngoài Git. Chỉ job migration nhận MIGRATION_DATABASE_URL từ kho bí mật. Chạy `uv run --frozen alembic -c db/alembic.ini upgrade head`. Phiên bản lưu ở tuvi.alembic_version. API, worker và backup chỉ đọc bảng phiên bản, không sở hữu schema. Downgrade nền thu hồi quyền, giữ vai trò và schema do bootstrap quản lý.
 - Ba Dockerfile dùng build context gốc. S00.04 bổ sung Compose cho hạ tầng và target migration. API và Worker có hướng dẫn riêng bên dưới. .env.example chỉ có địa chỉ mẫu. Không đưa cả tệp biến môi trường cho mọi dịch vụ. Xem [hướng dẫn S00.04](ops/local.md) trước khi khởi động hạ tầng.
@@ -254,7 +254,7 @@ Hai ca bắt buộc chạy vòng đời HTTPS trên Chromium và thử giao prob
 
 ## S01 · Trang chủ, lá số mẫu và thông tin
 
-Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0013_threads` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
+Dùng project local riêng như S00.07 hoặc S00.08. Build lại migrate, API và Web cùng phiên bản, chạy migration đến `0014_shop` và kiểm tra `/health/ready` trước khi mở trang chủ. HTTPS local vẫn cần chứng thư client. Các đường dẫn nội dung không yêu cầu tài khoản nội bộ.
 
 | Đường dẫn | Nội dung |
 |---|---|
@@ -278,7 +278,7 @@ Bài thử dùng project Docker cách ly, tạo bản nháp tổng hợp, kiểm
 
 D01 và D02 được duyệt thủ công theo [sổ quyết định](docs/tuvi/decisions.md). D03 đang chờ. Dùng project local/test riêng với mTLS theo S00.08 và mở trang chủ qua HTTPS. Chỉ nhập dữ liệu giả. [Miền đã đối chiếu](docs/tuvi/calendar-s02.md) gồm hai năm âm 2000 và 2023. Giờ Việt Nam 23:00–00:59 bị chặn. Khi chưa biết giờ, chọn “Chưa biết” để chỉ đổi ngày. Tạo lá số thật và thanh toán đều chưa mở.
 
-Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0013_threads, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
+Cơ sở dữ liệu mới được bootstrap với pgcrypto. Với DB thử đã có bootstrap S02, quản trị viên kiểm tra sao lưu và cấp riêng quyền EXECUTE cho tuvi_migrator trên hàm tuvi_crypto.pgp_sym_decrypt(bytea,text) như dòng cuối db/crypto.sql trước khi chạy migration S03. Không chạy lại toàn bộ bootstrap trên DB đó. Với volume cũ, ưu tiên tạo project thử mới. Nếu cần giữ DB thử cũ, quản trị viên phải sao lưu, kiểm tra chưa có schema tuvi_crypto hoặc extension pgcrypto, chạy db/crypto.sql một lần bằng psql với ON_ERROR_STOP=1 rồi áp dụng hai lệnh ALTER ROLE tuvi_api trong db/bootstrap.sql để tắt ghi tham số. Khi có xung đột, dừng và kiểm tra quyền. Khởi động lại API với kết nối mới sau migration. Kiểm tra revision 0014_shop, readiness và quyền. Không hạ migration khi còn nháp hoặc dấu hết hạn.
 
 POST /v1/charts/preview và /delete bên dưới đường dẫn đó nhận JSON cùng X-Tuvi-Preview bằng 1. Xem [hợp đồng](contracts/openapi.yaml). Trình duyệt giữ nội dung trong bộ nhớ trang. Cookie tuvi_guest chỉ dành cho `/v1/charts` và các đường dẫn con, Secure, HttpOnly, SameSite Strict, tối đa 48 giờ sau lần cấp gần nhất. Khóa phiên dùng để mã hóa riêng dữ liệu đối chiếu, biệt danh và bối cảnh. DB giữ mã băm phiên. Nháp hết hiệu lực sau 24 giờ. API chạy dọn mỗi phút khi hoạt động, giữ UUID, mã băm phiên và hạn dùng thêm tối đa 24 giờ để báo 410. Nếu API dừng, việc dọn bị hoãn. Sửa hoặc xóa trên trang gửi yêu cầu xóa nháp. Đóng trang hoặc mất phản hồi có thể để lại nháp đến lần dọn sau. Không đưa cookie, nội dung nhập hay bản sao DB vào bằng chứng.
 
@@ -292,7 +292,7 @@ Bài thử kiểm tra phiên khách, ngày sai, tháng nhuận, gửi trùng, s�
 
 ## S03 · Đọc 12 cung trên mẫu tổng hợp
 
-Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0013_threads`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
+Dùng project Docker thử mới, HTTPS và chứng thư khách như S00.08. Đặt `CHART_ENABLED=1` trong môi trường chạy Compose trước khi khởi tạo API. Chạy migration đến `0014_shop`. Khi đối chiếu thành công, API thu hồi cookie S02 ở đường dẫn cũ để tránh xung đột lúc xóa nháp.
 
 1. Mở trang chủ, chọn **Điền ví dụ** rồi **Đối chiếu ngày sinh**. Chỉ [đầu vào mẫu](contracts/examples/preview-solar.json) theo dương lịch, giờ chính xác, giới tính và năm xem đã định mới mở trình đọc. Biệt danh và bối cảnh không tham gia tính.
 2. Kiểm tra bản xác nhận và cảnh báo. Chọn **Mở lá số mẫu** để tạo và đọc bản chụp. Chọn từng cung bằng chuột hoặc bàn phím, đối chiếu tam hợp, xung chiếu, sao gốc và lưu tinh. Có thể đổi giữa danh sách và lưới, ẩn đường nối và phóng to.
@@ -336,7 +336,7 @@ Chạy từ checkout sạch với công cụ S00.08. Bài thử dùng Docker mTL
 
 ## S05 · Tài khoản thử và hồ sơ đã lưu
 
-Chỉ dùng project local/test riêng với mTLS như S00.08 và dữ liệu tổng hợp. Ghép thêm `compose.accounts.yaml` để bật API tài khoản, trang `/ho-so` và việc dọn hồ sơ ở worker. Chạy `ops/scripts/init-secrets.py --add-s05` để tạo `profile_key`, rồi chạy migration đến `0013_threads`. Khi tắt công tắc, API trả 404 cho mọi đường dẫn tài khoản và web không có trang `/ho-so`.
+Chỉ dùng project local/test riêng với mTLS như S00.08 và dữ liệu tổng hợp. Ghép thêm `compose.accounts.yaml` để bật API tài khoản, trang `/ho-so` và việc dọn hồ sơ ở worker. Chạy `ops/scripts/init-secrets.py --add-s05` để tạo `profile_key`, rồi chạy migration đến `0014_shop`. Khi tắt công tắc, API trả 404 cho mọi đường dẫn tài khoản và web không có trang `/ho-so`.
 
 Email chỉ nhận địa chỉ `@example.test`. Mã xác minh và mã khôi phục nằm ở bảng `tuvi.account_test_mail` để QA đọc trực tiếp, không gửi thư và không trả qua HTTP. Phiên dùng cookie `tuvi_session` HttpOnly, Secure, SameSite Strict tại `/v1`. Người dùng chọn riêng ba quyền sử dụng dữ liệu, lưu bản đối chiếu thành hồ sơ, tìm, đổi tên, xuất JSON và xóa. Xóa chặn đọc ngay, worker dọn dữ liệu sau. Hồ sơ được mã hóa bằng `profile_key`.
 
@@ -513,6 +513,70 @@ Bộ thử Docker và Chromium:
 
 ```sh
 .venv/bin/python tools/ci.py S08
+```
+
+## S09 · Mua hàng ở chế độ thử
+
+Khách mở bài luận và mua câu hỏi bằng chuyển khoản hoặc bằng xu. **Chưa thu tiền thật.** Worker đối soát không chịu chạy ở `production` và không nhận địa chỉ API của tài khoản thật. Cửa hàng cần tài khoản khách, mà tài khoản chỉ bật được ở `local` và `test`. Lý do chọn cổng, giá và cách hoàn nằm trong [decisions.md](docs/tuvi/decisions.md).
+
+| Sản phẩm | Giá khởi điểm | Trả bằng |
+|---|---|---|
+| Trọn lá số, tính theo số phần có đủ câu sách, kèm 2 câu hỏi mỗi phần | 9 xu một phần | Chuyển khoản hoặc xu |
+| Một phần | 15 xu | Xu |
+| 10 câu hỏi | 20 xu | Xu |
+| Nạp 50, 100, 300 xu | Nhận 50, 105, 330 xu | Chuyển khoản |
+
+1 xu là 1.000 đồng. Giá là dữ liệu, đổi ở trang quản trị và có ngày bắt đầu. Đơn cũ giữ giá cũ. Nội dung của một gói là mã nguồn, có số phiên bản.
+
+### Bật cửa hàng thử
+
+```sh
+python3 ops/scripts/init-secrets.py --add-s09       # suy ra shop_key, sinh sepay_webhook
+python3 ops/scripts/init-secrets.py --add-sepay     # dán mã API của tài khoản thử SePay, rồi Enter
+# rồi thêm -f compose.shop.yaml sau compose.accounts.yaml trong các tệp Compose đang dùng
+```
+
+Ghép lớp này rồi thì cửa hàng vẫn đóng. Quản trị viên mở ở trang quản trị, tab Bán hàng. Ba chế độ là tắt, tạm ngưng và mở. Khi tắt, khách dùng lượt miễn phí mỗi ngày như trước. Khi tạm ngưng, khách không mua thêm được nhưng vẫn đọc phần đã mua. Ở cả ba chế độ, tiền của đơn cũ vẫn được ghi nhận.
+
+Ở trang SePay, bật chế độ thử rồi làm bốn việc:
+
+1. Cấu trúc mã thanh toán: thêm hai tiền tố `TVA` (đơn hàng) và `TVR` (hoàn tiền), theo sau là 8 ký tự chữ và số.
+2. Tạo webhook trỏ tới `https://<tên miền>/v1/payments/webhook`. Chọn sự kiện **Tất cả**, vì nhiều ngân hàng không có loại chỉ báo tiền ra. Chọn xác thực HMAC SHA-256, khóa là nội dung tệp `sepay_webhook`.
+3. Bật **Tự động gửi lại khi server trả lỗi**. Không bật thì lúc máy chủ bận, tin báo mất luôn và phải chờ lượt đối soát.
+4. Tạo mã API chỉ có quyền đọc giao dịch, dùng cho lệnh `--add-sepay` ở trên.
+
+Nút "Gửi thử" của SePay gửi số liệu mẫu, không đúng số tài khoản, nên máy chủ trả lỗi 422. Muốn thử thì tạo giao dịch giả lập.
+
+Chưa kiểm với SePay thật: mã tham chiếu và giờ giao dịch trong tin báo có trùng hẳn với danh sách hay không. SePay không nói rõ. Nếu lệch, mỗi khoản sẽ hiện thêm một dòng chờ nhân viên xem, không ai được cộng hai lần. Hãy tạo một giao dịch giả lập và xem dòng đó có cả hai dấu "đã báo" và "có trong danh sách" trước khi dùng.
+
+### Tiền đi đường nào
+
+1. Khách xem báo giá, có hiệu lực 15 phút, rồi xác nhận. Máy chủ tạo đơn, mã chuyển khoản và mã VietQR. Bấm hai lần hay mở hai cửa sổ vẫn là một đơn.
+2. SePay báo có tiền. Máy chủ kiểm chữ ký, giờ gửi và số tài khoản, rồi ghi khoản tiền và mở quyền trong cùng một giao dịch. Báo lại mười lần vẫn chỉ mở một lần.
+3. Tin báo có thể mất, nên worker `shop-worker` đọc danh sách giao dịch của SePay mỗi 10 phút và ghi khoản còn thiếu. Lượt nào cũng đọc lại từ lần đọc trọn gần nhất, lùi thêm 3 ngày, nên worker nghỉ bao lâu cũng không sót khoản nào.
+
+| Trường hợp | Kết quả |
+|---|---|
+| Đúng tiền, kể cả trễ hạn hoặc đơn đã hủy | Mở phần đã mua |
+| Thiếu, thừa, trả lần hai, hoặc phần đó đã mở bằng đơn khác | Cả khoản đổi thành xu, làm tròn xuống nghìn đồng |
+| Dưới 1.000 đồng | Chỉ ghi lại |
+| Không có mã đơn, hoặc giống một khoản đã ghi mà không khớp hẳn | Chờ nhân viên xem |
+| Phần đã mua nhưng chưa viết, hoặc viết không đạt | Khách tự lấy lại xu |
+
+Hoàn tiền thật thì vai trò tài chính tạo yêu cầu, chuyển khoản tay kèm mã `TVR…`, và hệ thống tự đóng yêu cầu khi thấy khoản tiền ra. Khoản tiền ra không khớp yêu cầu nào thì hiện ở mục **Việc đang chờ** để nhân viên xem. Số dư xu không ai sửa được: sổ chỉ ghi thêm, mỗi dòng gắn với một đơn, một khoản tiền hay một lần hoàn.
+
+Từ lần đầu có người mở bán, cơ sở dữ liệu chỉ cho ghi tiền khi có đúng `shop_key`. Worker viết bài dùng chung vai trò với worker đối soát nhưng không có khóa này.
+
+Sau khi phục hồi bản sao lưu, cửa hàng tự chuyển sang tạm ngưng. Chạy một lượt đối soát dài, xem các khoản chưa rõ, rồi mới mở lại:
+
+```sh
+docker compose … run --rm shop-worker python -m apps.worker.shop --since 2027-01-01
+```
+
+Bộ thử Docker và Chromium dùng một ngân hàng giả nằm trong mạng kín của bài thử:
+
+```sh
+.venv/bin/python tools/ci.py S09
 ```
 
 ## E01 · Lịch âm và bộ lập lá số thật, bản phát triển
