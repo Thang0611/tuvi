@@ -35,7 +35,7 @@ LIMITS = {
 }
 FIELDS = {
     "register": {"email", "password"},
-    "verify": {"email", "code"},
+    "verify": {"email", "code", "password"},
     "recovery": {"email"},
     "reset": {"email", "code", "password"},
     "login": {"email", "password"},
@@ -101,12 +101,11 @@ async def cleanup(db: Database, timeout: float) -> None:
 
 async def _throttle(db: Database, action: str, address: str) -> None:
     async with db.sessions.begin() as session:
-        # A per-action budget also bounds computation and new rows across all test addresses.
-        global_limit = await store.attempt(session, action, "", 120)
-        allowed_subject = global_limit and await store.attempt(
-            session, action, address, LIMITS[action]
-        )
-    if not allowed_subject:
+        # The budget of everybody bounds computation. One address that is out of tries takes nothing
+        # from it, or whoever knows one could shut out all.
+        enough = await store.attempt(session, action, address, LIMITS[action])
+        enough = enough and await store.attempt(session, action, "", 120)
+    if not enough:
         raise AccountError(429, "RATE_LIMITED")
 
 
@@ -148,7 +147,7 @@ async def _challenge(
     code: str | None,
     mail_key: str | None,
 ) -> JSONResponse:
-    record = await auth.new_password(value) if value is not None else None
+    record = await auth.new_password(value) if value and action != "verify" else None
     async with db.sessions.begin() as session:
         if action == "register":
             assert record is not None
@@ -156,9 +155,10 @@ async def _challenge(
         account = await store.find(session, email=address, lock=True)
         if action == "register":
             if account and not account.verified:
-                assert value is not None
-                if account.password == record or await auth.matches(value, account.password):
-                    await store.send_code(session, account.id, "verify", mail_key)
+                # Nobody has shown yet that it is theirs, so the last one to ask counts.
+                assert record is not None
+                await store.reset(session, account.id, record)
+                await store.send_code(session, account.id, "verify", mail_key)
             return JSONResponse({"accepted": True}, 202)
         if action == "recovery":
             if account and account.verified:
@@ -166,9 +166,12 @@ async def _challenge(
             return JSONResponse({"accepted": True}, 202)
         assert code is not None
         purpose = "verify" if action == "verify" else "reset"
+        # Somebody else may have asked for this address with a password of their own, and the letter
+        # still goes to its owner. Whoever holds the code has to know the password too.
         if (
             account is None
             or account.verified != (purpose == "reset")
+            or (purpose == "verify" and not await auth.matches(value or "", account.password))
             or not await store.redeem(session, account.id, purpose, code)
         ):
             raise AccountError(422, "INVALID_CODE")
@@ -196,9 +199,16 @@ async def _command(
             COOKIE, path=COOKIE_PATH, secure=True, httponly=True, samesite="strict"
         )
         return response
-    address = auth.email(data["email"])
+    address = auth.address(data["email"])
     value = auth.password(data["password"]) if "password" in data else None
     code = auth.code(data["code"]) if "code" in data else None
+    if not auth.welcome(address):
+        # As for an address without an account, so that nobody learns who is on the list.
+        if action in {"register", "recovery"}:
+            return JSONResponse({"accepted": True}, 202)
+        if action == "login":
+            raise AccountError(401, "INVALID_CREDENTIALS")
+        raise AccountError(422, "INVALID_CODE")
     await _throttle(db, action, address)
     if action == "login":
         assert value is not None

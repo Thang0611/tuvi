@@ -1,10 +1,12 @@
 """FR-17 local/test accounts over a private PostgreSQL socket."""
 
+import os
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import psycopg
 import pytest
@@ -82,15 +84,18 @@ class AccountTest(TemporaryPostgres):
         self.assertEqual(response.json(), {"accepted": True})
         return self.mail("verify", email)
 
+    def check(self, code: str, password: str = PASSWORD) -> Any:
+        return self.post(AUTH + "verify", email=EMAIL, code=code, password=password)
+
     def verified(self) -> None:
         code = self.register()
-        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 200)
+        self.assertEqual(self.check(code).status_code, 200)
 
     def test_register_verify_login_and_logout_revoke(self) -> None:
         code = self.register(EMAIL.upper())
         self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 401)
-        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 200)
-        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 422)
+        self.assertEqual(self.check(code).status_code, 200)
+        self.assertEqual(self.check(code).status_code, 422)
         signed_in = self.post(SESSIONS, email=EMAIL, password=PASSWORD)
         self.assertEqual(signed_in.status_code, 200)
         for attr in ("HttpOnly", "Secure", "SameSite=strict", "Path=/v1"):
@@ -120,7 +125,7 @@ class AccountTest(TemporaryPostgres):
         self.assertEqual([row[:2] for row in rows], [("canceled", "verify"), ("queued", "verify")])
         address, code = rows[1][2].split(" ")
         self.assertEqual(address, EMAIL)
-        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 200)
+        self.assertEqual(self.check(code).status_code, 200)
         # An account that nobody verified goes after a day, whatever is left in the queue.
         self.post(AUTH + "register", email="late@example.test", password=PASSWORD)
         self.admin.execute(
@@ -130,6 +135,58 @@ class AccountTest(TemporaryPostgres):
         self.admin.execute("SELECT tuvi.purge_account_state()")
         left = self.admin.execute("SELECT email FROM tuvi.accounts").fetchall()
         self.assertEqual(left, [(EMAIL,)])
+
+    def test_whoever_asks_first_for_an_address_does_not_get_it(self) -> None:
+        theirs = "Mật khẩu của người lạ 1"
+        self.post(AUTH + "register", email=EMAIL, password=theirs)
+        letter = self.mail("verify")
+        # The owner holds the letter and does not know that password.
+        self.assertEqual(self.check(letter).status_code, 422)
+        # Signing up sends a letter, and the one before is of no use any more.
+        code = self.register()
+        self.assertEqual(self.check(letter, theirs).status_code, 422)
+        self.assertEqual(self.check(code, theirs).status_code, 422)
+        self.assertEqual(self.check(code).status_code, 200)
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=theirs).status_code, 401)
+        # From here on signing up again changes nothing.
+        self.assertEqual(
+            self.post(AUTH + "register", email=EMAIL, password=theirs).status_code, 202
+        )
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 200)
+
+    def test_nobody_learns_who_is_on_the_list(self) -> None:
+        for path, more in (
+            ("register", {"password": PASSWORD}),
+            ("recovery", {}),
+            ("verify", {"code": "0" * 32, "password": PASSWORD}),
+            ("reset", {"code": "0" * 32, "password": PASSWORD}),
+            ("login", {"password": PASSWORD}),
+        ):
+            where = SESSIONS if path == "login" else AUTH + path
+            known, stranger = (
+                self.post(where, email=email, **more)
+                for email in ("listed@example.test", "person@example.com")
+            )
+            with self.subTest(path):
+                self.assertEqual(known.status_code, stranger.status_code)
+                self.assertEqual(known.json().get("code"), stranger.json().get("code"))
+        rows = self.admin.execute("SELECT email FROM tuvi.accounts").fetchall()
+        self.assertEqual(rows, [("listed@example.test",)])
+
+    def test_one_address_does_not_use_up_the_tries_of_all(self) -> None:
+        for _ in range(20):
+            self.post(SESSIONS, email=EMAIL, password=PASSWORD)
+        most = self.admin.execute("SELECT max(tries) FROM tuvi.account_attempts").fetchone()
+        self.assertEqual(most, (7,))
+
+    def test_who_is_taken_off_the_list_is_out_at_once(self) -> None:
+        self.verified()
+        self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 200)
+        self.assertEqual(self.client.get(ME).status_code, 200)
+        with patch.dict(os.environ, {"ACCOUNT_EMAILS": "somebody@example.test"}):
+            self.assertEqual(self.client.get(ME).status_code, 401)
+            self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 401)
+        self.assertEqual(self.client.get(ME).status_code, 200)
 
     def test_recovery_is_generic_and_resets_all_sessions_once(self) -> None:
         self.verified()
@@ -165,13 +222,12 @@ class AccountTest(TemporaryPostgres):
             .status_code,
             403,
         )
-        self.assertEqual(
-            self.post(AUTH + "register", email="person@example.com", password=PASSWORD).status_code,
-            422,
-        )
+        for wrong in ("person@", "a b@example.test"):
+            reply = self.post(AUTH + "register", email=wrong, password=PASSWORD)
+            self.assertEqual(reply.status_code, 422)
         code = self.register()
         self.admin.execute("UPDATE tuvi.account_challenges SET expires_at=now()-interval '1 hour'")
-        self.assertEqual(self.post(AUTH + "verify", email=EMAIL, code=code).status_code, 422)
+        self.assertEqual(self.check(code).status_code, 422)
         for _ in range(7):
             self.assertEqual(self.post(SESSIONS, email=EMAIL, password=PASSWORD).status_code, 401)
         limit = self.post(SESSIONS, email=EMAIL, password=PASSWORD)

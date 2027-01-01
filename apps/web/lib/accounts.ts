@@ -168,8 +168,9 @@ export function accountClient(send:typeof fetch=fetch) {
       json("/v1/sessions",{method:"POST",body:{email,password},signal},isAccount),
     register:(email:string,password:string,signal?:AbortSignal)=>
       json("/v1/auth/register",{method:"POST",body:{email,password},signal},accepted),
-    verify:(email:string,code:string,signal?:AbortSignal)=>
-      json("/v1/auth/verify",{method:"POST",body:{email,code},signal},ok),
+    /** The password shows that whoever holds the code is the one who signed up. */
+    verify:(email:string,code:string,password:string,signal?:AbortSignal)=>
+      json("/v1/auth/verify",{method:"POST",body:{email,code,password},signal},ok),
     recover:(email:string,signal?:AbortSignal)=>
       json("/v1/auth/recovery",{method:"POST",body:{email},signal},accepted),
     reset:(email:string,code:string,password:string,signal?:AbortSignal)=>

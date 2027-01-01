@@ -1166,7 +1166,7 @@ paths:
   /v1/auth/verify:
     post:
       operationId: verifyAccount
-      description: Xác minh địa chỉ email thử với mã một lần.
+      description: Xác minh địa chỉ email với mã một lần và mật khẩu đã chọn khi đăng ký.
       security:
       - accountHeader: []
       requestBody:
@@ -6228,6 +6228,7 @@ components:
       required:
       - email
       - code
+      - password
       additionalProperties: false
       properties:
         email:
@@ -6237,6 +6238,12 @@ components:
         code:
           type: string
           pattern: ^[0-9a-f]{32}$
+          writeOnly: true
+        password:
+          description: Mật khẩu đã chọn khi đăng ký. Người giữ thư phải cũng là người đăng ký.
+          type: string
+          minLength: 12
+          maxLength: 128
           writeOnly: true
     AccountReset:
       type: object

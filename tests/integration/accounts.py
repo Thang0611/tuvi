@@ -108,7 +108,7 @@ def sign_up(
     assert client.request("POST", "/v1/auth/register", 202, credentials) == {"accepted": True}
     verification = posted(email) if posted else mail_code(sql, email, "verify", private)
     assert client.request(
-        "POST", "/v1/auth/verify", 200, {"email": email, "code": verification}
+        "POST", "/v1/auth/verify", 200, {**credentials, "code": verification}
     ) == {"ok": True}
     assert client.request("POST", "/v1/sessions", 200, credentials)["email"] == email
     private.append(client.cookies["tuvi_session"])

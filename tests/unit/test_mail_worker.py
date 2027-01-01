@@ -135,6 +135,17 @@ class MailWorkerTest(ReportCase):
         self.assertEqual(self.row(mail), ("canceled", "gone", 1))
         self.assertEqual(self.box.mails, [])
 
+    def test_codes_go_first_and_are_tried_again_soon(self) -> None:
+        report, _ = self.waiting()
+        code, _ = self.letter_with_code("reset")
+        self.box.answers = {"end": "451 4.3.0 try later"}
+        self.assertEqual(self.step(), "queued")
+        self.assertEqual((self.row(code)[2], self.row(report)[2]), (1, 0))
+        left = self.one(
+            "SELECT extract(epoch FROM next_at-clock_timestamp()) FROM tuvi.mails WHERE id=%s", code
+        )
+        self.assertLessEqual(float(left), 30)
+
     def test_a_code_goes_to_nobody_who_was_not_invited(self) -> None:
         mail, _ = self.letter_with_code("verify", "stranger@example.com")
         self.assertEqual(self.step(), "outside")
@@ -371,7 +382,7 @@ class MailWorkerTest(ReportCase):
                                       "sent", "queued", None])  # fmt: skip
         with patch.object(worker, "step", lambda desk, db: next(said)):
             rests = self.rests(10)
-        self.assertEqual(rests, [60, 120, 240, 480, 900, 900, 60, 120, 60, 5])
+        self.assertEqual(rests, [60, 120, 240, 300, 300, 300, 60, 120, 60, 5])
 
     def test_a_lost_database(self) -> None:
         self.assertEqual(self.rests(2, host="/tmp/nowhere"), [5, 5])

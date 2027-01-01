@@ -17,7 +17,7 @@ Không có staging. Bộ luật an sao chưa được chuyên gia đối chứng
 | Ai gọi được | Máy có `client.crt` | Tunnel trong mạng `frontend` và loopback của máy chủ |
 | HTTP thường | Bật được bằng `compose.dev-http.yaml` | API từ chối khởi động nếu có `DEV_HTTP_ENABLED=1` |
 | `/internal/status`, `/v1/internal/status` | Basic Auth sau mTLS | Cổng vào trả 404, API trả 403. Dùng `dc ps` và `/health/ready` |
-| Giới hạn tần suất | Không | 20 yêu cầu/giây mỗi địa chỉ, dồn tối đa 60. Gửi phiếu: 5 lần liền, rồi 2 lần/phút. Tra mã phiếu: 6 lần liền, rồi 6 lần/phút |
+| Giới hạn tần suất | Không | 20 yêu cầu/giây mỗi địa chỉ, dồn tối đa 60. Đăng nhập, đăng ký và mã: 11 lần liền, rồi 10 lần/phút. Gửi phiếu: 5 lần liền, rồi 2 lần/phút. Tra mã phiếu: 6 lần liền, rồi 6 lần/phút |
 | Tệp mã và kiểu chữ trong `/_next/static/` | Trình duyệt giữ một năm | Như Development. Mạng phân phối trước tunnel cũng giữ, nên phần lớn không tới cổng vào và không tốn lượt. Mọi đường khác vẫn `no-store` |
 | Khởi động lại | Thủ công | `restart: unless-stopped` |
 | Sao lưu | Khi ghép lớp `compose.backup.yaml` | Luôn ghép `compose.backup.yaml` |
@@ -52,7 +52,7 @@ dc exec -T api python -m apps.api.desk ai MO_HINH MO_HINH_DOC_LAI --cents 500
 dc exec -T api python -m apps.api.desk ai off
 ```
 
-**Đóng lại.** Bỏ một địa chỉ khỏi `ACCOUNT_EMAILS` rồi dựng lại `api` và `worker-mail` thì người đó không đăng nhập mới được nữa; phiên đang mở hết hạn sau tối đa 8 giờ. Đóng hết: gỡ các lớp trên rồi dựng lại `api` và `web`. Dữ liệu còn nguyên.
+**Đóng lại.** Bỏ một địa chỉ khỏi `ACCOUNT_EMAILS` rồi dựng lại `api` và `worker-mail` thì người đó ra ngay, kể cả phiên đang mở. Đóng hết: gỡ các lớp trên rồi dựng lại `api` và `web`. Dữ liệu còn nguyên.
 
 ## Phần đang tắt và lý do
 

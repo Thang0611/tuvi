@@ -42,13 +42,15 @@ from src.application.profiles import NOTICES
 
 # Seconds before each further attempt. After the last one the mail is given up.
 _WAITS = (60, 300, 1800, 7200)
+# Of a code, which is of no use after a quarter of an hour.
+_SHORT = (30, 60, 120, 240)
 ATTEMPTS = len(_WAITS) + 1
 _LEASE = 2 * PATIENCE
 # Most trouble is about the server or about us and not about one mail: a wrong password, a sender
 # nobody verified, a quota. After any of it all mail rests, each time twice as long, so a queue does
 # not lose an attempt of every mail, or every mail, in one minute. The first that goes ends it.
 _TROUBLE = {"queued", "rejected", "unavailable"}
-_PAUSE, _LONGEST = 60, 900
+_PAUSE, _LONGEST = 60, 300
 # The health check of the container looks at the age of this file.
 ALIVE = "/tmp/alive"
 
@@ -104,7 +106,7 @@ def step(desk: Desk, db: Database) -> str | None:
         WHERE id=(SELECT id FROM tuvi.mails
             WHERE (state='queued' AND next_at<=clock_timestamp())
                 OR (state='sending' AND lease_until<clock_timestamp())
-            ORDER BY next_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            ORDER BY report_id IS NOT NULL, next_at LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING id, lease_token, report_id, kind, attempt
         """,
         (_LEASE,),
@@ -129,7 +131,7 @@ def step(desk: Desk, db: Database) -> str | None:
         event("mail", "fault")
     if attempt == ATTEMPTS:
         return _finish(db, lease, "failed", "unavailable")
-    return _later(db, lease, _WAITS[attempt - 1])
+    return _later(db, lease, (_WAITS if report else _SHORT)[attempt - 1])
 
 
 def _send(desk: Desk, db: Database, lease: tuple[UUID, UUID], report: UUID) -> str:

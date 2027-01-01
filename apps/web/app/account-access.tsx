@@ -94,11 +94,14 @@ export function AccountAccess({ended,onLogin,onReset}:{
   const operation=useAccountOperation();
   const hasCode=mode==="verify" || mode==="reset";
   const newPassword=mode==="register" || mode==="reset";
-  const hasPassword=newPassword || mode==="login";
+  const hasPassword=mode!=="recovery";
+  // From signing up to the code that follows, so that nobody types it twice.
+  const chosen=useRef("");
 
   function switchMode(next:Mode,message="") {
     operation.clearError();
     setNotice(message);
+    if (next!=="verify") chosen.current="";
     setMode(next);
   }
 
@@ -113,10 +116,12 @@ export function AccountAccess({ended,onLogin,onReset}:{
     if (mode==="login") {
       void operation.run(signal=>accountApi.login(address,password,signal),onLogin);
     } else if (mode==="register") {
-      void operation.run(signal=>accountApi.register(address,password,signal),()=>
-        switchMode("verify",`Nếu địa chỉ này dùng được, thư có mã xác minh đang tới. ${letter}`));
+      void operation.run(signal=>accountApi.register(address,password,signal),()=>{
+        chosen.current=password;
+        switchMode("verify",`Nếu địa chỉ này dùng được, thư có mã xác minh đang tới. ${letter}`);
+      });
     } else if (mode==="verify") {
-      void operation.run(signal=>accountApi.verify(address,code,signal),()=>
+      void operation.run(signal=>accountApi.verify(address,code,password,signal),()=>
         switchMode("login","Đã xác minh email. Bạn có thể đăng nhập."));
     } else if (mode==="recovery") {
       void operation.run(signal=>accountApi.recover(address,signal),()=>
@@ -142,8 +147,8 @@ export function AccountAccess({ended,onLogin,onReset}:{
         <input key={mode} name="code" autoComplete="one-time-code" spellCheck={false}
           pattern="[0-9a-f]{32}" minLength={32} maxLength={32} required/>
       </label>}
-      {hasPassword && <label>{newPassword?"Mật khẩu mới":"Mật khẩu"}
-        <input key={mode} name="password" type="password" required minLength={12} maxLength={128}
+      {hasPassword && <label>{newPassword?"Mật khẩu mới":mode==="verify"?"Mật khẩu bạn đã chọn khi đăng ký":"Mật khẩu"}
+        <input key={mode} name="password" type="password" defaultValue={chosen.current} required minLength={12} maxLength={128}
           autoComplete={newPassword?"new-password":"current-password"}/>
       </label>}
       {newPassword && <p>Dùng mật khẩu từ 12 đến 128 ký tự.</p>}

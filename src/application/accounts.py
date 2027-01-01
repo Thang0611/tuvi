@@ -42,15 +42,26 @@ def invited() -> frozenset[str]:
     return names
 
 
-def email(value: object) -> str:
-    """Of somebody who may have an account."""
+def address(value: object) -> str:
+    """Of anybody, in the form in which it is kept."""
     if not isinstance(value, str) or not value.isascii() or len(value) > _LONGEST:
         raise ValueError("Invalid email")
-    address = value.strip().lower()
-    found = _ADDRESS.fullmatch(address)
-    if not found or ".." in address or not {address, found[1]} & invited():
+    name = value.strip().lower()
+    if not _ADDRESS.fullmatch(name) or ".." in name:
         raise ValueError("Invalid email")
-    return address
+    return name
+
+
+def welcome(name: str) -> bool:
+    return bool({name, name.partition("@")[2]} & invited())
+
+
+def email(value: object) -> str:
+    """Of somebody who may have an account."""
+    name = address(value)
+    if not welcome(name):
+        raise ValueError("Invalid email")
+    return name
 
 
 def password(value: object) -> str:

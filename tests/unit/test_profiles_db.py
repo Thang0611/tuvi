@@ -81,7 +81,7 @@ class AccountCase(TemporaryPostgres):
         assert row is not None
         self.assertEqual(
             client.post(
-                "/v1/auth/verify", headers=AUTH, json={"email": email, "code": row[0]}
+                "/v1/auth/verify", headers=AUTH, json={**credentials, "code": row[0]}
             ).status_code,
             200,
         )

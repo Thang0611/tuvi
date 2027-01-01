@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.accounts import PasswordRecord, digest
+from src.application.accounts import PasswordRecord, digest, welcome
 
 SESSION_SECONDS = 8 * 3600
 
@@ -158,10 +158,11 @@ async def session_account(db: AsyncSession, token: str) -> UUID | None:
         return None
     # Lock account before the session so password reset and protected requests serialize.
     found = await db.scalar(
-        text("SELECT id FROM tuvi.accounts WHERE id=:id AND verified_at IS NOT NULL FOR SHARE"),
+        text("SELECT email FROM tuvi.accounts WHERE id=:id AND verified_at IS NOT NULL FOR SHARE"),
         {"id": ident},
     )
-    if found is None:
+    # Who is taken off the list is out at once.
+    if found is None or not welcome(found):
         return None
     valid: UUID | None = await db.scalar(
         text("""
