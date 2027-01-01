@@ -21,7 +21,11 @@ def edge() -> tuple[list[str], list[tuple[str, str]]]:
     maps = (ROOT / "ops/nginx-http.conf").read_text(encoding="utf-8")
     routes = (ROOT / "ops/nginx-routes.conf").read_text(encoding="utf-8")
     block = maps.split("$allowed_method {")[1].split("}\nmap")[0]
-    rules = [line.split()[0] for line in block.splitlines() if line.strip().endswith(" 1;")]
+    rules = [
+        line.split()[0].strip(chr(34))
+        for line in block.splitlines()
+        if line.strip().endswith(" 1;")
+    ]
     places = re.findall(r"location (~|=) (\S+) \{(.*?)(?=\n    location |\Z)", routes, re.DOTALL)
     return rules, [
         (path if kind == "~" else f"^{re.escape(path)}$", body) for kind, path, body in places

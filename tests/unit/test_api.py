@@ -147,18 +147,22 @@ def test_status_contract(
                 "/v1/wallet",
                 "/v1/payments/",
                 "/v1/reports",
+                "/v1/shares",
             )
         )
     }
-    assert len(account) == 67
-    assert routes(app) == set(spec["paths"]) - account
+    assert len(account) == 72
+    # The tools need no account, so they answer here; they come from a router of their own.
+    tools = {"/v1/tools/{tool}"}
+    assert routes(app) == set(spec["paths"]) - account - tools
+    assert client.post("/v1/tools/lich", json={}).status_code != 404
     calls = [
         (method.upper(), path.replace("{id}", str(uuid4())))
         for path in sorted(account)
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 77
+    assert len(calls) == 83
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     for name in ("profile_key", "ticket_key", "sepay_webhook"):
