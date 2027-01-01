@@ -12,6 +12,7 @@ import {LoadState,onReturn,useLoaded} from "./loaded";
 import {ProfileChat} from "./profile-chat";
 import {ProfileReading} from "./profile-reading";
 import {PublicLink} from "./public-shell";
+import {ProfileReports} from "./report-block";
 import {ShopDoor} from "./shop-parts";
 
 type SessionLost=()=>void;
@@ -208,6 +209,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
   const [action,setAction]=useState<"rename"|"export"|"delete"|null>(null);
   const [impact,setImpact]=useState<Impact|null>(null);
   const [notice,setNotice]=useState("");
+  const [reports,setReports]=useState(false);
   const operation=useAccountOperation(sessionLost);
   const chart=readSavedChart(initial.chart);
 
@@ -285,9 +287,11 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       identity={{nickname:initial.name,birth:initial.birth_date}}
       reading={<>
         <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
+        <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement} found={setReports}/>
         <ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
       </>}>
       <button type="button" className="plain" data-to-reading="" onClick={()=>goTo("reading-title")}>Bài luận</button>
+      {reports && <button type="button" className="plain" data-to-reports="" onClick={()=>goTo("report-title")}>Báo cáo PDF</button>}
       <button type="button" className="plain" data-to-chat="" onClick={()=>goTo("chat-title")}>Hỏi về lá số</button>
     </ChartReader>}
   </section>;

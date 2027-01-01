@@ -10,6 +10,7 @@ import {AccountError,useAccountOperation} from "./account-access";
 import {AccountPanel} from "./account-panel";
 import {LoadState,Notice,onReturn,useLoaded} from "./loaded";
 import {PublicLink} from "./public-shell";
+import {ReportHint} from "./report-parts";
 import {NothingForSale,PayCode,PayFields} from "./shop-parts";
 
 type SessionLost=()=>void;
@@ -152,6 +153,7 @@ function Done({order}:{order:Order}) {
       !needsChart(product) && <PublicLink className="primary" href="/ho-so">Chọn lá số để hỏi</PublicLink>}
     {needsChart(product) && open>0 && profile && <p className="shop-small">Bài chưa được viết sẵn. Ở phần Bài luận của lá số, bạn chọn
       một phần đã mở rồi bấm viết bài.</p>}
+    {product==="tron_la_so" && open>0 && profile && <ReportHint profile={profile.id}/>}
   </div>;
 }
 

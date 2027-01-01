@@ -5,7 +5,7 @@ import "./public.css";
 
 // The edge forwards HTML navigation without Next's RSC request headers.
 type Destination = "/" | "/mau" | "/ho-so" | "/ho-tro" | `/thong-tin/${Topic}` |
-  "/bang-gia" | `/mua${string}` | "/don-hang" | `/don-hang/${string}` | "/vi-xu" | `/ho-so?${string}`;
+  "/bang-gia" | `/mua${string}` | "/don-hang" | `/don-hang/${string}` | "/vi-xu" | `/ho-so?${string}` | `/bao-cao/${string}`;
 export function PublicLink({href, children, ...props}:React.ComponentProps<"a"> & {href:Destination}) {
   return <a href={href} {...props}>{children}</a>;
 }
