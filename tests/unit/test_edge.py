@@ -243,3 +243,11 @@ def test_dev_overlay_exposes_only_http_loopback() -> None:
     assert all(not service.get("ports") for service in services.values())
     assert services["api"]["environment"]["APP_ENV"] == "local"
     assert services["api"]["environment"]["DEV_HTTP_ENABLED"] == "1"
+
+
+def test_a_pattern_with_braces_is_quoted() -> None:
+    """Nginx reads a bare brace as the start of a block and does not start at all."""
+    for name in ("nginx-http.conf", "nginx-routes.conf"):
+        for line in (ROOT / "ops" / name).read_text().splitlines():
+            bare = re.sub(r"\"[^\"]*\"|'[^']*'|#.*", "", line)
+            assert not re.search(r"\{\d", bare), f"{name}: {line}"
