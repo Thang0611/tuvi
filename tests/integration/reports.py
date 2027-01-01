@@ -185,7 +185,7 @@ def exercise_reports(
     sql(f"UPDATE tuvi.mails SET next_at=clock_timestamp() WHERE report_id='{report}'")
     wait(lambda: len(box.mails()) == 1, 30)
     (mail,) = box.mails()
-    assert mail["to"] == PEOPLE["guest"] and f"{SITE}/bao-cao/{report}\n" in mail["text"]
+    assert mail["to"] == PEOPLE["guest"] and f"{SITE}/bao-cao/{report}" in mail["text"].split()
     for word in (CHART, BIRTH["date"], str(ready["code"]), "%PDF"):
         assert word not in mail["raw"] + mail["text"] + mail["html"], word
     wait(lambda: sql(tried) == "sent|2", 15)
@@ -357,8 +357,8 @@ def restored(
     assert fetch(guest, going) != file
     # One more press is one more mail.
     guest.request("POST", f"{REPORTS}/{report}/mail", 200, {})
-    about = f"/bao-cao/{report}\n"
-    wait(lambda: sum(about in mail["text"] for mail in box.mails()) == 4, 60)
+    about = f"{SITE}/bao-cao/{report}"
+    wait(lambda: sum(about in mail["text"].split() for mail in box.mails()) == 4, 60)
 
 
 def rights(sql: Callable[[str], str]) -> None:
