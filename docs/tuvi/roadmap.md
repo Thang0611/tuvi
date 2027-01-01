@@ -182,6 +182,8 @@ S16 đến S20 (P2) lập kế hoạch lại sau khi có khách trả tiền, v�
 | PDF | S10 đạt, AI đã mở |
 | Cửa hàng | AI và PDF đã mở, thông báo đã được xác nhận, SePay nhận ngành hàng, chủ dự án cho phép thu tiền thật |
 
+Bước 3 mở hẹp từ ngày 02/01/2027: tài khoản, AI, PDF và cửa hàng chuyển khoản giả lập chỉ dành cho địa chỉ trong `ACCOUNT_EMAILS`. Còn thiếu trước khi mở cho mọi người: nút xóa cả tài khoản, rà soát toàn bộ, tiền thật.
+
 Mỗi lần đưa lên production: đủ `tools/ci.py all` và CI, rà soát, quét dữ liệu nhạy cảm, tập nâng trên bản chép nếu đổi schema, có đường quay lại. Quy trình ở [ops/production.md](../../ops/production.md).
 
 ## Việc của chủ dự án

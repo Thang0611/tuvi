@@ -62,6 +62,7 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     // A late Tý hour is accepted. The entered day is shown unchanged with a notice.
     await other.locator('#branch').selectOption('ty_late');
     await other.locator('#birth button[type=submit]').click();
+    await other.locator('#confirmation dd').first().waitFor();
     // Nobody has to name the year to look at: it is the one of today.
     const now = new Intl.DateTimeFormat('en',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric'}).format();
     assert((await other.locator('#confirmation dd').allInnerTexts()).includes(now));
