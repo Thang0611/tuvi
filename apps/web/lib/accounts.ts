@@ -130,8 +130,31 @@ export function accountRequests(send:typeof fetch,
   return {request,json};
 }
 
+/** What went wrong with Google, in words that say what to do next. */
+export const googleWords:Record<string,string>={
+  GOOGLE_EXPIRED:"Lần đăng nhập này đã hết hạn hoặc đã dùng rồi. Bạn hãy bắt đầu lại.",
+  GOOGLE_EMAIL:"Trang này chưa nhận địa chỉ thư của tài khoản Google đó.",
+  GOOGLE_EMAIL_KNOWN:"Địa chỉ thư này đã có tài khoản ở đây. Bạn hãy đăng nhập bằng mật khẩu, rồi liên kết Google trong trang Hồ sơ. "+
+    "Trang không tự gộp hai tài khoản.",
+  GOOGLE_TAKEN:"Tài khoản Google này, hoặc tài khoản của bạn ở đây, đã liên kết với bên khác. Hãy bỏ liên kết cũ trước.",
+  GOOGLE_SIGNED_IN:"Bạn đang đăng nhập. Hãy nhập mật khẩu để liên kết, hoặc đăng xuất rồi vào bằng Google.",
+  GOOGLE_UNAVAILABLE:"Google chưa trả lời. Bạn hãy thử lại sau ít phút hoặc dùng mật khẩu.",
+  REAUTH_FAILED:"Mật khẩu chưa đúng.",
+};
+async function googleRefusal(response:Response) {
+  const data:unknown=await response.json().catch(()=>null);
+  const failure=new AccountRequestError(response.status);
+  const words=object(data) && typeof data.code==="string"?googleWords[data.code]:undefined;
+  if (words) failure.message=words;
+  return failure;
+}
+const isReady=(value:unknown):value is {ready:true}=>object(value) && value.ready===true;
+const isLinked=(value:unknown):value is {linked:boolean}=>object(value) && typeof value.linked==="boolean";
+const isGoogleStart=(value:unknown):value is {url:string}=>object(value) && typeof value.url==="string" && value.url.startsWith("https://");
+
 export function accountClient(send:typeof fetch=fetch) {
   const {request,json}=accountRequests(send);
+  const {json:googleJson}=accountRequests(send,googleRefusal);
   return {
     async me(signal?:AbortSignal) {
       try {
@@ -151,6 +174,22 @@ export function accountClient(send:typeof fetch=fetch) {
       json("/v1/auth/recovery",{method:"POST",body:{email},signal},accepted),
     reset:(email:string,code:string,password:string,signal?:AbortSignal)=>
       json("/v1/auth/reset",{method:"POST",body:{email,code,password},signal},ok),
+    /** Where there is no Google this answers 404, and no button is shown. */
+    async googleReady(signal?:AbortSignal) {
+      try {
+        await json("/v1/auth/google",{signal},isReady);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    google:(signal?:AbortSignal)=>json("/v1/auth/google",{method:"POST",body:{},signal},isGoogleStart),
+    /** With a password Google is linked to the account that is signed in. */
+    googleFinish:(code:string,state:string,password:string|null,signal?:AbortSignal)=>
+      googleJson("/v1/auth/google/finish",{method:"POST",body:{code,state,...(password!==null && {password})},signal,wait:14000},isAccount),
+    googleLinked:(signal?:AbortSignal)=>json("/v1/me/google",{signal},isLinked),
+    googleUnlink:(password:string,signal?:AbortSignal)=>
+      googleJson("/v1/me/google",{method:"DELETE",body:{password},signal},isLinked),
     logout:(signal?:AbortSignal)=>json("/v1/sessions",{method:"DELETE",body:{},signal},ok),
     consents:(signal?:AbortSignal)=>json("/v1/me/consents",{signal},isConsents),
     saveConsent:(purpose:Purpose,granted:boolean,signal?:AbortSignal)=>

@@ -2,6 +2,7 @@
 
 import {useEffect,useRef,useState} from "react";
 import {accountApi,AccountRequestError,type Account} from "../lib/accounts";
+import {GoogleDoor} from "./google-link";
 
 type Mode="login"|"register"|"verify"|"recovery"|"reset";
 const labels:Record<Mode,string>={
@@ -148,6 +149,7 @@ export function AccountAccess({ended,onLogin,onReset}:{
       <button className="primary" type="submit" disabled={operation.busy}>{labels[mode]}</button>
       {operation.busy && <p role="status">Đang gửi yêu cầu…</p>}
     </form>
+    {mode==="login" && <GoogleDoor/>}
     <div className="account-actions" aria-label="Thao tác tài khoản" role="group">
       {mode!=="login" && <button type="button" className="plain" disabled={operation.busy}
         onClick={()=>switchMode("login")}>Về đăng nhập</button>}

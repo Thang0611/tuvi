@@ -8,6 +8,7 @@ import {readChart} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
+import {GoogleLink} from "./google-link";
 import {LoadState,onReturn,useLoaded} from "./loaded";
 import {ProfileChat,type Draft} from "./profile-chat";
 import {ProfileReading} from "./profile-reading";
@@ -189,6 +190,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
         setDetail(null);
         changeFilters({...filters,page:1});
       }}/>}
+    <GoogleLink sessionLost={sessionLost}/>
     {receipt && <DeletionReceipt initial={receipt} key={receipt.id} sessionLost={sessionLost}/>}
   </div>;
 }

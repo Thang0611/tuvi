@@ -14,7 +14,7 @@ from unittest.mock import patch
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = "0019_cards"
+REVISION = "0020_google"
 
 
 class TemporaryPostgres(unittest.TestCase):
@@ -213,6 +213,8 @@ class FoundationTest(TemporaryPostgres):
                     # S13 codes that give xu. Only a function may write who used one.
                     ("vouchers",),
                     ("voucher_uses",),
+                    # S11 who a Google account is here.
+                    ("google_identities",),
                 ],
             )
 

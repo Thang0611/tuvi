@@ -56,6 +56,11 @@ upgrade.add_argument(
     action="store_true",
     help="Keep the password of the mail server, read from standard input",
 )
+upgrade.add_argument(
+    "--add-google",
+    action="store_true",
+    help="Keep the client secret of signing in with Google, read from standard input",
+)
 args = parser.parse_args()
 directory = Path(os.environ.get("TUVI_SECRETS_DIR", ".secrets"))
 base = ("postgres", "migrator", "api", "worker", "backup", "redis")
@@ -71,6 +76,7 @@ added = (
     or args.add_sepay
     or args.add_s10
     or args.add_mail
+    or args.add_google
 )
 if added:
     if (
@@ -116,6 +122,14 @@ if args.add_mail:
     if path.is_file() and path.read_text(encoding="ascii").strip() != given["mail_password"]:
         parser.error("Đã có mail_password khác. Xóa tệp cũ rồi chạy lại nếu muốn thay.")
 
+if args.add_google:
+    given["google_secret"] = sys.stdin.read(1000).strip()
+    if not re.fullmatch("[!-~]{8,200}", given["google_secret"]):
+        parser.error("Đưa mã bí mật của ứng dụng Google qua đầu vào chuẩn, một dòng.")
+    path = directory / "google_secret"
+    if path.is_file() and path.read_text(encoding="ascii").strip() != given["google_secret"]:
+        parser.error("Đã có google_secret khác. Xóa tệp cũ rồi chạy lại nếu muốn thay.")
+
 if args.add_writer:
     given["writer_key"] = sys.stdin.read(1000).strip()
     if not re.fullmatch("[!-~]{20,300}", given["writer_key"]):
@@ -156,6 +170,8 @@ roles = (
     if args.add_s10
     else ("mail_password",)
     if args.add_mail
+    else ("google_secret",)
+    if args.add_google
     else base + monitor
 )
 for role in roles:

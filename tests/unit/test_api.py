@@ -154,7 +154,7 @@ def test_status_contract(
             )
         )
     }
-    assert len(account) == 84
+    assert len(account) == 87
     # The tools need no account, so they answer here; they come from a router of their own.
     tools = {"/v1/tools/{tool}"}
     assert routes(app) == set(spec["paths"]) - account - tools
@@ -165,11 +165,17 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 98
+    assert len(calls) == 103
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     for name in ("profile_key", "ticket_key", "sepay_webhook"):
         (Path(os.environ["SECRETS_DIR"]) / name).write_text(secrets.token_hex(32) + "\n")
+    (Path(os.environ["SECRETS_DIR"]) / "google_secret").write_text("made-up-secret\n")
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "made-up.client")
+    monkeypatch.setenv("SITE_URL", "https://example.test")
+    monkeypatch.setenv("GOOGLE_ENABLED", "1")
+    with pytest.raises(ValueError, match="GOOGLE_ENABLED"):
+        create_app(config)
     monkeypatch.setenv("TICKETS_ENABLED", "1")
     monkeypatch.setenv("ACCOUNTS_ENABLED", "1")
     monkeypatch.setenv("ADMIN_ENABLED", "1")

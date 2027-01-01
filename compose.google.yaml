@@ -1,0 +1,39 @@
+# S11 opt-in: signing in with Google. Layer after compose.accounts.yaml. Needs an OAuth client of type
+# "Web application" whose redirect address is SITE_URL/dang-nhap/google, and the secret file
+# google_secret: ops/scripts/init-secrets.py --add-google.
+services:
+  api:
+    environment:
+      GOOGLE_ENABLED: "1"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set the client id}
+      SITE_URL: ${SITE_URL:?set the address of the site}
+    secrets: [google_secret]
+  # The API stays without a way out. This one reaches Google and nothing that is kept.
+  google:
+    image: nginx:stable-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682
+    entrypoint: ["nginx", "-e", "stderr", "-g", "daemon off;"]
+    restart: unless-stopped
+    user: "10001:10001"
+    networks: [backend, google]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=8m,mode=0700,uid=10001,gid=10001"]
+    cpus: 0.25
+    mem_limit: 64m
+    volumes:
+      - type: bind
+        source: ./ops/nginx.google.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+networks:
+  google:
+secrets:
+  google_secret:
+    file: ${TUVI_SECRETS_DIR:-./.secrets}/google_secret

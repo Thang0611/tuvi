@@ -136,3 +136,16 @@ test("FR-60 tells how many paid sections go with a profile, and deletes nothing 
   for (const wrong of [{...impact,paid:undefined},{...impact,paid:-1},{...impact,paid:"3"}])
     await assert.rejects(read(wrong),AccountRequestError);
 });
+
+test("a Google refusal says what to do next, and no Google means no button",async()=>{
+  const seen:[string,RequestInit|undefined][]=[];
+  const answering=(status:number,body:unknown)=>accountClient((async(url:string|URL|Request,init?:RequestInit)=>{
+    seen.push([String(url),init]);
+    return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
+  }) as typeof fetch);
+  assert.equal(await answering(404,{code:"NOT_FOUND"}).googleReady(),false);
+  assert.equal(await answering(200,{ready:true}).googleReady(),true);
+  await assert.rejects(answering(409,{code:"GOOGLE_EMAIL_KNOWN"}).googleFinish("ma","dau",null),/đăng nhập bằng mật khẩu/);
+  await assert.rejects(answering(200,{url:"javascript:alert(1)"}).google());
+  assert.deepEqual(JSON.parse(String(seen.at(-2)?.[1]?.body)),{code:"ma",state:"dau"});
+});

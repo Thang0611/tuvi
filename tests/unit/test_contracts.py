@@ -47,6 +47,9 @@ def test_openapi() -> None:
         "/v1/profiles/{id}/impact": {"get"},
         "/v1/profiles/{id}/place": {"put"},
         "/v1/profiles/{id}/tools/{tool}": {"post"},
+        "/v1/auth/google": {"get", "post"},
+        "/v1/auth/google/finish": {"post"},
+        "/v1/me/google": {"get", "delete"},
         "/v1/shares": {"get", "post"},
         "/v1/shares/preview": {"post"},
         "/v1/shares/{id}": {"delete"},
@@ -140,6 +143,10 @@ def test_openapi() -> None:
     for path, methods in account_methods.items():
         assert set(spec["paths"][path]) == methods
         for method in methods:
+            if (path, method) == ("/v1/auth/google", "get"):
+                # Only says whether the button has anything behind it.
+                assert spec["paths"][path][method]["security"] == []
+                continue
             security = spec["paths"][path][method]["security"][0]
             assert ("accountHeader" in security) == (method != "get")
             if path == "/v1/profiles/claim":

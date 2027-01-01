@@ -123,6 +123,10 @@ async def _login(db: Database, address: str, value: str, prior: str | None) -> J
         if prior:
             await store.revoke(session, prior)
         token = await store.issue_session(session, account.id)
+    return signed_in(account, token)
+
+
+def signed_in(account: store.Account, token: str) -> JSONResponse:
     response = JSONResponse(account.public())
     response.set_cookie(
         COOKIE,

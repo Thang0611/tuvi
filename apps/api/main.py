@@ -20,6 +20,7 @@ from apps.api import (
     ai,
     charts,
     circles,
+    google,
     knowledge,
     overview,
     preview,
@@ -37,6 +38,7 @@ from apps.api.auth import require_admin
 from apps.api.content import PAGE_SLUGS, published_content
 from apps.api.observability import RequestLog, failure
 from apps.api.settings import Settings
+from src.adapters.google import Google
 from src.adapters.knowledge import Shelf
 from src.adapters.usage import Usage
 from src.application.shop import Bank, shop_key
@@ -106,6 +108,9 @@ def create_app(config: Settings | None = None) -> FastAPI:
         settings.environment not in {"local", "test"} or settings.dev_http_enabled
     ):
         raise ValueError("S05 requires the local/test TLS overlay")
+    google_flag = os.getenv("GOOGLE_ENABLED", "0")
+    if google_flag not in {"0", "1"} or (google_flag == "1" and not accounts_enabled):
+        raise ValueError("Invalid GOOGLE_ENABLED")
     if settings.shop_enabled and not accounts_enabled:
         raise ValueError("The shop needs accounts")
     # A report comes along with a chart that was bought, and prints the facts of a year.
@@ -158,6 +163,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
     if accounts_enabled:
         profile_key = own_key(settings, "profile_key")
         app.include_router(accounts.router(settings))
+        if google_flag == "1":
+            app.include_router(google.router(settings, Google.load(settings.environment)))
         app.include_router(profiles.router(settings, profile_key, shelf))
         app.include_router(shares.reader(settings, profile_key))
         app.include_router(shares.router(settings, profile_key))

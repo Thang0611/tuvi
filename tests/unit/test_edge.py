@@ -154,8 +154,8 @@ def test_preview_edge_boundary() -> None:
     assert "POST:/v1/charts/preview 1;" in config
     assert "POST:/v1/charts/preview/delete 1;" in config
     # Guest chart, S05 account, S06 staff commands, S08 tickets, the tools, shared links and the S09 payment gateway
-    # are the only routes that forward a body.
-    assert config.count("proxy_pass_request_body on;") == 7
+    # are the only routes that forward a body, and the return from Google.
+    assert config.count("proxy_pass_request_body on;") == 8
     assert config.count("client_max_body_size 8k;") == 6
     assert "client_max_body_size 8k;" in config
     assert "proxy_set_header X-Tuvi-Preview $http_x_tuvi_preview;" in config
@@ -175,16 +175,18 @@ def test_chart_edge_boundary() -> None:
     assert "proxy_pass http://$api$chart_path;" in config
     assert config.count("proxy_set_header Cookie $guest_cookie;") == 3
     # Three guest chart locations, two S05 account locations, the S06 staff location, tickets, tools, shares and the
-    # S09 payment gateway.
-    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 10
-    # Three of those, and inside one of them the export of a profile and the reports.
-    assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 5
+    # S09 payment gateway, and the return from Google.
+    assert config.count("proxy_set_header X-Forwarded-Proto $scheme;") == 11
+    # Four of those, and inside one of them the export of a profile and the reports.
+    assert config.count('if ($scheme != https) { return 403 \'{"code":"FORBIDDEN"}\'; }') == 6
     assert "CHART_ENABLED: ${CHART_ENABLED:-1}" in (ROOT / "compose.yaml").read_text()
 
 
 def test_only_the_export_of_a_profile_and_reports_may_take_long() -> None:
     routes = (ROOT / "ops/nginx-routes.conf").read_text()
-    assert routes.count("proxy_read_timeout 30s;") == routes.count("proxy_read_timeout 12s;") == 1
+    assert routes.count("proxy_read_timeout 30s;") == 1
+    # Once for the reports below, once for the return from Google.
+    assert routes.count("proxy_read_timeout 12s;") == 2
     (outer,) = re.findall(r"    location ~ \^/v1/\(auth\S+ \{\n(.*?)\n    \}\n", routes, re.DOTALL)
     inner = re.findall(r"        location ~ (\S+) \{\n(.*?)\n        \}\n", outer, re.DOTALL)
     ident = "00000000-0000-4000-8000-000000000003"

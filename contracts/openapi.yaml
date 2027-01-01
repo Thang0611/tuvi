@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.21.0
+  version: 1.22.0
 paths:
   /health/live:
     get:
@@ -4998,6 +4998,206 @@ paths:
           $ref: '#/components/responses/AccountError422'
         '503':
           $ref: '#/components/responses/AccountError503'
+  /v1/auth/google:
+    get:
+      operationId: googleReady
+      description: Chỉ có khi đăng nhập Google đang bật. Nơi không bật trả 404 và trang không hiện nút.
+      security: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ready
+                additionalProperties: false
+                properties:
+                  ready:
+                    const: true
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+    post:
+      operationId: startGoogle
+      description: Bắt đầu đăng nhập Google. Trả địa chỉ để trình duyệt đi tới và đặt cookie tuvi_google trong 10 phút. state, nonce và PKCE đều suy ra từ cookie đó.
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - url
+                additionalProperties: false
+                properties:
+                  url:
+                    type: string
+                    format: uri
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/auth/google/finish:
+    post:
+      operationId: finishGoogle
+      description: 'Kết thúc đăng nhập Google. Không có password: vào tài khoản đã liên kết, hoặc tạo tài khoản mới nếu địa chỉ thư chưa có ai dùng. Có password: liên kết Google vào tài khoản đang đăng nhập. Không bao giờ gộp hai tài khoản vì trùng địa chỉ thư. Mã lỗi: GOOGLE_EXPIRED, GOOGLE_EMAIL, GOOGLE_EMAIL_KNOWN, GOOGLE_TAKEN, GOOGLE_SIGNED_IN, GOOGLE_UNAVAILABLE, REAUTH_FAILED.'
+      security:
+      - accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              - state
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                state:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/me/google:
+    get:
+      operationId: readGoogleLink
+      description: Tài khoản đang đăng nhập đã liên kết Google chưa.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - linked
+                additionalProperties: false
+                properties:
+                  linked:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    delete:
+      operationId: removeGoogleLink
+      description: Bỏ liên kết Google. Cần mật khẩu, để sau đó vẫn vào được.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              additionalProperties: false
+              properties:
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - linked
+                additionalProperties: false
+                properties:
+                  linked:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '429':
+          $ref: '#/components/responses/AccountError429'
+        '503':
+          $ref: '#/components/responses/AccountError503'
 components:
   securitySchemes:
     previewHeader:
@@ -6065,7 +6265,8 @@ components:
             REPORT_NOT_READY, REPORT_GONE, TOO_MANY_REPORTS, TOO_MANY_MAILS, TERM_BOUNDARY,
             BAT_TU_UNSUPPORTED. Với vòng so sánh: DUPLICATE_PROFILE, TOO_MANY_CIRCLES, NOT_A_PAIR.
             Với mã tặng: VOUCHER_UNKNOWN, VOUCHER_USED, VOUCHER_EARLY, VOUCHER_EXPIRED,
-            VOUCHER_GONE, VOUCHER_TRIES.
+            VOUCHER_GONE, VOUCHER_TRIES. Với đăng nhập Google: GOOGLE_EXPIRED, GOOGLE_EMAIL,
+            GOOGLE_EMAIL_KNOWN, GOOGLE_TAKEN, GOOGLE_SIGNED_IN, GOOGLE_UNAVAILABLE.
           type: string
         request_id:
           type: string

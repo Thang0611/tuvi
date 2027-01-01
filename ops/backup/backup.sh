@@ -131,6 +131,11 @@ DO $$ BEGIN
     IF to_regclass('tuvi.vouchers') IS NOT NULL THEN
         UPDATE tuvi.vouchers SET closed_at = clock_timestamp() WHERE closed_at IS NULL;
     END IF;
+    -- A Google account that was taken off after the backup must not open the door again. Everybody
+    -- links it anew, with the password or a letter for a new one.
+    IF to_regclass('tuvi.google_identities') IS NOT NULL THEN
+        DELETE FROM tuvi.google_identities;
+    END IF;
 END $$;
 SELECT 'accounts=' || (SELECT count(*) FROM tuvi.accounts)
     || ' profiles=' || (SELECT count(*) FROM tuvi.profiles)
