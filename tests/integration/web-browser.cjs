@@ -90,6 +90,8 @@ async function main() {
       } else if(phase.startsWith('shop-')) {
         await require('./shop-browser.cjs')({page,phase,origin,snap,button,errors,secrets,browser,
           options:{reducedMotion:'reduce',locale:'vi-VN',clientCertificates}});
+      } else if(phase.startsWith('report-')) {
+        await require('./reports-browser.cjs')({page,phase,origin,snap,button,errors,secrets});
       } else if(phase==='baseline') {
         await page.clock.install();
         await page.goto(origin+'/internal/status');

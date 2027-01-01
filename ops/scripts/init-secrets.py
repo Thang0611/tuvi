@@ -110,7 +110,7 @@ if args.add_s07 or args.add_s09 or args.add_s10:
 
 if args.add_mail:
     given["mail_password"] = sys.stdin.read(1000).strip()
-    if not re.fullmatch("[!-~]{8,300}", given["mail_password"]):
+    if not re.fullmatch("[!-~]{8,200}", given["mail_password"]):
         parser.error("Đưa mật khẩu máy chủ thư qua đầu vào chuẩn, một dòng.")
     path = directory / "mail_password"
     if path.is_file() and path.read_text(encoding="ascii").strip() != given["mail_password"]:

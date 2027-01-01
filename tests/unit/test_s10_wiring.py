@@ -144,7 +144,7 @@ def test_add_s10_derives_the_keys_the_api_works_with(tmp_path: Path) -> None:
 def test_add_mail_takes_the_password_from_a_pipe(tmp_path: Path) -> None:
     folder = tmp_path / "secrets"
     provision(folder)
-    for wrong in ("", "short", PASSWORD + " x", PASSWORD + "\nx", PASSWORD + "é", "x" * 301):
+    for wrong in ("", "short", PASSWORD + " x", PASSWORD + "\nx", PASSWORD + "é", "x" * 201):
         said = provision(folder, "--add-mail", given=wrong, code=2)
         assert PASSWORD not in said and not (folder / "mail_password").exists()
     for _ in range(2):

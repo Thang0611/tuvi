@@ -1,0 +1,26 @@
+# Test only: a mail server and every mailbox behind it inside the project, so no mail leaves this
+# machine.
+services:
+  mailbox:
+    profiles: [workers]
+    image: python:3.14.7-slim@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+    user: "10001:10001"
+    command: ["python", "/opt/fake_mail.py"]
+    networks: [mail]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    volumes:
+      - type: bind
+        source: ./tests/integration/fake_mail.py
+        target: /opt/fake_mail.py
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',8025),2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+networks:
+  mail:
+    internal: true
