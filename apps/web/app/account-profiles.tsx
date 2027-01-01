@@ -363,6 +363,10 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     {notice && <p role="status">{notice}</p>}
     {operation.busy && <p role="status">Đang xử lý hồ sơ…</p>}
     <AccountError message={operation.error}/>
+    {!chart && <div data-account-chartless="">
+      <p>Ngày giờ sinh này được lưu khi chưa lập lá số, nên chưa có gì để đọc. Hãy lập lại từ trang đầu, mở lá số rồi bấm “Lưu lá số”.</p>
+      <p><PublicLink className="primary" href="/">Lập lá số</PublicLink></p>
+    </div>}
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
       identity={{nickname:initial.name,birth:day(initial.birth_date)}}
       reading={<>

@@ -190,6 +190,7 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
     onClick={()=>reset(false)}>{preview?"Nhập cho người khác":"Xóa nháp"}</button>;
   const editAction=<button type="button" className={preview?.can_create?"plain":"primary"}
     disabled={busy} onClick={()=>reset(true)}>Sửa thông tin</button>;
+  // Offered with the chart and not before: what is kept earlier holds no chart to read later.
   const claim=preview?.can_create?<ClaimAccess key={preview.preview_id} previewId={preview.preview_id}
     suggestedName={draft.nickname.trim()}/>:null;
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
@@ -269,6 +270,5 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
         <p role="status">{result==="loading"?"Đang lập lá số…":busy?"Đang xử lý…":notice}</p>
         {clearActions && <div className="birth-actions">{clearActions}</div>}
       </form>}
-    {claim && <div className="birth-claim">{claim}</div>}
   </div>{!preview && children}</>;
 }

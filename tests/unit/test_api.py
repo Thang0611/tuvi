@@ -154,7 +154,7 @@ def test_status_contract(
             )
         )
     }
-    assert len(account) == 87
+    assert len(account) == 88
     # The tools need no account, so they answer here; they come from a router of their own.
     tools = {"/v1/tools/{tool}"}
     assert routes(app) == set(spec["paths"]) - account - tools
@@ -165,7 +165,7 @@ def test_status_contract(
         for method in spec["paths"][path]
         if method in {"get", "post", "put", "patch", "delete"}
     ]
-    assert len(calls) == 103
+    assert len(calls) == 104
     for method, path in calls:
         assert client.request(method, path).status_code == 404, (method, path)
     for name in ("profile_key", "ticket_key", "sepay_webhook"):
@@ -197,7 +197,9 @@ def test_status_contract(
         calls.remove(("GET", "/v1/products"))
         calls.remove(("GET", "/v1/report-templates"))
         for method, path in calls:
-            assert enabled.request(method, path).status_code == 403, (method, path)
+            # A shop where money is real has no button that counts as paying.
+            expected = 404 if path.endswith("/pretend-payment") else 403
+            assert enabled.request(method, path).status_code == expected, (method, path)
     probe = client.app.state.health  # type: ignore[attr-defined]
     probe.services.return_value = json.loads(Path("contracts/examples/internal.json").read_text())[
         "services"
@@ -498,7 +500,7 @@ def test_production_serves_guests_over_https_only(config: Settings) -> None:
 
 @pytest.mark.parametrize(
     ("flag", "message"),
-    [("ACCOUNTS_ENABLED", "local/test"), ("DEV_HTTP_ENABLED", "DEV_HTTP_ENABLED")],
+    [("ACCOUNTS_ENABLED", "ACCOUNT_EMAILS"), ("DEV_HTTP_ENABLED", "DEV_HTTP_ENABLED")],
 )
 def test_production_refuses_what_is_only_for_trying_out(
     config: Settings, monkeypatch: pytest.MonkeyPatch, flag: str, message: str
