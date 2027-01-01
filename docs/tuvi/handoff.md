@@ -466,6 +466,8 @@ Kết quả ngày 01/01/2027:
 - `tools/ci.py all` lần đầu trên `9652d9a`: 9 mốc đạt, S06 trượt. Ca S06 so danh sách thẻ của trang quản trị mà chưa có thẻ **Bán hàng**. Chương trình đúng, đã sửa ca ở `f216688`.
 - `tools/ci.py all` trên `f216688`: đạt đủ 10 mốc S00–S09, không bỏ qua ca nào, mã thoát 0. Commit sau đó chỉ đổi tài liệu.
 - Tập nâng bản trên bản chép cơ sở dữ liệu của trang đang chạy, từ `437c709` lên `f216688`, cửa hàng tắt: schema lên `0014_shop`, trang ngừng 27 giây, số lá số và phiếu không đổi, lượt đi thử và sao lưu đạt. Quay lại bản cũ bằng bản chép volume cũng đạt.
+- GitHub CI và Preflight đạt trên `e913708`. Production đã lên `e913708` ngày 01/01/2027, cửa hàng, tài khoản và AI đều tắt: ngừng 31 giây, dữ liệu không đổi, lượt đi thử trong máy và qua tên miền đạt, mọi đường mua bán trả 404.
+- Cả 10 trang thông tin trên production (giới thiệu, hướng dẫn, điều khoản, quyền riêng tư, hoàn tiền và các trang khác) đều chưa có nội dung công bố. Cần có trước khi bán.
 
 Chưa kiểm được:
 
