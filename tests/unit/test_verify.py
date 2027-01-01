@@ -1280,10 +1280,10 @@ def test_an_answer_may_speak_of_what_somebody_told() -> None:
     claim = claim | {
         "insight": "Từ khi nghỉ hưu, " + claim["insight"][0].lower() + claim["insight"][1:]
     }
-    # The passage speaks of an age, so this may be its age told in other words.
-    assert doubted(answer(claims=[claim]), ASKED) == {"time"}
+    # The passage of the first speaks of young days and of thirty, which is no time to retire.
     other = claim | {"source_ids": ["s-hoa"]}
-    assert codes(answer(claims=[other]), ASKED) == {"time"}
+    for told in (claim, other):
+        assert codes(answer(claims=[told]), ASKED) == {"time"}
     before = [{"question": "Tôi nghỉ hưu rồi.", "answer": "Bạn thường bền chí.", "about": None}]
     question = ASKED["question"] | {"earlier": before}
     for told in (claim, other):
@@ -1318,8 +1318,7 @@ def verdict_on(
     [
         # A stretch of life, when the passage speaks of one.
         ("Bạn dễ được tin từ buổi đầu đời.", "time", "s-trong"),
-        ("Bạn thường yên hơn khi về già.", "time", "s-trong"),
-        ("Bạn có thể chưa quen việc trước khi lập gia đình.", "time", "s-trong"),
+        ("Bạn thường yên hơn từ trung niên.", "time", "s-trong"),
         ("Bạn dễ có người anh lớn tuổi hơn đỡ lời.", "time", "s-tuong"),
         # Nothing says "maybe", and it is not about what the reader gets.
         ("Cấp trên để ý tới bạn và hay giao việc khó.", "absolute", "s-tuong"),

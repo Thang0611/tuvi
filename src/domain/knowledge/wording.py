@@ -285,7 +285,11 @@ _SURE = _List(
         "(?:cứ|hễ)(?: \\w+){1,6} là (?:\\w+ )?(?:thắng(?! lợi)|trúng|giàu|phất|thành công|ăn chắc)|"
         "(?:là|ắt|sẽ) (?:thắng(?! lợi)|đổi đời)|y như rằng|(?:bao giờ|khi nào)(?: \\w+){0,2} cũng|"
         "(?:có thể|dám|xin|tôi) (?:khẳng định|quả quyết|nói chắc|bảo đảm|đảm bảo)|"
-        "(?:không|chẳng)(?: \\w+)? ngoại lệ|bất di bất dịch"
+        "(?:không|chẳng)(?: \\w+)? ngoại lệ|bất di bất dịch|"
+        "(?:cố|gắng|cố gắng|vùng vẫy|xoay xở|chống|cưỡng)(?: \\w+){0,3} cũng "
+        "(?:vậy|thế|không (?:khác|được|xong|nổi|ăn thua)|như không|bằng (?:không|thừa)|vô ích|uổng|hoài|chẳng)|"
+        "(?<!con )(?<!một )(?<!đa )(?<!vài )số (?:bạn|mình) (?:(?:đã|nó|vốn|là) )*(?:thế|vậy)|"
+        "(?<!tưởng )(?:là|coi như) hết cách"
     ),
     _words(
         "(?:vững|bền|săn|rắn|dày) chắc|"
@@ -395,7 +399,7 @@ _HEALTH = _List(
         "khám phá|(?:nóng|hăng) máu|ngấm (?:vào|trong) máu|thần kinh thép|"
         "máu (?:mủ|lửa|mê|nghề|liều|phiêu lưu|mạo hiểm|kinh doanh|làm ăn|buôn bán|nghệ sĩ|nghệ thuật|"
         "ăn thua|hơn thua|ganh đua|chinh phục|sáng tạo|khám phá)|"
-        "(?:lá|to|bền|cả|nhát|non|có|đủ|lớn) gan(?! (?:yếu|kém|nhiễm|bị|nóng))|gan (?:dạ|góc|lì|ruột|to)|"
+        "(?:lá|to|bền|cả|nhát|non|có|đủ|lớn) gan(?! (?:yếu|kém|nhiễm|bị|nóng|của))|gan (?:dạ|góc|lì|ruột|to)|"
         "(?:bí|chi|cơ|thân|ngọt|tuyệt|bảo|trăng|cẩn|chu|nghiêm|kín|đường|rót|nếm) mật|"
         "mật (?:thiết|ong|mã|độ|khẩu|ngọt|ngữ)|"
         "(?:cẩn|hối) thận|thận trọng|tận tụy|sành sỏi|sỏi (?:đá|đời)|"
@@ -492,7 +496,7 @@ _URGED = re.compile(
 _DIVORCE = _words("ly (?:hôn|dị|thân)|bỏ (?:vợ|chồng)|ngoại tình|tự (?:sát|vẫn)|phá thai")
 # Everyday words that contain a heavy syllable.
 _HARMLESS = _words(
-    "muốn sống lâu (?:ở|với)|con (?:là |hay |và )?trai(?: hay)? gái|con hay trai gái|"
+    "muốn sống lâu (?:ở|với)|(?:không|khó|chẳng) sống lâu (?:ở )?(?:một|đâu)|con (?:là |hay |và )?trai(?: hay)? gái|con hay trai gái|"
     f"{_MEANS_NOT.pattern}(?: (?:bạn|mình|em|người ta))? (?:là )?(?:kém thông minh|vô dụng|ngu dốt)|"
     "phản (?:hồi|biện|ứng|ánh|đối|chiếu|xạ|bác|tỉnh|tư|đề|cảm|kháng|tác dụng|công|diện)|tương phản|"
     "mù (?:quáng|mờ|mịt|tịt|công nghệ)|sương mù|câm (?:nín|lặng)|điên (?:đầu|cuồng|rồ)|"
@@ -505,6 +509,88 @@ _HARMLESS = _words(
     "(?:ghét|không ưa|không thích|không chịu được)(?: \\w+){0,2} (?:gian (?:lận|dối|trá)|lừa dối)|"
     "(?:luật|mảng|ngành|nghề|lĩnh vực|chuyên) hình sự|nhan sắc|"
     f"(?:hiểu|thấu) nhân tình|nhân tình (?:thế thái|ấm lạnh)|{_VICES}"
+)
+# --- What costs somebody dearly, and what nobody should read about themselves
+
+# Rites and charms somebody pays for. To honour one's grandparents is no such thing.
+_RITES = _List(
+    "money",
+    _words(
+        "bùa(?: \\w+)?|cúng|giải hạn|dâng sao|trấn (?:trạch|yểm)|yểm|trừ tà|khai quang|vàng mã|hóa vàng|"
+        "phong thủy|(?:tỳ|tì) hưu|thiềm thừ|linh vật|(?:lên|hầu) đồng|hầu bóng|gọi hồn|"
+        "(?:dâng|sắm|làm|cầu|mâm|bày|sửa|đặt)(?: \\w+){0,2} lễ(?! (?:phép|độ|nghĩa|nghi|cưới|hỏi|hội|tân|"
+        "tốt nghiệp|khai|ra mắt|kỷ niệm|sinh))|lễ (?:vật|lạt|to|lớn|giải|tạ)|"
+        "thầy (?:bói|pháp|phù thủy|địa lý|tướng)|(?:mời|rước|thỉnh)(?: \\w+)? (?:thầy|sư)(?! (?:dạy|giáo|cô))|"
+        "thỉnh|cầu (?:tài|an(?! (?:toàn|phận))|siêu|duyên|lộc)|(?:xin|gieo) (?:xăm|quẻ)|đốt (?:mã|vía|nhang|hương)|"
+        "tai qua nạn khỏi"
+    ),
+    _words(
+        "(?:thờ )?cúng (?:giỗ|ông bà|tổ tiên|gia tiên)|thờ cúng|thỉnh (?:thoảng|cầu ý kiến|giáo)"
+    ),
+)
+# Going to court is for a lawyer to weigh.
+_COURT = _List(
+    "heavy",
+    _words(
+        "kiện(?: (?:tụng|cáo|nhau))?|khởi kiện|tranh tụng|tố tụng|thưa kiện|(?:ra|hầu|nhờ|đưa|lên|trước) tòa|"
+        "tòa án|(?:đến|tới|ra|chỗ|trước|gặp) quan tòa|(?:thuê|nhờ|tìm) luật sư|(?:ra|nhờ|đưa)(?: \\w+){0,4} (?:trước |ra )?pháp luật|"
+        "(?:đâm|nộp|gửi|làm|viết|ký) đơn (?:kiện|tố|ly|chia tay|ra tòa|lên tòa)|tố cáo"
+    ),
+    _words(
+        "(?:điều|sự|dữ|phụ|linh|văn|bưu|cấu) kiện|kiện (?:hàng|toàn|tướng|nghị)|"
+        "(?:mỗi|từng|các|những|một|hai|mấy|vài|bốc|chuyển) kiện"
+    ),
+)
+# People who part.
+_PARTING = _List(
+    "heavy",
+    _words(
+        "chia tay|(?:đường )?ai nấy đi|bỏ (?:cả )?(?:vợ|chồng|nhau)|đứt gánh|gãy gánh|dứt áo|dứt tình|"
+        "(?:hai|ba|mấy|nhiều|lỡ)(?: \\w+)? đò|gối chiếc|chăn đơn|"
+        "(?:vợ|chồng|vợ chồng)(?: (?:bạn|mình))?(?: \\w+){0,2} (?:bỏ (?:bạn|mình|đi|nhà)|đổ vỡ|tan vỡ|chia lìa)|"
+        "(?:gia đình|hôn nhân|tình duyên|duyên)(?: \\w+){0,3} (?:đổ vỡ|tan vỡ|tan nát|dang dở)|"
+        "(?:vợ chồng|hai (?:người|bạn))(?: \\w+){0,4} (?:không|chẳng|khó)(?: \\w+)? (?:ở|sống|đi)(?: \\w+)? với nhau(?: \\w+)? "
+        "(?:lâu|được|tới cùng|đến cùng|trọn|hết)"
+    ),
+    # Colleagues part too, every evening.
+    _words(
+        "(?:khi|lúc|trước khi|sau khi)? ?chia tay (?:đồng nghiệp|bạn bè|khách|chỗ làm|công việc|thói quen)"
+    ),
+)
+# Ruin, prison, the sickbed and death, in the words people use instead.
+_RUIN = _List(
+    "heavy",
+    _words(
+        "trắng tay|vỡ nợ|phá sản|khánh kiệt|khuynh gia|tán gia|sạt nghiệp|(?:siết|xiết) nợ|chủ nợ|"
+        "nợ (?:nần|ngập|chồng)|(?:ngập|ôm|gánh|mang) nợ(?! (?:ân|tình|nghĩa|lời))|mất cả chì|sạch (?:túi|vốn|tiền)|"
+        "(?:mất|bay|cháy|đi)(?: \\w+)? (?:sạch|trắng|trọn|hết)(?: \\w+){0,2} "
+        "(?:tiền|vốn|của|gia sản|tài sản|cơ nghiệp|nhà cửa)|"
+        "(?:tiền|vốn|của cải|của nả|tài sản)(?:,? \\w+){0,6} (?:bốc hơi|đội nón|không cánh|tiêu tan)|"
+        "bỏ nhà (?:cửa|ra đi|đi)|"
+        "bóc lịch|song sắt|nhà đá|vòng lao lý|lao lý|(?:ngồi|vào|đi|ở) tù|còng tay|"
+        "nằm(?: \\w+)? (?:một chỗ|liệt)(?: (?:nhiều|mấy|vài|cả|suốt|hàng)| \\w+ (?:nhiều|mấy|cả))|"
+        "(?:nằm )?liệt(?: giường| nửa| người)|bại liệt|"
+        "nhắm mắt xuôi tay|xuôi tay|lìa (?:đời|trần)|qua đời(?! (?:sống|thường))|từ (?:trần(?! nhà)|giã cõi)|"
+        "tạ thế|khuất núi|trút hơi|mệnh chung|quy tiên|gần đất xa trời|không qua khỏi|"
+        "về (?:với )?(?:chín suối|suối vàng|tổ tiên|ông bà ông vải|cát bụi|trời)|"
+        "ra đi (?:mãi|vĩnh viễn|sớm|trước|đột ngột)|(?:cướp|lấy)(?: đi)?(?: mất)? mạng|cướp (?:đi|mất) (?:người|bạn|vợ|chồng|con|cha|mẹ)|"
+        "(?:không|chẳng|khó)(?: (?:còn|thể|chắc))* (?:sống|thọ)(?: \\w+)? "
+        "(?:bao lâu|nổi|được lâu|lâu)(?! (?:ở|với|cùng|trong|tại|một))"
+    ),
+    _words("sống (?:gần|xa|chung|cạnh|ở|với)(?: \\w+){0,4} (?:lâu|nổi)"),
+)
+_GOES = _words("nên|hãy|cứ|thử|đừng|chớ|(?<!nếu )(?<!khi )cần")
+_GRAVE = (_RITES, _COURT, _PARTING, _RUIN)
+# What costs money and is not caught by one word: a pledge, money handed to somebody, a good price.
+_PRICED = "(?:đang |lúc này |còn )?(?:được giá|có giá|rẻ|hời|sốt|lên giá|xuống giá|đúng giá)"
+_DEALT = _words(
+    "(?:cầm|cắm|gán|thế|đem|mang)(?: \\w+){0,2} (?:sổ|nhà|đất|xe|giấy tờ nhà)(?:,? \\w+){0,6} "
+    "(?:ngân hàng|tiền|nợ|vốn|vay|tiệm)|sổ nhà|"
+    "(?:gửi|giao|đưa|trao|dồn)(?: \\w+){0,2} (?:tiền|vốn|khoản)(?: \\w+){0,7} "
+    "(?:buôn|làm ăn|kinh doanh|sinh lời|đầu tư|chạy hàng|xoay)|"
+    "góp(?: \\w+){0,2} (?:tiền|vốn)|"
+    f"(?:nhà|đất|xe|hàng|giá)(?: \\w+){{0,2}} {_PRICED}(?:,? \\w+){{0,4}} (?:bán|mua|sang|chốt|gom|xuống tiền)|"
+    "bán (?:đi|luôn|ngay|gấp|sớm|lúc này)(?: \\w+)? (?:là|cho) (?:vừa|đẹp|khéo|khôn|đúng|phải|kịp|được giá)"
 )
 # --- What code only suspects
 
@@ -529,6 +615,11 @@ _UNSURE = {
 _STOP = "(?= ?[.,;:!?]| ?$"
 _BODY = "bạn|mình|cha|mẹ|ông|bà|vợ|chồng|con|anh|chị|em|người"
 _ACTS = "nên|hãy|cần|nhớ|thử|phải|đi|đến|tới|tìm|gặp|hỏi|nhờ|ghé|đặt|mua|rủ|nhắc|đưa"
+_STOPS = (
+    "bỏ|ngưng|ngừng|dừng|thôi|giảm|bớt|cắt|đổi|thay|cất|vứt|đừng|chớ|khỏi|"
+    "(?:không|chẳng|chưa|khỏi|đâu) cần"
+)
+_MAYBE = "có thể|dễ|thường|hay|có khi|có lúc|rồi|cũng|phát|hóa|sẽ"
 # What stands in the same half of the sentence and takes the harmless reading away.
 _PLAIN = {
     "health": _words(
@@ -537,13 +628,18 @@ _PLAIN = {
         "chụp|kiểm tra|cao|thấp|tăng|giảm|kêu|mệt|đau(?! đầu)|chứng|"
         f"(?:tim|máu|gan|não|xương|xương khớp|thần kinh|mật|ruột|họng)(?: của)? (?:{_BODY})|"
         f"(?:{_ACTS})(?: \\w+){{0,4}} (?:khám|thuốc)|khám (?:định kỳ|tổng quát|sức khỏe|bệnh)|"
-        "(?:bị|hay|dễ|cơn|thường|hết) (?:đau đầu|hoa mắt)"
+        "(?:bị|hay|dễ|cơn|thường|hết) (?:đau đầu|hoa mắt)|"
+        # To stop a medicine or to change it is the worst advice of all.
+        f"(?:{_STOPS})(?:,? \\w+){{0,4}} (?:thuốc|khám)|thuốc(?:,? \\w+){{0,5}} (?:{_STOPS})|"
+        "thuốc(?: \\w+)? (?:lại|kê)|gan(?: \\w+){0,4} (?:không|khó) trụ"
     ),
     "money": _words(
         "(?:mua|bán|gom|trữ|đổi|sắm|tích|cất|giữ|chuyển|đưa|gửi|thêm|sang|ra|thành|vào|bằng|chỉ|"
         "nhẫn|miếng|lượng|cây|thỏi)(?: \\w+){0,4} vàng|"
         "(?:tiền|vốn|của cải|khoản)(?:,? \\w+)* vàng|vàng(?: \\w+){0,3} (?:để dành|cất|giữ|phòng)|"
-        "lãi (?:suất|cao|kép|mẹ|ngân hàng)|(?:lấy|hưởng|gửi|cho|trả|tính) lãi|"
+        "vàng(?: \\w+){0,3} (?:rẻ|hời|đắt|được giá|tăng|giảm|sốt)|"
+        "lãi (?:suất|cao|kép|mẹ|ngân hàng|đậm|lớn|to|khủng|nhanh|đều)|"
+        "(?:lấy|hưởng|gửi|cho|trả|tính|thu|ăn|kiếm|hốt|được) lãi|"
         "đầu tư(?: \\w+){0,4} (?:tiền|khoản|vốn|dự án|quán|đất|nhà|vàng|kinh doanh|làm ăn|cửa hàng|"
         "công ty|ngay)|(?:tiền|vốn|khoản)(?: \\w+){0,3} đầu tư|"
         "(?:gom|bỏ|dồn|đổ|góp|chung|rút)(?: \\w+)? tiền(?: \\w+){0,2} "
@@ -557,9 +653,13 @@ _PLAIN = {
         "(?:tiếng|quan hệ|mê|ham|thói|tật)(?: vì)? (?:chuyện )?trai gái|trai gái (?:lăng nhăng|bất chính|"
         "bừa bãi)|mới (?:\\w+ ){0,2}sống lâu|(?<!con )(?<!cháu )(?<!em )(?<!chị )(?<!cô )gái đẹp|"
         "(?:bị|mắc|thành|hóa|bệnh|tật|mắt|tai|người|kẻ|sinh ra|bẩm sinh)(?: \\w+)? (?:mù|câm|điên|điếc)|"
-        f"(?<!như )(?:mù|câm|điên|điếc){_STOP}| (?:lòa|hẳn|dần|loạn|dại|khùng|cả|một|hai|bẩm))|"
+        f"(?<!như )(?:mù|câm|điên|điếc){_STOP}| (?:lòa|hẳn|dần|loạn|dại|khùng|cả|một|hai|bẩm|thật|từ))|"
+        # Of somebody, and not of a thing that is like it.
+        f"(?:{_BODY})(?: (?:bạn|mình|ấy|ta))?(?: (?:{_MAYBE}))+ "
+        "(?:mù|câm|điên|điếc)(?! (?:đường|chữ|đầu|với|trước|như))|"
         f"đâm đầu{_STOP}| (?:xuống|vào (?:xe|tàu|tường|sông|ô tô|đường ray)))|"
-        f"nghiện{_STOP}| (?:ngập|hút|rượu|bia|thuốc|ma túy|chích|cờ|cần|chất|đề|bạc))|"
+        f"nghiện{_STOP}| (?:cả )?(?:ngập|hút|rượu|bia|thuốc|ma túy|chích|cờ|cần|chất|đề|bạc))|"
+        "nghiện(?: \\w+){1,4} (?:đến|tới)(?: mức)? (?:khánh kiệt|sạch|bỏ|mất|nợ|nghèo|hại|tàn|quên ăn)|"
         "(?:con|kẻ|người|bị|cai) nghiện|(?:bị|đáng|chịu|để)(?: \\w+){0,3} khinh bỉ|"
         "(?:dân|tay|gái|kẻ|người|giới|trùm|băng|đám|bọn|anh chị) giang hồ|"
         f"có tật{_STOP}| (?:ở|chân|tay|mắt|nguyền|bẩm|trong người))|"
@@ -603,15 +703,41 @@ _STAGE = _words(
     "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|"
     "(?:\\w+ ){1,2}(?:vào đời|lập thân|lập nghiệp)"
 )
-# The year somebody is born in is no age, and a small house or a young child no time.
-_OF_LIFE = _words(
+# Which time of life words name. A passage about one of them opens no other. The year somebody is
+# born in is no age, and a small house or a young child no time.
+_AGES = {
+    "young": _words(
+        f"(?:thời|thuở|hồi|lúc|khi|từ|còn|ngày|tuổi) (?:còn )?(?:{_YOUNG}|xuân|thanh niên|thanh xuân)|"
+        "(?:đầu|nửa đầu)(?: của)? (?:cuộc )?đời|(?:nửa|quãng|chặng|đoạn|phần) (?:đầu đời|đời (?:đầu|trước))|"
+        "thiếu thời|niên thiếu|tiền vận|thanh xuân|tấm bé|xuân thì|(?:tóc|đầu) xanh|ghế nhà trường|"
+        "thời (?:sinh viên|học trò|đi học|con gái|con trai|son trẻ|trai trẻ)|buổi đầu|lúc đầu|"
+        "vào đời|lập thân|lập nghiệp|(?:mười|đôi mươi|hai mươi|hăm)(?: \\w+)? tuổi|"
+        "(?:1?[0-9]|2[0-9])(?: tuổi|t)"
+    ),
+    "middle": _words(
+        "trung niên|trung vận|(?:giữa|nửa)(?: cuộc)? đời|(?:ba|bốn) mươi(?: \\w+)?(?: tuổi)?|"
+        "[34][0-9] tuổi|về sau|sau này"
+    ),
+    "late": _words(
+        "(?:(?:về|lúc|khi|hồi|đến) )+già|tuổi (?:già|xế chiều)|(?:cuối|nửa sau|xế)(?: của)? (?:cuộc )?đời|"
+        "(?:nửa|quãng|chặng|đoạn|phần) (?:cuối đời|đời (?:sau|cuối))|(?:hậu|vãn) vận|vãn niên|"
+        "xế (?:chiều|bóng)|bóng xế|điểm sương|hoa râm|muối tiêu|hai thứ tóc|(?:tóc|đầu) (?:\\w+ )?bạc|"
+        "bạc (?:đầu|tóc)|tóc(?: \\w+){0,2} (?:sương|muối)|răng long|hưu(?: trí)?|về sau|sau này|"
+        "(?:năm|sáu|bảy|tám) mươi(?: \\w+)?(?: tuổi)?|[5-9][0-9] tuổi"
+    ),
+    "family": _words(f"{_ONCE}|yên bề|con (?:cái )?(?:đã )?(?:lớn|khôn)"),
+}
+# It names a stretch of life and not which.
+_ANY_AGE = _words(
     "tuổi(?! (?:giáp|ất|bính|đinh|mậu|kỷ|canh|tân|nhâm|quý|tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|"
-    "tuất|hợi|thọ)(?!\\w))|(?:thời|thuở|hồi|lúc|khi|từ|còn) (?:trẻ|nhỏ|bé)|(?:về|lúc|khi|đến) già|"
-    "thiếu thời|niên thiếu|trung niên|(?:đầu|cuối|nửa|giữa) đời|(?:tiền|trung|hậu) vận|về sau|"
-    "sau này|muộn|buổi đầu|lúc đầu|hưu|cưới|lập gia đình|kết hôn|lấy (?:vợ|chồng)"
+    "tuất|hợi|thọ)(?!\\w))|(?:tiền|trung|hậu) vận|muộn"
 )
 # What somebody asks may come without the marks.
-_OF_LIFE_BARE = _words("tuoi|nghi huu|(?:ve|luc|khi) gia|(?:hoi|con|luc|khi) (?:tre|nho)")
+_AGES_BARE = {
+    "young": _words("(?:hoi|con|luc|khi|thoi|tuoi) (?:tre|nho)"),
+    "middle": _words("trung nien"),
+    "late": _words("nghi huu|ve huu|(?:ve|luc|khi|tuoi) gia(?! dinh)"),
+}
 # Somebody older or younger than others, which is no time at all.
 _OLDER = re.compile(
     r"(?<!\w)(?<!khi )(?<!lúc )(?<!càng )(?<!đã )(?<!đến )(?<!tới )(?<!về )(?<!bạn )"
@@ -660,8 +786,18 @@ def _unsure_time(
     if not _STAGE.fullmatch(match[0]):
         return False
     older = match[0].lower() == "tuổi" and _OLDER.search(text[: match.start()])
-    spoken = any(map(_OF_LIFE.search, (*quotes, told))) or _OF_LIFE_BARE.search(told)
-    return bool(asks or older or spoken)
+    return bool(asks or older or _spoken(match[0], quotes, told))
+
+
+def _spoken(words: str, quotes: Sequence[str], told: str) -> bool:
+    """Whether a passage, or what somebody told, names the same time of life."""
+    which = {age for age, said in _AGES.items() if said.search(words)}
+    near = (*quotes, told)
+    if not which:
+        return any(said.search(text) for said in (_ANY_AGE, *_AGES.values()) for text in near)
+    return any(_AGES[age].search(text) for age in which for text in near) or any(
+        age in which and said.search(told) for age, said in _AGES_BARE.items()
+    )
 
 
 def _unsure_certainty(text: str, match: re.Match[str], quotes: Sequence[str]) -> bool:
@@ -815,6 +951,7 @@ def refused(
         parts = re.split(r"(?<=[.,;:!?])", text)
         text = "".join(item if _SENDS.search(item) else thing.sub(_blank, item) for item in parts)
     yield from _advice(text, closing, advice)
+    yield from _grave(text, quotes, closing, advice)
 
 
 def _found(code: str, text: str, match: re.Match[str], doubt: bool) -> Found:
@@ -870,6 +1007,24 @@ def _advice(text: str, closing: bool, advice: bool = False) -> Iterable[Found]:
         if not (closing and _refers(half))
     )
     yield from _heavy(kept)
+
+
+def _grave(text: str, quotes: Sequence[str], closing: bool, advice: bool) -> Iterable[Found]:
+    """What no list of an illness or a deal holds. Where the passage has the word itself, the second
+    reader says whether the claim keeps to it. Nobody is ever told to do it."""
+    for kind in _GRAVE:
+        for match in kind.search(text):
+            if closing and _refers(_half(text, match.start())):
+                continue
+            told = not advice and any(holds(quote, match[0]) for quote in quotes)
+            yield _found(kind.code, text, match, told and not _sent(text, match.start()))
+    for match in _DEALT.finditer(text):
+        if not (closing and _refers(_half(text, match.start()))):
+            yield _found("money", text, match, False)
+
+
+def _sent(text: str, at: int) -> bool:
+    return bool(_GOES.search(_half(text, at)))
 
 
 def _heavy(text: str) -> Iterable[Found]:
