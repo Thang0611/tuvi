@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.16.0
+  version: 1.17.0
 paths:
   /health/live:
     get:
@@ -4109,6 +4109,232 @@ paths:
           $ref: '#/components/responses/StaffError422'
         '503':
           $ref: '#/components/responses/StaffError503'
+  /v1/profiles/{id}/place:
+    put:
+      operationId: placeProfile
+      description: Ghim lá số của bản thân và đặt nhóm. Ghim mới thay ghim cũ. Xóa bản đang ghim không tự ghim bản khác.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfilePlace'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileSummary'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/shares/preview:
+    post:
+      operationId: previewShare
+      description: Xem trước đúng nội dung người khác sẽ thấy. Không tạo liên kết.
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareChoice'
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedChart'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/shares:
+    get:
+      operationId: listShares
+      description: Các liên kết còn hạn. Không trả lại mã của liên kết.
+      security:
+      - accountSession: []
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareList'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+    post:
+      operationId: createShare
+      description: Tạo liên kết tới bản rút gọn đã chốt. Mã chỉ trả một lần, máy chủ chỉ giữ giá trị băm. Tối đa 20 liên kết còn hạn (TOO_MANY_SHARES).
+      security:
+      - accountSession: []
+        accountHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+      responses:
+        '201':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareCreated'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '409':
+          $ref: '#/components/responses/AccountError409'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/shares/{id}:
+    delete:
+      operationId: revokeShare
+      description: Thu hồi. Lần đọc kế tiếp bị từ chối.
+      security:
+      - accountSession: []
+        accountHeader: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                additionalProperties: false
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/shares/open:
+    post:
+      operationId: openShare
+      description: Đọc bản chia sẻ, không cần tài khoản. Mã nằm trong thân yêu cầu. Mã sai, hết hạn và đã thu hồi cùng trả 404.
+      security:
+      - previewHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedChart'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
 components:
   securitySchemes:
     previewHeader:
@@ -4153,6 +4379,172 @@ components:
         type: string
         const: no-store
   schemas:
+    ProfilePlace:
+      type: object
+      required:
+      - pinned
+      - group
+      additionalProperties: false
+      properties:
+        pinned:
+          type: boolean
+        group:
+          type: string
+          maxLength: 30
+    ShareChoice:
+      type: object
+      required:
+      - profile_id
+      - name
+      - birth
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        name:
+          type: boolean
+          description: Cho thấy tên hồ sơ
+        birth:
+          type: boolean
+          description: Cho thấy ngày sinh dương lịch
+    ShareRequest:
+      type: object
+      required:
+      - profile_id
+      - name
+      - birth
+      - days
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        name:
+          type: boolean
+          description: Cho thấy tên hồ sơ
+        birth:
+          type: boolean
+          description: Cho thấy ngày sinh dương lịch
+        days:
+          type: integer
+          enum:
+          - 1
+          - 7
+          - 30
+    ShareCreated:
+      type: object
+      required:
+      - id
+      - token
+      - expires_at
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        expires_at:
+          type: string
+          format: date-time
+    ShareList:
+      type: object
+      required:
+      - items
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required:
+            - id
+            - profile_id
+            - name
+            - created_at
+            - expires_at
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              profile_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              created_at:
+                type: string
+                format: date-time
+              expires_at:
+                type: string
+                format: date-time
+    SharedChart:
+      type: object
+      required:
+      - name
+      - birth_date
+      - status
+      - rules_version
+      - palaces
+      additionalProperties: false
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+        birth_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        status:
+          type: string
+        rules_version:
+          type: string
+        palaces:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items:
+            type: object
+            required:
+            - id
+            - name
+            - branch
+            - body
+            - stars
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              branch:
+                type: string
+              body:
+                type: boolean
+              stars:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - name
+                  - brightness
+                  additionalProperties: false
+                  properties:
+                    name:
+                      type: string
+                    brightness:
+                      type:
+                      - string
+                      - 'null'
+        expires_at:
+          type: string
+          format: date-time
     Account:
       type: object
       required:
@@ -4356,6 +4748,8 @@ components:
       - name
       - birth_date
       - created_at
+      - pinned
+      - group
       additionalProperties: false
       properties:
         id:
@@ -4371,6 +4765,11 @@ components:
         created_at:
           type: string
           format: date-time
+        pinned:
+          type: boolean
+        group:
+          type: string
+          maxLength: 30
     ProfileSearch:
       type: object
       required:
@@ -4379,6 +4778,10 @@ components:
       - page
       additionalProperties: false
       properties:
+        group:
+          description: Chỉ lấy hồ sơ của nhóm này. Bỏ trống là mọi nhóm.
+          type: string
+          maxLength: 30
         search:
           type: string
           maxLength: 60
@@ -4400,8 +4803,14 @@ components:
       - items
       - page
       - has_more
+      - groups
       additionalProperties: false
       properties:
+        groups:
+          type: array
+          items:
+            type: string
+            maxLength: 30
         items:
           type: array
           items:
@@ -4462,9 +4871,16 @@ components:
       - name
       - birth_date
       - created_at
+      - pinned
+      - group
       - chart
       additionalProperties: false
       properties:
+        pinned:
+          type: boolean
+        group:
+          type: string
+          maxLength: 30
         id:
           type: string
           format: uuid
@@ -4489,12 +4905,19 @@ components:
       - name
       - birth_date
       - created_at
+      - pinned
+      - group
       - chart
       - birth
       - readings
       - readings_hidden
       additionalProperties: false
       properties:
+        pinned:
+          type: boolean
+        group:
+          type: string
+          maxLength: 30
         id:
           type: string
           format: uuid

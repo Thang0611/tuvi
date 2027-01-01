@@ -12,9 +12,9 @@ test("S05 sends a birth date search only in bounded JSON, without cache or redir
     assert.equal(options.referrerPolicy,"no-referrer");
     assert.equal(new Headers(options.headers).get("X-Tuvi-Account"),"1");
     assert.deepEqual(JSON.parse(String(options.body)),{search:"2023-01-22",sort:"name",page:2});
-    return Response.json({items:[],page:2,has_more:false});
+    return Response.json({items:[],page:2,has_more:false,groups:[]});
   });
-  assert.deepEqual(await client.history("2023-01-22","name",2),{items:[],page:2,has_more:false});
+  assert.deepEqual(await client.history("2023-01-22","name",2),{items:[],page:2,has_more:false,groups:[]});
 });
 
 test("S05 sends guest claim identifiers in the body only and refuses resource path injection", async () => {
@@ -24,7 +24,7 @@ test("S05 sends guest claim identifiers in the body only and refuses resource pa
     calls++;
     assert.equal(input,"/v1/profiles/claim");
     assert.deepEqual(JSON.parse(String(options?.body)),{preview_id:id,name:"Hồ sơ thử"});
-    return Response.json({id,name:"Hồ sơ thử",birth_date:"2023-01-22",created_at:"2026-12-30T01:00:00Z"});
+    return Response.json({id,name:"Hồ sơ thử",birth_date:"2023-01-22",created_at:"2026-12-30T01:00:00Z",pinned:false,group:""});
   });
   assert.equal((await client.claim(id,"Hồ sơ thử")).name,"Hồ sơ thử");
   await assert.rejects(client.profile("../sessions"), AccountRequestError);

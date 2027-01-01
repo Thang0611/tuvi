@@ -70,3 +70,4 @@
 .account-impact h3 { margin: 0; font-size: 1rem }
 .account-inline { align-self: start; min-inline-size: 0; margin-block-start: .75rem }
 .birth-claim { grid-column: 1 / -1 }
+.account-tag { display: inline-block; margin-inline-start: .5rem; padding: 1px 8px; border-radius: 6px; background: #e8efea; color: var(--teal); font-size: .88rem; font-weight: 600 }

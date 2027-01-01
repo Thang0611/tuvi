@@ -116,6 +116,8 @@ DO $$ BEGIN
     THEN RAISE EXCEPTION 'Deleted data or old sessions are still present';
     END IF;
 END $$;
+-- A link that was taken back after the backup must not open again.
+DELETE FROM tuvi.shares;
 SELECT 'accounts=' || (SELECT count(*) FROM tuvi.accounts)
     || ' profiles=' || (SELECT count(*) FROM tuvi.profiles)
     || ' revision=' || (SELECT version_num FROM tuvi.alembic_version);

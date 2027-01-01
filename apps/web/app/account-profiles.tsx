@@ -13,6 +13,7 @@ import {ProfileChat} from "./profile-chat";
 import {ProfileReading} from "./profile-reading";
 import {PublicLink} from "./public-shell";
 import {ProfileReports} from "./report-block";
+import {SharePanel} from "./share-panel";
 import {ShopDoor} from "./shop-parts";
 
 type SessionLost=()=>void;
@@ -87,13 +88,13 @@ export function DraftClaim({previewId,suggestedName,sessionLost,canSave}:{
   </section>;
 }
 
-type Filter={search:string;sort:Sort;page:number};
-const firstPage:Filter={search:"",sort:"newest",page:1};
+type Filter={search:string;sort:Sort;page:number;group:string};
+const firstPage:Filter={search:"",sort:"newest",page:1,group:""};
 
 export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;agreement:Agreement}) {
   const [filters,setFilters]=useState(firstPage);
   const load=useCallback((signal:AbortSignal)=>
-    accountApi.history(filters.search,filters.sort,filters.page,signal),[filters]);
+    accountApi.history(filters.search,filters.sort,filters.page,signal,filters.group),[filters]);
   const {data,current,error,reload,refresh}=useLoaded(load,sessionLost,onReturn);
   // The profiles of an earlier search are no answer to this one.
   const view=current?data:null;
@@ -129,7 +130,8 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
       <form method="post" className="account-filters" onSubmit={event=>{
         event.preventDefault();
         const fields=new FormData(event.currentTarget);
-        changeFilters({search:String(fields.get("search")??"").trim(),sort:fields.get("sort") as Sort,page:1});
+        changeFilters({search:String(fields.get("search")??"").trim(),sort:fields.get("sort") as Sort,page:1,
+          group:String(fields.get("group")??"")});
       }}>
         <label>Tìm theo tên hoặc ngày sinh
           <input name="search" maxLength={60} placeholder="Tên hoặc YYYY-MM-DD" defaultValue={filters.search}/>
@@ -141,14 +143,22 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
             <option value="name">Tên hồ sơ</option>
           </select>
         </label>
+        {((data?.groups.length??0)>0 || filters.group) && <label>Nhóm
+          <select name="group" defaultValue={filters.group}>
+            <option value="">Mọi nhóm</option>
+            {[...new Set([...(data?.groups??[]),...(filters.group?[filters.group]:[])])].map(group=>
+              <option key={group} value={group}>{group}</option>)}
+          </select>
+        </label>}
         <button className="plain" type="submit" disabled={open.busy}>Tìm hồ sơ</button>
       </form>
       <LoadState ready={view!==null} error={error} reload={reload}/>
       {view && (view.items.length===0?
-        <p>{filters.search?"Không tìm thấy hồ sơ phù hợp.":"Bạn chưa lưu hồ sơ nào."} <PublicLink href="/">Đối chiếu ngày sinh</PublicLink></p>:
+        <p>{filters.search || filters.group?"Không tìm thấy hồ sơ phù hợp.":"Bạn chưa lưu hồ sơ nào."} <PublicLink href="/">Đối chiếu ngày sinh</PublicLink></p>:
         <ul className="account-profile-list" data-account-history="">
           {view.items.map(profile=><li key={profile.id}>
-            <div><strong>{profile.name}</strong><p>Ngày sinh {profile.birth_date}</p></div>
+            <div><strong>{profile.name}</strong>{profile.pinned && <span className="account-tag" data-pinned="">Đang ghim</span>}
+              {profile.group && <span className="account-tag">{profile.group}</span>}<p>Ngày sinh {profile.birth_date}</p></div>
             <button className="plain" type="button" disabled={open.busy}
               data-account-open="" aria-label={`Mở hồ sơ ${profile.name}`}
               onClick={()=>{
@@ -206,7 +216,7 @@ function DeletionReceipt({initial,sessionLost}:{initial:Receipt;sessionLost:Sess
 function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{initial:ProfileDetail;
   sessionLost:SessionLost;close:()=>void;agreement:Agreement;onRename:(profile:Profile)=>void;
   onDelete:(receipt:Receipt)=>void}) {
-  const [action,setAction]=useState<"rename"|"export"|"delete"|null>(null);
+  const [action,setAction]=useState<"rename"|"group"|"share"|"export"|"delete"|null>(null);
   const [impact,setImpact]=useState<Impact|null>(null);
   const [notice,setNotice]=useState("");
   const [reports,setReports]=useState(false);
@@ -219,6 +229,15 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     setImpact(null);
     operation.clearError();
     if (next==="delete") void operation.run(signal=>accountApi.impact(initial.id,signal),setImpact);
+  }
+
+  function place(pinned:boolean,group:string,said:string) {
+    setNotice("");
+    void operation.run(signal=>accountApi.place(initial.id,pinned,group,signal),profile=>{
+      onRename(profile);
+      setAction(null);
+      setNotice(said);
+    });
   }
 
   function authorize(event:React.FormEvent<HTMLFormElement>) {
@@ -248,6 +267,11 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     <div className="account-actions">
       <button className="plain" type="button" onClick={close}>Đóng hồ sơ</button>
       <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin("rename")}>Đổi tên</button>
+      <button className="plain" type="button" disabled={operation.busy} data-pin="" onClick={()=>
+        place(!initial.pinned,initial.group,initial.pinned?"Đã bỏ ghim.":"Đã ghim. Đây là lá số của bạn, lá ghim trước đó được bỏ ghim.")}>
+        {initial.pinned?"Bỏ ghim":"Ghim là lá số của tôi"}</button>
+      <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin("group")}>Xếp nhóm</button>
+      {chart && <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin("share")}>Chia sẻ</button>}
       <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin("export")}>Xuất dữ liệu</button>
       <button className="plain account-danger" type="button" disabled={operation.busy} onClick={()=>begin("delete")}>Xóa hồ sơ</button>
     </div>
@@ -264,6 +288,15 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       <label>Tên hồ sơ mới<input name="name" maxLength={60} defaultValue={initial.name} required/></label>
       <button className="primary" type="submit" disabled={operation.busy}>Lưu tên</button>
     </form>}
+    {action==="group" && <form method="post" data-account-group="" onSubmit={event=>{
+      event.preventDefault();
+      place(initial.pinned,String(new FormData(event.currentTarget).get("group")??"").trim(),"Đã xếp nhóm.");
+    }}>
+      <label>Nhóm, ví dụ Gia đình hoặc Bạn bè. Bỏ trống để ra khỏi nhóm
+        <input name="group" maxLength={30} defaultValue={initial.group}/></label>
+      <button className="primary" type="submit" disabled={operation.busy}>Lưu nhóm</button>
+    </form>}
+    {action==="share" && <SharePanel profile={initial.id} sessionLost={sessionLost}/>}
     {action==="delete" && <div className="account-impact">
       <h3>Ảnh hưởng khi xóa</h3>
       <p>Quyền truy cập bị thu hồi ngay. Dữ liệu sẽ được dọn sau đó.</p>
@@ -280,7 +313,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
         {action==="export"?"Tải bản xuất JSON":"Xác nhận xóa hồ sơ"}
       </button>
     </form>}
-    {action && <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin(null)}>Hủy thao tác</button>}
+    {action && <button className="plain" type="button" disabled={operation.busy} onClick={()=>begin(null)}>{action==="share"?"Đóng phần chia sẻ":"Hủy thao tác"}</button>}
     {operation.busy && <p role="status">Đang xử lý hồ sơ…</p>}
     <AccountError message={operation.error}/>
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}

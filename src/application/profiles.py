@@ -36,6 +36,14 @@ def text_input(value: object, *, allow_empty: bool = False) -> str:
     return text
 
 
+def group_name(value: object) -> str:
+    """The customer's own word for who this is. Empty when it is in no group."""
+    name = text_input(value, allow_empty=True)
+    if len(name) > 30:
+        raise invalid()
+    return name
+
+
 def profile_name(value: object) -> str:
     return text_input(value)
 
@@ -54,6 +62,7 @@ class Profile:
     id: UUID
     created_at: datetime
     values: dict[str, Any]
+    pinned: bool = False
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -61,6 +70,8 @@ class Profile:
             "name": self.values["name"],
             "birth_date": self.values["birth_date"],
             "created_at": self.created_at.isoformat(),
+            "pinned": self.pinned,
+            "group": self.values.get("group", ""),
         }
 
     def detail(self) -> dict[str, Any]:
@@ -75,22 +86,27 @@ class History:
     query: str
     sort: str
     page: int
+    group: str = ""
 
     @classmethod
-    def make(cls, query: object, sort: object, page: object) -> History:
+    def make(cls, query: object, sort: object, page: object, group: object = "") -> History:
         if isinstance(page, str) and re.fullmatch(r"[1-9][0-9]{0,2}", page, re.ASCII):
             page = int(page)
         if type(page) is not int or not 1 <= page <= 999:
             raise invalid()
         if not isinstance(sort, str) or sort not in ("newest", "oldest", "name"):
             raise invalid()
-        return cls(text_input(query, allow_empty=True).casefold(), sort, page)
+        return cls(text_input(query, allow_empty=True).casefold(), sort, page, group_name(group))
 
     def ordered(self, rows: list[Profile]) -> list[Profile]:
         matched = [
             row
             for row in rows
-            if self.query in row.values["name"].casefold() or self.query in row.values["birth_date"]
+            if (
+                self.query in row.values["name"].casefold()
+                or self.query in row.values["birth_date"]
+            )
+            and self.group in ("", row.values.get("group", ""))
         ]
         if self.sort == "name":
             return sorted(matched, key=lambda row: (row.values["name"].casefold(), row.id))
@@ -106,4 +122,6 @@ class History:
             "items": [row.summary() for row in matched[start:end]],
             "page": self.page,
             "has_more": len(matched) > end,
+            # Of all profiles, so that a filter never hides the way to another one.
+            "groups": sorted({row.values["group"] for row in rows if row.values.get("group")}),
         }

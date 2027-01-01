@@ -15,6 +15,7 @@ from apps.api import preview
 from apps.api.observability import failure
 from apps.api.settings import Settings
 from src.adapters import accounts as store
+from src.adapters import shares
 from src.adapters.database import Database
 from src.application import accounts as auth
 from src.application.accounts import AccountError
@@ -92,6 +93,7 @@ async def cleanup(db: Database, timeout: float) -> None:
         try:
             async with asyncio.timeout(timeout), db.sessions.begin() as session:
                 await session.execute(text("SELECT tuvi.purge_account_state()"))
+                await shares.sweep(session)
         except TimeoutError, SQLAlchemyError, OSError:
             logger.warning("Account cleanup deferred")
         await asyncio.sleep(60)

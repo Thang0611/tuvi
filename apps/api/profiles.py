@@ -1,7 +1,7 @@
 """Owner-only S05 routes. TLS, bounded requests and reauthentication for data operations."""
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Callable, Collection, Coroutine
 from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID
@@ -28,6 +28,7 @@ from src.application.profiles import (
     Profile,
     ProfileError,
     consent_change,
+    group_name,
     invalid,
     profile_name,
 )
@@ -59,12 +60,14 @@ class ProfileRoute(APIRoute):
         return checked
 
 
-async def json_body(request: Request, keys: set[str]) -> dict[str, Any]:
+async def json_body(
+    request: Request, keys: set[str], optional: Collection[str] = ()
+) -> dict[str, Any]:
     try:
         data = await preview.body(request)
     except ValueError:
         raise invalid() from None
-    if data.keys() != keys:
+    if data.keys() - set(optional) != keys:
         raise invalid()
     return data
 
@@ -176,10 +179,10 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
 
     @routes.post(SESSION + "/history/search", operation_id="searchProfileHistory")
     async def search(request: Request) -> JSONResponse:
-        data = await json_body(request, {"search", "sort", "page"})
+        data = await json_body(request, {"search", "sort", "page"}, {"group"})
         if type(data["page"]) is not int:
             raise invalid()
-        display = History.make(data["search"], data["sort"], data["page"])
+        display = History.make(data["search"], data["sort"], data["page"], data.get("group", ""))
         async with store(request) as profiles:
             return JSONResponse(display.result(await profiles.list_active()))
 
@@ -205,6 +208,15 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         name = profile_name((await json_body(request, {"name"}))["name"])
         async with store(request) as profiles:
             return JSONResponse((await profiles.rename(ident, name)).summary())
+
+    @routes.put(PROFILES + "/{id}/place", operation_id="placeProfile")
+    async def place_profile(request: Request, id: str) -> JSONResponse:
+        ident, data = object_id(id), await json_body(request, {"pinned", "group"})
+        pinned, group = data["pinned"], group_name(data["group"])
+        if type(pinned) is not bool:
+            raise invalid()
+        async with store(request) as profiles:
+            return JSONResponse((await profiles.place(ident, pinned, group)).summary())
 
     @routes.get(PROFILES + "/{id}/impact", operation_id="profileDeletionImpact")
     async def impact(request: Request, id: str) -> JSONResponse:

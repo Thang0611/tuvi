@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Collection
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -13,11 +14,12 @@ from src.application import charts
 from src.application.profiles import NOTICES, Profile, ProfileError
 from src.domain.calendar import CALENDAR_VERSION
 
-PROFILE_COLUMNS = "id, created_at, tuvi.profile_decrypt(encrypted_data,:key) AS data"
+PROFILE_COLUMNS = """id, created_at, pinned_at IS NOT NULL AS pinned,
+    tuvi.profile_decrypt(encrypted_data,:key) AS data"""
 
 
 def _profile(row: Row[Any]) -> Profile:
-    return Profile(row.id, row.created_at, json.loads(row.data))
+    return Profile(row.id, row.created_at, json.loads(row.data), row.pinned)
 
 
 class Profiles:
@@ -194,8 +196,11 @@ class Profiles:
         return {"id": str(ident), "status": "pending" if row.completed_at is None else "completed"}
 
     async def rename(self, ident: UUID, name: str) -> Profile:
+        return await self._change(ident, {"name": name})
+
+    async def _change(self, ident: UUID, new: dict[str, str]) -> Profile:
         profile = await self.read(ident, for_update=True)
-        values = {**profile.values, "name": name}
+        values = {**profile.values, **new}
         await self.session.execute(
             text("""
                 UPDATE tuvi.profiles SET encrypted_data=tuvi.profile_encrypt(:data,:key)
@@ -203,7 +208,27 @@ class Profiles:
             """),
             {**self.params, "id": ident, "data": json.dumps(values, ensure_ascii=False)},
         )
-        return Profile(ident, profile.created_at, values)
+        return replace(profile, values=values)
+
+    async def place(self, ident: UUID, pinned: bool, group: str) -> Profile:
+        """A new pin takes the place of the old one. Nothing ever pins another chart by itself."""
+        # One at a time for each owner, or two tabs would meet at the unique index.
+        await self._lock_choices()
+        profile = await self._change(ident, {"group": group})
+        if pinned != profile.pinned:
+            await self.session.execute(
+                text("""
+                    UPDATE tuvi.profiles SET pinned_at=NULL
+                    WHERE owner_id=:owner AND pinned_at IS NOT NULL
+                """),
+                {"owner": self.owner},
+            )
+            if pinned:
+                await self.session.execute(
+                    text("UPDATE tuvi.profiles SET pinned_at=clock_timestamp() WHERE id=:id"),
+                    {"id": ident},
+                )
+        return replace(profile, pinned=pinned)
 
     async def request_delete(self, ident: UUID) -> dict[str, str]:
         params = {"id": ident, "owner": self.params["owner"]}

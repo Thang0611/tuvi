@@ -26,6 +26,7 @@ from apps.api import (
     readings,
     reports,
     sales,
+    shares,
     shop,
     threads,
     tickets,
@@ -156,6 +157,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
         profile_key = own_key(settings, "profile_key")
         app.include_router(accounts.router(settings))
         app.include_router(profiles.router(settings, profile_key, shelf))
+        app.include_router(shares.reader(settings, profile_key))
+        app.include_router(shares.router(settings, profile_key))
         app.include_router(readings.router(settings, profile_key, shelf))
         app.include_router(threads.router(settings, profile_key, shelf))
         if usage:

@@ -17,9 +17,10 @@ export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình
 
 export type Account={id:string;email:string};
 export type Consents={notice_versions:Record<Purpose,string>;choices:Record<Purpose,boolean>};
-export type Profile={id:string;name:string;birth_date:string;created_at:string};
+/** pinned: the chart of the customer. group: their own word for who it belongs to, empty when there is none. */
+export type Profile={id:string;name:string;birth_date:string;created_at:string;pinned:boolean;group:string};
 export type ProfileDetail=Profile & {chart:unknown};
-export type History={items:Profile[];page:number;has_more:boolean};
+export type History={items:Profile[];page:number;has_more:boolean;groups:string[]};
 /** paid: sections that were bought for the profile and go with it. */
 export type Impact={readings:number;paid:number;chat:number;pairs:number;pdfs:number};
 export type Receipt={id:string;status:"pending"|"completed"};
@@ -53,11 +54,12 @@ function isAccount(value:unknown):value is Account {
 function isProfile(value:unknown):value is Profile {
   return object(value) && hasId(value.id) && typeof value.name==="string" &&
     typeof value.birth_date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(value.birth_date) &&
-    typeof value.created_at==="string";
+    typeof value.created_at==="string" && typeof value.pinned==="boolean" && typeof value.group==="string";
 }
 function isHistory(value:unknown):value is History {
   return object(value) && Array.isArray(value.items) && value.items.every(isProfile) &&
-    Number.isInteger(value.page) && typeof value.has_more==="boolean";
+    Number.isInteger(value.page) && typeof value.has_more==="boolean" &&
+    Array.isArray(value.groups) && value.groups.every(one=>typeof one==="string");
 }
 function isConsents(value:unknown):value is Consents {
   if (!object(value)) return false;
@@ -155,14 +157,17 @@ export function accountClient(send:typeof fetch=fetch) {
       json("/v1/me/consents",{method:"PUT",body:{purpose,granted},signal},isConsents),
     claim:(preview_id:string,name:string,signal?:AbortSignal)=>
       json("/v1/profiles/claim",{method:"POST",body:{preview_id,name},signal},isProfile),
-    history:(search:string,sort:Sort,page:number,signal?:AbortSignal)=>search.trim()?
-      json("/v1/me/history/search",{method:"POST",body:{search,sort,page},signal},isHistory):
+    history:(search:string,sort:Sort,page:number,signal?:AbortSignal,group="")=>search.trim() || group?
+      json("/v1/me/history/search",{method:"POST",body:{search,sort,page,...(group && {group})},signal},isHistory):
       json(`/v1/me/history?sort=${sort}&page=${page}`,{signal},isHistory),
     async profile(id:string,signal?:AbortSignal) {
       return json(profilePath(id),{signal},isDetail);
     },
     async rename(id:string,name:string,signal?:AbortSignal) {
       return json(profilePath(id),{method:"PATCH",body:{name},signal},isProfile);
+    },
+    async place(id:string,pinned:boolean,group:string,signal?:AbortSignal) {
+      return json(profilePath(id,"/place"),{method:"PUT",body:{pinned,group},signal},isProfile);
     },
     async impact(id:string,signal?:AbortSignal) {
       return json(profilePath(id,"/impact"),{signal},isImpact);

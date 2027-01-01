@@ -1,0 +1,12 @@
+.share-panel { display: grid; gap: .75rem; min-inline-size: 0; border-block-start: 1px solid var(--line); padding-block-start: 1rem }
+.share-panel h3, .share-panel h4 { margin: 0 }
+.share-panel fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0 1.5rem }
+.share-panel fieldset label { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0 }
+.share-panel fieldset input { width: 1.2rem; height: 1.2rem; min-height: 0; accent-color: var(--teal) }
+.share-panel button { justify-self: start }
+.share-preview { padding: 1rem; background: #f6f3ea; border-radius: 10px }
+.share-palaces { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,13rem),1fr)); gap: 10px; padding: 0; margin-block: 12px }
+.share-palaces li { display: block; padding: 12px 14px; background: #fffefa; border: 1px solid var(--line); border-radius: 10px }
+.share-palaces p { margin: 4px 0 0 }
+.share-links { padding: 0 }
+.share-links li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-block: .5rem }

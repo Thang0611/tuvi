@@ -45,6 +45,10 @@ def test_openapi() -> None:
         "/v1/profiles/claim": {"post"},
         "/v1/profiles/{id}": {"get", "patch", "delete"},
         "/v1/profiles/{id}/impact": {"get"},
+        "/v1/profiles/{id}/place": {"put"},
+        "/v1/shares": {"get", "post"},
+        "/v1/shares/preview": {"post"},
+        "/v1/shares/{id}": {"delete"},
         "/v1/profiles/{id}/overview": {"get"},
         "/v1/profiles/{id}/readings": {"get"},
         "/v1/readings": {"post"},
@@ -101,7 +105,11 @@ def test_openapi() -> None:
     # Neither needs an account. What the gateway sends is known by its signature.
     shop = {"/v1/products": ("get", []), "/v1/payments/webhook": ("post", ["gatewaySignature"])}
     assert set(spec["paths"]) == (
-        expected.keys() | account_methods.keys() | tickets | shop.keys() | {"/v1/tools/{tool}"}
+        expected.keys()
+        | account_methods.keys()
+        | tickets
+        | shop.keys()
+        | {"/v1/tools/{tool}", "/v1/shares/open"}
     )
     for path, (method, wanted) in shop.items():
         assert set(spec["paths"][path]) == {method}

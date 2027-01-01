@@ -159,7 +159,9 @@ class ProfileTest(AccountCase):
         for search in ("nguye\u0302\u0303n", SOLAR["date"]):
             body = {"search": search, "sort": "name", "page": 1}
             found = owner.post(HISTORY + "/search", json=body, headers=AUTH)
-            self.assertEqual(found.json(), {"items": [item], "has_more": False, "page": 1})
+            self.assertEqual(
+                found.json(), {"items": [item], "has_more": False, "page": 1, "groups": []}
+            )
             self.assertEqual(
                 other.post(HISTORY + "/search", json=body, headers=AUTH).json()["items"], []
             )
@@ -212,7 +214,7 @@ class ProfileTest(AccountCase):
         )
         self.assertEqual(
             set(result.json()),
-            {"id", "name", "birth_date", "created_at", "chart", "birth"}
+            {"id", "name", "birth_date", "created_at", "pinned", "group", "chart", "birth"}
             | {"readings", "readings_hidden"},
         )
         self.assertEqual(result.json()["birth"], SOLAR)
