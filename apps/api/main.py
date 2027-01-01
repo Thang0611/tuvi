@@ -131,6 +131,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
             asyncio.create_task(preview.cleanup(health.db, settings.timeout)),
             # Also where tickets are off: what was taken in before has to go in time. Needs no key.
             asyncio.create_task(tickets.cleanup(health.db, settings.timeout)),
+            asyncio.create_task(app.state.shelf.warm(health.db)),
         ]
         if accounts_enabled:
             sweepers.append(asyncio.create_task(accounts.cleanup(health.db, settings.timeout)))

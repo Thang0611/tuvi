@@ -98,6 +98,32 @@ class KnowledgeCase(StaffCase):
         return asyncio.run(load())
 
 
+class ShelfTest(KnowledgeCase):
+    def test_many_first_readers_load_the_library_once(self) -> None:
+        loads = []
+
+        async def slow(db: Any, release: Any) -> None:
+            loads.append(release)
+            await asyncio.sleep(0.1)
+
+        async def read() -> None:
+            password = (Path(self.socket) / "api").read_text().strip()
+            db, shelf = Database(self.socket, password, 5, 0, 2), Shelf()
+
+            async def one() -> None:
+                async with db.sessions() as session:
+                    await shelf.serving(session)
+
+            try:
+                await asyncio.gather(shelf.warm(db), *(one() for _ in range(4)))
+            finally:
+                await db.close()
+
+        with patch("src.adapters.knowledge._load", slow):
+            asyncio.run(read())
+        self.assertEqual(len(loads), 1)
+
+
 class ImportTest(KnowledgeCase):
     def test_import_twice_and_a_new_edition(self) -> None:
         pack = book()

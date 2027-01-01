@@ -5,6 +5,8 @@ and the verdicts of people, so publishing, rolling back and revoking all take ef
 """
 
 import json
+import logging
+from asyncio import Lock, timeout
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -14,8 +16,10 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Row, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.adapters.database import Database
 from src.adapters.releases import ReleaseError, utc
 from src.domain.knowledge.evidence import Library
 from src.domain.knowledge.pack import CHECKER, KINDS, canon, verify
@@ -45,13 +49,25 @@ class Shelf:
 
     def __init__(self) -> None:
         self._kept: tuple[tuple[UUID | None, int], Served | None] | None = None
+        self._loading = Lock()
 
     async def serving(self, db: AsyncSession) -> Served | None:
         channel = await _channel(db)
         key = (channel.release_id, channel.revision)
         if self._kept is None or self._kept[0] != key:
-            self._kept = key, await _load(db, channel.release_id)
+            # Loading takes most of the time a request has. Several at once would all run out of it.
+            async with self._loading:
+                if self._kept is None or self._kept[0] != key:
+                    self._kept = key, await _load(db, channel.release_id)
         return self._kept[1]
+
+    async def warm(self, db: Database) -> None:
+        """Before the first visitor asks. Without it that visitor waits, and nothing else is lost."""
+        try:
+            async with timeout(20), db.sessions.begin() as session:
+                await self.serving(session)
+        except TimeoutError, SQLAlchemyError, OSError:
+            logging.getLogger("tuvi.knowledge").warning("The library is not warm")
 
 
 async def _channel(db: AsyncSession, *, lock: bool = False) -> Row[Any]:
