@@ -127,6 +127,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
     <ShopDoor/>
     <section className="account-card" aria-label="Thư viện cá nhân">
       <h2>Thư viện cá nhân</h2>
+      <p><a href="/so-sanh">So sánh hai người hoặc nhóm</a></p>
       <form method="post" className="account-filters" onSubmit={event=>{
         event.preventDefault();
         const fields=new FormData(event.currentTarget);

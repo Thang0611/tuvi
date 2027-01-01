@@ -250,6 +250,15 @@ Mã nằm ở `apps/web/lib/que.ts` và `que-text.ts`. Đối chiếu ngày 01/0
 | Q04 | Lời Thoán chữ Hán của 64 quẻ | Chép từ Wikisource tiếng Trung như Q01, một nguồn; trang ở đó tự ghi chất lượng chưa hoàn chỉnh. Chỉ bỏ đánh dấu wiki và khoảng trắng thừa | So từng câu với bản in |
 | Q05 | Gieo ba đồng xu: ngửa 3, sấp 2; 6 và 9 là hào động; hào 1 ở dưới cùng | Chưa so với sách | Nguồn chuẩn về cách gieo |
 
+## P · So sánh hai người và nhóm
+
+Mã nằm ở `src/domain/pairing.py`. Trang chỉ liệt kê dữ kiện, không kết luận tốt xấu, không chấm điểm vì chưa có bộ trọng số được duyệt. Các bảng được dùng lại: nạp âm bản mệnh (K04, B08), ngũ hành sinh khắc (cùng bảng của K10), thiên can ngũ hợp và tương xung (B05), địa chi lục hợp, tam hợp, xung, hại, hình (B06). Can và chi là của năm âm lịch lúc sinh.
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| P01 | CHƯA KIỂM CHỨNG. Cung đọc cho 11 mục của FR-45: lực hút Phu Thê; bất đồng Thiên Di; hòa giải Phúc Đức; vai trò Mệnh; thời điểm cung an Thân; gắn bó Huynh Đệ; hợp tác Quan Lộc, Tài Bạch; sống chung Điền Trạch; áp lực Tật Ách; giao tiếp Nô Bộc; bối cảnh: tình yêu Phu Thê, Phúc Đức; đối tác Tài Bạch; quản lý Quan Lộc; đồng nghiệp Nô Bộc, Quan Lộc; gia đình Phụ Mẫu, Tử Tức, Huynh Đệ; bạn bè Nô Bộc | Lựa chọn biên tập của dự án, không lấy từ sách nào | Người am hiểu Tử Vi hoặc nguồn do chủ dự án chỉ định chọn cung cho từng mục |
+| P02 | CHƯA KIỂM CHỨNG. So quan hệ Can năm và Chi năm giữa hai người; hai chi khác nhau cùng nhóm tam hợp thì ghi là cùng nhóm tam hợp | Bảng của B05, B06; dùng bảng Bát Tự để đọc giữa hai người là lựa chọn của dự án | Nguồn chuẩn về cách xem tuổi giữa hai người |
+
 ## Việc cần làm khi có kiến thức chuẩn
 
 1. Chủ dự án chỉ định nguồn chuẩn cho từng nhóm L, K, S, D, H, N. Ghi tên sách, lần in vào [decisions.md](decisions.md) ở D03 và D04.
