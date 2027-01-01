@@ -120,7 +120,7 @@ module.exports = async function admin({page,phase,origin,snap,button,title,secre
     await page.locator('[data-admin-code] input').fill(code(secret));
     await page.keyboard.press('Enter');
     await page.locator('.admin-tabs').waitFor();
-    assert.deepEqual(await tabs(),['Quy tắc','Kho tri thức','AI','Phản ánh','Vận hành','Yêu cầu xóa','Nhân sự','Nhật ký']);
+    assert.deepEqual(await tabs(),['Quy tắc','Kho tri thức','AI','Phản ánh','Bán hàng','Vận hành','Yêu cầu xóa','Nhân sự','Nhật ký']);
     await open();
     const form = page.locator('[data-admin-publish]');
     assert.match(await page.locator('[data-admin-release=checked]').innerText(),/Đạt kiểm tra tự động/);
