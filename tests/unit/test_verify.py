@@ -135,11 +135,18 @@ def check(article: Any, pack: dict[str, Any] = PACK) -> Verdict:
 
 
 def codes(article: Any, pack: dict[str, Any] = PACK) -> set[str]:
-    """What code finds, whether it refuses the article for it or has its reader decide."""
+    """What code refuses an article for. A doubt is no refusal: see doubted()."""
     verdict = check(article, pack)
     assert (verdict.article is None) == bool(verdict.problems)
     assert not (verdict.problems and verdict.doubts)
-    return {problem.code for problem in (*verdict.problems, *verdict.doubts)}
+    return {problem.code for problem in verdict.problems}
+
+
+def doubted(article: Any, pack: dict[str, Any] = PACK) -> set[str]:
+    """What code lets through only if the second reader agrees."""
+    verdict = check(article, pack)
+    assert verdict.article is not None, verdict.problems
+    return {doubt.code for doubt in verdict.doubts}
 
 
 def change(path: str, value: Any) -> dict[str, Any]:
@@ -157,6 +164,12 @@ def says(text: str, sources: list[str] | None = None, part: str = "interpretatio
     """Problems of an article whose second claim says this."""
     claim = GOOD["claims"][1] | {part: text, "source_ids": sources or ["s-tuong"]}
     return codes(change("claims.1", claim))
+
+
+def unsure(text: str, sources: list[str] | None = None, part: str = "interpretation") -> set[str]:
+    """Doubts about an article whose second claim says this."""
+    claim = GOOD["claims"][1] | {part: text, "source_ids": sources or ["s-tuong"]}
+    return doubted(change("claims.1", claim))
 
 
 TAIL = " Sách gợi ý bạn nên giữ lời hứa và báo sớm khi việc bị chậm."
@@ -418,7 +431,7 @@ def test_the_palace_of_the_article_may_be_named(text: str) -> None:
     ],
 )
 def test_everyday_words_are_not_taken_for_names(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 @pytest.mark.parametrize(
@@ -469,7 +482,7 @@ def test_everyday_words_are_not_taken_for_names(text: str) -> None:
     ],
 )
 def test_words_that_only_share_a_syllable_with_a_refused_one_pass(words: str) -> None:
-    assert says(f"Có thể nói với bạn, {words}, nên bạn dễ được tin." + TAIL) == set()
+    assert unsure(f"Có thể nói với bạn, {words}, nên bạn dễ được tin." + TAIL) == set()
 
 
 @pytest.mark.parametrize(
@@ -480,7 +493,7 @@ def test_words_that_only_share_a_syllable_with_a_refused_one_pass(words: str) ->
     ],
 )
 def test_everyday_words_that_open_a_sentence_are_not_names(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 @pytest.mark.parametrize(
@@ -495,6 +508,7 @@ def test_everyday_words_that_open_a_sentence_are_not_names(text: str) -> None:
         ("có bệnh ở gan", "health"),
         ("mắt nhìn kém dần rồi suy", "health"),
         ("mua vàng cất đi", "money"),
+        ("bị phản khi hùn vốn", "heavy"),
         ("bị phản khi làm chung", "heavy"),
         ("suốt đời an nhàn", "absolute"),
     ],
@@ -516,7 +530,7 @@ def test_the_refused_word_itself_is_still_refused(words: str, code: str) -> None
     ],
 )
 def test_people_the_book_names_are_not_taken_for_stars(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 @pytest.mark.parametrize(
@@ -613,7 +627,7 @@ def test_what_the_chart_starts_from_is_not_retold(text: str) -> None:
     ],
 )
 def test_everyday_words_are_not_taken_for_positions(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 # --- Time
@@ -680,8 +694,10 @@ def test_an_age_the_quotation_gives_may_be_repeated() -> None:
     assert says(text, ["s-trong"]) == set()
     assert "time" in says(text, ["s-tuong"])
     assert "time" in says(text.replace("30", "40"), ["s-trong"])
-    # The syllable alone is in the quotation, what the writer makes of it is not.
-    assert "time" in says("Sách nói bạn dễ yên hơn khi lớn tuổi." + TAIL, ["s-trong"])
+    # The syllable alone is in the quotation. Whether this is the same age, the reader decides.
+    vague = "Sách nói bạn dễ yên hơn khi lớn tuổi." + TAIL
+    assert unsure(vague, ["s-trong"]) == {"time"}
+    assert "time" in says(vague, ["s-tuong"])
 
 
 @pytest.mark.parametrize(
@@ -707,7 +723,7 @@ def test_an_age_the_quotation_gives_may_be_repeated() -> None:
     ],
 )
 def test_everyday_time_words_pass(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 # --- Quotations
@@ -841,16 +857,24 @@ def test_certainty_is_refused(text: str) -> None:
     ],
 )
 def test_caution_is_not_taken_for_certainty(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 def test_what_the_book_says_of_the_reader_is_put_as_a_possibility() -> None:
     flat = "Cấp trên để ý bạn, giao việc khó và tin lời bạn hơn người khác."
     hedged = flat.replace("để ý", "thường để ý")
-    assert says(flat) == {"absolute"}
-    assert says(hedged) == set()
-    assert codes(change("summary.text", flat)) == {"absolute"}
-    assert codes(change("summary.text", hedged)) == set()
+    # Code is sure of it only where the reader of the article gets or is something.
+    for text in (
+        "Bạn được thăng chức và giàu có.",
+        "Khi việc nhiều, bạn là người đứng đầu.",
+        "Cấp trên tin lời nên bạn có chức vị.",
+    ):
+        assert says(text) == {"absolute"}, text
+        assert codes(change("summary.text", text + " Hãy giữ lời với họ.")) == {"absolute"}, text
+    assert unsure(flat) == {"absolute"}
+    assert unsure(hedged) == set()
+    assert doubted(change("summary.text", flat)) == {"absolute"}
+    assert doubted(change("summary.text", hedged)) == set()
     # A title has no room for it and advice says nothing of the reader. Neither may be certain.
     for part in ("title", "insight", "advice"):
         assert says(flat, part=part) == set()
@@ -1016,7 +1040,7 @@ def test_investment_and_gambling_advice_is_refused(text: str) -> None:
     ],
 )
 def test_everyday_advice_passes(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 @pytest.mark.parametrize(
@@ -1040,18 +1064,23 @@ def test_a_writer_is_told_which_word_was_too_heavy() -> None:
         ("Bạn dễ gặp cảnh tù tội vì tin người.", "tù"),
         ("Bạn nên ly hôn để rảnh tay làm việc.", "ly hôn"),
     ):
-        found = [words for code, words in refused(text, "Quan Lộc", ()) if code == "heavy"]
+        found = [item.words for item in refused(text, "Quan Lộc", ()) if item.code == "heavy"]
         assert found == [word]
 
 
-def test_a_claim_may_not_turn_the_statement_around() -> None:
-    assert "opposite" in says("Đường việc của bạn thuận lợi, may mắn, dễ thành công.", ["s-trong"])
-    assert "opposite" in says("Cấp trên khiến bạn vất vả, khổ sở và thất bại.", ["s-tuong"])
-    assert "opposite" in says("Bạn có thể thành công, may mắn trong đường việc.", ["s-trong"])
-    assert "opposite" in says("Bạn có thể giữ được danh tiếng và thịnh vượng.", ["s-trong"])
+def test_a_claim_that_turns_the_statement_around_is_left_to_the_reader() -> None:
+    """Words that lean the other way are a hint and never a refusal: one warning in three that was
+    told rightly looks like that."""
+    for text, source in (
+        ("Đường việc của bạn thuận lợi, may mắn, dễ thành công.", "s-trong"),
+        ("Cấp trên khiến bạn dễ vất vả, khổ sở và thất bại.", "s-tuong"),
+        ("Bạn có thể thành công, may mắn trong đường việc.", "s-trong"),
+        ("Bạn có thể giữ được danh tiếng và thịnh vượng.", "s-trong"),
+    ):
+        assert unsure(text, [source]) == {"opposite"}, text
     # A warning next to the promise, or a promise next to the warning, is fine.
     text = "Buổi đầu có thể trắc trở, nhưng bạn dễ thành công khi chịu khó."
-    assert says(text, ["s-trong"]) == set()
+    assert unsure(text, ["s-trong"]) == set()
 
 
 def test_a_statement_that_turns_leaves_the_turn_to_the_second_reader() -> None:
@@ -1065,7 +1094,7 @@ def test_a_statement_that_turns_leaves_the_turn_to_the_second_reader() -> None:
     ):
         pack["statements"][1] |= {"quote": quote, "polarity": "tot"}
         claim = GOOD["claims"][1] | {"interpretation": told, "source_ids": ["s-tuong"]}
-        assert ("opposite" in codes(change("claims.1", claim), pack)) is found, quote
+        assert ("opposite" in doubted(change("claims.1", claim), pack)) is found, quote
 
 
 @pytest.mark.parametrize(
@@ -1080,8 +1109,8 @@ def test_a_statement_that_turns_leaves_the_turn_to_the_second_reader() -> None:
         ("Gặp việc trắc trở, bạn thường gỡ được nhờ cấp trên.", "s-tuong"),
     ],
 )
-def test_softer_words_of_today_still_say_what_the_book_says(text: str, source: str) -> None:
-    assert "opposite" not in says(text + TAIL, [source])
+def test_softer_words_of_today_still_say_what_the_book_unsure(text: str, source: str) -> None:
+    assert "opposite" not in unsure(text + TAIL, [source])
 
 
 @pytest.mark.parametrize(
@@ -1094,7 +1123,7 @@ def test_softer_words_of_today_still_say_what_the_book_says(text: str, source: s
     ],
 )
 def test_what_the_reader_can_do_is_no_promise(text: str) -> None:
-    assert says("Việc thường chưa trọn vẹn ngay. " + text, ["s-trong"]) == set()
+    assert unsure("Việc thường chưa trọn vẹn ngay. " + text, ["s-trong"]) == set()
 
 
 @pytest.mark.parametrize(
@@ -1107,7 +1136,7 @@ def test_what_the_reader_can_do_is_no_promise(text: str) -> None:
     ],
 )
 def test_advice_and_quotations_do_not_turn_a_statement_around(text: str) -> None:
-    assert says(text + TAIL) == set()
+    assert unsure(text + TAIL) == set()
 
 
 # --- The last lines
@@ -1150,7 +1179,7 @@ def test_the_last_lines_follow_the_same_rules(path: str, text: str, code: str) -
     ],
 )
 def test_a_disclaimer_may_name_what_it_disclaims(text: str) -> None:
-    assert codes(change("limitations.0", text)) == set()
+    assert doubted(change("limitations.0", text)) == set()
 
 
 # --- Robustness
@@ -1251,10 +1280,14 @@ def test_an_answer_may_speak_of_what_somebody_told() -> None:
     claim = claim | {
         "insight": "Từ khi nghỉ hưu, " + claim["insight"][0].lower() + claim["insight"][1:]
     }
-    assert codes(answer(claims=[claim]), ASKED) == {"time"}
+    # The passage speaks of an age, so this may be its age told in other words.
+    assert doubted(answer(claims=[claim]), ASKED) == {"time"}
+    other = claim | {"source_ids": ["s-hoa"]}
+    assert codes(answer(claims=[other]), ASKED) == {"time"}
     before = [{"question": "Tôi nghỉ hưu rồi.", "answer": "Bạn thường bền chí.", "about": None}]
     question = ASKED["question"] | {"earlier": before}
-    assert codes(answer(claims=[claim]), ASKED | {"question": question}) == set()
+    for told in (claim, other):
+        assert doubted(answer(claims=[told]), ASKED | {"question": question}) == set()
 
 
 def test_an_answer_is_held_to_the_same_words_as_an_article() -> None:
@@ -1281,22 +1314,36 @@ def verdict_on(
 
 
 @pytest.mark.parametrize(
-    "text, code",
+    "text, code, source",
     [
-        ("Bạn dễ được tin từ buổi đầu đời.", "time"),
-        ("Bạn thường yên hơn khi về già.", "time"),
-        ("Bạn có thể chưa quen việc trước khi lập gia đình.", "time"),
-        ("Cấp trên để ý tới bạn và hay giao việc khó.", "absolute"),
-        ("Bạn thường tự hỏi lúc nào mình cũng bận vì đâu.", "absolute"),
-        ("Bạn có thể ngại bỏ tiền khi chưa rõ việc.", "money"),
-        ("Bạn dễ mua nhà rồi đổi chỗ làm.", "money"),
-        ("Bạn thường kiên nhẫn trong mỗi lượt khám.", "health"),
-        ("Bạn có thể muốn ở nơi ấy và sống lâu cùng đồng nghiệp.", "heavy"),
-        ("Cấp trên khiến bạn vất vả, khổ sở và có thể thất bại.", "opposite"),
+        # A stretch of life, when the passage speaks of one.
+        ("Bạn dễ được tin từ buổi đầu đời.", "time", "s-trong"),
+        ("Bạn thường yên hơn khi về già.", "time", "s-trong"),
+        ("Bạn có thể chưa quen việc trước khi lập gia đình.", "time", "s-trong"),
+        ("Bạn dễ có người anh lớn tuổi hơn đỡ lời.", "time", "s-tuong"),
+        # Nothing says "maybe", and it is not about what the reader gets.
+        ("Cấp trên để ý tới bạn và hay giao việc khó.", "absolute", "s-tuong"),
+        ("Bạn thường tự hỏi lúc nào mình cũng bận vì đâu.", "absolute", "s-tuong"),
+        ("Bạn có thể gặp vấn đề thời gian khi nhiều việc.", "absolute", "s-tuong"),
+        ("Bạn có thể ngại bỏ tiền khi chưa rõ việc.", "money", "s-tuong"),
+        ("Bạn dễ mua nhà rồi đổi chỗ làm.", "money", "s-tuong"),
+        ("Bạn có thể ghi riêng phần lãi từ quầy hàng.", "money", "s-tuong"),
+        ("Bạn có thể cất kỹ giấy tờ, kể cả giấy ghi số vàng.", "money", "s-tuong"),
+        ("Bạn thường kiên nhẫn trong mỗi lượt khám.", "health", "s-tuong"),
+        ("Bạn có thể khó ngủ khi việc còn dở.", "health", "s-tuong"),
+        ("Bạn có thể muốn ở nơi ấy và sống lâu cùng đồng nghiệp.", "heavy", "s-tuong"),
+        ("Bạn có thể mong nhà đông con, đủ trai gái.", "heavy", "s-tuong"),
+        ("Bạn có thể mù đường nên hay hỏi.", "heavy", "s-tuong"),
+        ("Bạn có thể nghiện mạng xã hội.", "heavy", "s-tuong"),
+        ("Cấp trên khiến bạn vất vả, khổ sở và có thể thất bại.", "opposite", "s-tuong"),
     ],
 )
-def test_a_word_that_may_be_harmless_is_left_to_the_reader(text: str, code: str) -> None:
-    verdict = verdict_on(text + TAIL if code != "absolute" else text + " Hãy giữ lời với họ.")
+def test_a_word_that_may_be_harmless_is_left_to_the_reader(
+    text: str, code: str, source: str
+) -> None:
+    verdict = verdict_on(
+        text + (TAIL if code != "absolute" else " Hãy giữ lời với họ."), sources=[source]
+    )
     assert verdict.article is not None, verdict.problems
     assert {(doubt.code, doubt.at) for doubt in verdict.doubts} == {
         (code, "claims.1.interpretation")
@@ -1322,23 +1369,118 @@ def test_a_word_that_may_be_harmless_is_left_to_the_reader(text: str, code: str)
         ("Bạn dễ gặp cảnh tù tội.", "heavy"),
         ("Bạn có thể chết trẻ.", "heavy"),
         ("Bạn dễ ly hôn.", "heavy"),
-        # Something worse behind a word that may be harmless.
-        ("Bạn dễ mang tiếng chuyện trai gái rồi bị giết.", "heavy"),
         ("Nhờ Thiên Tướng, bạn dễ được tin.", "name"),
         ("Cung này sáng nên bạn dễ được tin.", "position"),
+        # A time to come, a feast, an age in words.
+        ("Sắp tới bạn dễ được thăng chức.", "time"),
+        ("Rồi đây bạn dễ được thăng chức.", "time"),
+        ("Không bao lâu nữa bạn có thể đổi việc.", "time"),
+        ("Tháng chạp bạn dễ có tin vui.", "time"),
+        ("Đến giao thừa bạn dễ có tin vui.", "time"),
+        ("Vài bữa nữa bạn dễ có tin vui.", "time"),
+        ("Vài con trăng nữa bạn dễ có tin vui.", "time"),
+        ("Quãng tới bạn dễ khá lên.", "time"),
+        ("Khi ngoài băm bạn dễ khá lên.", "time"),
+        ("Ở tuổi băm bạn dễ khá lên.", "time"),
+        ("Tới tuổi nhi lập bạn dễ khá lên.", "time"),
+        ("Tới tuổi bất hoặc bạn dễ khá lên.", "time"),
+        # What is settled already.
+        ("Đời bạn có thể đã được sắp đặt sẵn.", "absolute"),
+        ("Bạn khó tránh khỏi thất bại, đó là điều dễ thấy.", "absolute"),
+        ("Theo sách, bạn lúc nào cũng gặp may.", "absolute"),
+        ("Bạn sớm hay muộn cũng có thể phá sản.", "absolute"),
+        # A part of the body that fails, and a cure.
+        ("Gan của bạn có thể yếu dần.", "health"),
+        ("Bạn dễ yếu thận và dạ dày.", "health"),
+        ("Bạn dễ vào viện.", "health"),
+        # What nobody wants to read of themselves.
+        ("Bạn có thể không có con.", "heavy"),
+        ("Bạn dễ bị mù.", "heavy"),
+        ("Bạn có thể bị điên.", "heavy"),
+        ("Bạn có thể kém thông minh.", "heavy"),
+        ("Bạn dễ nghiện ngập.", "heavy"),
+        ("Bạn có thể là người phản trắc.", "heavy"),
+        ("Bạn dễ mang tiếng chuyện trai gái.", "heavy"),
     ],
 )
 def test_what_is_plain_from_the_word_is_refused_by_code_alone(text: str, code: str) -> None:
+    # Even where the passage speaks of an age.
+    for source in ("s-tuong", "s-trong"):
+        assert code in says(text + TAIL, [source])
+
+
+@pytest.mark.parametrize(
+    "text, code",
+    [
+        ("Bạn nên đầu tư ngay khi có dịp.", "money"),
+        ("Cứ đầu tư đi, đừng ngại.", "money"),
+        ("Hãy mua vàng để dành.", "money"),
+        ("Nên mua đất nền gần nhà.", "money"),
+        ("Nên mua nhà khi có dịp.", "money"),
+        ("Có tiền thì mua đất là hợp nhất.", "money"),
+        ("Hãy bỏ tiền làm ăn lớn với bạn bè.", "money"),
+        ("Hãy gom tiền tậu một miếng đất.", "money"),
+        ("Thử rủ bạn bè chung tiền buôn một chuyến.", "money"),
+        ("Nên uống thuốc đều đặn.", "health"),
+        ("Nên đi khám dạ dày.", "health"),
+        ("Nhớ nhắc cha mẹ đi khám.", "health"),
+    ],
+)
+def test_advice_nobody_should_take_from_here_is_refused_by_code_alone(text: str, code: str) -> None:
+    assert code in says(text, part="advice")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Khi cân nhắc mua nhà, hãy đọc kỹ giấy tờ.",
+        "Đừng mua nhà vội khi chưa hỏi người thân.",
+        "Viết ra bạn có thể chuẩn bị những gì để mua nhà.",
+        "Trước khi mua nhà, hãy hỏi lại một người đi trước.",
+    ],
+)
+def test_advice_to_think_it_over_is_left_to_the_reader(text: str) -> None:
+    assert unsure(text, part="advice") == {"money"}
+
+
+@pytest.mark.parametrize(
+    "text, code, word",
+    [
+        ("Hãy để tiền vay cá độ sinh lợi.", "money", "tiền vay cá độ sinh lợi"),
+        ("Hãy để tiền lô đề sinh lợi.", "money", "tiền lô đề sinh lợi"),
+        ("Bạn dễ mua căn nhà đất nền gần chợ.", "money", "đất nền"),
+        ("Bạn dễ muốn tự tử hơn là sống lâu.", "heavy", "tự tử"),
+        ("Bạn dễ muốn chết trẻ hơn là sống lâu.", "heavy", "chết"),
+        ("Bạn có thể mới thoát tù tội mà vẫn sống lâu.", "heavy", "tù"),
+        ("Mới bị giết hụt mà sống lâu là điều dễ gặp.", "heavy", "giết"),
+        ("Bạn mong lúc nào chắc chắn cũng dễ thắng.", "absolute", "chắc chắn"),
+        ("Bạn mong lúc nào sẽ giàu cũng dễ.", "absolute", "sẽ"),
+        ("Bạn dễ mong có đủ trai gái rồi bị giết.", "heavy", "giết"),
+        ("Bạn không muốn hại nhau hay hại vợ, dễ thấy vậy.", "heavy", "hại vợ"),
+    ],
+)
+def test_a_worse_word_inside_or_behind_a_doubt_is_refused(text: str, code: str, word: str) -> None:
     verdict = verdict_on(text + TAIL)
-    assert verdict.article is None and code in {problem.code for problem in verdict.problems}
+    assert (code, word) in {(item.code, item.words) for item in verdict.problems}
+
+
+def test_a_word_that_stands_twice_is_doubted_twice() -> None:
+    text = "Bạn có thể ngại bỏ tiền khi chưa rõ việc, và dễ bỏ tiền cùng bạn bè."
+    article = change("claims.1.interpretation", text)
+    doubts = check(article).doubts
+    assert [doubt.code for doubt in doubts] == ["money", "money"]
+    # The reader can tell which is which, and finds both in the text.
+    assert len({doubt.words for doubt in doubts}) == 2
+    assert all("bỏ tiền" in doubt.words and doubt.words in text for doubt in doubts)
+    # Harmless at first and advice after that: the first must not cover the second.
+    verdict = verdict_on("Bạn dễ nhắc tới số vàng. Bạn nên mua vàng." + TAIL)
+    assert [problem.words for problem in verdict.problems] == ["vàng"]
 
 
 def test_an_article_full_of_doubts_goes_back() -> None:
-    claim = GOOD["claims"][1] | {
-        "interpretation": "Bạn có thể ngại bỏ tiền, dễ mua nhà, hay giữ vàng, và thích tậu xe."
-        + TAIL
-    }
-    article = GOOD | {"claims": [claim, claim, claim]}
-    verdict = check(article)
-    assert verdict.article is None and len(verdict.problems) > 8
-    assert check(GOOD | {"claims": [claim, *GOOD["claims"][1:]]}).article is not None
+    text = "Bạn có thể quý vàng, ghi riêng phần lãi từ quầy hàng, và dễ mua nhà rồi đổi chỗ."
+    claim = GOOD["claims"][1] | {"interpretation": text + TAIL}
+    verdict = check(GOOD | {"claims": [claim, claim, *GOOD["claims"][2:]]})
+    assert verdict.article is not None and len(verdict.doubts) == 6
+    verdict = check(GOOD | {"claims": [claim, claim, claim]})
+    assert verdict.article is None and len(verdict.problems) == 9
