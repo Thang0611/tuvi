@@ -80,6 +80,7 @@ def test_web_build_context() -> None:
         "!apps/web/app/**/*.tsx",
         "!apps/web/app/**/*.ts",
         "!apps/web/app/**/*.css",
+        "!apps/web/app/*.svg",
     }
     assert not any("public" in line or "next-env.d.ts" in line for line in rules)
 
