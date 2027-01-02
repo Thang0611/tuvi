@@ -4,6 +4,7 @@ import {useEffect,useState} from "react";
 import {AccountRequestError} from "../../lib/accounts";
 import {when} from "../../lib/format";
 import {readToken,shareApi,type OpenShare} from "../../lib/shares";
+import {PageHead} from "../page-head";
 import {PublicLink} from "../public-shell";
 import {ShareView} from "../share-view";
 import "../share.css";
@@ -36,7 +37,7 @@ export function SharedPage() {
   },[turn]);
 
   return <section className="tool">
-    <h1>Lá số được chia sẻ</h1>
+    <PageHead icon="board" title="Lá số được chia sẻ">Một người đã chọn vài phần trong lá số của họ để bạn xem.</PageHead>
     {state.kind==="loading" && <p role="status">Đang mở…</p>}
     {state.kind==="closed" && <p role="status" data-share-closed="">Liên kết này không còn dùng được. Bạn hãy hỏi người đã gửi để lấy liên kết mới.</p>}
     {state.kind==="lost" && <><p role="alert">Chưa kết nối được máy chủ.</p>
@@ -45,6 +46,6 @@ export function SharedPage() {
       <ShareView shared={state.shared}/>
       <p className="tool-note">Bản rút gọn do chủ lá số chọn chia sẻ, mở được đến {when(state.shared.expires_at)}. Lá số chưa được đối chứng.</p>
     </>}
-    <p><PublicLink href="/">Lập lá số của bạn</PublicLink></p>
+    <p><PublicLink href="/#birth" className="primary">Lập lá số của bạn</PublicLink></p>
   </section>;
 }

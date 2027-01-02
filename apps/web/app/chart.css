@@ -14,19 +14,20 @@
   --cell-bad: var(--warn);
   --cell-transit: var(--teal);
   --cell-rule: var(--hairline);
-  margin-block: clamp(24px,4vw,56px);
+  margin-block: clamp(20px,2.4vw,36px) clamp(24px,4vw,56px);
 }
 .chart-heading, .chart-tools, .chart-actions {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px
 }
 .chart-heading, .chart-tools { justify-content: space-between }
-.chart-heading { padding-bottom: 20px; border-bottom: 1px solid var(--hairline) }
+.chart-heading h1 { font-size: clamp(1.6rem,4vw,2.4rem) }
+.chart-heading p { margin: 0; color: var(--muted) }
 [data-pane][hidden] { display: none }
 .chart-tabs {
   display: flex; flex-wrap: wrap; gap: 0 clamp(2px,1.5vw,16px); margin-block: 16px 20px; border-bottom: 1px solid var(--hairline)
 }
 .chart-tabs button {
-  min-height: 48px; padding: 8px clamp(7px,2vw,16px); color: var(--muted); font-weight: 600; font-size: clamp(.95rem,2.6vw,1.06rem)
+  display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px clamp(7px,1.6vw,16px); color: var(--muted); font-weight: 600; font-size: clamp(.95rem,2.6vw,1.06rem)
 }
 .chart-tabs button[aria-pressed=true] { color: var(--jade); box-shadow: inset 0 -3px var(--teal) }
 .chart-tabs button:hover { color: var(--jade) }
@@ -34,7 +35,7 @@
 /* On a small screen the parts are a strip to push sideways. The next one always shows a little, so the strip reads as longer. */
 @media (max-width: 47.99rem) {
   .chart-tabs { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 48px }
-  .chart-tabs button { flex: none; padding-inline: 11px; font-size: 1rem }
+  .chart-tabs button { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 2px; min-width: 56px; min-height: 60px; padding: 6px 5px; font-size: .86rem }
 }
 /* Each part starts under the tabs. The line above it is theirs. */
 [data-pane] > .overview:first-child, [data-pane] > .tool:first-child { margin-top: 0; padding-top: 0; border-top: 0 }
@@ -260,7 +261,8 @@
 @media (max-width: 30rem) {
   .chart-actions { gap: 4px 8px }
   .chart-tools { margin-block: 16px 8px }
-  .chart-heading .plain:first-child { padding-inline: 8px }
+  .chart-heading { gap: 0 }
+  .chart-heading .plain:first-child { padding-inline: 0 }
   .heaven { padding-inline: 16px }
   [data-chart-view=list] .heaven dl { grid-template-columns: minmax(0,1fr) }
   [data-chart-view=list] .heaven dl.heaven-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }

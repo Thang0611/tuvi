@@ -1,4 +1,5 @@
 import { PublicLink, PublicShell } from "../public-shell";
+import { PageHead } from "../page-head";
 import { Search } from "./search";
 import "../tools.css";
 import "./que.css";
@@ -7,9 +8,8 @@ export const metadata = {title: "Tra 64 quẻ · Tử Vi AI", description: "Tìm
 
 export default function Hexagrams() {
   return <PublicShell><article className="tool">
-    <h1>Tra 64 quẻ</h1>
-    <p>Gõ tên hoặc số quẻ, không cần dấu. Bạn cũng có thể chọn hình ba vạch ở trên và ở dưới.</p>
-    <p><PublicLink href="/gieo-que">Gieo một quẻ</PublicLink></p>
+    <PageHead icon="hexagram" title="64 quẻ">Mỗi quẻ là sáu vạch xếp từ dưới lên: ba vạch dưới là nội quái, ba vạch trên là ngoại quái. Gõ tên
+      hoặc số, hay chọn hình. Chưa có quẻ thì <PublicLink href="/gieo-que">gieo một quẻ</PublicLink>.</PageHead>
     <Search />
   </article></PublicShell>;
 }

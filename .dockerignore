@@ -15,6 +15,8 @@
 !apps/web/app/**/*.css
 !apps/web/lib/**/*.ts
 !apps/web/lib/**/*.tsx
+!apps/web/lib/samples/*.json
+!apps/web/app/*.svg
 !src/**/__init__.py
 !apps/web/tsconfig.test.json
 !apps/web/eslint.config.mjs

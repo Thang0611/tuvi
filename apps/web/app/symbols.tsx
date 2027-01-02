@@ -15,8 +15,23 @@ const paths = {
   worker: "M2 12h5l3-9 4 18 3-9h5",
   check: "M5 12l5 5L20 6",
   clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 6v6l4 2",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  board: "M3 3h18v18H3z M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6 M9 9h6v6H9z",
+  calendar: "M4 5h16v16H4z M4 10h16 M8 3v4m8-4v4 M8 14h2m4 0h2m-8 3h2",
+  check_day: "M4 5h16v16H4z M4 10h16 M8 3v4m8-4v4 M8 15l3 3 5-5",
+  pillars: "M4 3h3v18H4z M9 3h3v18H9z M14 3h2v18h-2z M18 3h2v18h-2z",
+  coin: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M9.5 9.5h5v5h-5z",
+  hexagram: "M4 4h16M4 8h6m4 0h6M4 12h16M4 16h6m4 0h6M4 20h16",
+  star: "M12 2q.8 9.2 10 10-9.2.8-10 10-.8-9.2-10-10 9.2-.8 10-10",
+  book: "M12 6q-3-3-9-2v14q6-1 9 2 3-3 9-2V4q-6-1-9 2v14",
+  chat: "M4 4h16v12H11l-5 4v-4H4z M8 9h8m-8 3h5",
+  page: "M6 2h8l5 5v15H6z M14 2v5h5 M9 12h7m-7 4h7",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2",
+  search: "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0 M15.2 15.2 21 21",
+  gift: "M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8q-6-1-4-4 3-2 4 4 1-6 4-4 2 3-4 4",
 };
-export function Icon({ name }: { name: keyof typeof paths }) {
+export type IconName = keyof typeof paths;
+export function Icon({ name }: { name: IconName }) {
   return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={paths[name]} />

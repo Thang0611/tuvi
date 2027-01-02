@@ -11,7 +11,7 @@ import {ChartExport} from "./chart-export";
 import {PillarsPane,SavedYear,YearPick,type Source} from "./chart-panes";
 import {ChartMap,isWide,type Opened} from "./chart-map";
 import {goTo} from "./chart-overview";
-import {Icon} from "./symbols";
+import {Icon,type IconName} from "./symbols";
 import {ChartReport} from "./ticket-form";
 import {YearView} from "./year-reading";
 import "./chart.css";
@@ -26,16 +26,19 @@ const chartLayers=[
 
 const paneNames={map:"Bản đồ",year:"Năm xem",pillars:"Bát Tự",chart:"Lá số",reading:"Bài luận",chat:"Hỏi đáp",more:"Thêm"} as const;
 type Pane=keyof typeof paneNames;
+const paneIcons:Record<Pane,IconName>={map:"star",year:"sun",pillars:"pillars",chart:"board",reading:"page",chat:"chat",more:"gift"};
 const paneOrder=Object.keys(paneNames) as Pane[];
 
 /**
  * One part of the page at a time. The others stay in the page out of sight, so nothing that was typed or is on its way is lost.
  * children are more buttons beside the title of a chart of this visit. more comes before what every chart has there.
  * profile is the ID of a saved profile, or null for the chart of this visit. source asks for more about the same birth.
+ * start is the palace somebody came for.
  */
-export function ChartReader({chart:base,children,claim,reading,chat,more,identity,source,profile=null}:{
+export function ChartReader({chart:base,children,claim,reading,chat,more,identity,source,start=null,profile=null}:{
   chart:Chart;children?:React.ReactNode;claim?:React.ReactNode;reading:React.ReactNode;chat?:React.ReactNode;more?:React.ReactNode;
-  identity?:ExportIdentity;source?:Source;profile?:string|null;
+  identity?:ExportIdentity;source?:Source;
+  start?:PalaceId|null;profile?:string|null;
 }) {
   const saved=profile!==null;
   const [pane,setPane]=useState<Pane>(saved?"reading":"map");
@@ -46,7 +49,8 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
   const [zoom,setZoom]=useState(false);
   const [lines,setLines]=useState(true);
   const [selected,setSelected]=useState<string|null>(null);
-  const [opened,setOpened]=useState<Opened|null>(()=>isWide()?{palace:"menh",from:"map",turn:0}:null);
+  const [opened,setOpened]=useState<Opened|null>(()=>start?{palace:start,from:"map",turn:1}:
+    isWide()?{palace:"menh",from:"map",turn:0}:null);
   const [year,setYear]=useState(base.target_year);
   const [period,setPeriod]=useState<Period|null>(null);
   const [request,setRequest]=useState<PeriodResult|"loading"|null>(periodsEnabled?"loading":null);
@@ -149,7 +153,7 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
   }}>
     {!saved && <div className="chart-heading">
       <div>
-        <h1 tabIndex={-1} ref={heading}>Lá số</h1>
+        <h1 tabIndex={-1} ref={heading}>Lá số của bạn</h1>
         {identity && <p>{identity.nickname && `${identity.nickname}, `}{identity.birth}</p>}
       </div>
       <div className="chart-actions">{children}</div>
@@ -157,7 +161,7 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     {claim}
     <div className="chart-tabs" role="group" aria-label="Các phần của lá số">
       {paneOrder.filter(name=>there[name]).map(name=><button key={name} type="button" data-tab={name}
-        aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>open(name)}>{paneNames[name]}</button>)}
+        aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>open(name)}><Icon name={paneIcons[name]}/>{paneNames[name]}</button>)}
     </div>
     <div {...of("map")}><ChartMap chart={base} profile={profile} opened={opened} open={read} toChart={showOnChart} back={backToChart}
       toReading={()=>goTo(saved?"reading-title":"teaser-title")}

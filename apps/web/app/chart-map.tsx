@@ -2,11 +2,13 @@
 
 import {useEffect,useRef,useState} from "react";
 import type {Chart} from "../lib/chart";
-import {coverageNames,firstPoints,loadMap,type ChartMap as MapData,type MapPalace,type MapPoint,type MapResult,type PalaceId}
+import {coverageNames,firstPoints,loadMap,palaceWords,type ChartMap as MapData,type MapPalace,type MapPoint,type MapResult,type PalaceId}
   from "../lib/chart-map";
+import {placeOf} from "../lib/year";
+import {Icon} from "./symbols";
 import "./chart-map.css";
 
-/** Wide enough for the list and a palace side by side. Then one palace is always open. */
+/** Wide enough for the twelve as a board with a palace beside it. Then one palace is always open. */
 export const isWide=()=>window.matchMedia("(min-width: 60rem)").matches;
 
 /** Which palace is open and where the reader came from. turn grows with each request, also for the same palace. */
@@ -44,13 +46,13 @@ export function ChartMap({chart,profile,opened,open,toChart,toReading,toYear,toP
         setAttempt(attempt+1);
       }}>Thử lại bản đồ</button>}
     </div>}
-    {result?.status==="ready" && <Drawn map={result.map} opened={opened} open={open} toChart={toChart}
+    {result?.status==="ready" && <Drawn chart={chart} map={result.map} opened={opened} open={open} toChart={toChart}
       toReading={toReading} toYear={toYear} toPillars={toPillars} back={back}/>}
   </section>;
 }
 
-function Drawn({map,opened,open,toChart,toReading,toYear,toPillars,back}:{
-  map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toReading:()=>void;
+function Drawn({chart,map,opened,open,toChart,toReading,toYear,toPillars,back}:{
+  chart:Chart;map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toReading:()=>void;
   toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const title=useRef<HTMLHeadingElement>(null);
@@ -61,28 +63,34 @@ function Drawn({map,opened,open,toChart,toReading,toYear,toPillars,back}:{
     title.current?.focus({preventScroll:true});
     title.current?.scrollIntoView({block:"start"});
   },[turn]);
+  const {can_chi,nap_am,cuc}=chart.heaven;
 
   return <>
     <ol className="map-highlights" aria-label="Điều nổi bật trong lá số của bạn">
       {map.highlights.map(item=><li key={item.palace+item.title} data-map-highlight={item.palace}>
+        <p className="map-about">{item.name} · {palaceWords[item.palace].about}</p>
         <h3>{item.title}</h3>
         <p>{item.text}</p>
-        <button type="button" className="plain" onClick={()=>open(item.palace)}>Đọc cung {item.name}</button>
+        <button type="button" className="plain" onClick={()=>open(item.palace)}>Đọc cung {item.name}<Icon name="arrow"/></button>
       </li>)}
     </ol>
     <h3 className="map-heading">Mười hai cung của bạn</h3>
     <ul className="map-palaces">
-      {map.palaces.map(palace=>{
-        const here=opened?.palace===palace.id;
+      <li className="map-middle"><strong>{can_chi}</strong><span>{nap_am}</span><span>{cuc}</span></li>
+      {map.palaces.map((palace,at)=>{
+        const here=opened?.palace===palace.id,next=map.palaces[(at+1)%map.palaces.length]!;
+        const [column,row]=placeOf(chart.palaces.find(item=>item.id===palace.id)?.branch??"")??[];
         return <li key={palace.id} data-map-palace={palace.id}>
           <button type="button" aria-expanded={here} aria-controls={here?"map-open":undefined}
+            style={{"--column":column,"--row":row} as React.CSSProperties}
             onClick={()=>open(here && !isWide()?null:palace.id)}>
             <b>{palace.name}</b>
-            <span>{palace.question}</span>
-            <small data-coverage={palace.coverage}>{coverageNames[palace.coverage]}</small>
+            <span>{palaceWords[palace.id].about}</span>
+            <em>{palace.points[0]?.title??palace.question}</em>
+            {palace.coverage!=="ready" && <small data-coverage={palace.coverage}>{coverageNames[palace.coverage]}</small>}
           </button>
           {here && <PalaceReading palace={palace} title={title} toChart={toChart} toReading={toReading}
-            back={opened?.from==="chart"?back:null}/>}
+            next={next} open={open} back={opened?.from==="chart"?back:null}/>}
         </li>;
       })}
     </ul>
@@ -95,12 +103,15 @@ function Drawn({map,opened,open,toChart,toReading,toYear,toPillars,back}:{
   </>;
 }
 
-function PalaceReading({palace,title,toChart,toReading,back}:{
-  palace:MapPalace;title:React.RefObject<HTMLHeadingElement|null>;toChart:(palace:PalaceId)=>void;toReading:()=>void;
+function PalaceReading({palace,next,open,title,toChart,toReading,back}:{
+  palace:MapPalace;next:MapPalace;open:(palace:PalaceId)=>void;title:React.RefObject<HTMLHeadingElement|null>;toChart:(palace:PalaceId)=>void;toReading:()=>void;
   back:(()=>void)|null;
 }) {
   const first=palace.points.slice(0,firstPoints),rest=palace.points.slice(firstPoints);
+  // Where there is room under the board, what the palace holds is simply there.
+  const [roomy]=useState(isWide);
   return <section id="map-open" aria-labelledby="map-open-title" data-map-open={palace.id}>
+    <div className="map-main">
     {back && <button type="button" className="plain" data-map-back="" onClick={back}>
       <span aria-hidden="true">‹</span>Quay lại lá số</button>}
     <h4 id="map-open-title" tabIndex={-1} ref={title}>{palace.question}</h4>
@@ -113,13 +124,18 @@ function PalaceReading({palace,title,toChart,toReading,back}:{
       {rest.map(point=><Point key={point.id} point={point}/>)}
     </details>}
     {palace.limits && <p className="overview-note" data-map-limits="">{palace.limits}</p>}
-    <details>
+    </div>
+    <div className="map-side">
+    <details open={roomy}>
       <summary>Cung {palace.name} có gì trên lá số</summary>
       <ul className="map-facts">{palace.facts.map(fact=><li key={fact.id} data-fact={fact.id}>{fact.text}</li>)}</ul>
     </details>
     <div className="map-actions">
       <button type="button" className="plain" data-map-chart="" onClick={()=>toChart(palace.id)}>Xem cung này trên lá số</button>
       <button type="button" className="plain" data-map-article="" onClick={toReading}>Đọc bài luận dài hơn</button>
+    </div>
+    <button type="button" className="map-next" data-map-next={next.id} onClick={()=>open(next.id)}>
+      <span>Đọc tiếp cung {next.name}</span><b>{palaceWords[next.id].ask}</b><Icon name="arrow"/></button>
     </div>
   </section>;
 }

@@ -2,7 +2,7 @@
 
 import {useState} from "react";
 import {PillarsTold} from "../pillars-reading";
-import {readDate,type BatTu,type Parts,type PillarKey,type Relation} from "../../lib/bat-tu";
+import {readDate,type BatTu,type Count,type Parts,type Pillar,type PillarKey,type Relation} from "../../lib/bat-tu";
 
 const short={year:"Năm",month:"Tháng",day:"Ngày",hour:"Giờ"};
 const names:Record<string,string>={...short,annual:"Năm xem"};
@@ -15,6 +15,21 @@ function Relations({items}:{items:Relation[]}) {
   if (!items.length) return <p>Không thấy cặp hợp, xung, hình, hại nào.</p>;
   return <ul>{items.map((item,index)=><li key={index}><b>{item.kind}</b>: {item.pillars.map((key,i)=>
     `${item.names[i]} (${names[key]??key})`).join(" – ")}</li>)}</ul>;
+}
+
+/** The eight signs, and how many of them belong to each element. */
+export function EightSigns({pillars,elements}:{
+  pillars:Pick<Pillar,"key"|"stem"|"branch"|"stem_element"|"branch_element">[];elements:Pick<Count,"element"|"visible"|"hidden">[];
+}) {
+  const most=Math.max(1,...elements.map(item=>item.visible+item.hidden));
+  return <div className="bat-tu-signs">
+    <ol className="bat-tu-eight" aria-label="Bốn trụ">{pillars.map(item=><li key={item.key} data-me={item.key==="day"||undefined}>
+      <span>{short[item.key]}</span><b data-element={item.stem_element}>{item.stem}</b><b data-element={item.branch_element}>{item.branch}</b>
+      <small>{item.stem_element} · {item.branch_element}</small></li>)}</ol>
+    <ul className="bat-tu-five" aria-label="Số chữ của mỗi hành, kể cả tàng can">{elements.map(item=><li key={item.element}>
+      <span>{item.element}</span><i data-element={item.element} style={{width:`${100*(item.visible+item.hidden)/most}%`}}/>
+      <b>{item.visible+item.hidden} chữ</b></li>)}</ul>
+  </div>;
 }
 
 /** What the pillars say, then the pillars themselves. inside is under a title of a saved chart, where the tables start closed. */
@@ -112,12 +127,7 @@ export function BatTuResult({data,inside=false}:{data:BatTu;inside?:boolean}) {
   </section>;
   return <>
     {!inside && <h2 id="bat-tu-told" tabIndex={-1}>Tám chữ của bạn</h2>}
-    <ol className="bat-tu-eight" aria-label="Bốn trụ">{pillars.map(item=><li key={item.key} data-me={item.key==="day"||undefined}>
-      <span>{short[item.key]}</span><b data-element={item.stem_element}>{item.stem}</b><b data-element={item.branch_element}>{item.branch}</b>
-      <small>{item.stem_element} · {item.branch_element}</small></li>)}</ol>
-    <ul className="bat-tu-five" aria-label="Số chữ của mỗi hành, kể cả tàng can">{data.elements.map(item=><li key={item.element}>
-      <span>{item.element}</span><i data-element={item.element} style={{width:`${100*(item.visible+item.hidden)/most}%`}}/>
-      <b>{item.visible+item.hidden} chữ</b></li>)}</ul>
+    <EightSigns pillars={pillars} elements={data.elements}/>
     <PillarsTold told={data.reading}/>
     <details className="year-tables"><summary>Bảng bốn trụ, ngũ hành, hợp xung và đại vận</summary>{tables}</details>
   </>;

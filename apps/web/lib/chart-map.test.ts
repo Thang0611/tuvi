@@ -3,8 +3,9 @@ import test from "node:test";
 import example from "../../../contracts/examples/chart.json" with {type:"json"};
 import sample from "../../../contracts/examples/map.json" with {type:"json"};
 import type {Chart} from "./chart.ts";
-import {loadMap,palaceIds,type ChartMap} from "./chart-map.ts";
+import {loadMap,palaceIds,palaceWords,type ChartMap} from "./chart-map.ts";
 import {sample as sampled} from "./sample.ts";
+import {placeOf} from "./year.ts";
 
 const chart=example as unknown as Chart;
 const map=sample as unknown as ChartMap;
@@ -64,9 +65,17 @@ test("it says what happened and offers another try only when it can help",async(
 });
 
 test("the sample on the front page is what the map of the made-up chart says",()=>{
-  const palace=map.palaces.find(item=>item.name===sampled.palace)!;
-  for (const {id,...told} of sampled.points) {
-    const {title,text,example:scene,why,tip}=palace.points.find(item=>item.id===id)!;
-    assert.deepEqual({title,text,example:scene,why,tip},told);
+  const names:Record<string,string>={};
+  for (const palace of chart.palaces) names[palace.id]=palace.branch;
+  assert.deepEqual(sampled.palaces.map(({id})=>id),[...palaceIds]);
+  for (const {id,branch,name,point,...told} of sampled.palaces) {
+    const palace=map.palaces.find(item=>item.id===id)!;
+    assert.equal(palace.name,name);
+    assert.equal(palaceWords[id].name,name);
+    assert.ok(placeOf(branch),branch);
+    assert.equal(names[id],branch);
+    const {title,text,example:scene,tip}=palace.points.find(item=>item.id===point)!;
+    assert.deepEqual({title,text,example:scene,tip},told);
   }
+  for (const id of sampled.asked) assert.ok(palaceWords[id].ask);
 });

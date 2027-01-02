@@ -371,7 +371,8 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       source={{saved:initial.id,sessionLost,ask:next=>{setOffer(next);goTo("chat-title");}}}
       identity={{nickname:initial.name,birth:day(initial.birth_date)}}
       reading={<>
-        <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
+        <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}
+          toChat={next=>{setOffer(next);goTo("chat-title");}}/>
         <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
       </>}
       chat={<ProfileChat profile={initial.id} sessionLost={sessionLost} agreement={agreement} offer={offer}/>}

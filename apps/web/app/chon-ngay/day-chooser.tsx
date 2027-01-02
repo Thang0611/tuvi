@@ -5,6 +5,7 @@ import {addDays,choose,compareBody,hours,isCompared,isFound,lunarText,searchBody
   vietnamToday,weekdays,works,type Compared,type Criteria,type Found,type Judged,type Work} from "../../lib/days";
 import {callTool} from "../../lib/tools";
 
+const firstDays=6;
 const empty:Criteria={viec:"cuoi_hoi",from:"",to:"",year:"",hour:"",clear:false};
 
 export function DayChooser() {
@@ -16,11 +17,19 @@ export function DayChooser() {
   const [compared,setCompared]=useState<Compared|null>(null);
   const [error,setError]=useState({message:"",field:""});
   const [busy,setBusy]=useState(false);
+  const [all,setAll]=useState(false);
   const running=useRef<AbortController|null>(null);
 
   useEffect(()=>{
     const today=vietnamToday();
-    setForm(old=>({...old,from:today,to:addDays(today,29)}));
+    const first={...empty,from:today,to:addDays(today,29)};
+    setForm(first);
+    // The next thirty days for the first work stand there at once, so the page shows what it does.
+    const stop=running.current=new AbortController();
+    void callTool("tim-ngay",searchBody(first),isFound,stop.signal).then(reply=>{
+      if (stop.signal.aborted || !reply.ok) return;
+      setAsked(first); setFound(reply.data);
+    });
     return ()=>running.current?.abort();
   },[]);
 
@@ -31,7 +40,7 @@ export function DayChooser() {
     running.current?.abort();
     const next=new AbortController();
     running.current=next;
-    setBusy(true); setError({message:"",field:""});
+    setBusy(true); setAll(false); setError({message:"",field:""});
     return next.signal;
   }
 
@@ -50,14 +59,14 @@ export function DayChooser() {
     const signal=start();
     const reply=await callTool("so-ngay",compareBody(asked,[...chosen].sort()),isCompared,signal);
     if (signal.aborted) return;
-    setBusy(false);
+    setBusy(false); setAll(all);
     if (reply.ok) setCompared(reply.data); else setError(reply);
   }
 
   function toggle(date:string) { setChosen(old=>choose(old,date)); setCompared(null); }
 
   const card=(day:Judged)=><li key={day.date}>
-    <Verdict day={day}/>
+    <Verdict day={day} short/>
     <label className="chon-pick"><input type="checkbox" checked={chosen.includes(day.date)}
       disabled={chosen.length>=3 && !chosen.includes(day.date)} onChange={()=>toggle(day.date)}/> So sánh ngày {solarText(day.date)}</label>
   </li>;
@@ -70,15 +79,15 @@ export function DayChooser() {
         onChange={e=>set({from:e.target.value})}/></label>
       <label>Đến ngày<input type="date" min="1900-02-01" max="2100-12-31" value={form.to} aria-invalid={wrong("to")}
         onChange={e=>set({to:e.target.value})}/></label>
-      <label>Năm sinh âm lịch (không bắt buộc)<input inputMode="numeric" autoComplete="off" maxLength={4} value={form.year}
-        aria-invalid={wrong("nam_sinh_am")} aria-describedby="chon-year" onChange={e=>set({year:e.target.value.replace(/\D/g,"")})}/></label>
-      <label>Giờ định làm (không bắt buộc)<select value={form.hour} aria-invalid={wrong("gio")} onChange={e=>set({hour:e.target.value})}>
+      <label>Năm sinh âm (tùy chọn)<input inputMode="numeric" autoComplete="off" maxLength={4} value={form.year}
+        aria-invalid={wrong("nam_sinh_am")} aria-describedby="chon-year" placeholder="YYYY" onChange={e=>set({year:e.target.value.replace(/\D/g,"")})}/></label>
+      <label>Giờ định làm (tùy chọn)<select value={form.hour} aria-invalid={wrong("gio")} onChange={e=>set({hour:e.target.value})}>
         <option value="">Chưa chọn giờ</option>
         {hours.map(([key,name,span])=><option key={key} value={key}>{name} ({span})</option>)}</select></label>
-      <label className="tool-wide"><input type="checkbox" checked={form.clear}
+      <p className="chon-wide" id="chon-year">Sinh trước Tết thì tính là năm âm lịch trước đó.</p>
+      <label className="chon-wide"><input type="checkbox" checked={form.clear}
         onChange={e=>set({clear:e.target.checked})}/>Chỉ hiện ngày không có điều kỵ nào</label>
-      <p className="tool-wide" id="chon-year">Sinh trước Tết thì tính là năm âm lịch trước đó.</p>
-      <button className="primary tool-wide" type="submit" disabled={busy || !form.from}>{busy?"Đang xem…":"Tìm ngày"}</button>
+      <button className="primary" type="submit" disabled={busy || !form.from}>{busy?"Đang xem…":"Tìm ngày"}</button>
     </form>
     {error.message && <p className="tool-note" role="alert">{error.message}</p>}
 
@@ -97,7 +106,9 @@ export function DayChooser() {
         <h2 role="status">So sánh cho việc {compared.ten_viec.toLowerCase()}</h2>
         <ul>{compared.days.map(day=><li key={day.date}><Verdict day={day}/></li>)}</ul>
       </section>}
-      <ol className="chon-list">{found.results.map(card)}</ol>
+      <ol className="chon-list">{(all?found.results:found.results.slice(0,firstDays)).map(card)}</ol>
+      {!all && found.results.length>firstDays && <button type="button" className="chon-rest" onClick={()=>setAll(true)}>
+        Xem thêm {found.results.length-firstDays} ngày</button>}
       {found.chua_du.length>0 && <details>
         <summary>{found.chua_du.length} ngày chưa đủ căn cứ cho việc này</summary>
         <ul className="chon-list">{found.chua_du.map(card)}</ul>
@@ -110,17 +121,20 @@ export function DayChooser() {
   </>;
 }
 
-function Verdict({day}:{day:Judged}) {
+/** short keeps the reasons behind a line. Side by side they stand open, for they are what is compared. */
+function Verdict({day,short=false}:{day:Judged;short?:boolean}) {
+  const reasons=([["Điều nên",day.ung_ho],["Điều kỵ",day.can_tro]] as const).map(([title,items])=><div key={title}>
+      <h4>{title}</h4>
+      {items.length?<ul>{items.map(item=><li key={item}>{item}</li>)}</ul>:<p>Không có mục nào.</p>}
+    </div>);
+  const missing=day.thieu.length>0 && <ul className="chon-missing">{day.thieu.map(item=><li key={item}>{item}</li>)}</ul>;
   return <>
     <h3>{weekdays[day.thu]}, {solarText(day.date)}</h3>
     <p>Âm lịch {lunarText(day.lunar)}, ngày {day.can_chi_ngay}</p>
-    <p><span className="tool-tag">{sumText(day)}</span></p>
+    <p className="chon-sum"><span data-good="">{day.ung_ho.length} nên</span><span data-bad={day.can_tro.length>0||undefined}>{day.can_tro.length} kỵ</span>
+      {!day.du_can_cu && <span>{sumText(day)}</span>}</p>
     {day.ky.length>0 && <p><span className="tool-tag" data-tone="bad">Ngày kiêng: {day.ky.join(", ")}</span></p>}
     {day.tuoi && <p>Tuổi {day.tuoi.nam_sinh}{day.tuoi.tuoi_am!==null && ` (${day.tuoi.tuoi_am} tuổi âm)`}: chi ngày {day.tuoi.quan_he} với chi tuổi.</p>}
-    {([["Điều nên",day.ung_ho],["Điều kỵ",day.can_tro]] as const).map(([title,items])=><div key={title}>
-      <h4>{title}</h4>
-      {items.length?<ul>{items.map(item=><li key={item}>{item}</li>)}</ul>:<p>Không có mục nào.</p>}
-    </div>)}
-    {day.thieu.length>0 && <ul className="chon-missing">{day.thieu.map(item=><li key={item}>{item}</li>)}</ul>}
+    {short?<details><summary>Vì sao</summary>{reasons}{missing}</details>:<>{reasons}{missing}</>}
   </>;
 }

@@ -1,25 +1,36 @@
+import {PageHead} from "../page-head";
 import {PublicLink,PublicShell} from "../public-shell";
+import {Icon,type IconName} from "../symbols";
 import "../tools.css";
 
-export const metadata={title:"Công cụ · Tử Vi AI",description:"Lịch âm dương, chọn ngày, Bát Tự, gieo quẻ và tra sao. Miễn phí, không cần tài khoản."};
+export const metadata={title:"Công cụ · Tử Vi AI",description:"Lá số, năm xem, Bát Tự, lịch âm dương, chọn ngày, gieo quẻ và tra sao. Miễn phí, không cần tài khoản."};
 
-const tools=[
-  ["/","Lập lá số Tử Vi","An sao đủ 12 cung từ ngày giờ sinh, xem đại vận, tiểu hạn và lưu tinh."],
-  ["/van-han","Vận hạn theo năm và tháng","Mười năm đại vận, từng năm và từng tháng âm của một lá số."],
-  ["/bat-tu","Bát Tự (Tứ Trụ)","Bốn trụ theo tiết khí, ngũ hành, Thập Thần, Tàng Can và đại vận."],
-  ["/lich","Lịch tháng","Ngày âm dương, Can Chi, tiết khí, giờ và ngày hoàng đạo."],
-  ["/chon-ngay","Chọn và so sánh ngày","Lọc ngày cho một việc, đặt hai đến ba ngày cạnh nhau."],
-  ["/gieo-que","Gieo quẻ","Ba đồng xu, sáu lần gieo, quẻ chủ và quẻ biến."],
-  ["/que","Tra 64 quẻ","Tìm theo tên, số hoặc hình quẻ."],
-  ["/sao","Tra các sao","Nhóm, cách an và độ sáng của từng sao trong Tử Vi."],
-  ["/kien-thuc","Thư viện kiến thức","Bài đọc ngắn về cung, sao, hạn và lịch."],
-] as const;
+type Way=React.ComponentProps<typeof PublicLink>["href"];
+const groups:[string,[Way,IconName,string,string][]][]=[
+  ["Về chính bạn",[
+    ["/#birth","board","Lá số Tử Vi","Đủ 12 cung từ ngày giờ sinh, mỗi cung một câu trả lời bằng lời thường."],
+    ["/van-han","sun","Năm xem","Chuyện chính của một năm, cung nào mở, cung nào cần canh, từng tháng và từng ngày."],
+    ["/bat-tu","pillars","Bát Tự (Tứ Trụ)","Tám chữ, năm hành thừa thiếu, chặng mười năm."],
+  ]],
+  ["Dùng hằng ngày",[
+    ["/lich","calendar","Lịch âm dương","Ngày âm, Can Chi, tiết khí, giờ hoàng đạo của từng ngày."],
+    ["/chon-ngay","check_day","Chọn ngày","Chọn việc và khoảng ngày, xem điều nên và điều kỵ, đặt ba ngày cạnh nhau."],
+    ["/gieo-que","coin","Gieo quẻ","Ba đồng xu, sáu lần gieo, quẻ chủ và quẻ biến."],
+  ]],
+  ["Tra cứu và học",[
+    ["/que","hexagram","64 quẻ","Tìm theo tên, số hoặc hình quẻ."],
+    ["/sao","star","Các sao","Mỗi sao nói gì ở từng cung, đứng đâu thì sáng."],
+    ["/kien-thuc","book","Bài đọc ngắn","Cung, sao, hạn và lịch cho người mới."],
+  ]],
+];
 
 export default function Tools() {
   return <PublicShell><article className="tool">
-    <h1>Công cụ</h1>
-    <p>Miễn phí và không cần tài khoản. Trang không lưu những gì bạn nhập ở đây.</p>
-    <ul className="tool-cards">{tools.map(([href,name,about])=><li key={href}>
-      <PublicLink href={href}>{name}</PublicLink><p>{about}</p></li>)}</ul>
+    <PageHead icon="search" title="Công cụ">Miễn phí và không cần tài khoản. Trang không lưu những gì bạn nhập ở đây.</PageHead>
+    {groups.map(([name,tools])=><section key={name} aria-label={name}>
+      <h2>{name}</h2>
+      <ul className="tool-doors">{tools.map(([href,icon,title,about])=><li key={href}><PublicLink href={href}>
+        <Icon name={icon}/><span><b>{title}</b><small>{about}</small></span></PublicLink></li>)}</ul>
+    </section>)}
   </article></PublicShell>;
 }

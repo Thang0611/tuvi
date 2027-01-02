@@ -1,7 +1,9 @@
 /* Prices, orders, the purse, and the parts of a saved chart that are not open yet. */
 .shop { padding-block: clamp(24px,4vw,48px) 64px }
-.shop h1 { font-size: clamp(2rem,4vw,3.25rem); margin-bottom: 8px }
-.shop h1 + p { margin-top: 20px }
+.shop > h1 { font-size: clamp(2rem,4vw,3.25rem); margin-bottom: 8px }
+.shop > h1 + p { margin-top: 20px }
+.shop > .page-head { margin-bottom: 12px }
+.shop .page-head p { max-width: 62ch }
 .shop h2 { color: var(--teal); scroll-margin-top: 16px }
 .shop :is(h2,h3,h4):focus { outline: none }
 .shop h3, .shop-shelf h4 { margin: 0; font: bold 1.15rem/1.4 var(--serif); color: var(--ink) }

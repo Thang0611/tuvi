@@ -8,13 +8,13 @@ const hours=[["ty_early","Tý sớm (00:00–00:59)"],["suu","Sửu (01:00–02:
 export function BirthFields({value,change,prefix="",wrong}:{value:Sent;change:(next:Sent)=>void;prefix?:string;wrong?:string}) {
   const set=(part:Partial<Sent>)=>change({...value,...part});
   const bad=(...names:string[])=>wrong && names.includes(wrong)?true:undefined;
-  const number=(key:"day"|"month"|"year",label:string,min:number,max:number)=><label>{label}
-    <input type="number" inputMode="numeric" required min={min} max={max} id={prefix+key} value={value[key]} aria-invalid={bad("date","lunar")}
+  const number=(key:"day"|"month"|"year",label:string,min:number,max:number,like:string)=><label>{label}
+    <input type="number" inputMode="numeric" required min={min} max={max} id={prefix+key} value={value[key]} aria-invalid={bad("date","lunar")} placeholder={like}
       onChange={event=>set({[key]:event.currentTarget.value})}/></label>;
   return <>
     <label>Loại lịch<select value={value.calendar} onChange={event=>set({calendar:event.currentTarget.value as Sent["calendar"],leap:false})}>
       <option value="solar">Dương lịch</option><option value="lunar">Âm lịch</option></select></label>
-    {number("day","Ngày sinh",1,31)}{number("month","Tháng sinh",1,12)}{number("year","Năm sinh",1900,2100)}
+    {number("day","Ngày sinh",1,31,"DD")}{number("month","Tháng sinh",1,12,"MM")}{number("year","Năm sinh",1900,2100,"YYYY")}
     {value.calendar==="lunar" && <label><input type="checkbox" checked={value.leap} onChange={event=>set({leap:event.currentTarget.checked})}/> Tháng nhuận</label>}
     <label>Giờ sinh<select required value={value.hour} aria-invalid={bad("time")} onChange={event=>set({hour:event.currentTarget.value})}>
       <option value="">Chọn…</option>{hours.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>

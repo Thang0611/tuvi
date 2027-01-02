@@ -8,9 +8,10 @@ import "./year.css";
 /**
  * One year on the square of the chart: which palace the year stands in, what each of the twelve gets from it, and why.
  * It starts on the palace of the year. go asks for another year and is absent when this year is the only one there is.
+ * brief stops after the square: enough to show a visitor what the rest is like.
  */
-export function YearView({reading,canChi,age,go,ask}:{
-  reading:YearReading;canChi:string;age:number;go?:(year:number)=>void;ask?:(palace:string,name:string)=>void;
+export function YearView({reading,canChi,age,go,ask,brief=false}:{
+  reading:YearReading;canChi:string;age:number;go?:(year:number)=>void;ask?:(palace:string,name:string)=>void;brief?:boolean;
 }) {
   const [picked,setPicked]=useState<string|null>(null);
   const panel=useRef<HTMLHeadingElement>(null);
@@ -62,6 +63,7 @@ export function YearView({reading,canChi,age,go,ask}:{
       </section>
     </div>
 
+    {!brief && <>
     <h3>Năm này đi theo lối nào</h3>
     <ul className="year-points">{reading.points.map(point=><li key={point.id} data-tone={point.tone} data-year-point={point.id}>
       <h4>{point.title}</h4>
@@ -91,6 +93,7 @@ export function YearView({reading,canChi,age,go,ask}:{
     {reading.limits && <p className="year-note">{reading.limits}</p>}
     <p className="year-note">Máy ghép từ lá số theo bộ luận điểm của Tử Vi AI, không dùng AI lúc bạn mở trang và không chấm điểm năm tốt xấu.
       Chưa có người am hiểu Tử Vi duyệt, nên hãy đọc để tham khảo. Bản {reading.version}.</p>
+    </>}
   </div>;
 }
 

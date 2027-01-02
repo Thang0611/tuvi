@@ -19,7 +19,7 @@
 }
 /* The eight signs and how many belong to each element. An element is written under its signs, so its colour is never alone. */
 .tool .bat-tu-eight { display: grid; grid-template-columns: repeat(auto-fit,minmax(4.6rem,1fr)); gap: 8px; max-width: 40rem; margin: 16px 0 12px; padding: 0; list-style: none }
-.tool .bat-tu-eight > li { display: grid; justify-items: center; gap: 2px; margin: 0; padding: 12px 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa }
+.tool .bat-tu-eight > li { display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; gap: 2px; margin: 0; padding: 12px 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa }
 .bat-tu-eight > li[data-me] { border: 2px solid #b08a45 }
 .bat-tu-eight span { color: var(--muted); font-size: .9rem }
 .bat-tu-eight b { font: bold clamp(1.35rem,4.4vw,1.9rem)/1.25 var(--serif) }
@@ -38,3 +38,11 @@
 .bat-tu-five [data-element=Thủy] { background: #3b7bb0 }
 .bat-tu-five [data-element=Hỏa] { background: #c4513c }
 .bat-tu-five [data-element=Thổ] { background: #b98336 }
+.bat-tu-signs, .bat-tu-sample { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px 40px; align-items: center }
+.bat-tu-sample > .year { display: grid; gap: 12px }
+.bat-tu-sample .year-natal { margin: 0 }
+.bat-tu-sample + h2 { margin-top: 40px }
+@media (min-width: 60rem) {
+  .bat-tu-signs, .bat-tu-sample { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .bat-tu-sample > .bat-tu-signs { grid-template-columns: minmax(0,1fr) }
+}

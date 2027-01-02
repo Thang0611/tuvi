@@ -33,3 +33,6 @@
 .ticket dt:not(:first-child) { margin-top: 10px }
 .ticket dd { margin: 0 }
 .ticket-answer { white-space: pre-wrap }
+.help-pair { display: grid; gap: 0 56px; align-items: start }
+.help-pair > .ticket { grid-column: auto; margin-top: 0; padding: clamp(16px,2.6vw,28px); border: 1px solid var(--line); border-radius: 16px; background: #fffefa }
+@media (min-width: 60rem) { .help-pair { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 28px } }

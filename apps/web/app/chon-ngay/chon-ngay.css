@@ -8,3 +8,17 @@
 .chon-missing { font-size: .9rem }
 .tool details { margin-top: 16px }
 .tool summary { min-height: 44px; font-weight: 600; cursor: pointer }
+.chon-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 }
+.chon-sum span { padding: 3px 12px; border-radius: 999px; background: #e9ebe6; color: var(--ink); font-weight: 600; font-size: .94rem }
+.chon-sum [data-good] { background: #d9ece3; color: #14553f }
+.chon-sum [data-bad] { background: #f9e3d2; color: #8a3a12 }
+.tool .chon-list h3, .tool .chon-compare h3 { margin: 0; font: bold 1.15rem/1.4 var(--serif); color: #074a47 }
+.tool .chon-list h4, .tool .chon-compare h4 { margin: 10px 0 2px; font-size: .96rem }
+.tool .chon-list p { margin-bottom: 0 }
+.tool .chon-list details { margin-top: 6px; border-top: 1px solid var(--line) }
+.tool .chon-list summary { padding-block: 10px; color: var(--teal) }
+.chon-rest { display: block; width: 100%; min-height: 48px; margin-top: 12px; border: 1px solid var(--teal); border-radius: 10px; color: var(--teal); font-weight: 600 }
+.chon-rest:hover { background: #e8f1ed }
+.chon-wide { grid-column: span 2; align-self: center }
+.tool .chon-pick { margin: 0 }
+@media (max-width: 40rem) { .chon-wide { grid-column: 1/-1 } }

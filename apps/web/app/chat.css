@@ -1,6 +1,9 @@
 /* Questions about a saved chart. The sections around it share chart-overview.css. */
 .chat > .plain { margin-top: 12px }
-.chat-turns { max-width: 72ch; margin: 20px 0 0; padding: 0 }
+.chat > .chat-columns { max-width: none }
+.chat-columns > div > p { max-width: 68ch; margin-top: 12px }
+.chat-columns > div > .plain, .chat-new > form + div { margin-top: 12px }
+.chat-turns { max-width: 72ch; margin: 12px 0 0; padding: 0 }
 .chat .chat-turns > li { padding-block: 20px 12px; border-top: 1px solid var(--hairline) }
 .chat .chat-turns > li > h3 {
   padding: 12px 16px; background: #e8efea; border-radius: 10px; color: var(--ink);
@@ -25,7 +28,7 @@
 .chat-ask textarea:focus-visible { outline: 3px solid #985214; outline-offset: 1px }
 .chat .chat-ask .chat-count { margin: 4px 0 8px; text-align: end; font-size: .9rem; font-variant-numeric: tabular-nums }
 .chat :is(.chat-suggested,.chat-help,.account-impact) h3 { margin: 0; font: bold 1.15rem/1.4 var(--serif); color: var(--ink) }
-.overview > .chat-suggested { margin-top: 24px }
+.chat-suggested { margin-top: 24px }
 .chat-suggested li { margin-top: 8px }
 .chat-suggested .plain {
   max-width: 100%; justify-content: flex-start; padding: 8px 14px; text-align: start; font-weight: 500;
@@ -34,7 +37,7 @@
 
 /* Calm on purpose: neither a warning nor an error. */
 .chat-help { max-width: 68ch; margin-top: 16px; padding: 18px 20px; background: #e8f1ed; border: 1px solid #bcdac9; border-radius: 12px }
-.overview > .chat-help { margin-top: 24px }
+.chat-new > .chat-help { margin-top: 24px }
 .chat-help p { margin-top: 10px; color: var(--ink) }
 .chat .chat-help li { margin-top: 6px }
 .public .chat-help a { font-size: 1.15rem; font-weight: 700; text-decoration: underline }
@@ -43,3 +46,15 @@
 .overview > .chat-remove { margin-top: 28px }
 .chat-remove .account-impact { margin-top: 12px }
 .chat-remove .account-actions { margin-top: 12px }
+@media (min-width: 60rem) {
+  .chat-down { display: none }
+  /* What was said on the left, the next question always at hand on the right. */
+  .chat-columns:has(.chat-turns) { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 40px; align-items: start }
+  .chat-columns:has(.chat-turns) > .chat-new {
+    position: sticky; top: 16px; max-height: calc(100svh - 32px); overflow-y: auto; margin-top: 12px; padding: 20px; border-radius: 14px; background: #f3efe2
+  }
+  .overview .chat-columns:has(.chat-turns) .chat-ask { margin-top: 0; padding-top: 0; border-top: 0 }
+  .chat-columns:not(:has(.chat-turns)) > .chat-new:has(.chat-ask) { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 0 40px; align-items: start }
+  .chat-columns:not(:has(.chat-turns)) > .chat-new > * { grid-column: 1 }
+  .chat-columns:not(:has(.chat-turns)) > .chat-new > .chat-suggested { grid-column: 2; grid-row: 1/span 6; padding: 20px; border-radius: 14px; background: #f3efe2 }
+}

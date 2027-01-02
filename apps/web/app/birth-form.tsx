@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { branches, exampleDraft, initialDraft, kinds, leapAllowed, pad, postPreview, prepare, removePreview,
   type Draft, type Issue, type Preview } from "../lib/preview";
-import { Icon } from "./symbols";
+import { isPalaceId,palaceWords,type PalaceId } from "../lib/chart-map";
+import { StartContext } from "./birth-start";
+import { Icon,Sky } from "./symbols";
 import { chartRequest,type ChartResult } from "../lib/chart";
 import { day,when } from "../lib/format";
 import { ChartReader } from "./chart-reader";
@@ -14,6 +16,8 @@ const subscribe = () => () => {};
 const canSubmit = () => location.protocol==="https:" ||
   (location.protocol==="http:" && ["localhost","127.0.0.1"].includes(location.hostname));
 const server = () => false;
+const addressed = () => new URLSearchParams(location.search).get("cung");
+const nowhere = () => null;
 const sex = {female:"Nữ",male:"Nam"};
 const work = {studying:"Đang học",working:"Đang làm việc",other:"Khác"};
 /** What somebody may leave alone. A mistake in one of them opens the part that holds it. */
@@ -43,7 +47,7 @@ function Confirmation({preview:p,draft:d}:{preview:Preview;draft:Draft}) {
 }
 
 /** children follow the form for as long as nothing has been sent. */
-export function BirthForm({aside,children}:{aside:React.ReactNode;children:React.ReactNode}) {
+export function BirthForm({children}:{children:React.ReactNode}) {
   const supportedOrigin=useSyncExternalStore(subscribe,canSubmit,server);
   const [draft,setDraft]=useState(initialDraft);
   const [preview,setPreview]=useState<Preview|null>(null);
@@ -57,6 +61,10 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
   // What the chart was asked with, for the tools beside it. It stays in this page and is never written down.
   const [birth,setBirth]=useState<Record<string,unknown>|null>(null);
   const [more,setMore]=useState(false);
+  // The palace to open first: pressed on this page, or named by the link that led here.
+  const [chosen,setChosen]=useState<PalaceId|null>(null);
+  const named=useSyncExternalStore(subscribe,addressed,nowhere);
+  const start=chosen ?? (isPalaceId(named)?named:null);
   const dirty=draft!==initialDraft;
   const example=supportedOrigin && !busy && !preview && !retry ? exampleDraft(draft) : null;
   const linkProps=dirty ? {target:"_blank",rel:"noopener noreferrer"} : {};
@@ -203,19 +211,17 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
     return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
         identity={{nickname:draft.nickname.trim(),
           birth:`${day(preview.solar)} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}
-        source={birth?{birth}:undefined} claim={claim} reading={<ReadingTeaser/>}>
+        source={birth?{birth}:undefined} start={start} claim={claim} reading={<ReadingTeaser/>}>
         {editAction}{clearActions}
       </ChartReader>;
 
-  return <><div className="birth-layout">
+  return <StartContext value={setChosen}><div className="birth-layout">
+    <div className="birth-sky"><Sky/></div>
     <div className="birth-intro">
-      <h1>Lá số của bạn kể gì về công việc, tình cảm và cách bạn đi qua áp lực?</h1>
-      <p className="birth-lead">Nhập ngày giờ sinh, bạn có ngay lá số và bản đồ 12 cung viết bằng lời thường: bạn mạnh ở đâu,
-        hay vướng ở đâu, nên làm gì với điều đó. Miễn phí, không cần tài khoản.</p>
-      <p className="birth-samples"><a href="#bai-mau">Đọc bài luận mẫu <Icon name="arrow" /></a>
-        <a href="/mau" {...linkProps}>Xem lá số mẫu</a></p>
-      <p className="caveat">Chỉ để tham khảo. Cách an sao chưa được chuyên gia đối chứng.</p>
-      {aside}
+      <h1>Lá số Tử Vi của bạn, kể bằng lời thường</h1>
+      <p className="birth-lead">Bạn mạnh ở đâu, hay vướng ở đâu trong công việc, tiền bạc và tình cảm? Năm nay nên đẩy việc gì, nên canh
+        việc gì? Nhập ngày giờ sinh là đọc được ngay.</p>
+      <p className="birth-free"><Icon name="check"/>Miễn phí, không cần tài khoản</p>
     </div>
     {!supportedOrigin ? <p className="https-note">Hãy mở trang qua HTTPS để lập lá số.</p> :
       <form id="birth" method="post" autoComplete="off" onSubmit={submit} noValidate>
@@ -232,15 +238,16 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
           {editAction}
         </> : <>
           <div className="birth-heading">
-            <h2>Thông tin sinh</h2>
+            <h2>Ngày giờ sinh của bạn</h2>
             {example && <button type="button" className="plain" onClick={()=>{
               change(example);
               document.getElementById("calendar")?.focus();
               setNotice("Đã điền dữ liệu giả. Hãy bấm “Lập lá số”.");
             }}>Điền ví dụ</button>}
           </div>
-          {field("calendar","Loại lịch",{solar:"Dương lịch",lunar:"Âm lịch"})}
+          {start && <p className="birth-first" data-birth-start={start}>Lập xong, trang mở ngay cung <b>{palaceWords[start].name}</b>: {palaceWords[start].ask}</p>}
           <div className="birth-date">
+            {field("calendar","Loại lịch",{solar:"Dương lịch",lunar:"Âm lịch"})}
             {field("day","Ngày",undefined,"DD")}
             {field("month","Tháng",undefined,"MM")}
             {field("year","Năm sinh",undefined,"YYYY")}
@@ -255,10 +262,10 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
           <div className="birth-pair">
             {field("kind","Cách nhập giờ",kinds)}
             {draft.kind==="branch" ? field("branch","Khung giờ sinh",branches) :
-              draft.kind!=="unknown" && field("local","Giờ sinh (HH:mm)",undefined,"14:30")}
+              draft.kind!=="unknown" && field("local","Giờ sinh",undefined,"Ví dụ 14:30")}
+            {field("sex","Giới tính",sex)}
           </div>
           <p>{draft.kind==="unknown"?"Chưa biết giờ sinh thì chỉ đổi được ngày âm dương, chưa lập được lá số.":"Giờ Việt Nam. Không nhớ rõ thì chọn “Khung giờ”. Sinh từ 23:00 được tính sang ngày âm hôm sau."}</p>
-          {field("sex","Giới tính",sex)}
           <details className="birth-more" open={more} onToggle={event=>setMore(event.currentTarget.open)}>
             <summary>Thêm tên, năm xem và bối cảnh</summary>
             {field("nickname","Biệt danh",undefined,"Tối đa 60 ký tự")}
@@ -277,5 +284,14 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
         <p role="status">{result==="loading"?"Đang lập lá số…":busy?"Đang xử lý…":notice}</p>
         {clearActions && <div className="birth-actions">{clearActions}</div>}
       </form>}
-  </div>{!preview && children}</>;
+    <div className="birth-after">
+      <ol>
+        <li><b>Nhập ngày giờ sinh</b><span>Dương lịch hay âm lịch đều được. Chỉ nhớ khoảng giờ cũng lập được.</span></li>
+        <li><b>Đọc lá số của bạn</b><span>Bản đồ 12 cung, năm xem và Bát Tự mở ra cùng lúc, kèm ví dụ đời thường.</span></li>
+        <li><b>Đi sâu nếu muốn</b><span>Bài luận cho từng cung và hỏi đáp về điều bạn đang phân vân.</span></li>
+      </ol>
+      <p><a href="#bai-mau">Bấm thử trước khi nhập<Icon name="arrow"/></a> <a href="/mau" {...linkProps}>Xem lá số mẫu</a></p>
+      <p className="caveat">Chỉ để tham khảo. Cách an sao chưa được chuyên gia đối chứng.</p>
+    </div>
+  </div>{!preview && children}</StartContext>;
 }

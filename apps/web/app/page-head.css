@@ -1,0 +1,21 @@
+.page-head {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0,1fr); gap: 16px clamp(32px,6vw,80px); align-items: center;
+  margin-bottom: 28px; padding-block: clamp(24px,3.4vw,44px)
+}
+.page-sky { position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); overflow: hidden; background: #103e44; color: #ebcd91 }
+.page-sky .sky { inset: auto; top: -190px; right: 0; width: min(70%,900px); height: 720px; opacity: .3; mask-image: linear-gradient(90deg,transparent,black 60%) }
+.page-head h1 { display: flex; align-items: center; gap: 14px; margin: 0; font-size: clamp(1.8rem,3.8vw,2.7rem); color: #fff6e0 }
+.page-head h1 .icon { width: 1.05em; height: 1.05em; color: #ebcd91 }
+.page-head p { max-width: 62ch; margin: 10px 0 0; color: #e6f0ec; font-size: 1.06rem; line-height: 1.6 }
+.public .page-head p a:not(.primary) { display: inline; min-height: 0; color: #f3dca8; text-decoration: underline; text-underline-offset: 4px }
+.page-head > .page-gives { display: none; gap: 8px; margin: 0; padding: 0; list-style: none }
+.page-gives li { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; color: #eef5f1 }
+.page-gives .icon { color: #ebcd91 }
+/* The band starts right under the bar of the site, and a form stands half on it. */
+.public :is(.tool,.reading,.sample,.shop,.account-page):has(> .page-head) { padding-top: 0; margin-top: 0 }
+.page-head:has(+ form) { margin-bottom: 0; padding-bottom: calc(clamp(24px,3.4vw,44px) + 20px) }
+.public .page-head + form { position: relative; margin-top: -20px; box-shadow: 0 14px 36px #162f371a }
+@media (min-width: 60rem) {
+  .page-head { grid-template-columns: minmax(0,1fr) auto }
+  .page-head > .page-gives { display: grid }
+}

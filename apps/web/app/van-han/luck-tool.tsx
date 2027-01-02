@@ -5,9 +5,14 @@ import {birthBody,emptyBirth,type Sent} from "../../lib/birth";
 import {isLuck,type Luck} from "../../lib/luck";
 import {callTool} from "../../lib/tools";
 import {BirthFields} from "../birth-fields";
+import {PageHead} from "../page-head";
+import {YearView} from "../year-reading";
+import sample from "../../lib/samples/year.json";
+import {isYearReading} from "../../lib/year";
 import {LuckResult,type MonthPick} from "./luck-result";
 import "../tools.css";
 
+const shown:unknown=sample.reading;
 type Ask={birth:Sent;year:number;month:MonthPick|null};
 
 export function LuckTool() {
@@ -39,16 +44,21 @@ export function LuckTool() {
   }
 
   return <article className="tool">
-    <h1>Vận hạn theo năm và tháng</h1>
-    <p>Nhập ngày giờ sinh để xem mười năm đại vận, từng năm, từng tháng âm và từng ngày rơi vào cung nào của lá số. Trang không lưu ngày sinh.</p>
+    <PageHead icon="sun" title="Năm xem" gives={["Chuyện chính của năm","Cung nào mở, cung nào cần canh","Mười hai tháng âm, từng ngày"]}>
+      Nhập ngày giờ sinh và năm muốn xem. Trang kể năm ấy rơi vào chuyện gì của đời bạn, và nên làm gì trước. Trang không lưu ngày sinh.</PageHead>
     <form method="post" className="tool-form" onSubmit={event=>{event.preventDefault(); void ask({birth,year:Number(year),month:null},true);}}>
       <BirthFields value={birth} change={setBirth} wrong={issue?.field}/>
       <label>Năm muốn xem<input type="number" inputMode="numeric" required min={1900} max={2100} value={year} aria-invalid={issue?.field==="year"||undefined}
         onChange={event=>setYear(event.currentTarget.value)}/></label>
-      <button type="submit" className="primary" disabled={busy}>Xem vận hạn</button>
+      <button type="submit" className="primary" disabled={busy}>Xem năm này</button>
     </form>
     {issue && <p role="alert" tabIndex={-1} ref={alert}>{issue.message}</p>}
     <p role="status">{busy?"Đang tính…":""}</p>
+    {!found && isYearReading(shown) && <section aria-labelledby="luck-sample">
+      <h2 id="luck-sample">Ví dụ: năm {sample.year} của một người không có thật</h2>
+      <p>Bấm một cung trên bảng để đọc. Lá số của bạn sẽ cho lời khác, kèm mười hai tháng và nền mười năm.</p>
+      <YearView reading={shown} canChi={sample.can_chi} age={sample.age} brief/>
+    </section>}
     {found && asked && <LuckResult found={found} chosen={asked.month} title={title} go={part=>void ask({...asked,month:null,...part},false)}/>}
   </article>;
 }

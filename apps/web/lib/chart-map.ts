@@ -7,6 +7,22 @@ import {isFacts,words,type Fact} from "./overview.ts";
 export const palaceIds=["menh","phu_mau","phuc_duc","dien_trach","quan_loc","no_boc","thien_di","tat_ach","tai_bach","tu_tuc",
   "phu_the","huynh_de"] as const;
 export type PalaceId=(typeof palaceIds)[number];
+/** What a palace is about in a word or two, and the question people bring to it. */
+export const palaceWords:Record<PalaceId,{name:string;about:string;ask:string}>={
+  menh:{name:"Mệnh",about:"con người",ask:"Tôi thật ra là người thế nào?"},
+  phu_mau:{name:"Phụ Mẫu",about:"cha mẹ",ask:"Tôi và cha mẹ hiểu nhau tới đâu?"},
+  phuc_duc:{name:"Phúc Đức",about:"tinh thần",ask:"Điều gì làm lòng tôi yên?"},
+  dien_trach:{name:"Điền Trạch",about:"nhà cửa",ask:"Chỗ ở nào hợp với tôi?"},
+  quan_loc:{name:"Quan Lộc",about:"công việc",ask:"Việc gì làm tôi lên tay?"},
+  no_boc:{name:"Nô Bộc",about:"bạn bè",ask:"Ai thật sự đứng về phía tôi?"},
+  thien_di:{name:"Thiên Di",about:"ra ngoài",ask:"Bước ra ngoài, tôi khác ở nhà ra sao?"},
+  tat_ach:{name:"Tật Ách",about:"sức bền",ask:"Bị dồn thì tôi căng ở đâu trước?"},
+  tai_bach:{name:"Tài Bạch",about:"tiền bạc",ask:"Tiền đến lối nào, hay rơi ở đâu?"},
+  tu_tuc:{name:"Tử Tức",about:"con cái",ask:"Tôi chăm và dạy lớp sau kiểu gì?"},
+  phu_the:{name:"Phu Thê",about:"tình cảm",ask:"Tôi hợp người thế nào, hay vướng ở đâu?"},
+  huynh_de:{name:"Huynh Đệ",about:"anh em",ask:"Anh chị em tôi dựa vào nhau ra sao?"},
+};
+export const isPalaceId=(value:unknown):value is PalaceId=>palaceIds.includes(value as PalaceId);
 
 export type MapPoint={id:string;title:string;tone:"sang"|"toi";text:string;example:string|null;why:string|null;
   tip:string|null;facts:Fact[]};

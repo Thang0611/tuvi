@@ -1,4 +1,5 @@
 import { PublicLink, PublicShell } from "../public-shell";
+import { PageHead } from "../page-head";
 import { Search } from "./search";
 import "../tools.css";
 
@@ -6,10 +7,9 @@ export const metadata = {title: "Tra các sao · Tử Vi AI", description: "Nhó
 
 export default function Stars() {
   return <PublicShell><article className="tool">
-    <h1>Tra các sao</h1>
-    <p>Sao là các tên được đặt vào 12 ô (cung) của lá số. Chọn một sao để xem nó thuộc nhóm nào và được đặt vào cung ra sao.
-      Gõ tên không cần dấu.</p>
-    <p><PublicLink href="/">Lập lá số để xem sao nằm ở cung nào</PublicLink></p>
+    <PageHead icon="star" title="Các sao" gives={["Sao nói gì ở từng cung","Đứng đâu thì sáng","Đặt vào lá số bằng cách nào"]}>
+      Sao là các tên được đặt vào 12 cung của lá số. Mười bốn chính tinh cho nét chính, các sao còn lại thêm vào. Muốn biết sao nào ở cung
+      nào của bạn thì <PublicLink href="/#birth">lập lá số</PublicLink>.</PageHead>
     <Search />
   </article></PublicShell>;
 }

@@ -8,3 +8,12 @@ export function Figure({lines, moving = [], label}: {lines: string; moving?: num
     </span>)}
   </div>;
 }
+
+/** The same six lines, small, beside a name that says which they are. */
+export function Glyph({lines}: {lines: string}) {
+  return <svg className="que-glyph" viewBox="0 0 48 52" aria-hidden="true">{[...lines].map((bit, index) => {
+    const y = 46 - index * 8.4;
+    return bit === "1" ? <rect key={index} x="4" y={y} width="40" height="4.4" /> :
+      <g key={index}><rect x="4" y={y} width="17" height="4.4" /><rect x="27" y={y} width="17" height="4.4" /></g>;
+  })}</svg>;
+}

@@ -1,0 +1,26 @@
+/* The square of a chart as twelve buttons. On a small screen a cell holds the name and what it is about, no more. */
+.palace-board {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(4,minmax(74px,auto)); gap: 4px;
+  overflow-wrap: break-word; min-width: 0
+}
+.palace-board > button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px clamp(6px,1.3vw,12px); text-align: left;
+  border: 1px solid #cfd8d2; border-radius: 8px; background: #fffefa
+}
+.palace-board b { font: bold clamp(.94rem,2.5vw,1.08rem)/1.25 var(--serif); color: #074a47 }
+.palace-board span { color: var(--muted); font-size: .8125rem; line-height: 1.3 }
+.palace-board em { display: none }
+.palace-board > button:hover { border-color: var(--teal); background: #eef5f1 }
+.palace-board > button[aria-pressed=true] { border-color: #103e44; background: #103e44 }
+.palace-board > button[aria-pressed=true] :is(b,em) { color: #f3dca8 }
+.palace-board > button[aria-pressed=true] span { color: #dbe9e3 }
+.palace-middle {
+  grid-area: 2/2/4/4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px;
+  border-radius: 8px; background: #103e44 radial-gradient(circle at 50% 40%,#20706c,transparent 70%); color: #eef5f1; text-align: center
+}
+.palace-middle strong { font: bold clamp(1.05rem,3.4vw,1.5rem)/1.25 var(--serif); color: #f3dca8 }
+.palace-board .palace-middle span { color: #dbe9e3; font-size: clamp(.8125rem,2.4vw,.95rem) }
+@media (min-width: 60rem) {
+  .palace-board { grid-template-rows: repeat(4,minmax(124px,auto)) }
+  .palace-board em { display: block; margin-top: 6px; color: var(--ink); font-size: .9rem; font-style: normal; line-height: 1.35 }
+}

@@ -37,13 +37,13 @@ function LiveOffers() {
 function OfferList({shop,known,failed=false}:{shop:ProductList|null;known:boolean;failed?:boolean}) {
   const selling=shop?.mode==="open";
   return <section className="home-part" aria-labelledby="offers-title" data-home-offers={shop?shop.mode:known?"off":"loading"}>
-    <h2 id="offers-title">Bạn có thể xem gì</h2>
+    <h2 id="offers-title">Miễn phí tới đâu, trả tiền từ đâu</h2>
     {shop && <TestNote/>}
     <ul className="home-offers">
       <li data-offer="mien_phi">
-        <div><h3>Lá số và bản đồ 12 cung</h3><p>Lá số đầy đủ, đại vận, tiểu hạn, và lời đọc cho từng cung bằng tiếng Việt thường ngày.</p></div>
-        <p className="home-price"><strong>Miễn phí</strong><span>không cần tài khoản</span></p>
-        <a href="#calendar">Lập lá số</a>
+        <div><h3>Xem miễn phí</h3><p>Lá số, bản đồ 12 cung, năm xem, Bát Tự và mọi công cụ. Không cần tài khoản.</p></div>
+        <p className="home-price"><strong>0 đồng</strong></p>
+        <a href="#birth">Lập lá số</a>
       </li>
       {offers.map(({id,name,about})=><li key={id} data-offer={id}>
         <div><h3>{name}</h3><p>{about}</p></div>

@@ -596,3 +596,11 @@ S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so ha
 **Lên production và đợt C phần 1, cùng phiên, 02/01/2027:** chủ dự án đồng ý đẩy `work/doc-la-so` lên kho công khai, đưa lên trang chính và bật bài mới. Production chạy `311bfd1`, lời nhắc `luan-1`, 4.000 token, 120 giây. Quay lại: chọn `cung-2` bằng cùng lệnh của bàn việc, hoặc `cap-nhat.sh lui`. Đợt C phần 1 thêm Mệnh, Phu Thê, Tài Bạch vào lớp luận điểm (`luan-diem-2`), không migration, không đổi API. Một người ghi: phiên chính giữ `src/domain/points/**`, `src/application/essay.py`, `contracts/examples/map.json`, `tests/unit/test_points.py`, `tests/unit/test_essays_db.py`. Tiếp theo: bảy cung còn lại.
 
 **Đợt C phần 2, cùng phiên, 02/01/2027:** bảy cung còn lại có tệp luận điểm riêng (`luan-diem-3`), `DEEP` là cả 12 cung, `lien.toml` bỏ. Không migration, không đổi API. Cùng một người ghi như phần 1. Chưa đối chiếu từng ý với người am hiểu, xem LD04 đến LD17. Ba chuyên đề (`chu-de-2`) và hỏi đáp (`hoi-2`, `soat-7`) dùng cùng lớp này, mới thử bằng máy giả lập. Hợp đồng thêm `coverage` cho chuyên đề và cho `article` của câu hỏi nhận bản 2; web đọc được cả hai bản nên đưa web và API lên cùng lúc. Tiếp theo: đợt D.
+
+**Đợt D và giao diện mọi trang, cùng phiên, 02/01/2027:** chủ dự án yêu cầu làm năm xem, Bát Tự, quảng bá bằng câu hỏi, rồi sửa giao diện từng trang trên PC và điện thoại. Một người ghi: phiên chính.
+
+- Năm xem và Bát Tự: `src/domain/points/year.py`, `pillars.py`, `nam.toml`, `tu_tru.toml`, trường mới trong `contracts/openapi.yaml`. Web và API phải lên cùng lúc vì trang kiểm đúng khóa của câu trả lời. Ý nào chưa có nguồn nằm ở N22–N29 và B15–B20.
+- Giao diện: thanh đầu `site-nav.tsx`, dải tựa `page-head.tsx`, bảng mười hai cung `palace-board.tsx`, trang mới `/huong-dan`. Mỗi công cụ hiện kết quả mẫu trước khi hỏi ngày sinh. Mẫu nằm ở `apps/web/lib/samples/`, sinh lại bằng `PYTHONPATH=. python tests/unit/test_web_samples.py`, ca kiểm cùng tệp báo khi mẫu cũ hơn luật.
+- Câu hỏi ở trang chủ và liên kết `/?cung=<mã cung>#birth` mở thẳng cung trả lời sau khi lập lá số.
+- Không migration. Quay lại: `cap-nhat.sh lui`.
+- Chưa làm: đo số người đọc tiếp từ mẫu, bài AI cho năm xem. Chưa có người am hiểu đọc các lời mới.

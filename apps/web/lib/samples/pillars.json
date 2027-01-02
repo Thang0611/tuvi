@@ -1,0 +1,70 @@
+{
+ "pillars": [
+  {
+   "key": "year",
+   "stem": "Tân",
+   "branch": "Mùi",
+   "stem_element": "Kim",
+   "branch_element": "Thổ"
+  },
+  {
+   "key": "month",
+   "stem": "Quý",
+   "branch": "Tỵ",
+   "stem_element": "Thủy",
+   "branch_element": "Hỏa"
+  },
+  {
+   "key": "day",
+   "stem": "Đinh",
+   "branch": "Hợi",
+   "stem_element": "Hỏa",
+   "branch_element": "Thủy"
+  },
+  {
+   "key": "hour",
+   "stem": "Ất",
+   "branch": "Tỵ",
+   "stem_element": "Mộc",
+   "branch_element": "Hỏa"
+  }
+ ],
+ "elements": [
+  {
+   "element": "Kim",
+   "visible": 1,
+   "hidden": 2
+  },
+  {
+   "element": "Mộc",
+   "visible": 1,
+   "hidden": 2
+  },
+  {
+   "element": "Thủy",
+   "visible": 2,
+   "hidden": 1
+  },
+  {
+   "element": "Hỏa",
+   "visible": 3,
+   "hidden": 3
+  },
+  {
+   "element": "Thổ",
+   "visible": 1,
+   "hidden": 3
+  }
+ ],
+ "told": {
+  "title": "Đinh Hỏa: ngọn đèn",
+  "text": "Bạn sáng theo kiểu gần: tinh, để ý, hiểu một người rất sâu. Bạn bền khi tin vào việc mình làm, và chập chờn khi bị nghi ngờ. Điều bạn nghĩ thường nhiều hơn điều bạn nói.",
+  "example": "Cả nhóm ra về, bạn là người nhắn riêng hỏi một người: hôm nay có chuyện gì à?",
+  "tip": "Giữ một nơi yên để làm việc, và một người khen thật lòng."
+ },
+ "now": {
+  "title": "Năm làm theo ý mình",
+  "text": "Bạn tự tin hơn và muốn tự làm. Có người ngang sức xuất hiện, để cùng làm hoặc để so.",
+  "tip": "Bắt đầu một việc mang tên mình, nhỏ thôi cũng được."
+ }
+}

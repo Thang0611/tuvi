@@ -1,5 +1,7 @@
 "use client";
 
+import {Icon} from "./symbols";
+import {birthForm} from "../lib/places";
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
 import {accountApi,AccountRequestError,accountsEnabled,type Account} from "../lib/accounts";
 import {AccountAccess,AccountError} from "./account-access";
@@ -145,8 +147,10 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
       <AccountError message="Chưa kiểm tra được phiên. Hãy thử lại."/>
       <button className="plain" type="button" onClick={()=>void refresh()}>Kiểm tra lại phiên</button>
     </>}
-    {session==="signed-out" && <AccountAccess ended={entered} onLogin={signedIn}
-      onReset={()=>channel.current?.postMessage("changed")}/>}
+    {session==="signed-out" && <div className="account-door">
+      <AccountAccess ended={entered} onLogin={signedIn} onReset={()=>channel.current?.postMessage("changed")}/>
+      <Kept/>
+    </div>}
     {account && <div key={account.id} ref={privateArea} data-account-private="">
       <div className="account-actions account-session">
         <p>Đang đăng nhập với {account.email}</p>
@@ -158,6 +162,20 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
         <AccountLibrary sessionLost={sessionLost} agreement={agreement}/>}</AccountConsents>}
     </div>}
   </div>;
+}
+
+/** What an account is for, beside the way in. Reading a chart needs none. */
+function Kept() {
+  return <section className="account-why" aria-label="Tài khoản để làm gì">
+    <h2>Có tài khoản thì được gì?</h2>
+    <ul>
+      <li><Icon name="board"/><span><b>Giữ lá số</b> của bạn và người thân, mở lại không phải nhập.</span></li>
+      <li><Icon name="page"/><span><b>Đọc bài luận</b> cho từng cung, viết theo đúng lá số đó.</span></li>
+      <li><Icon name="chat"/><span><b>Hỏi tiếp</b> về điều bạn đang phân vân.</span></li>
+      <li><Icon name="shield"/><span><b>Ngày sinh được mã hóa.</b> Bạn xóa lá số lúc nào cũng được.</span></li>
+    </ul>
+    <p>Chỉ muốn xem thử? <a href={birthForm}>Lập lá số miễn phí</a>, không cần đăng nhập.</p>
+  </section>;
 }
 
 export function ClaimAccess({previewId,suggestedName}:Draft) {

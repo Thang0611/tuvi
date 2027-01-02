@@ -6,16 +6,22 @@
 .tool-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,17rem),1fr)); gap: 16px; padding: 0; margin-top: 24px }
 .tool-cards li { display: block; padding: 18px 20px; background: #fffefa; border: 1px solid var(--line); border-radius: 12px }
 .public .tool-cards a { font: bold 1.2rem/1.3 var(--serif) }
-.tool-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap: 16px; align-items: end; padding: 20px; background: #fffefa; border: 1px solid var(--line); border-radius: 12px }
+.tool-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap: 14px 16px; align-items: end; padding: 20px; background: #fffefa; border: 1px solid var(--line); border-radius: 12px }
 /* A date or month field has a width of its own, which grows with large text. */
 .tool-form > *, .tool-form label, .tool label > input { min-width: 0; max-width: 100% }
-.tool-form label, .tool-form legend { font-weight: 600 }
+.tool-form label, .tool-form legend { margin: 0; font-weight: 600 }
+.tool-form label > :is(input,select,textarea) { font-weight: 400 }
+.tool-form > p { margin: 0 }
+/* The line for news keeps its place for a screen reader and takes none on the page while it is empty. */
+.tool-form > [role=status]:empty { margin-top: -14px }
+.tool > section > h2 + p { margin-bottom: 14px }
 .tool-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
 .tool-form input:not([type=checkbox],[type=radio]), .tool-form select, .tool-form textarea {
-  display: block; width: 100%; min-height: 48px; padding: 10px; margin-top: 4px; font: inherit; color: var(--ink); background: white; border: 1px solid #788d8c; border-radius: 8px
+  display: block; width: 100%; min-height: 48px; padding: 10px; margin-top: 4px; font: inherit; font-weight: 400; color: var(--ink); background: white; border: 1px solid #788d8c; border-radius: 8px
 }
 .tool-form [aria-invalid=true] { border-color: var(--warn) }
-.tool-form .primary { min-height: 48px; justify-content: center }
+.tool .tool-form .primary { min-height: 48px; margin-top: 0; justify-content: center }
+.tool > form + [role=status]:not(:empty) { margin: 14px 0 0 }
 .tool-wide { grid-column: 1 / -1 }
 .tool-scroll { overflow-x: auto }
 .tool table { border-collapse: collapse; width: 100%; background: #fffefa }
@@ -27,7 +33,7 @@
 .tool tr[data-now] { background: #e8efea }
 .tool-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 10px; min-height: 48px }
 .tool input:is([type=checkbox],[type=radio]) { flex: none; width: 22px; height: 22px; min-height: 22px; margin: 0; padding: 0; accent-color: var(--teal) }
-.tool div > ul, .tool > ul:not(.tool-cards) { padding-left: 20px }
+.tool div > ul:not([class]), .tool > ul:not([class]) { padding-left: 20px }
 /* The list rows of the first page have lines and wide padding. A plain list of facts has neither. */
 .tool :is(ul,ol):not([class]) { padding-left: 20px }
 .tool :is(ul,ol):not([class]) > li { display: list-item; margin-block: 6px; padding: 0; border: 0 }
@@ -40,3 +46,16 @@
 .profile-tools h3 { margin-block: 24px 12px; font: bold 1.25rem/1.4 var(--serif); color: var(--teal) }
 .profile-tools-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px }
 .profile-tools-kinds [aria-pressed=true] { background: var(--teal); color: white }
+@media (max-width: 40rem) {
+  .tool-form { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 16px }
+  .tool-form > :is(.primary,fieldset,.tool-note) { grid-column: 1/-1 }
+}
+/* Ways into the tools, each with its sign. */
+.tool .tool-doors { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: 12px; margin: 0; padding: 0; list-style: none }
+.tool-doors li { display: block; padding: 0; border: 0 }
+.public .tool-doors a { display: flex; align-items: flex-start; gap: 16px; height: 100%; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: #fffefa }
+.public .tool-doors a:hover { border-color: var(--teal); background: #eef5f1 }
+.tool-doors .icon { width: 2rem; height: 2rem; color: #8a6420 }
+.tool-doors b { display: block; font: bold 1.22rem/1.3 var(--serif) }
+.tool-doors small { display: block; margin: 4px 0 0; font-size: .96rem; font-weight: 400; line-height: 1.5 }
+.read-about { font-size: 1.15rem }

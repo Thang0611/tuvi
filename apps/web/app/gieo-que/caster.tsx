@@ -43,6 +43,28 @@ function Result({cast, motion, children}: {cast: Cast; motion: boolean; children
   </>;
 }
 
+/** The six places, filled from the bottom. The coins show the last throw: the sum says how many lie face up. */
+function Growing({lines, motion}: {lines: number[]; motion: boolean}) {
+  const last = lines.at(-1);
+  return <div className="cast-figure">
+    <div className="cast-coins" aria-hidden="true">{[0, 1, 2].map(index => {
+      const up = last !== undefined && index < last - 6;
+      return <i key={`${lines.length}-${index}`} data-face={last === undefined || up ? undefined : "am"}
+        className={motion && last !== undefined ? "que-fresh" : undefined}>{last === undefined ? "?" : up ? "Ngửa" : "Sấp"}</i>;
+    })}</div>
+    <div className="cast-lines">{Array.from({length: 6}, (_, index) => {
+      const value = lines[index];
+      return <div key={index} data-empty={value === undefined || undefined}
+        className={motion && index === lines.length - 1 ? "que-fresh" : undefined}>
+        <span>Hào {index + 1}</span>
+        <span className="que-bar">{value !== undefined && <><i />{value % 2 === 0 && <i />}</>}</span>
+        <span>{value === 6 || value === 9 ? "●" : ""}</span>
+      </div>;
+    })}</div>
+    <p>{lines.length ? "Chấm tròn là hào động, sẽ đổi để ra quẻ biến." : "Nghĩ về một câu hỏi, rồi bấm gieo hào đầu tiên."}</p>
+  </div>;
+}
+
 export function Caster() {
   const [ready, setReady] = useState(false);
   const [cast, setCast] = useState<Cast>(emptyCast);
@@ -103,6 +125,7 @@ export function Caster() {
     (item.question === cast.question && item.lines.join() === cast.lines.join()));
 
   return <>
+    <div className={count < 6 ? "cast" : undefined}><div>
     <form className="tool-form no-print" onSubmit={event => event.preventDefault()}>
       <label className="tool-wide">Câu hỏi của bạn (không bắt buộc)
         <input type="text" maxLength={QUESTION_LIMIT} value={question} readOnly={count > 0}
@@ -124,9 +147,7 @@ export function Caster() {
     <p role="status">{count === 0 ? "" : count < 6
       ? `Đã gieo ${count} trên 6 hào. Hào ${count}: ${lineName(cast.lines[count - 1]!)}.` : "Đã đủ sáu hào."}</p>
 
-    {count > 0 && count < 6 && <ol>{cast.lines.map((value, index) =>
-      <li key={index} className={motion && index === count - 1 ? "que-fresh" : undefined}>
-        Hào {index + 1}: {lineName(value)} ({value})</li>)}</ol>}
+    </div>{count < 6 && <Growing lines={cast.lines} motion={motion} />}</div>
 
     {count === 6 && <section className={open ? "no-print" : undefined} aria-labelledby="ket-qua">
       <h2 id="ket-qua" ref={heading} tabIndex={-1}>Kết quả</h2>

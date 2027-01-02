@@ -1,33 +1,63 @@
 .public {
   --serif: "Noto Serif", Georgia, "Times New Roman", serif;
   font-family: "Be Vietnam Pro", system-ui, sans-serif;
-  min-height: 100svh; display: flex; flex-direction: column
+  min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip
 }
 .public-width { width: min(1120px,100% - 32px); margin: 0 auto }
 .public main { flex: 1 }
-.public header > div, .public nav, .modes {
+.public header > div, .modes {
   display: flex; align-items: center; flex-wrap: wrap; column-gap: clamp(14px,2vw,30px)
 }
-.public header > div { min-height: 80px; padding-block: 10px; justify-content: space-between }
-.public header nav { margin-inline-start: auto }
+.public header > div { padding-block: 10px; justify-content: space-between }
 .public a { display: inline-flex; align-items: center; min-height: 44px }
 .public a:not(.primary) { color: var(--teal); font-weight: 600 }
 .public nav a:hover { text-decoration: underline; text-underline-offset: 5px }
 .public .skip { position: absolute; left: 16px; top: -100vh; background: white; padding: 10px }
 .public .skip:focus { top: 8px }
-.public footer { border-top: 1px solid var(--line); padding-block: 20px }
-.caveat { font-size: .96rem; max-width: 42ch }
-.arch {
-  position: relative; overflow: hidden; aspect-ratio: 46/57; color: #ebcd91;
-  border-radius: 50% 50% 3px 3px / 40% 40% 3px 3px; outline: 1px solid #b09058; outline-offset: 6px; margin: 8px
+/* The bar: the name, the ways in, one's own charts. */
+.public header > div { min-height: 72px; flex-wrap: nowrap }
+.site-bar { display: flex; align-items: center; gap: clamp(8px,1.6vw,22px); flex: 1; justify-content: flex-end }
+.site-bar ul { display: flex; align-items: center; gap: clamp(4px,1.1vw,14px); margin: 0; padding: 0 }
+.site-bar li { display: block; padding: 0; border: 0 }
+.site-menu { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 8px; color: var(--teal); font-weight: 600; white-space: nowrap }
+.site-menu:hover { background: #e8f1ed }
+.public .site-bar nav a { padding-inline: 10px; border-radius: 8px; color: var(--ink) }
+.public .site-bar nav a:hover { background: #e8f1ed; text-decoration: none }
+.public .site-bar nav a[aria-current] { color: var(--teal); box-shadow: inset 0 -3px var(--teal); border-radius: 0 }
+.public .site-bar nav .site-start { padding-inline: 18px; border-radius: 10px; background: var(--teal); color: white }
+.public .site-bar nav .site-start:hover { background: #064642 }
+.public .site-mine { gap: 8px; padding-inline: 4px; white-space: nowrap }
+.site-mine[aria-current] { text-decoration: underline; text-underline-offset: 6px }
+@media (max-width: 59.99rem) {
+  .public header > div { min-height: 60px; padding-block: 8px; position: relative }
+  .site-menu { display: flex; order: 2 }
+  .site-bar nav { display: none }
+  .site-bar nav[data-open] {
+    display: block; position: absolute; z-index: 20; top: 100%; inset-inline: -16px; padding: 8px 16px 20px;
+    background: #fffefa; border-bottom: 1px solid var(--line); box-shadow: 0 18px 32px #162f3724
+  }
+  .site-bar ul { display: grid; gap: 0 }
+  .public .site-bar nav a { display: flex; min-height: 52px; padding-inline: 4px; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 1.1rem }
+  .public .site-bar nav a[aria-current] { box-shadow: inset 3px 0 var(--teal); padding-left: 14px }
+  .public .site-bar nav .site-start { justify-content: center; margin-top: 16px; border: 0; border-radius: 10px }
 }
-.arch .sky { inset: 0; height: 100%; width: 100%; mask-image: none }
+@media (max-width: 26rem) {
+  .public .site-mine .icon { display: none }
+  .public header .brand { font-size: 1.25rem }
+}
+.public > footer { display: block; margin: clamp(32px,5vw,72px) 0 0; padding-block: 32px 24px; background: #0f3a40; color: #cfe0da }
+.public > footer nav { display: grid; align-items: start; grid-template-columns: repeat(auto-fit,minmax(8.6rem,1fr)); gap: 24px clamp(16px,3vw,32px) }
+.public > footer nav p { margin-bottom: 4px; color: #f3dca8; font-weight: 700; font-size: .95rem }
+.public > footer li { display: block; padding: 0; border: 0 }
+.public > footer a:not(.primary) { min-height: 40px; color: #eaf3ef; font-weight: 400 }
+.public > footer > p { margin-top: 24px; padding-top: 16px; border-top: 1px solid #ffffff2e; color: #cfe0da; font-size: .9rem }
+.caveat { font-size: .96rem; max-width: 42ch }
 .reading, .sample { padding-block: clamp(32px,5vw,72px) }
-.reading { max-width: 68ch; margin-inline: auto }
-.public article h1, .reading h1 { font-size: clamp(2rem,4vw,3.25rem); margin-bottom: 12px }
+.reading > :not(.page-head) { max-width: 68ch; margin-inline: auto }
+.public article > h1, .reading > h1 { font-size: clamp(2rem,4vw,3.25rem); margin-bottom: 12px }
 .public article > p, .reading p { margin-bottom: 16px }
 .public [role=alert] { color: var(--warn) }
-.version { font-size: .95rem }
+.version { margin-top: 12px; font-size: .95rem }
 .copy { font-size: 1.1rem; line-height: 1.75 }
 .copy p { white-space: pre-wrap }
 .copy h2 { margin: 2rem 0 .5rem; font-size: 1.35rem; line-height: 1.35 }
@@ -49,61 +79,18 @@
   color: var(--teal); font: bold clamp(1.25rem,3vw,3rem)/1.2 var(--serif)
 }
 .palaces section { padding: 18px; background: #fffefa }
-.grid section { min-height: 140px; padding: clamp(4px,1.5vw,20px) }
+.grid section { min-height: 110px; padding: clamp(4px,1.5vw,20px) }
 .palaces h2 { font-size: 1.3rem; color: var(--teal); margin-bottom: 8px }
 .palaces ul { padding: 0 }
-.palaces li { display: block }
+.palaces li { display: block; padding: 3px 0; border: 0 }
 @media (max-width: 47.99rem) {
-  .public header > div { min-height: 68px }
-  /* The way to one's own charts stays beside the name, the rest follows under both. */
-  .public header nav { order: 1; flex-basis: 100%; column-gap: 20px }
-  .arch { aspect-ratio: 1.55; border-radius: 50% 50% 3px 3px / 45% 45% 3px 3px }
   .grid h2 { font: bold 1rem/1.4 var(--serif) }
+  .palaces:not(.grid) section { padding: 12px 16px }
+  .palaces:not(.grid) h2 { margin-bottom: 2px }
+  .palaces:not(.grid) ul { display: flex; flex-wrap: wrap; gap: 0 16px }
 }
-
-.birth-layout {
-  display: grid; align-items: start; grid-template-columns: minmax(0,4fr) minmax(0,5fr);
-  gap: clamp(32px,6vw,96px); margin-block: clamp(32px,4vw,64px)
+@media (max-width: 24rem) {
+  .site-bar { gap: 2px }
+  .site-bar > .site-mine, .site-bar > .site-menu { padding-inline: 4px; font-size: .94rem }
 }
-.birth-intro h1 { font-size: clamp(2rem,4vw,3.2rem); margin-bottom: 14px }
-.birth-intro .birth-lead { font-size: 1.08rem; max-width: 46ch }
-.birth-intro a { gap: 10px; margin-block: 8px; text-decoration: underline; text-underline-offset: 4px }
-.birth-intro .arch { margin-top: 36px; aspect-ratio: 1.1 }
-.https-note { padding: 24px; border-left: 3px solid var(--teal); background: #e8efea }
-#birth {
-  padding: clamp(20px,3vw,40px); background: #fffefa; border: 1px solid var(--line);
-  border-radius: 16px; align-self: start
-}
-#birth h2:not(:first-child) { padding-top: 24px; margin-top: 24px; border-top: 1px solid var(--line) }
-#birth p { margin: 8px 0 0 }
-#birth input:not([type=checkbox]), #birth select {
-  display: block; width: 100%; padding: 10px; border: 1px solid #788d8c;
-  border-radius: 8px; font: inherit; color: var(--ink); background: white; min-height: 48px
-}
-#birth [aria-invalid=true] { border-color: var(--warn) !important }
-#birth input:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
-#birth .leap { display: flex; align-items: center; gap: 12px; margin: 0; min-height: 48px; cursor: pointer }
-#leap { flex: none; width: 22px; min-height: 22px; accent-color: var(--teal) }
-.birth-date, .birth-pair, #confirmation dl {
-  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); column-gap: 16px
-}
-.birth-date { grid-template-columns: repeat(auto-fit,minmax(min(100%,5rem),1fr)); column-gap: 12px }
-#birth .plain { margin-top: 8px }
-.birth-more { margin-top: 18px; border-block: 1px solid var(--line) }
-.birth-more[open] { padding-bottom: 16px }
-.birth-more summary, .account-manage summary { min-height: 44px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }
-#birth .birth-more + .primary { margin-top: 20px }
-.birth-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px }
-.birth-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; min-height: 44px }
-#birth .birth-heading button { margin: 0; padding-inline: 12px; background: #e8efea }
-#confirmation dl { grid-template-columns: repeat(2,minmax(0,1fr)) }
-#confirmation dt, #confirmation dd { margin: 0; padding-block: 12px; border-bottom: 1px solid var(--line) }
-#confirmation dd { font-weight: bold }
-@media (max-width: 56rem) {
-  .birth-layout { grid-template-columns: minmax(0,1fr); gap: 24px; margin-block: 24px }
-  .birth-intro .arch { display: none }
-}
-@media (max-width: 30rem) {
-  #birth { padding: 20px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent }
-}
-.birth-samples { display: flex; flex-wrap: wrap; gap: 0 24px }
+.account-manage summary { min-height: 44px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }

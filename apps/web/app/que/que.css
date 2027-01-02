@@ -21,3 +21,33 @@
 .tool .que-check { display: flex; align-items: center; gap: 8px; min-height: 44px }
 .tool .que-check input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; flex: none }
 .tool .que-hint { display: block; font-weight: 400 }
+/* The sixty-four, small enough to see them together. */
+.tool .que-tiles { display: grid; grid-template-columns: repeat(auto-fill,minmax(8.2rem,1fr)); gap: 8px; margin-top: 16px; padding: 0; list-style: none }
+.que-tiles li { display: block; padding: 0; border: 0 }
+.public .que-tiles a { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; align-items: center; height: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa }
+.public .que-tiles a:hover { border-color: var(--teal); background: #eef5f1 }
+.que-tiles small { grid-column: 2; align-self: end; justify-content: flex-start; margin: 0; font-size: .9rem; font-variant-numeric: tabular-nums }
+.que-glyph { grid-row: 1/3; width: 38px; height: 42px; fill: var(--ink) }
+.que-tiles b { grid-column: 2; align-self: start; font: bold 1.02rem/1.25 var(--serif) }
+.que-open { display: grid; gap: 20px 48px; align-items: start }
+.que-card { padding: 16px 22px; border-radius: 14px; background: #f3efe2 }
+.que-card p { margin: 6px 0 0; color: var(--ink) }
+.que-card .que-figure { width: 11rem }
+.tool .que-open h2 { margin-top: 0 }
+.que-idea { margin-bottom: 14px; color: var(--ink); font: 1.25rem/1.6 var(--serif) }
+/* Casting: the figure grows from the bottom while the coins fall. */
+.cast { display: grid; gap: 24px 48px; align-items: start; margin-top: 20px }
+.cast-figure { display: grid; justify-items: center; gap: 12px; padding: 20px; border-radius: 14px; background: #f3efe2 }
+.cast-lines { display: flex; flex-direction: column-reverse; gap: 9px; width: min(100%,18rem) }
+.cast-lines > div { display: grid; grid-template-columns: 3.6rem minmax(0,1fr) 1.2rem; gap: 10px; align-items: center; min-height: 20px }
+.cast-lines span { color: var(--muted); font-size: .9rem }
+.cast-lines .que-bar { height: 14px }
+.cast-lines [data-empty] .que-bar { border: 1.5px dashed #b9a877; border-radius: 3px }
+.cast-coins { display: flex; gap: 12px }
+.cast-coins i { display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid #8a6420; border-radius: 50%; background: #e3c27a; color: #5c4110; font: 700 .8125rem/1 "Be Vietnam Pro",system-ui,sans-serif; font-style: normal }
+.cast-coins i[data-face=am] { background: #f0e2bd }
+@media (min-width: 60rem) {
+  .que-open { grid-template-columns: auto minmax(0,1fr) }
+  .cast { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr) }
+}
+@media (max-width: 40rem) { .tool .que-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) } .public .que-tiles a { padding: 10px } }

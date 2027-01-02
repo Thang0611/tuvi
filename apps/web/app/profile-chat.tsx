@@ -1,5 +1,6 @@
 "use client";
 
+import {Icon} from "./symbols";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
 import {askKey,isLate,isPending,kept as still,readText,RefusedError,reworded,stopText,type SubjectId} from "../lib/readings";
@@ -119,8 +120,13 @@ export function ProfileChat({profile,agreement,sessionLost,offer=null}:{
       <p>Phần này cần quyền xử lý dữ liệu bằng AI.{total>0 && ` ${total} câu bạn đã hỏi đang được ẩn đi.`}</p>
       <button type="button" className="plain" onClick={()=>goTo("reading-title")}>Xem và chọn ở phần Bài luận</button>
     </div>}
-    {allowed && thread && messages.length>0 && <Conversation key={thread.id} board={board} asked={asked}
-      remove={()=>setRemoving(true)}/>}
+    <div className="chat-columns">
+    {allowed && thread && messages.length>0 && <div>
+      {!closed && !usedUp && !help && <button type="button" className="plain chat-down" onClick={()=>
+        document.getElementById("chat-question")?.focus()}>Viết câu hỏi mới<Icon name="arrow"/></button>}
+      <Conversation key={thread.id} board={board} asked={asked} remove={()=>setRemoving(true)}/>
+    </div>}
+    <div className="chat-new">
     {allowed && closed && <p data-chat-closed="">{closed}</p>}
     {allowed && !closed && (help?<Help focus lead={unanswered}>
       <p>Câu vừa rồi không được lưu lại và không gửi cho AI.</p>
@@ -141,6 +147,8 @@ export function ProfileChat({profile,agreement,sessionLost,offer=null}:{
       }}/>}
     </>)}
     {(!help || closed) && unheard(board,allowed,operation.error!=="") && <Listeners className="overview-small"/>}
+    </div>
+    </div>
     {thread && total>0 && <Remove thread={thread.id} sold={shop!==null} open={removing} setOpen={setRemoving} sessionLost={sessionLost}
       onDone={()=>{
         setAsked("");

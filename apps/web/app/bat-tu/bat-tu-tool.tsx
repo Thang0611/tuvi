@@ -9,7 +9,8 @@ import {BatTuResult} from "./bat-tu-result";
 const sexes={female:"Nữ",male:"Nam"};
 const calendars={solar:"Dương lịch",lunar:"Âm lịch"};
 
-export function BatTuTool() {
+/** sample is there until somebody has a result of their own. */
+export function BatTuTool({sample}:{sample:React.ReactNode}) {
   const [draft,setDraft]=useState(emptyDraft);
   const [issue,setIssue]=useState<Issue|null>(null);
   const [result,setResult]=useState<BatTu|null>(null);
@@ -72,7 +73,7 @@ export function BatTuTool() {
         aria-invalid={issue?.field==="leap"} onChange={event=>change({leap:event.target.checked})}/>Tháng nhuận</label>}
       {field("kind","Cách nhập giờ",kinds)}
       {draft.kind==="branch" ? field("branch","Khung giờ sinh",branches) :
-        draft.kind!=="unknown" && field("local","Giờ sinh (HH:mm)",undefined,"14:30")}
+        draft.kind!=="unknown" && field("local","Giờ sinh",undefined,"Ví dụ 14:30")}
       {field("sex","Giới tính",sexes)}
       {field("target_year","Năm xem (tùy chọn)",undefined,"YYYY")}
       <p className="tool-wide">Giờ theo đồng hồ Việt Nam, không chỉnh theo nơi sinh. Ngày sinh từ 02/1900 đến 12/2100. Giờ 23:00–23:59 được
@@ -81,6 +82,6 @@ export function BatTuTool() {
       <button className="primary" type="submit" disabled={busy}>Lập bốn trụ</button>
       <p className="tool-wide" role="status">{busy?"Đang tính…":""}</p>
     </form>
-    {result && <BatTuResult data={result}/>}
+    {result?<BatTuResult data={result}/>:sample}
   </>;
 }

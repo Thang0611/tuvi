@@ -1,0 +1,399 @@
+{
+ "year": 2027,
+ "can_chi": "Đinh Mùi",
+ "age": 37,
+ "reading": {
+  "version": "nam-1",
+  "origin": "template",
+  "year": 2027,
+  "headline": {
+   "title": "Năm của giấy tờ và người trên",
+   "text": "Năm Đinh Mùi, chuyện chính của bạn là cha mẹ, người trên và giấy tờ, trên nền chặng 35–44 tuổi nghiêng về con cái và những thứ bạn gây dựng. Dễ thở nhất ở công việc; cần canh nhất ở chuyện đi lại và những nơi bạn bước ra."
+  },
+  "decade": {
+   "palace": "tu_tuc",
+   "name": "Tử Tức",
+   "start_age": 35,
+   "end_age": 44,
+   "title": "Mười năm gieo và nuôi",
+   "text": "Con cái, học trò, hoặc một thứ do bạn tạo ra là tâm điểm. Bạn bỏ công trước, kết quả đến sau, nên chặng này cần kiên nhẫn hơn cần giỏi.",
+   "stars": [
+    "Vũ Khúc sáng: làm ra của bằng tay nghề và sự bền bỉ.",
+    "Thất Sát tối: nóng ruột và va chạm, mỗi bước lớn nên hỏi thêm một người."
+   ],
+   "tip": "Chọn ít thứ để nuôi, và nuôi cho tới.",
+   "watch": "Bắt người sau sống lại giấc mơ của mình."
+  },
+  "main": {
+   "palace": "phu_mau",
+   "name": "Phụ Mẫu",
+   "title": "Năm của giấy tờ và người trên",
+   "text": "Hồ sơ, bằng cấp, hợp đồng, lời của cấp trên và của cha mẹ nặng hơn bình thường. Năm hợp để học, để thi, để xin một chữ ký đã treo lâu.",
+   "example": "Một tờ giấy thiếu dấu làm bạn đi lại ba lần, rồi một người lớn tuổi nói một câu là xong.",
+   "tip": "Kiểm kỹ giấy tờ trước khi nộp, và hỏi thăm cha mẹ trước khi họ phải gọi.",
+   "watch": "Ký vội, hoặc đôi co với người đang giữ hồ sơ của bạn."
+  },
+  "points": [
+   {
+    "id": "sao.tu_vi.sang",
+    "title": "Bạn được giao quyền quyết",
+    "tone": "sang",
+    "text": "Tử Vi sáng đứng ở cung của năm: người quanh bạn chờ bạn nói câu cuối. Việc khó tới tay bạn vì người ta tin bạn gánh được.",
+    "tip": "Quyết ít mà rõ, và chọn sẵn hai người giúp mình.",
+    "why": "Tiểu hạn đứng ở cung Phụ Mẫu. Tử Vi tọa thủ cung Phụ Mẫu, đắc địa."
+   },
+   {
+    "id": "sao.pha_quan.sang",
+    "title": "Năm thay cái cũ bằng cái hơn",
+    "tone": "sang",
+    "text": "Phá Quân sáng: bỏ được thứ đã hết hợp, và chỗ trống ấy có thứ tốt hơn lấp vào. Tiền ra nhiều nhưng ra vì việc đáng.",
+    "tip": "Viết ra ba thứ cần bỏ, và bỏ thứ to nhất trước.",
+    "why": "Tiểu hạn đứng ở cung Phụ Mẫu. Phá Quân tọa thủ cung Phụ Mẫu, vượng địa."
+   }
+  ],
+  "palaces": [
+   {
+    "id": "menh",
+    "name": "Mệnh",
+    "branch": "Tý",
+    "tone": "sang",
+    "about": "chính bạn và cách bạn sống",
+    "natal": {
+     "title": "Cái đầu chạy trước một quãng",
+     "text": "Bạn nghĩ nhanh và nghĩ xa: nghe nửa câu đã thấy ba hướng đi của câu chuyện. Người quanh bạn được nhờ vì bạn lo giùm những chỗ họ chưa nhìn tới."
+    },
+    "lines": [
+     {
+      "mark": "Hóa Khoa (Thiên Cơ)",
+      "tone": "sang",
+      "text": "Tên bạn được nhắc tới với ý tốt. Hợp học, thi, viết, ra mắt điều gì đó."
+     }
+    ]
+   },
+   {
+    "id": "phu_mau",
+    "name": "Phụ Mẫu",
+    "branch": "Sửu",
+    "tone": "yen",
+    "about": "cha mẹ, người trên và giấy tờ",
+    "natal": {
+     "title": "Cha mẹ có đường riêng",
+     "text": "Tử Vi muốn đứng đầu, Phá Quân muốn làm khác người: nhà bạn có một chuyện đời đáng kể. Bạn không phải chép lại chuyện ấy, chỉ cần hiểu nó."
+    },
+    "lines": [
+     {
+      "mark": "Lưu Thiên Hư",
+      "tone": "yen",
+      "text": "Lời hứa của người trên chưa chắc thành. Có giấy thì hãy tính."
+     }
+    ]
+   },
+   {
+    "id": "phuc_duc",
+    "name": "Phúc Đức",
+    "branch": "Dần",
+    "tone": "yen",
+    "about": "nếp nhà và sự yên trong lòng",
+    "natal": {
+     "title": "Phúc của người hiền",
+     "text": "Thiên Đồng biết vui, Thiên Lương biết che: đây là cặp êm nhất ở cung này. Điều duy nhất phải canh là đừng để êm thành ngủ quên."
+    },
+    "lines": []
+   },
+   {
+    "id": "dien_trach",
+    "name": "Điền Trạch",
+    "branch": "Mão",
+    "tone": "yen",
+    "about": "nhà cửa và chỗ ở",
+    "natal": {
+     "title": "Giữ nhà thành ra bị nhà giữ",
+     "text": "Bạn lo mất, lo hỏng, lo không đủ, nên ở nhà mà vẫn như đang trực. Có những thứ giữ vì sợ bỏ chứ không vì cần."
+    },
+    "lines": [
+     {
+      "mark": "Lưu Bạch Hổ",
+      "tone": "yen",
+      "text": "Chuyện nhà cần người nói câu cuối. Nói gọn, đừng nói gắt."
+     }
+    ]
+   },
+   {
+    "id": "quan_loc",
+    "name": "Quan Lộc",
+    "branch": "Thìn",
+    "tone": "sang",
+    "about": "công việc",
+    "natal": {
+     "title": "Chịu khó lâu, được thấy chậm",
+     "text": "Bạn làm nhiều việc thầm lặng, có chiều sâu, nhưng hay bị đặt vào những việc không đúng chí hướng vì bạn ít lên tiếng. Sự công nhận đến muộn, khi người ta so lại mới thấy ai là người làm thật."
+    },
+    "lines": [
+     {
+      "mark": "Hóa Lộc (Thái Âm)",
+      "tone": "sang",
+      "text": "Việc đem lại tiền và lời khen. Cơ hội ở chỗ làm mở hơn, nên hỏi điều mình muốn."
+     }
+    ]
+   },
+   {
+    "id": "no_boc",
+    "name": "Nô Bộc",
+    "branch": "Tỵ",
+    "tone": "yen",
+    "about": "bạn bè, cộng sự, người làm cùng",
+    "natal": {
+     "title": "Thân nhanh, cần ranh giới",
+     "text": "Liêm Trinh có lửa, Tham Lang có ham: quen nhau là dính lấy nhau, rồi mệt vì nhau. Giữ cho mình một buổi trong tuần không ai được rủ."
+    },
+    "lines": [
+     {
+      "mark": "Lưu Đà La",
+      "tone": "yen",
+      "text": "Có người hứa mà chậm. Đặt hạn, và có sẵn người thay."
+     },
+     {
+      "mark": "Lưu Thiên Mã",
+      "tone": "sang",
+      "text": "Người quanh bạn thay đổi nhanh: có người đi, có người mới tới."
+     }
+    ]
+   },
+   {
+    "id": "thien_di",
+    "name": "Thiên Di",
+    "branch": "Ngọ",
+    "tone": "toi",
+    "about": "chuyện đi lại và những nơi bạn bước ra",
+    "natal": {
+     "title": "Mở miệng ra là có đường",
+     "text": "Ở nơi lạ, lời nói của bạn là giấy thông hành: hỏi được, giải thích được, thương lượng được. Người ta nhớ bạn vì một câu nói đúng chỗ."
+    },
+    "lines": [
+     {
+      "mark": "Hóa Kỵ (Cự Môn)",
+      "tone": "toi",
+      "text": "Đi lại hay trễ, hẹn hay đổi, ra ngoài dễ bị hiểu lầm. Đi sớm hơn và mang đủ giấy tờ."
+     },
+     {
+      "mark": "Lưu Lộc Tồn",
+      "tone": "sang",
+      "text": "Đi ra ngoài thì có phần, miễn đi chậm và chuẩn bị kỹ."
+     }
+    ]
+   },
+   {
+    "id": "tat_ach",
+    "name": "Tật Ách",
+    "branch": "Mùi",
+    "tone": "yen",
+    "about": "sức bền và nhịp nghỉ",
+    "natal": {
+     "title": "Giữ được bình tĩnh và có người giúp",
+     "text": "Trong lúc khó bạn vẫn đúng mực, nên người khác sẵn lòng đỡ bạn. Bạn hồi lại khi mọi thứ quanh mình được sắp cho ngăn nắp."
+    },
+    "lines": [
+     {
+      "mark": "Lưu Thái Tuế",
+      "tone": "yen",
+      "text": "Lời ra tiếng vào làm bạn mệt hơn cả việc làm. Chọn điều để bỏ ngoài tai."
+     },
+     {
+      "mark": "Lưu Kình Dương",
+      "tone": "yen",
+      "text": "Làm gấp thì hay va quệt lặt vặt. Vào bếp, cầm dao, đi xe đều chậm lại một nhịp."
+     }
+    ]
+   },
+   {
+    "id": "tai_bach",
+    "name": "Tài Bạch",
+    "branch": "Thân",
+    "tone": "sang",
+    "about": "tiền nong",
+    "natal": {
+     "title": "Buôn bán có tình người",
+     "text": "Thiên Đồng được mến, Thiên Lương được tin: khách quay lại vì con người bạn. Tiền tới đều, và tới nhiều hơn khi bạn chịu nói giá đúng với công của mình."
+    },
+    "lines": [
+     {
+      "mark": "Hóa Quyền (Thiên Đồng)",
+      "tone": "sang",
+      "text": "Bạn siết được tiền: đòi nợ, mặc cả, tăng giá đều làm được."
+     }
+    ]
+   },
+   {
+    "id": "tu_tuc",
+    "name": "Tử Tức",
+    "branch": "Dậu",
+    "tone": "yen",
+    "about": "con cái và những thứ bạn gây dựng",
+    "natal": {
+     "title": "Cứng cáp từ nhỏ",
+     "text": "Vũ Khúc tự lực, Thất Sát can trường: chúng ít khóc trước mặt bạn. Hãy để bạn khóc trước một lần, chúng sẽ biết là được."
+    },
+    "lines": [
+     {
+      "mark": "Lưu Tang Môn",
+      "tone": "yen",
+      "text": "Lo cho con, cho việc mình gây dựng nhiều hơn mức cần. Hỏi thẳng thì đỡ đoán."
+     }
+    ]
+   },
+   {
+    "id": "phu_the",
+    "name": "Phu Thê",
+    "branch": "Tuất",
+    "tone": "yen",
+    "about": "chuyện hai người",
+    "natal": {
+     "title": "Cho nhiều mà không được thấy",
+     "text": "Trong hai người có một người cho hết mình mà ít được nhắc tới, và sự tủi ấy tích lại lặng lẽ. Duyên của bạn hay gặp trục trặc ở khâu bắt đầu, còn khi đã qua đoạn đó thì nghĩa rất dày."
+    },
+    "lines": []
+   },
+   {
+    "id": "huynh_de",
+    "name": "Huynh Đệ",
+    "branch": "Hợi",
+    "tone": "yen",
+    "about": "anh chị em và người cùng lứa",
+    "natal": {
+     "title": "Thương nồng, giận nồng",
+     "text": "Liêm Trinh có lửa, Tham Lang có ham: anh chị em bạn sống với nhau bằng cả hai tay. Đừng bỏ bạn bè vào giữa lúc đang giận."
+    },
+    "lines": [
+     {
+      "mark": "Lưu Thiên Khốc",
+      "tone": "yen",
+      "text": "Một chuyện thuở nhỏ được nhắc lại. Cười được với nhau là xong."
+     }
+    ]
+   }
+  ],
+  "months": [
+   {
+    "month": 1,
+    "leap": false,
+    "from": "2027-02-06",
+    "to": "2027-03-07",
+    "palace": "dien_trach",
+    "name": "Điền Trạch",
+    "tone": "yen",
+    "text": "Tháng của nhà: sửa, dọn, bàn chuyện chung."
+   },
+   {
+    "month": 2,
+    "leap": false,
+    "from": "2027-03-08",
+    "to": "2027-04-06",
+    "palace": "quan_loc",
+    "name": "Quan Lộc",
+    "tone": "sang",
+    "text": "Tháng của việc làm: dồn sức, báo cáo, nói chuyện lương. Lộc của năm đang ở đây, nên tranh thủ."
+   },
+   {
+    "month": 3,
+    "leap": false,
+    "from": "2027-04-07",
+    "to": "2027-05-05",
+    "palace": "no_boc",
+    "name": "Nô Bộc",
+    "tone": "yen",
+    "text": "Tháng của bạn bè và cộng sự: nhiều người tìm, chia phần cho rõ."
+   },
+   {
+    "month": 4,
+    "leap": false,
+    "from": "2027-05-06",
+    "to": "2027-06-04",
+    "palace": "thien_di",
+    "name": "Thiên Di",
+    "tone": "toi",
+    "text": "Tháng ra ngoài: đi, gặp, mở mối mới. Kỵ của năm ở đây, làm chậm và kiểm hai lần."
+   },
+   {
+    "month": 5,
+    "leap": false,
+    "from": "2027-06-05",
+    "to": "2027-07-03",
+    "palace": "tat_ach",
+    "name": "Tật Ách",
+    "tone": "yen",
+    "text": "Tháng giữ sức: bớt một việc, thêm một giờ ngủ."
+   },
+   {
+    "month": 6,
+    "leap": false,
+    "from": "2027-07-04",
+    "to": "2027-08-01",
+    "palace": "tai_bach",
+    "name": "Tài Bạch",
+    "tone": "sang",
+    "text": "Tháng của tiền: thu cho đủ, chi cho gọn. Quyền của năm ở đây, bạn nói có người nghe."
+   },
+   {
+    "month": 7,
+    "leap": false,
+    "from": "2027-08-02",
+    "to": "2027-08-31",
+    "palace": "tu_tuc",
+    "name": "Tử Tức",
+    "tone": "yen",
+    "text": "Tháng của con cái và việc mình gây dựng: bỏ giờ ra là thấy."
+   },
+   {
+    "month": 8,
+    "leap": false,
+    "from": "2027-09-01",
+    "to": "2027-09-29",
+    "palace": "phu_the",
+    "name": "Phu Thê",
+    "tone": "yen",
+    "text": "Tháng của hai người: hẹn nhau, nói điều để lâu."
+   },
+   {
+    "month": 9,
+    "leap": false,
+    "from": "2027-09-30",
+    "to": "2027-10-28",
+    "palace": "huynh_de",
+    "name": "Huynh Đệ",
+    "tone": "yen",
+    "text": "Tháng của anh chị em: gọi, giúp, gỡ chuyện cũ."
+   },
+   {
+    "month": 10,
+    "leap": false,
+    "from": "2027-10-29",
+    "to": "2027-11-27",
+    "palace": "menh",
+    "name": "Mệnh",
+    "tone": "sang",
+    "text": "Tháng của bạn: tự bắt đầu, tự quyết, người khác theo sau. Khoa của năm ở đây, việc rối dễ gỡ."
+   },
+   {
+    "month": 11,
+    "leap": false,
+    "from": "2027-11-28",
+    "to": "2027-12-27",
+    "palace": "phu_mau",
+    "name": "Phụ Mẫu",
+    "tone": "yen",
+    "text": "Tháng của giấy tờ và người trên: nộp, xin, hỏi cho xong."
+   },
+   {
+    "month": 12,
+    "leap": false,
+    "from": "2027-12-28",
+    "to": "2028-01-25",
+    "palace": "phuc_duc",
+    "name": "Phúc Đức",
+    "tone": "yen",
+    "text": "Tháng lắng lại: gặp họ hàng, ngủ đủ, nghĩ kỹ."
+   }
+  ],
+  "limits": null
+ }
+}

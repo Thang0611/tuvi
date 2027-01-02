@@ -100,6 +100,8 @@ export function ChartExport({chart, locked, identity, layers}: Props) {
   }
 
   return <section className="chart-export" aria-label="Xuất lá số">
+    <h2>Giữ lá số bằng ảnh hoặc chữ</h2>
+    <p>Bạn xem trước, chọn phần muốn giữ rồi tải ảnh hoặc sao chép bản chữ.</p>
     <button type="button" className="plain" aria-expanded={open} aria-controls="chart-export-preview"
       onClick={() => { setOpen(!open); setManual(false); setStatus(""); }}>Xem trước bản xuất</button>
     <div id="chart-export-preview" hidden={!open}>

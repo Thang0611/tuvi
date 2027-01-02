@@ -1,5 +1,6 @@
 "use client";
 
+import {Icon} from "./symbols";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
@@ -18,9 +19,12 @@ import {ReadingFeedback} from "./ticket-form";
 const followBoard=(board:ReadingBoard)=>board.items.some(item=>isPending(item.state))?3000:0;
 const followReading=(reading:Reading)=>isPending(reading.state)?1500:0;
 
+type ToChat=(question:{text:string;about:SubjectId|null})=>void;
+
 /** Articles written by a model, about one topic or one palace at a time. The chart and the overview do without them. */
-export function ProfileReading({profile,agreement,sessionLost}:{
+export function ProfileReading({profile,agreement,sessionLost,toChat}:{
   profile:string;agreement:Agreement;sessionLost:()=>void;
+  /** Takes a question from the end of an article to the box where questions are asked. */ toChat?:ToChat;
 }) {
   const {refresh:askConsents}=agreement;
   const agreed=agreement.consents?.choices.ai_processing;
@@ -64,7 +68,7 @@ export function ProfileReading({profile,agreement,sessionLost}:{
       })}/>}
     {(operation.busy || agreement.busy) && <p role="status">Đang gửi yêu cầu…</p>}
     <AccountError message={operation.error || agreement.error}/>
-    {allowed && open && <ReadingView key={open.turn} initial={open.reading} sold={board?.shop!=null} settled={refresh}
+    {allowed && open && <ReadingView key={open.turn} initial={open.reading} toChat={toChat} sold={board?.shop!=null} settled={refresh}
       sessionLost={sessionLost}/>}
     {board && allowed && board.items.length>0 && <div>
       <h3>Bài của hồ sơ này</h3>
@@ -132,7 +136,9 @@ function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:b
 }
 
 /** initial is not asked for again while nothing is pending. */
-function ReadingView({initial,sold,settled,sessionLost}:{initial:Reading;sold:boolean;settled:()=>void;sessionLost:()=>void}) {
+function ReadingView({initial,sold,settled,sessionLost,toChat}:{
+  initial:Reading;sold:boolean;settled:()=>void;sessionLost:()=>void;toChat?:ToChat;
+}) {
   const load=useCallback((signal:AbortSignal)=>readingApi.read(initial.id,signal),[initial.id]);
   const {data,failure}=useLoaded(load,sessionLost,followReading,initial);
   const reading=data??initial;
@@ -176,7 +182,8 @@ function ReadingView({initial,sold,settled,sessionLost}:{initial:Reading;sold:bo
       {article?<>
         {article.withdrawn>0 && <p className="overview-note" data-reading-withdrawn={article.withdrawn}>
           {article.withdrawn} phần đã được gỡ vì căn cứ của nó không còn được dùng.</p>}
-        {article.version===2?<EssayText essay={article}/>:<ArticleText article={article}/>}
+        {article.version===2?<EssayText essay={article}
+          ask={toChat && (text=>toChat({text,about:reading.palace}))}/>:<ArticleText article={article}/>}
       </>:!waiting && <p>{isTopic(reading.palace)?"Các cung liên quan vẫn":"Cung này vẫn"} có lời giải nghĩa ở Bản đồ.{" "}
         <button type="button" className="plain" onClick={()=>goTo("map-title")}>Mở Bản đồ</button></p>}
       <WrittenWith reading={reading}/>
@@ -194,7 +201,7 @@ export function WrittenWith({reading}:{
 }
 
 /** One piece of prose. What each part rests on waits behind a line, so that reading is never broken off. */
-export function EssayText({essay}:{essay:Essay}) {
+export function EssayText({essay,ask}:{essay:Essay;ask?:(question:string)=>void}) {
   return <>
     {essay.sections.map((section,index)=><section key={index} className="reading-part" data-essay-part="">
       <h4>{section.title}</h4>
@@ -204,7 +211,9 @@ export function EssayText({essay}:{essay:Essay}) {
     {essay.limits && <p className="overview-note" data-essay-limits={essay.coverage}>{essay.limits}</p>}
     {essay.follow_ups.length>0 && <div className="reading-next">
       <h4>Câu hỏi bạn có thể nghĩ tiếp</h4>
-      <ul>{essay.follow_ups.map(text=><li key={text}>{text}</li>)}</ul>
+      {ask && <p>Bấm một câu để hỏi tiếp trên chính lá số này. Câu chỉ được gửi khi bạn bấm gửi.</p>}
+      <ul>{essay.follow_ups.map(text=><li key={text}>{ask?<button type="button" className="plain" data-ask-next="" onClick={()=>ask(text)}>
+        {text}<Icon name="arrow"/></button>:text}</li>)}</ul>
     </div>}
   </>;
 }
