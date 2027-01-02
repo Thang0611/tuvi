@@ -3,13 +3,13 @@ import {accountRequests,AccountRequestError} from "./accounts.ts";
 import {when} from "./format.ts";
 import {count,flag,id,list,maybe,shape,text} from "./guards.ts";
 import {some,words} from "./overview.ts";
-import {isArticle,isGate,isPending,isSubject,isTopic,isTrade,isTurns,path,refusing,written,type Article,type BoardShop,type Gate,
-  type PalaceId,type Reading,type SubjectId,type Turns} from "./readings.ts";
+import {isGate,isPending,isSubject,isTopic,isTrade,isTurns,isWriting,path,refusing,written,type Article,type BoardShop,
+  type Essay,type Gate,  type PalaceId,type Reading,type SubjectId,type Turns} from "./readings.ts";
 import {isCard,type Card} from "./shop.ts";
 
 /** The subject is unknown until the machine has read the question, and stays so when the question stops before that. */
 export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"palace_name"|"article"> & {
-  question:string;palace:SubjectId|null;palace_name:string|null;article:Article|null;
+  question:string;palace:SubjectId|null;palace_name:string|null;article:Article|Essay|null;
 };
 /** Something there are enough statements about, with questions people may start from. */
 export type Subject={id:SubjectId;name:string;questions:string[]};
@@ -24,7 +24,7 @@ export type ThreadBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turn
 export const shortest=3;
 export const longest=500;
 
-const isShape=shape<Question>({...written,article:maybe(isArticle),palace:maybe(isSubject),palace_name:maybe(words),question:words});
+const isShape=shape<Question>({...written,article:maybe(isWriting),palace:maybe(isSubject),palace_name:maybe(words),question:words});
 /** An answer names what it is about. A finished question has one, and no other. */
 const isQuestion=(value:unknown):value is Question=>isShape(value) && (value.article!==null)===(value.state==="ready") &&
   (value.palace!==null)===(value.palace_name!==null) && (value.article===null || value.palace!==null);
@@ -103,6 +103,9 @@ export function withQuestion(board:ThreadBoard,thread:Thread,asked:Question):Thr
 /** The board without its conversation, so the next question opens one. */
 export const emptied=(board:ThreadBoard):ThreadBoard=>({...board,thread:null,total:0,messages:[]});
 
+/** What an answer itself proposes to ask next. */
+const following=(article:Article|Essay)=>article.version===2?article.follow_ups:article.next_question?[article.next_question]:[];
+
 export type Suggestion={text:string;about:SubjectId|null};
 /** Stops that say something about the question itself. Asked again, it would end the same way. */
 const answered=["not_in_books","not_told","not_about_chart","need_help"];
@@ -110,15 +113,15 @@ const answered=["not_in_books","not_told","not_about_chart","need_help"];
  *  questions of the chosen subject, or one of each when none is chosen. */
 export function suggestions({subjects,messages}:ThreadBoard,about:SubjectId|null):Suggestion[] {
   const turn=last(messages);
-  const goesOn=(text:string)=>[{text,about:turn && subjects.some(item=>item.id===turn.palace)?turn.palace:null}];
+  const goesOn=(text:string)=>({text,about:turn && subjects.some(item=>item.id===turn.palace)?turn.palace:null});
   const first=!turn || isPending(turn.state)?[]:
-    turn.article?.next_question?goesOn(turn.article.next_question):
-    turn.reason && !answered.includes(turn.reason)?goesOn(turn.question):[];
+    turn.article?following(turn.article).map(goesOn):
+    turn.reason && !answered.includes(turn.reason)?[goesOn(turn.question)]:[];
   const chosen=subjects.find(item=>item.id===about);
   const offered=chosen?chosen.questions.map(text=>({text,about:chosen.id})):
     subjects.slice(0,4).map(item=>({text:item.questions[0]!,about:item.id}));
   const told=messages.filter(item=>item.state==="ready").map(item=>item.question);
-  return [...first,...offered.filter(item=>!told.includes(item.text) && item.text!==first[0]?.text)];
+  return [...first,...offered.filter(item=>!told.includes(item.text) && !first.some(({text})=>text===item.text))];
 }
 /** Whether the box holds words of the reader's own. A suggestion would take their place, so none is offered then. */
 export function hasOwnWords(board:ThreadBoard,text:string) {

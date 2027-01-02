@@ -27,7 +27,11 @@ from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-5": "8a3d8dd463dc3b04", "soat-6": "785b4d70e444480a"}
+PINNED = {
+    "soat-5": "8a3d8dd463dc3b04",
+    "soat-6": "785b4d70e444480a",
+    "soat-7": "d2df2ab7f0d3b361",
+}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:

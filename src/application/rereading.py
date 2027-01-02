@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from hashlib import sha256
 from typing import Any, NamedTuple
 
-from src.application import essay
+from src.application import answering, essay
 from src.domain.knowledge.verify import CODES, PARTS, Problem, questions_of, verify
 
 # What an answer may take. One claim needs about forty tokens, and ten is the most there are.
@@ -155,11 +155,19 @@ class Reader(NamedTuple):
 
 _OF_ARTICLES = Reader(READER, READER_PROMPT, VERDICTS, _FAULTS)
 _OF_ESSAYS = Reader(essay.ESSAY_READER, essay.READER_PROMPT, _verdicts(essay.FAULTS), essay.FAULTS)
-READERS = (_OF_ARTICLES, _OF_ESSAYS)
+_OF_REPLIES = Reader(
+    answering.REPLY_READER,
+    answering.READER_PROMPT,
+    _verdicts(answering.FAULTS),
+    answering.FAULTS,
+)
+READERS = (_OF_ARTICLES, _OF_ESSAYS, _OF_REPLIES)
 
 
 def reader_of(pack: Mapping[str, Any]) -> Reader:
-    return _OF_ESSAYS if "plan" in pack else _OF_ARTICLES
+    if "plan" not in pack:
+        return _OF_ARTICLES
+    return _OF_REPLIES if "question" in pack else _OF_ESSAYS
 
 
 def parts_of(article: Mapping[str, Any]) -> int:
@@ -173,6 +181,8 @@ def questions(
     """The whole of what the reader is sent besides the prompt. article passed verify(), which
     left the doubts."""
     if "plan" in pack:
+        if "question" in pack:
+            return answering.questions(article, pack, doubts)
         return essay.questions(article, pack, doubts)
     items = [article["summary"], *article["claims"]]
     cited = {ident for item in items for ident in item["source_ids"]}
@@ -326,9 +336,10 @@ def without(
 ) -> dict[str, Any] | None:
     """The article without the claims a reader found fault with, when what is left still stands.
 
-    headless: whether the claims may stand without a summary."""
+    headless: whether the claims may stand without a summary. One written from points never may: it
+    says the answer there, and the parts only why."""
     wrong = {problem.at for problem in found}
-    if "summary" in wrong and not headless:
+    if "summary" in wrong and (not headless or "plan" in pack):
         return None
     raw, parts = json.loads(draft), "sections" if "plan" in pack else "claims"
     raw[parts] = [part for at, part in enumerate(raw[parts]) if f"claims.{at}" not in wrong]

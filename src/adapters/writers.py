@@ -127,8 +127,14 @@ class _Simulated:
         if "items" in asked:
             text = self._checks(asked["items"], asked.get("doubts", []))
             return Reply("done", text, size, len(text.encode()) // 3)
+        if "asks" in asked and "thời tiết" in asked["asks"]:
+            text = json.dumps({"outside": "ngoai"})
+            return Reply("done", text, size, len(text) // 3)
         if "points" in asked:
-            text = json.dumps(self._essay(asked), ensure_ascii=False)
+            essay = self._essay(asked)
+            if "asks" in asked:
+                essay = {"outside": "khong"} | essay | {"sections": essay["sections"][:2]}
+            text = json.dumps(essay, ensure_ascii=False)
             return Reply("done", text, size, len(text.encode()) // 3)
         outside = "ngoai" if "thời tiết" in asked.get("question", "") else "khong"
         if "statements" not in asked:

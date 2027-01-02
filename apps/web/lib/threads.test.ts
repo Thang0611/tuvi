@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import board from "../../../contracts/examples/thread.json" with {type:"json"};
 import sample from "../../../contracts/examples/question.json" with {type:"json"};
+import essay from "../../../contracts/examples/essay.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
-import {RefusedError} from "./readings.ts";
+import {RefusedError,type Article,type Essay} from "./readings.ts";
 import {aboutText,boughtText,closedText,emptied,hasOwnWords,isUsedUp,isWaiting,questionTurns,suggestions,threadClient,unheard,
   waitingText,withQuestion,type Question,type ThreadBoard} from "./threads.ts";
 
@@ -110,7 +111,7 @@ test("FR-29 shows a question at once, and once",()=>{
 
 test("FR-29 offers what follows from the last answer, then questions nobody asked yet",()=>{
   const [subject]=desk.subjects;
-  const next=turn.article!.next_question;
+  const next=(turn.article as Article).next_question;
   // The answer was about a palace the chart has too little on, so the machine chooses again.
   assert.deepEqual(suggestions(desk,null),[{text:next,about:null},{text:subject!.questions[0],about:"menh"}]);
   assert.deepEqual(suggestions({...desk,messages:[{...turn,palace:"menh"}]},null)[0],{text:next,about:"menh"});
@@ -120,9 +121,16 @@ test("FR-29 offers what follows from the last answer, then questions nobody aske
   assert.deepEqual(suggestions({...desk,subjects:[],messages:[]},null),[]);
 });
 
+test("FR-29 takes an answer written like an essay, and offers each question it ends with",async()=>{
+  const article=essay.article as Essay;
+  const told={...desk,messages:[{...turn,palace:"menh" as const,article}]};
+  assert.deepEqual(await client(told).board(profile),told);
+  assert.deepEqual(suggestions(told,null).slice(0,article.follow_ups.length),article.follow_ups.map(text=>({text,about:"menh"})));
+});
+
 test("FR-29 fills the box only where nothing typed would be lost",()=>{
   const [subject]=desk.subjects;
-  for (const text of [""," \n",subject!.questions[0]!,turn.article!.next_question]) assert.equal(hasOwnWords(desk,text),false,text);
+  for (const text of [""," \n",subject!.questions[0]!,(turn.article as Article).next_question]) assert.equal(hasOwnWords(desk,text),false,text);
   for (const text of ["Tôi",subject!.questions[0]+" Vì sao?"]) assert.equal(hasOwnWords(desk,text),true,text);
 });
 

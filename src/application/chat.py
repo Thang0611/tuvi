@@ -1,6 +1,6 @@
 """A question about a chart: what is taken out of it, what it is about and what never reaches a model.
 
-A question is answered like an article is written, from the statements of one palace or one topic.
+A question is answered like an article is written, from what one palace or one topic rests on.
 Whoever asks may choose it. Otherwise a short call to a model finds out, from the question alone:
 people type without marks, in dialect and roundabout, and lists of words missed half of it.
 """
@@ -258,7 +258,7 @@ def tidy(value: object) -> str:
 
 
 _UNANSWERED = {
-    "not_in_books": "Phần sách đang dùng không có câu nào nói tới điều này.",
+    "not_in_books": "Lá số ở phần này không nói tới điều ấy.",
     "not_told": "Điều này không luận.",
     "not_about_chart": "Câu này không hỏi về lá số.",
     # Nothing. Words said in need are not sent again with every later question.
@@ -286,6 +286,10 @@ def unfiled(reason: str | None, kept: str | None) -> str | None:
 def gist(turn: Mapping[str, Any]) -> str:
     """What a turn as it is shown came to, in a few words, for the next question to lean on."""
     if article := turn["article"]:
+        if article.get("version") == 2:
+            return " ".join(
+                [article["summary"], *(f"{one['title']}." for one in article["sections"])]
+            )
         summary = article["summary"]
         parts = [summary["text"]] if summary else []
         return " ".join([*parts, *(f"{claim['title']}." for claim in article["claims"])])

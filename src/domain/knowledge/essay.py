@@ -1,4 +1,5 @@
-"""Checks an essay against the points it was written from. No model takes part.
+"""Checks an essay, or an answer written like one, against the points it was written from. No model
+takes part.
 
 An essay is one piece of prose about one palace, told from the points the chart satisfies. It names
 the stars behind a judgment, so the check asks whether the chart really has them and with that light.
@@ -12,13 +13,14 @@ and lists them need not know which of the two it has.
 import re
 from collections.abc import Iterable, Iterator, Mapping
 from functools import lru_cache
-from typing import Any
+from typing import Any, NamedTuple
 
 from src.domain.knowledge.mentions import find, plain
 from src.domain.knowledge.verify import (
     _MANY,
     _STRANGE,
     _WORDS,
+    OUTSIDE,
     Problem,
     Verdict,
     _foreign,
@@ -32,17 +34,31 @@ from src.domain.knowledge.verify import (
 from src.domain.knowledge.wording import Seat, unfit
 
 VERSION = 2
-SHAPE = _form(
-    summary=_WORDS,
-    sections={
+_PARTS: dict[str, Any] = {
+    "summary": _WORDS,
+    "sections": {
         "type": "array",
         "items": _form(title=_WORDS, paragraphs=_MANY, point_ids=_MANY, note_ids=_MANY),
     },
-    follow_ups=_MANY,
-)
-SECTIONS, PARAGRAPHS, FOLLOW_UPS, CITED = (2, 7), (1, 4), (2, 4), (1, 6)
+    "follow_ups": _MANY,
+}
+SHAPE = _form(**_PARTS)
+# First, so that a model decides before it writes.
+ANSWER = _form(outside=_WORDS | {"enum": list(OUTSIDE)}, **_PARTS)
+PARAGRAPHS, CITED = (1, 4), (1, 6)
+
+
+class Size(NamedTuple):
+    """How many parts and questions there are, and the characters of the summary."""
+
+    sections: tuple[int, int]
+    follow_ups: tuple[int, int]
+    summary: tuple[int, int]
+
+
+_ESSAY, _ANSWER = Size((2, 7), (2, 4), (120, 900)), Size((1, 3), (1, 3), (60, 800))
 # Characters.
-SUMMARY, TITLE, PARAGRAPH, QUESTION = (120, 900), (6, 110), (80, 1100), (10, 200)
+TITLE, PARAGRAPH, QUESTION = (6, 110), (80, 1100), (10, 200)
 # More words in a row than this are somebody else's sentence.
 _BORROWED = 9
 _DOUBTS = 8
@@ -50,8 +66,18 @@ _DOUBTS = 8
 
 def check(text: str, pack: Mapping[str, Any]) -> Verdict:
     """pack["plan"]: points {id, lead, facts, ...} and seats {star: [palace, light]}. pack
-    ["statements"]: notes the writer was given besides, each with id and quote."""
-    article = _read(_json(text))
+    ["statements"]: notes the writer was given besides, each with id and quote. With a question in
+    it the text is an answer: shorter, free to leave points out, and it may say that the question is
+    not one to answer."""
+    value, asked = _json(text), "question" in pack
+    if asked:
+        said = value.pop("outside", None) if isinstance(value, dict) else None
+        if not isinstance(said, str) or said not in OUTSIDE:
+            return Verdict(None, (_problem("shape", ""),))
+        if reason := OUTSIDE[said]:
+            return Verdict(None, outside=reason)
+    size = _ANSWER if asked else _ESSAY
+    article = _read(value, size)
     if article is None:
         return Verdict(None, (_problem("shape", ""),))
     plan = pack["plan"]
@@ -59,7 +85,7 @@ def check(text: str, pack: Mapping[str, Any]) -> Verdict:
     notes = {item["id"]: plain(item["quote"]) for item in pack["statements"]}
     names = given(pack)
     seats = {star: Seat(*seat) for star, seat in plan["seats"].items()}
-    problems = [*_lengths(article)]
+    problems = [*_lengths(article, size)]
 
     def words(at: str, text: str) -> Iterator[Problem]:
         if len(text) > PARAGRAPH[1]:
@@ -89,7 +115,7 @@ def check(text: str, pack: Mapping[str, Any]) -> Verdict:
         if not any(mention.names & names for mention in find(told)):
             problems.append(_problem("ungrounded", here))
     for ident, point in points.items():
-        if point["lead"] and ident not in used:
+        if point["lead"] and ident not in used and not asked:
             problems.append(_problem("missing_point", "claims", f"{ident}: {point['title']}"))
     for at, line in enumerate(article["follow_ups"]):
         problems += words(f"follow_ups.{at}", line)
@@ -116,20 +142,20 @@ def _named(texts: tuple[str, ...]) -> frozenset[str]:
     return frozenset(name for text in texts for item in find(plain(text)) for name in item.names)
 
 
-def _read(value: Any) -> dict[str, Any] | None:
+def _read(value: Any, size: Size) -> dict[str, Any] | None:
     if not _keyed(value, "summary", "sections", "follow_ups"):
         return None
     sections = value["sections"]
     if (
         not isinstance(value["summary"], str)
         or not isinstance(sections, list)
-        or not SECTIONS[0] <= len(sections) <= SECTIONS[1]
+        or not size.sections[0] <= len(sections) <= size.sections[1]
         or not all(_keyed(one, "title", "paragraphs", "point_ids", "note_ids") for one in sections)
         or not all(isinstance(one["title"], str) for one in sections)
         or not all(_texts(one["paragraphs"], *PARAGRAPHS) for one in sections)
         or not all(_texts(one["point_ids"], *CITED) for one in sections)
         or not all(_texts(one["note_ids"], 0, CITED[1]) for one in sections)
-        or not _texts(value["follow_ups"], *FOLLOW_UPS)
+        or not _texts(value["follow_ups"], *size.follow_ups)
     ):
         return None
     return {
@@ -148,8 +174,8 @@ def _read(value: Any) -> dict[str, Any] | None:
     }
 
 
-def _lengths(article: Mapping[str, Any]) -> Iterable[Problem]:
-    parts = [("summary.text", article["summary"], SUMMARY)]
+def _lengths(article: Mapping[str, Any], size: Size) -> Iterable[Problem]:
+    parts = [("summary.text", article["summary"], size.summary)]
     for at, section in enumerate(article["sections"]):
         parts.append((f"claims.{at}.title", section["title"], TITLE))
         parts += [

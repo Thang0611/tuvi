@@ -14,6 +14,7 @@ from httpx2 import Response
 
 from apps.api.threads import _packs
 from src.adapters.writers import Call, Reply, WriterDown
+from src.application.chat import SUGGESTED
 from src.domain.knowledge.build import build
 from src.domain.rule_samples import GENERATED
 from tests.unit.test_knowledge_db import BOOK
@@ -120,6 +121,29 @@ class QuestionTest(ThreadCase):
         # An article has turns and a list of its own.
         desk = self.desk(client, profile)
         self.assertEqual((desk["turns"]["left"], desk["items"]), (3, []))
+
+    def test_a_question_is_answered_from_the_points_where_essays_are_written(self) -> None:
+        self.set(prompt="luan-1")
+        # No library is needed for it.
+        self.admin.execute("UPDATE tuvi.kb_channel SET release_id=NULL")
+        client, profile, thread = self.talking()
+        self.assertEqual([item["id"] for item in self.chat(client, profile)["subjects"]],
+                         [*SUGGESTED])  # fmt: skip
+        for text, about in ((ASKED, "phuc_duc"), ("Công việc của tôi ra sao?", None)):
+            asked = self.say(client, thread, text, about)
+            self.assertEqual((asked["state"], asked["prompt"]), ("queued", "hoi-2"))
+            self.assertEqual(self.work(), ["ready"])
+        first, second = self.chat(client, profile)["messages"]
+        self.assertEqual((first["palace"], second["palace"]), ("phuc_duc", "cong_viec"))
+        for turn in (first, second):
+            self.assertEqual(turn["article"]["version"], 2)
+            self.assertTrue(turn["article"]["summary"] and turn["article"]["follow_ups"])
+        self.say(client, thread, "Hôm nay thời tiết ra sao?", "menh")
+        self.assertEqual(self.work(), ["canceled"])
+        self.assertEqual(self.chat(client, profile)["messages"][-1]["reason"], "not_about_chart")
+        # The palace of strength and illness has an essay, and no questions.
+        refused = self.say(client, thread, ASKED, "tat_ach", 422)
+        self.assertEqual(refused["code"], "NOT_TOLD")
 
     def test_one_statement_is_enough_for_an_answer_and_not_for_an_article(self) -> None:
         client, profile = self.customer(**GENERATED[1]["input"])

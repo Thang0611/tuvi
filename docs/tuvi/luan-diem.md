@@ -24,7 +24,7 @@ Lớp luận điểm là kiến thức viết sẵn bằng lời của dự án,
 | C5 | B | Bảng bài luận có thêm `coverage` cho từng cung | `apps/api/readings.py` |
 | C6 | B | Bài bản 2 gửi tên sao và độ sáng của cung cho AI. Lời xin đồng ý phải nói rõ, nên `ai_processing` có phiên bản mới và khách được hỏi lại | `src/application/profiles.py`, `apps/web/lib/accounts.ts` |
 | C7 | B | PDF có hai mẫu mới `bao-cao-2` và `song-he-2`: đủ mười hai cung, cung chưa có bài thì in phần giải nghĩa của bản đồ kèm trạng thái. Hai mẫu cũ chỉ còn để mở báo cáo đã làm | `src/application/report.py`, `report_templates.py`, `report_book.py`, `apps/worker/bao-cao-2.typ` |
-| C8 | B | Chat: giữ nguyên, vẫn từ chối câu hỏi về bệnh và Tật Ách. Câu từ chối chỉ người hỏi sang bản đồ | `src/application/chat.py` |
+| C8 | B, C | Chat vẫn từ chối câu hỏi về bệnh và Tật Ách. Từ đợt C, khi bật `luan-1`, lời đáp viết từ luận điểm theo `hoi-2` và `article` của câu hỏi có thể là bản 2 | `src/application/answering.py`, `src/application/chat.py`, `contracts/openapi.yaml`, `apps/web/lib/threads.ts` |
 | C9 | B | Bảng giá: Tật Ách không bán riêng và không tính vào giá. Ai mở Trọn lá số thì được viết bài này kèm theo, trường `gifts` của danh sách sản phẩm nói rõ điều đó | `src/application/shop.py`, `src/adapters/shop.py`, `apps/api/shop.py`, `apps/web/app/shop-prices.tsx`, `shop-shelf.tsx` |
 
 API tổng quan cũ (`/overview`) giữ nguyên. Trang quản trị và PDF còn dùng nó.
@@ -62,7 +62,7 @@ API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, te
 
 ### Công tắc
 
-`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, cả 12 cung theo lối mới và ba chuyên đề viết theo `chu-de-2`. Khi chọn `cung-2`, chuyên đề về lại `chu-de-1`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
+`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, cả 12 cung theo lối mới và ba chuyên đề viết theo `chu-de-2`, hỏi đáp theo `hoi-2`. Khi chọn `cung-2`, hai phần này về lại `chu-de-1` và `hoi-1`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
 
 ## Đợt C
 
@@ -100,6 +100,17 @@ Mỗi chuyên đề lấy luận điểm từ ba cung, cung đầu là cung chí
 | Quản lý tiền | Tài Bạch, Quan Lộc, Điền Trạch | Mệnh, Phúc Đức, Phu Thê |
 
 Gói có tối đa 4 ý của cung chính và 2 ý của mỗi cung kia, thêm `topic` và `plan.palaces` (`graded` là cung có sách đỡ). `limits` gọi tên cung nào mới dựa vào hiểu biết chung. Bảng bài luận có `coverage` cho cả chuyên đề, tính theo cung chính. Bài không cần kho sách và dùng chung bước đọc lại `soat-6`. Mới qua máy viết giả lập trên 40 lá số, chưa có bài do AI thật viết.
+
+### Hỏi đáp
+
+Khi bật `luan-1`, câu hỏi được trả lời từ chính gói luận điểm của cung hay chuyên đề, theo lời nhắc `hoi-2` và lời nhắc đọc lại `soat-7`. Cung nào cũng hỏi được, trừ Tật Ách. Lời đáp là một bài ngắn cùng khuôn với bài luận: trả lời thẳng trong 2 đến 4 câu, rồi 1 hoặc 2 phần nêu lý do từ sao và một việc nên làm. Không nhắc sách.
+
+- Người viết chọn `outside` trước khi viết, cùng năm giá trị như `hoi-1`. Bước phân loại `chon-1` giữ nguyên và vẫn không nhận gì từ lá số.
+- Lời đáp được bỏ bớt ý chính. Lời đáp có phần tóm tắt sai thì bỏ cả, vì câu trả lời nằm ở đó.
+- `soat-7` là `soat-6` thêm câu người hỏi đã viết và lỗi "lac": tóm tắt nói sang chuyện khác.
+- Câu chưa phân loại mang gói của 13 chuyện nên nặng 256 KB cho tới khi phân loại xong, sau đó chỉ còn một gói.
+
+Mới qua máy viết giả lập, chưa có lời đáp do AI thật viết.
 
 ## Ranh giới của Tật Ách
 

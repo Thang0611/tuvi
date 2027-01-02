@@ -12,7 +12,7 @@ import type {Agreement} from "./account-profiles";
 import {goTo} from "./chart-overview";
 import {Help,Listeners} from "./help";
 import {LoadState,Notice,useLoaded} from "./loaded";
-import {ClaimText,WrittenWith} from "./profile-reading";
+import {ClaimText,EssayText,WrittenWith} from "./profile-reading";
 import {PublicLink} from "./public-shell";
 import {ReadingFeedback} from "./ticket-form";
 import "./chat.css";
@@ -263,10 +263,14 @@ function Turn({turn,sold,focus,remove}:{
     {article && <div className="chat-answer">
       {article.withdrawn>0 && <p className="overview-note">{article.withdrawn} ý đã được gỡ vì căn cứ của nó không còn được
         dùng.</p>}
-      {article.summary && <p className="chat-summary" data-chat-summary="">{article.summary.text}</p>}
-      {article.claims.map((claim,index)=><section key={index} className="reading-part" data-claim="">
-        <ClaimText claim={claim}/></section>)}
-      {article.limitations.map(line=><p key={line} className="overview-small">{line}</p>)}
+      {article.summary && <p className="chat-summary" data-chat-summary="">
+        {article.version===2?article.summary:article.summary.text}</p>}
+      {/* What it proposes to ask next stands under the box, ready to be sent. */}
+      {article.version===2?<EssayText essay={{...article,follow_ups:[]}}/>:<>
+        {article.claims.map((claim,index)=><section key={index} className="reading-part" data-claim="">
+          <ClaimText claim={claim}/></section>)}
+        {article.limitations.map(line=><p key={line} className="overview-small">{line}</p>)}
+      </>}
       <p className="overview-status">{readText(turn,"Lời đáp")}</p>
       <WrittenWith reading={turn}/>
       <details><summary>Góp ý về lời đáp này</summary><ReadingFeedback reading={turn.id} name="Lời đáp này"/></details>

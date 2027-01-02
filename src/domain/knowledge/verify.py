@@ -52,6 +52,7 @@ CODES = {
     "essay_opposite": "Người soát thấy chỗ này nói ngược luận điểm. Viết lại cho đúng chiều.",
     "essay_added": "Người soát thấy chỗ này gán cho người đọc điều gói không có. Bỏ phần thêm.",
     "essay_fact": "Người soát thấy chỗ này nói sai dữ kiện của lá số. Xem lại facts.",
+    "reply_aside": "Người soát thấy lời đáp nói sang chuyện khác. Câu đầu phải trả lời thẳng điều được hỏi.",
     "essay_vague": "Người soát thấy phần này chung chung, ai đọc cũng đúng. Viết cho đúng lá số này.",
 }
 _WORDS: dict[str, Any] = {"type": "string"}
@@ -135,7 +136,7 @@ class Verdict:
 def form(pack: Mapping[str, Any]) -> dict[str, Any]:
     """The shape of what is asked for: an article, an essay, or the answer to a question."""
     if "plan" in pack:
-        shape: dict[str, Any] = _essay().SHAPE
+        shape: dict[str, Any] = _essay().ANSWER if "question" in pack else _essay().SHAPE
         return shape
     return ANSWER if "question" in pack else SHAPE
 

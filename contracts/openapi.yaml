@@ -7989,7 +7989,7 @@ components:
       minLength: 1
     ReadingEssay:
       description: >-
-        Bài luận bản 2, do mô hình viết từ các luận điểm mà lá số đáp ứng, đã qua bước kiểm của phần mềm và
+        Bài luận hoặc lời đáp bản 2, do mô hình viết từ các luận điểm mà lá số đáp ứng, đã qua bước kiểm của phần mềm và
         một mô hình khác đọc lại. Bài là văn xuôi liền mạch. Lý do và dữ kiện đi riêng từng phần để trang đặt
         trong mục mở rộng. Không có tên sách hay câu trích.
       type: object
@@ -8052,8 +8052,8 @@ components:
           minimum: 0
     ReadingArticle:
       description: >-
-        Bài luận bản 1, và lời đáp của mọi câu hỏi. Lời của mô hình, đã qua bước kiểm của phần mềm và một mô
-        hình khác đọc lại.
+        Bài luận hoặc lời đáp bản 1. Lời của mô hình, đã qua bước kiểm của phần mềm và một mô hình khác đọc
+        lại.
       type: object
       required: [version, claims, summary, limitations, next_question, withdrawn]
       additionalProperties: false
@@ -8331,6 +8331,7 @@ components:
           description: Null khi bài chưa xong hoặc không qua bước kiểm. Khi đó chỉ có căn cứ.
           oneOf:
           - $ref: '#/components/schemas/ReadingArticle'
+          - $ref: '#/components/schemas/ReadingEssay'
           - type: 'null'
     ThreadBoard:
       type: object

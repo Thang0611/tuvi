@@ -12,7 +12,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from hashlib import sha256
 from typing import Any, NamedTuple
 
-from src.application import essay
+from src.application import answering, essay
 from src.application.overview import PERSON, one_palace
 from src.application.topics import TOPICS, Topic
 from src.domain import tuvi_rules as rules
@@ -190,6 +190,7 @@ PROMPTS = {
     "hoi-1": _QUESTION + _CLAIMS + _ANSWER + _RULES,
     essay.ESSAY: essay.PROMPT,
     essay.TOPIC_ESSAY: essay.TOPIC_PROMPT,
+    answering.REPLY: answering.PROMPT,
 }
 # The settings choose among the prompts for a palace. The others follow from what is asked, and from
 # whether the pack carries the plan of an essay.
@@ -438,6 +439,8 @@ def message(
 ) -> str:
     """The whole of what a model is sent besides the prompt."""
     if "plan" in pack:
+        if "question" in pack:
+            return answering.message(pack, draft, problems)
         return essay.message(pack, draft, problems)
     if "choices" in pack:
         # Nobody knows yet what the question is about. Nothing of the chart is needed to tell.
@@ -492,7 +495,9 @@ def subject(pack: Mapping[str, Any]) -> dict[str, str] | None:
 def prompt_of(pack: Mapping[str, Any], palace: str) -> str:
     """The prompt for this pack. The settings choose the one for a palace."""
     if "question" in pack:
-        return QUESTION_PROMPT
+        # Before a question is sorted it carries a pack for each subject, all made in one way.
+        first = next(iter(pack.get("choices", {}).values()), pack)
+        return answering.REPLY if "plan" in first else QUESTION_PROMPT
     if "plan" in pack:
         return essay.TOPIC_ESSAY if "topic" in pack else essay.ESSAY
     if "topic" in pack:

@@ -194,7 +194,7 @@ export function WrittenWith({reading}:{
 }
 
 /** One piece of prose. What each part rests on waits behind a line, so that reading is never broken off. */
-function EssayText({essay}:{essay:Essay}) {
+export function EssayText({essay}:{essay:Essay}) {
   return <>
     {essay.sections.map((section,index)=><section key={index} className="reading-part" data-essay-part="">
       <h4>{section.title}</h4>
