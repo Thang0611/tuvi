@@ -75,6 +75,11 @@ module.exports = async function reports({page,phase,origin,snap,button,errors,se
     await page.getByRole('link',{name:'Mở lá số này',exact:true}).press('Enter');
     await page.locator('[data-report-item=ready]').getByRole('link').press('Enter');
     await report('ready').waitFor();
+    // The same words on the page, for whoever does not want a file.
+    await page.getByRole('link',{name:'Đọc trên web',exact:true}).press('Enter');
+    await page.locator('[data-reading=ready] #reading-heading:focus').waitFor();
+    await page.locator('[data-report-item=ready]').getByRole('link').press('Enter');
+    await report('ready').waitFor();
   } else throw new Error('Unexpected phase');
   if (page.url() !== 'about:blank')
     assert(await page.evaluate(() => !localStorage.length && !sessionStorage.length && !document.cookie));

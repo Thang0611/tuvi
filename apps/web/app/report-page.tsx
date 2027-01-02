@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState} from "react";
 import {day,when} from "../lib/format";
-import {RefusedError} from "../lib/readings";
+import {isSubject,RefusedError} from "../lib/readings";
 import {contentGroups,downloadPath,followReport,isOngoing,leftText,mailText,needsText,reportApi,sectionName,sizeText,stateText,
   templateNames,type Report,
   type ReportFile,type ReportMail,type ReportSection} from "../lib/reports";
@@ -40,7 +40,7 @@ function OneReport({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
     <LoadState ready={false} error={error} reload={reload}/>
     {failure?.status===404 && <PublicLink href="/ho-so">Mở hồ sơ của bạn</PublicLink>}
   </>;
-  const ongoing=isOngoing(report);
+  const ongoing=isOngoing(report),first=readable(report);
   const change={report,setReport:setData,refresh,sessionLost};
   return <article className="report" data-report={report.state}>
     <h2 tabIndex={-1} ref={title}>{report.profile.name}, năm {report.year}</h2>
@@ -50,6 +50,7 @@ function OneReport({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
     {error && (ongoing?<p role="status" className="error">{retryText(failure!.status)}</p>:
       <LoadState ready error={error} reload={reload}/>)}
     {ongoing && <Progress report={report}/>}
+    {ongoing && first && <PublicLink className="shop-outlined" data-report-web="" href={chartPath(report.profile.id,first)}>Đọc trên web bài đã xong</PublicLink>}
     {report.file && <Ready {...change} file={report.file}/>}
     {(report.state==="needs_action" || report.state==="expired") && <Again {...change}/>}
     {report.state==="stopped" && <div className="report-box">
@@ -63,6 +64,9 @@ function OneReport({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
     {report.state!=="stopped" && <PublicLink href={chartPath(report.profile.id)}>Mở lá số này</PublicLink>}
   </article>;
 }
+
+/** The first article of the report that is there to read. */
+const readable=({sections}:Report)=>sections.map(item=>item.state==="done"?item.id:null).find(isSubject);
 
 function Progress({report}:{report:Report}) {
   const {state,done,total,seconds_left,late,mail,code}=report;
@@ -91,6 +95,7 @@ function Ready({report,setReport,refresh,sessionLost,file}:Change & {file:Report
   const address=downloadPath(report.id);
   return <>
     <div className="report-box">
+      <div className="shop-actions">
       <a className="primary" href={address} download="" data-report-download="" onClick={event=>{
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
@@ -106,7 +111,9 @@ function Ready({report,setReport,refresh,sessionLost,file}:Change & {file:Report
           clearTimeout(later.current);
           later.current=window.setTimeout(refresh,4000);
         });
-      }}>Tải báo cáo PDF</a>
+      }}>Tải PDF</a>
+      <PublicLink className="shop-outlined" data-report-web="" href={chartPath(report.profile.id,readable(report))}>Đọc trên web</PublicLink>
+      </div>
       <AccountError message={operation.error}/>
       <Notice text={told}/>
       <p>{sizeText(file.bytes)}, {file.pages} trang. Trang giữ tệp tới {day(file.expires_at)}, trước đó tải bao nhiêu lần cũng được.
@@ -172,13 +179,14 @@ function Code({code}:{code:string}) {
 const sectionStates:Record<NonNullable<ReportSection["state"]>,string>={
   waiting:"Chờ tới lượt",writing:"Đang viết",done:"Đã có bài",failed:"Chưa viết được",
 };
-function Sections({report:{sections,year}}:{report:Report}) {
+function Sections({report:{sections,year,profile}}:{report:Report}) {
   const articles=sections.filter(item=>item.state!==null);
   const complete=articles.every(item=>item.state==="done");
   return <section aria-labelledby="contents-title">
     <h3 id="contents-title">Mục lục</h3>
     {!complete && <ul className="report-rows">{articles.map(item=><li key={item.id} data-report-section={item.state}>
-      <span>{sectionName(item)}</span><span>{sectionStates[item.state!]}</span>
+      <span>{item.state==="done" && isSubject(item.id)?<PublicLink href={chartPath(profile.id,item.id)}>{sectionName(item)}</PublicLink>:sectionName(item)}</span>
+      <span>{sectionStates[item.state!]}</span>
     </li>)}</ul>}
     <ContentGroups groups={contentGroups(complete?sections:sections.filter(item=>item.state===null))}/>
     <p>Tệp còn có bìa, lá số, lời giải nghĩa của những cung chưa có bài, dữ kiện của năm {year} và giới hạn của báo cáo.</p>

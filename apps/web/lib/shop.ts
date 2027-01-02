@@ -4,7 +4,7 @@ import {number,when} from "./format.ts";
 import {palaceWords} from "./chart-map.ts";
 import {count,flag,id,list,maybe,names,one,shape,text,type Guard} from "./guards.ts";
 import {some,words} from "./overview.ts";
-import {isSubject,isTopic,path,refusing,subjectText,topicNames,type PalaceChoice,type ReadingBoard,type SubjectId,type TopicChoice} from "./readings.ts";
+import {isSubject,isTopic,path,refusing,silent,subjectText,topicNames,type PalaceChoice,type ReadingBoard,type SubjectId,type TopicChoice} from "./readings.ts";
 
 export const productIds=["tron_la_so","mot_phan","cau_hoi","the_30_ngay","nap_nho","nap_vua","nap_lon"] as const;
 export type ProductId=typeof productIds[number];
@@ -242,10 +242,12 @@ const fields=(search:string)=>{
     return guard(value)?value:null;
   };
 };
+/** One part is bought by itself, except the one that only comes with the whole chart. */
+const opener=<T extends ProductId|Next|null>(product:T,section:SubjectId|""|null)=>product==="mot_phan" && section===silent?"tron_la_so":product;
 export function readChoice(search:string):Choice {
   const field=fields(search);
   const section=field("phan",isSubject);
-  const product=field("goi",isProductId) ?? (section?"mot_phan":null);
+  const product=opener(field("goi",isProductId) ?? (section?"mot_phan":null),section);
   return {product,profile:field("ho-so",id)??"",section:section??"",pay:field("tra",isPay),
     next:isTopUp(product)?field("tiep",isNext):null,picked:readPicked(search)};
 }
@@ -263,6 +265,8 @@ function query({product,profile,section,pay,next,picked}:Partial<Choice>) {
 export const buyPath=(choice:Partial<Choice>):`/mua${string}`=>`/mua${query(choice)}`;
 /** pay says that the offer is wanted at once. */
 export const basketPath=({profile,picked,pay}:Partial<Choice>):`/gio${string}`=>`/gio${query({profile,pay,picked})}`;
+/** The offer that opens one part of a chart. The part stays in the address, so that paying leads back to it. */
+export const openPath=(profile:string,section:SubjectId)=>buyPath({product:opener("mot_phan",section) as ProductId,profile,section});
 /** Nothing is missing, so the offer can be asked for at once. */
 export const isComplete=({product,profile,section}:Choice)=>product!==null &&
   (!needsChart(product) || profile!=="" && (product!=="mot_phan" || section!==""));
@@ -272,10 +276,10 @@ export function goOn({next,profile,section,picked}:Pick<Choice,"next"|"profile"|
   path:`/mua${string}`|`/gio${string}`;text:string}|null {
   if (!next) return null;
   if (next==="gio") return profile && picked.length?{path:basketPath({profile,picked,pay:"xu"}),text:`mua ${picked.length} món đã chọn`}:null;
-  const wanted:Choice={product:next,profile,section,pay:"xu",next:null,picked:[]};
+  const wanted:Choice={product:opener(next,section) as ProductId,profile,section,pay:"xu",next:null,picked:[]};
   if (!isComplete(wanted)) return null;
-  return {path:buyPath(wanted),text:next==="mot_phan"?`mở ${sectionName(section as SubjectId)}`:
-    {tron_la_so:"mở Trọn lá số",cau_hoi:"mua câu hỏi",the_30_ngay:"mua Thẻ 30 ngày"}[next]};
+  return {path:buyPath(wanted),text:next==="mot_phan" && section!==silent?`mở ${sectionName(section as SubjectId)}`:
+    {mot_phan:"mở Trọn lá số",tron_la_so:"mở Trọn lá số",cau_hoi:"mua câu hỏi",the_30_ngay:"mua Thẻ 30 ngày"}[next]};
 }
 /** wish: what a top-up was for. It stays in the address until the order is paid. */
 export const orderPath=(order:string,wish:Partial<Choice>={}):`/don-hang/${string}`=>`/don-hang/${order}${query(wish)}`;
@@ -359,7 +363,7 @@ export function shelf({shop,topics,palaces}:Pick<ReadingBoard,"shop"|"topics"|"p
   if (!shop) return null;
   const parts:Part[]=[...topics,...palaces];
   const isOpen=(part:Part)=>shop.open.includes(part.id);
-  const isGift=(part:Part)=>part.id==="tat_ach";
+  const isGift=(part:Part)=>part.id===silent;
   return {
     open:parts.filter(isOpen),
     locked:parts.filter(part=>!isOpen(part) && part.enough && !isGift(part)),

@@ -4,15 +4,19 @@ import {Icon} from "./symbols";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {amountText,askKey,checkedText,isLate,isPending,isTopic,kept,limitText,ownText,palaceText,progressText,readText,readingApi,
-  reworded,soldRefusals,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,type Article,type Claim,type Essay,
+import {amountText,askKey,besides,checkedText,isLate,isPending,isTopic,kept,limitText,ownText,palaceText,progressText,readText,readingApi,
+  reworded,silent,soldRefusals,stateNames,stepFor,stopText,subjectText,topicNames,turnsText,unavailableText,type Article,type Claim,type Essay,
   type Reading,type ReadingBoard,type SubjectId} from "../lib/readings";
 import type {Fact} from "../lib/overview";
+import {buyPath,chartPath,dongText,openPath,price,productOf} from "../lib/shop";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {goTo,Lines} from "./chart-overview";
+import {isWide} from "./chart-map";
+import {goTo,goToPalace,Lines} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
+import {PublicLink} from "./public-shell";
+import {loadShop,Paused} from "./shop-parts";
 import {Shelf} from "./shop-shelf";
 import {ReadingFeedback} from "./ticket-form";
 
@@ -20,74 +24,196 @@ const followBoard=(board:ReadingBoard)=>board.items.some(item=>isPending(item.st
 const followReading=(reading:Reading)=>isPending(reading.state)?1500:0;
 
 type ToChat=(question:{text:string;about:SubjectId|null})=>void;
+/** What somebody came to read. turn grows with each request, also for the same subject. */
+export type Wanted={about:SubjectId;turn:number};
+/** reading is null while only the subject is known: then the page shows what comes next for it. */
+type Open={about:SubjectId;reading:Reading|null;turn:number};
+const nobody=()=>{};
+/** How many articles a telephone lists at first. */
+const few=4;
 
 /** Articles written by a model, about one topic or one palace at a time. The chart and the overview do without them. */
-export function ProfileReading({profile,agreement,sessionLost,toChat}:{
+export function ProfileReading({profile,agreement,sessionLost,toChat,wanted=null,onBoard}:{
   profile:string;agreement:Agreement;sessionLost:()=>void;
   /** Takes a question from the end of an article to the box where questions are asked. */ toChat?:ToChat;
+  wanted?:Wanted|null;
+  /** Hears what there is and what is open, or null while nothing may be shown. */ onBoard?:(board:ReadingBoard|null)=>void;
 }) {
   const {refresh:askConsents}=agreement;
   const agreed=agreement.consents?.choices.ai_processing;
   // agreed is here because a changed consent changes what the board may show.
   const load=useCallback((signal:AbortSignal)=>readingApi.board(profile,signal),[profile,agreed]);
   const {data:board,current,error,reload,refresh}=useLoaded(load,sessionLost,followBoard);
-  const [open,setOpen]=useState<{reading:Reading;turn:number}|null>(null);
+  const [open,setOpen]=useState<Open|null>(null);
+  const [heard,setHeard]=useState(0);
+  const [all,setAll]=useState(false);
   const [keys]=useState(()=>askKey());
   const operation=useAccountOperation(sessionLost);
-  const show=(reading:Reading)=>setOpen(last=>({reading,turn:(last?.turn??0)+1}));
+  const look=useCallback((about:SubjectId,reading:Reading|null=null)=>setOpen(last=>({about,reading,turn:(last?.turn??0)+1})),[]);
+  const show=useCallback((reading:Reading)=>look(reading.palace,reading),[look]);
+  if (wanted && wanted.turn!==heard) {
+    setHeard(wanted.turn);
+    look(wanted.about);
+  }
   const allowed=agreed??board?.consent;
   // Withdrawing the consent closes the article. Agreeing again must not bring back an old copy that takes the focus.
-  if (open && allowed===false) setOpen(null);
+  // What somebody came for, and has not seen yet, waits for the answer.
+  if (open?.reading && allowed===false) setOpen(null);
   // The answer can change in another tab, and then the board knows first.
   useEffect(()=>{
     if (board && current && agreed!==undefined && board.consent!==agreed) askConsents();
   },[board,current,agreed,askConsents]);
+  const shown=allowed?board:null;
+  useEffect(()=>onBoard?.(shown),[shown,onBoard]);
+  // Loading the page again, signing in again and the way back from the shop all lead to the same part. IDs only.
+  const about=open?.about;
+  useEffect(()=>{
+    if (about) history.replaceState(null,"",chartPath(profile,about));
+  },[profile,about]);
 
   const nameOf=(id:SubjectId)=>subjectText(id,isTopic(id)?topicNames[id]:board?.palaces.find(item=>item.id===id)?.name??"");
 
+  const write=(what:SubjectId)=>void operation.run(signal=>
+    readingApi.ask(profile,what,keys.of(what),signal).catch(failure=>{
+      // Whatever refused it may have changed the turns, the switch or what is open.
+      refresh();
+      throw board?.shop?reworded(failure,soldRefusals):failure;
+    }),reading=>{
+      keys.done(what);
+      show(reading);
+      refresh();
+    });
+  const items=board && allowed?board.items:[];
+  const latest=items.find(item=>item.state==="ready");
+
   return <section className="overview" aria-labelledby="reading-title" data-readings={board?.state??"loading"}>
     <h2 id="reading-title" tabIndex={-1}>Bài luận</h2>
-    <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các sao và dữ kiện trên lá số của bạn ở đó rồi viết thành một bài cho
-      riêng bạn. Bài có thể sót.</p>
-    <details><summary>Bài được kiểm thế nào</summary><p>{checkedText}</p></details>
+    {/* Who has an article knows what one is. */}
+    {!items.length && !open && <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các sao và dữ kiện trên lá số của bạn ở đó rồi viết
+      thành một bài cho riêng bạn. Bài có thể sót.</p>}
     <LoadState ready={board!==null} error={error} reload={reload}/>
     {board && allowed===false && <div data-reading-consent="">
+      {open && <p><strong>{nameOf(open.about)}</strong> đang chờ câu trả lời này của bạn.</p>}
       <p>{aiNotice}</p>
       <button type="button" className="primary" disabled={agreement.busy} onClick={agreement.agree}>
         Đồng ý cho xử lý bằng AI</button>
     </div>}
-    {board && allowed && <Ask board={board} busy={operation.busy} refused={operation.error!==""} ask={what=>void operation.run(signal=>
-      readingApi.ask(profile,what,keys.of(what),signal).catch(failure=>{
-        // Whatever refused it may have changed the turns, the switch or what is open.
-        refresh();
-        throw board.shop?reworded(failure,soldRefusals):failure;
-      }),reading=>{
-        keys.done(what);
-        show(reading);
-        refresh();
-      })}/>}
     {(operation.busy || agreement.busy) && <p role="status">Đang gửi yêu cầu…</p>}
     <AccountError message={operation.error || agreement.error}/>
-    {allowed && open && <ReadingView key={open.turn} initial={open.reading} toChat={toChat} sold={board?.shop!=null} settled={refresh}
-      sessionLost={sessionLost}/>}
-    {board && allowed && board.items.length>0 && <div>
-      <h3>Bài của hồ sơ này</h3>
-      <ul className="reading-list" data-reading-list="">{board.items.map(item=><li key={item.id}>
-        <button type="button" className="plain" disabled={operation.busy} data-reading-open={item.id}
+    {allowed && board && open && (open.reading?
+      <ReadingView key={open.turn} initial={open.reading} sold={board.shop!==null} settled={refresh} sessionLost={sessionLost} toChat={toChat}
+        near={<Near about={open.about} nameOf={nameOf} look={look} toChat={toChat}/>}/>:
+      <NextStep key={open.turn} board={board} profile={profile} about={open.about} name={nameOf(open.about)} busy={operation.busy}
+        write={()=>write(open.about)} show={show} sessionLost={sessionLost}
+        near={<Near about={open.about} nameOf={nameOf} look={look}/>}/>)}
+    {items.length>0 && <div>
+      <h3>Bài của lá số này</h3>
+      <ul className="reading-list" data-reading-list="" data-all={all?"":undefined}>{items.map(item=><li key={item.id}>
+        <button type="button" className={item===latest && !open?"primary":"plain"} disabled={operation.busy} data-reading-open={item.id}
           onClick={()=>void operation.run(signal=>readingApi.read(item.id,signal),show)}>
-          {nameOf(item.palace)}, {when(item.created_at)}</button>
+          {item===latest && !open && "Đọc bài: "}{nameOf(item.palace)}, {when(item.created_at)}</button>
         <span>{stateNames[item.state]}</span>
       </li>)}</ul>
+      {items.length>few && !all && <button type="button" className="plain small-only" data-reading-all="" onClick={()=>{
+        setAll(true);
+        // The button goes away, so the keyboard goes to the first line that was out of sight.
+        requestAnimationFrame(()=>document.querySelector<HTMLElement>(`.reading-list > :nth-child(${few+1}) button`)?.focus());
+      }}>Xem đủ {items.length} bài</button>}
     </div>}
+    {board && allowed && <Ask key={`ask-${open?.turn}`} first={open?.about} board={board} busy={operation.busy} refused={operation.error!==""} ask={write}/>}
+    <details><summary>Bài được kiểm thế nào</summary><p>{checkedText}</p></details>
     {board?.shop && allowed && <Shelf board={board} profile={profile}/>}
   </section>;
 }
 
+/** The palaces beside this one, and the way to a question about it. */
+function Near({about,nameOf,look,toChat}:{about:SubjectId;nameOf:(id:SubjectId)=>string;look:(about:SubjectId)=>void;toChat?:ToChat}) {
+  const beside=besides(about);
+  // Nobody is told about illness, so nobody is invited to ask.
+  const asks=toChat && about!==silent;
+  if (!beside && !asks) return null;
+  return <nav className="reading-near" aria-label="Đọc tiếp">
+    {beside && <>
+      <button type="button" className="plain" data-reading-before={beside.before} onClick={()=>look(beside.before)}>
+        <span><span aria-hidden="true">‹ </span>Cung trước</span><b>{nameOf(beside.before)}</b></button>
+      <button type="button" className="plain" data-reading-after={beside.after} onClick={()=>look(beside.after)}>
+        <span>Cung sau<span aria-hidden="true"> ›</span></span><b>{nameOf(beside.after)}</b></button>
+    </>}
+    {asks && <button type="button" className="plain shop-outlined" data-reading-chat="" onClick={()=>toChat({text:"",about})}>
+      Hỏi tiếp về {nameOf(about)}</button>}
+  </nav>;
+}
+
+/** Somebody came to read about one subject. If the article is there it opens. Otherwise this says what is in the way, and the
+ *  one thing to do about it. */
+function NextStep({board,profile,about,name,busy,write,show,sessionLost,near}:{
+  board:ReadingBoard;profile:string;about:SubjectId;name:string;busy:boolean;write:()=>void;show:(reading:Reading)=>void;
+  sessionLost:()=>void;near:React.ReactNode;
+}) {
+  const title=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>arrive(title.current),[]);
+  const {kind,item}=stepFor(board,about);
+  const closed=unavailableText(board);
+  return <section className="overview-section reading-view" aria-labelledby="reading-heading" data-reading-step={kind}>
+    <h3 id="reading-heading" tabIndex={-1} ref={title}>{name}</h3>
+    <div className="reading-state">
+      {(kind==="read" || kind==="wait")?<Fetch id={item!.id} show={show} sessionLost={sessionLost}/>:
+        kind==="locked"?<Locked board={board} profile={profile} about={about} name={name}/>:
+        kind==="missing"?<p>Chưa có đủ căn cứ để viết bài luận về {name}, nên trang không bán và không viết phần này.</p>:<>
+          <p>{kind==="failed"?stopText(item!.reason??"failed_check",board.shop?kept.section:kept.turn):
+            `Chưa có bài về ${name}. AI viết từ dữ kiện trên lá số của bạn khi bạn bấm nút, và bạn rời trang được trong lúc chờ.`}</p>
+          {closed?<p>{closed}</p>:
+            <button type="button" className="primary" data-reading-write={about} disabled={busy} onClick={write}>
+              {kind==="failed"?"Viết lại bài này":`Viết bài ${name}`}</button>}
+        </>}
+      {!isTopic(about) && kind!=="read" && <p><button type="button" className="plain" data-reading-short="" onClick={()=>goToPalace(about)}>
+        Đọc ý ngắn về {name} ở Bản đồ</button></p>}
+    </div>
+    {near}
+  </section>;
+}
+
+function Fetch({id,show,sessionLost}:{id:string;show:(reading:Reading)=>void;sessionLost:()=>void}) {
+  const load=useCallback((signal:AbortSignal)=>readingApi.read(id,signal),[id]);
+  const {data,error,reload}=useLoaded(load,sessionLost);
+  useEffect(()=>{
+    if (data) show(data);
+  },[data,show]);
+  return <LoadState ready={false} error={error} reload={reload}/>;
+}
+
+/** The price is a hint, as on the shelf: the offer is what counts. */
+function Locked({board,profile,about,name}:{board:ReadingBoard;profile:string;about:SubjectId;name:string}) {
+  const {data}=useLoaded(loadShop,nobody);
+  const shop=data?.shop;
+  const part=shop && productOf(shop,"mot_phan"), whole=shop && productOf(shop,"tron_la_so");
+  const along=about===silent;
+  const buying=board.shop?.mode==="open" && board.state==="on";
+  return <>
+    <p>Bài luận về {name} chưa mở cho lá số này.{along && ` ${name} không bán riêng, mở theo Trọn lá số${
+      whole?`, ${dongText(whole.xu*1000)} mỗi phần`:""}.`}</p>
+    {board.shop?.mode==="paused"?<Paused/>:!buying?<p className="shop-paused">Phần viết bài đang tạm ngừng nên trang chưa bán thêm.</p>:
+      <div className="shop-actions">
+        <PublicLink className="primary" data-reading-buy={about} href={openPath(profile,about)}>
+          {along?"Mở Trọn lá số":`Mở ${name}${part?`, ${price(part.xu)}`:""}`}</PublicLink>
+        {!along && <PublicLink href={buyPath({product:"tron_la_so",profile,section:about})}>Xem Trọn lá số</PublicLink>}
+      </div>}
+  </>;
+}
+
+/** The title takes the keyboard and stands at the top of what is to be read. */
+function arrive(title:HTMLElement|null) {
+  title?.focus({preventScroll:true});
+  title?.scrollIntoView({block:"start"});
+}
+
 /** Topics come first: work, love and money are what people ask about. A palace is for those who know the chart. */
-function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:boolean;ask:(what:SubjectId)=>void}) {
+function Ask({board,first,busy,refused,ask}:{
+  board:ReadingBoard;/** What is being read, to begin with. */ first?:SubjectId;busy:boolean;refused:boolean;ask:(what:SubjectId)=>void;
+}) {
   const {topics,palaces,shop}=board;
-  const [chosen,setChosen]=useState("");
-  const [last,setLast]=useState("");
+  const [chosen,setChosen]=useState<string>(first?isTopic(first)?first:"palace":"");
+  const [last,setLast]=useState<string>(first && !isTopic(first)?first:"");
   // Where sections are sold, only those that were opened can be written.
   const locked=(item:{id:SubjectId;enough:boolean})=>item.enough && shop!==null && !shop.open.includes(item.id);
   const free=(item:{id:SubjectId;enough:boolean})=>item.enough && !locked(item);
@@ -136,8 +262,8 @@ function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:b
 }
 
 /** initial is not asked for again while nothing is pending. */
-function ReadingView({initial,sold,settled,sessionLost,toChat}:{
-  initial:Reading;sold:boolean;settled:()=>void;sessionLost:()=>void;toChat?:ToChat;
+function ReadingView({initial,sold,settled,sessionLost,toChat,near}:{
+  initial:Reading;sold:boolean;settled:()=>void;sessionLost:()=>void;toChat?:ToChat;near?:React.ReactNode;
 }) {
   const load=useCallback((signal:AbortSignal)=>readingApi.read(initial.id,signal),[initial.id]);
   const {data,failure}=useLoaded(load,sessionLost,followReading,initial);
@@ -147,7 +273,10 @@ function ReadingView({initial,sold,settled,sessionLost,toChat}:{
   const waited=isPending(initial.state) && !waiting;
   const title=useRef<HTMLHeadingElement>(null);
 
-  useEffect(()=>title.current?.focus(),[]);
+  // Beside a wide column there is room for the facts. On a telephone the article comes first and they wait behind a line.
+  const [roomy]=useState(isWide);
+
+  useEffect(()=>arrive(title.current),[]);
   // The list has a new state to show, and maybe a turn that came back.
   useEffect(()=>{
     if (waited) settled();
@@ -167,16 +296,13 @@ function ReadingView({initial,sold,settled,sessionLost,toChat}:{
         reason?stopText(reason,sold?kept.section:kept.turn):"Bài đã xong."}
         {waiting && failure && ` ${retryText(failure.status)}`}</p>
       {waiting && <p>Bạn có thể rời trang. Bài xong sẽ nằm trong danh sách của hồ sơ này.
+        {!isTopic(reading.palace) && <> Trong lúc chờ, bạn <button type="button" className="plain" onClick={()=>goToPalace(reading.palace)}>đọc ý ngắn
+          về cung này</button>.</>}
         {isLate(reading.created_at) && ` Bài đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại và ${
           sold?"phần này vẫn mở":"bạn không mất lượt"}.`}</p>}
       {article?.summary && <p className="reading-summary" data-reading-summary="">
         {article.version===2?article.summary:article.summary.text}</p>}
       {article && <p className="overview-status">{readText(reading)}</p>}
-    </div>
-    <div className="overview-facts">
-      <h4>Lá số có gì</h4>
-      <Lines items={evidence.facts}/>
-      {evidence.links.length>0 && <Lines items={evidence.links}/>}
     </div>
     <div className="reading-body">
       {article?<>
@@ -185,9 +311,15 @@ function ReadingView({initial,sold,settled,sessionLost,toChat}:{
         {article.version===2?<EssayText essay={article}
           ask={toChat && (text=>toChat({text,about:reading.palace}))}/>:<ArticleText article={article}/>}
       </>:!waiting && <p>{isTopic(reading.palace)?"Các cung liên quan vẫn":"Cung này vẫn"} có lời giải nghĩa ở Bản đồ.{" "}
-        <button type="button" className="plain" onClick={()=>goTo("map-title")}>Mở Bản đồ</button></p>}
+        <button type="button" className="plain" onClick={()=>isTopic(reading.palace)?goTo("map-title"):goToPalace(reading.palace)}>Mở Bản đồ</button></p>}
+      {near}
       <WrittenWith reading={reading}/>
     </div>
+    <details className="overview-facts" open={roomy}>
+      <summary>Lá số có gì</summary>
+      <Lines items={evidence.facts}/>
+      {evidence.links.length>0 && <Lines items={evidence.links}/>}
+    </details>
     {article && <ReadingFeedback reading={reading.id}/>}
   </section>;
 }

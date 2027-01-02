@@ -326,7 +326,7 @@ function Confirm({quote:{order,asked,came,change},shop,choice,operation,again,cl
     }),made=>{
       setPlaced(true);
       // This page leaves the history, so going back never stands on a button that orders.
-      location.replace(orderPath(made.id,after?{profile:chart,section,next,picked}:{}));
+      location.replace(orderPath(made.id,after?{profile:chart,section,next,picked}:made.product==="tron_la_so"?{section}:{}));
     });
   }
 

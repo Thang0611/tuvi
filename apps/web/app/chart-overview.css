@@ -9,6 +9,7 @@
 .overview h5 { margin: 20px 0 4px; font: bold 1.12rem/1.4 var(--serif); color: var(--ink) }
 .overview li { display: block; padding: 0; border: 0 }
 .overview-facts li { padding-block: 6px; border-top: 1px solid var(--line) }
+.overview-facts summary { font-size: 1rem }
 .overview-facts ul + ul { border-top: 2px solid var(--hairline) }
 .overview summary { min-height: 44px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }
 /* The line above is close. A wider ring would cover it. */
@@ -23,7 +24,7 @@
   .overview-section { grid-template-columns: minmax(0,18rem) minmax(0,1fr); align-items: start }
   .overview h3 { grid-column: 1/-1 }
   /* An article is longer than the facts, so the facts stay in sight beside it. */
-  .overview-facts { position: sticky; top: 16px; max-height: calc(100svh - 32px); overflow-y: auto }
+  .overview-facts { grid-area: 3/1; position: sticky; top: 16px; max-height: calc(100svh - 32px); overflow-y: auto }
 }
 .overview h3:focus { outline: none }
 .overview form { margin-top: 20px; padding: 0; max-width: 27rem }
@@ -34,6 +35,15 @@
 .reading-view { padding-block: 20px; border-block: 1px solid var(--hairline) }
 .reading-state { grid-column: 1/-1; max-width: 72ch }
 .reading-body { min-width: 0; max-width: 68ch }
+.reading-view h3 { scroll-margin-top: 16px }
+.reading-view .reading-state > :is(.primary,.shop-actions) { margin-top: 16px }
+.reading-state p > .plain { padding-inline: 0; min-height: 0; text-align: left }
+.reading-state > p > .plain:only-child { min-height: 44px }
+.reading-near { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap: 8px; margin-block: 24px 8px; max-width: 68ch }
+.reading-near .plain { display: grid; justify-items: start; align-content: center; gap: 0; min-height: 56px; padding: 8px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: #fffefa; text-align: left }
+.reading-near [data-reading-after] { justify-items: end; text-align: right }
+.reading-near span { color: var(--muted); font-size: .9rem; font-weight: 400 }
+.reading-near [data-reading-chat] { grid-column: 1/-1; justify-items: center; min-height: 48px }
 .reading-part { padding-block: 4px 12px }
 .reading-part + .reading-part { margin-top: 12px }
 .reading-part > h4, .reading-next > h4 { margin: 0 0 10px; font: 600 1.28rem/1.35 var(--serif); color: var(--teal); text-wrap: balance }
@@ -50,6 +60,7 @@
 .overview .reading-list li { justify-content: space-between; display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; border-top: 1px solid var(--line) }
 .reading-list span { color: var(--muted) }
 .reading-list .plain { justify-content: start; text-align: start }
+.overview .reading-list .primary { margin-block: 8px; min-height: 44px; padding-block: 8px; text-align: start }
 .reading-view .reading-question { margin-block: 20px; font: 1.15rem/1.5 var(--serif); color: var(--teal) }
 /* The staff sheet styles every input of a card, so these name the kind of input too. */
 .overview .reading-choices {
@@ -68,3 +79,15 @@
 .reading-choices span span { display: block; color: var(--muted); font-size: .94rem }
 .overview .reading-next li:has(button) { padding: 0; border-bottom: 1px solid var(--line) }
 .reading-next .plain { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; padding: 12px 4px; text-align: left }
+@media (max-width: 47.99rem) {
+  .overview { margin-block: 16px; padding-top: 12px }
+  .reading-view { margin-top: 8px; padding-block: 0 16px; border-top: 0 }
+  .overview-section { gap: 10px }
+  .overview .reading-list li { flex-wrap: nowrap; gap: 12px }
+  .reading-list li > .plain { flex: 1; min-width: 0 }
+  .reading-list li > span { flex: none; font-size: .92rem }
+  .reading-list li:has(> .primary) > span { display: none }
+  .overview > div:has(> .reading-list) { margin-top: 20px }
+  .reading-list:not([data-all]) > :nth-child(n+5) { display: none }
+  .overview .reading-list .primary { width: 100% }
+}

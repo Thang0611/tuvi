@@ -93,7 +93,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await save({daily_questions:'5'},'on');
     await snap('ai-chat',desk);
   } else if (phase === 'chat-ask') {
-    await page.reload();
+    await page.goto(origin+'/ho-so');
     await open();
     // From the title on nothing but the keyboard: the box, the subject, the button.
     await page.locator('#chat-title').focus();
@@ -216,7 +216,7 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await left(3);
     await snap('chat-unread');
     // A long conversation starts with its end.
-    await page.reload();
+    await page.goto(origin+'/ho-so');
     await open();
     assert.equal(await page.locator('[data-question]').count(),3);
     await press('Xem 1 câu cũ hơn');

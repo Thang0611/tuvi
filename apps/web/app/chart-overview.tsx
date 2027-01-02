@@ -20,6 +20,15 @@ export function goTo(id:string) {
   requestAnimationFrame(arrive);
 }
 
+/** The same for what the map says about one palace. */
+export function goToPalace(palace:string) {
+  const button=document.querySelector<HTMLElement>(`[data-map-palace="${palace}"] > button`);
+  if (!button) return goTo("map-title");
+  document.querySelector<HTMLElement>('[data-tab="map"]')?.click();
+  if (button.getAttribute("aria-expanded")==="true") goTo("map-open-title");
+  else button.click();
+}
+
 export function Lines({items}:{items:Line[]}) {
   return <ul>{items.map(item=><li key={item.facts.join()} data-facts={item.facts.join(" ")}>{item.text}</li>)}</ul>;
 }

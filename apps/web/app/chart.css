@@ -79,6 +79,9 @@ html:has(.chart-sheet[open]) { overflow: hidden }
 .sheet-body > .heaven { margin-top: 16px; border-radius: 10px; font-size: .94rem }
 .sheet-foot { padding: 10px 16px max(10px,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fffefa }
 .chart-sheet .sheet-foot .primary { margin: 0 }
+.detail-read { display: flex; flex-wrap: wrap; gap: 8px }
+.detail-read .plain { justify-content: center; padding-inline: 16px; border: 1px solid var(--teal); border-radius: 10px }
+.sheet-foot .detail-read > button { flex: 1 1 8.5rem }
 /* Each part starts under the tabs. The line above it is theirs. */
 [data-pane] > .overview:first-child, [data-pane] > .tool:first-child { margin-top: 0; padding-top: 0; border-top: 0 }
 .chart-actions .plain { max-width: 100% }

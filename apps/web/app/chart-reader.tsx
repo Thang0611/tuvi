@@ -9,7 +9,7 @@ import type {ExportIdentity} from "../lib/chart-export";
 import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
 import {ChartExport} from "./chart-export";
 import {PillarsPane,SavedYear,YearPick,type Source} from "./chart-panes";
-import {ChartMap,isWide,type Opened} from "./chart-map";
+import {ChartMap,isWide,type ArticleOf,type Opened} from "./chart-map";
 import {goTo} from "./chart-overview";
 import {ChartSheet} from "./chart-sheet";
 import {Icon,type IconName} from "./symbols";
@@ -43,12 +43,15 @@ type View="fit"|"grid"|"list";
  * children are more buttons beside the title of a chart of this visit, another is the one that starts over.
  * more comes before what every chart has there.
  * profile is the ID of a saved profile, or null for the chart of this visit. source asks for more about the same birth.
- * start is the palace somebody came for.
+ * start is the palace somebody came for. toReading leads to the long article about a palace, and articleOf says how far it is.
+ * onPalace hears which palace somebody reads, so that saving the chart leads back to it.
  */
-export function ChartReader({chart:base,children,another,claim,reading,chat,more,identity,source,start=null,profile=null}:{
+export function ChartReader({chart:base,children,another,claim,reading,chat,more,identity,source,start=null,profile=null,
+  toReading=()=>goTo("teaser-title"),articleOf=()=>null,onPalace}:{
   chart:Chart;children?:React.ReactNode;another?:React.ReactNode;claim?:React.ReactNode;reading:React.ReactNode;chat?:React.ReactNode;more?:React.ReactNode;
   identity?:ExportIdentity;source?:Source;
   start?:PalaceId|null;profile?:string|null;
+  toReading?:(palace:PalaceId)=>void;articleOf?:ArticleOf;onPalace?:(palace:PalaceId)=>void;
 }) {
   const saved=profile!==null;
   const [pane,setPane]=useState<Pane>(saved?"reading":"map");
@@ -124,8 +127,15 @@ export function ChartReader({chart:base,children,another,claim,reading,chat,more
     button?.scrollIntoView({block:"nearest",inline:"nearest"});
   }
 
-  const read=(palace:PalaceId|null,from:Opened["from"]="map")=>
+  const read=(palace:PalaceId|null,from:Opened["from"]="map")=>{
+    if (palace) onPalace?.(palace);
     setOpened(last=>palace && {palace,from,turn:(last?.turn??0)+1});
+  };
+
+  function readArticle(palace:PalaceId) {
+    if (fit) setSelected(null);
+    toReading(palace);
+  }
 
   function readFromChart(palace:PalaceId) {
     depth.current=window.scrollY;
@@ -166,8 +176,12 @@ export function ChartReader({chart:base,children,another,claim,reading,chat,more
   const parts=(family[head]??[]).filter(part=>there[part.pane]);
   const named=(id?:string)=>base.palaces.find(p=>p.id===id)?.name;
   const detailHead=active && <h2 tabIndex={-1} ref={detail} id="detail-title">{active.name} · {active.stem} {active.branch}</h2>;
-  const detailRead=active && <button type="button" className="primary" data-read-palace="" ref={reader}
-    onClick={()=>readFromChart(active.id as PalaceId)}>Đọc cung {active.name}</button>;
+  const written=active && articleOf(active.id as PalaceId)==="read";
+  const detailRead=active && <div className="detail-read">
+    {written && <button type="button" className="primary" data-read-article="" onClick={()=>readArticle(active.id as PalaceId)}>Đọc bài luận</button>}
+    <button type="button" className={written?"plain shop-outlined":"primary"} data-read-palace="" ref={reader}
+      onClick={()=>readFromChart(active.id as PalaceId)}>{written?"Đọc ý ngắn":`Đọc cung ${active.name}`}</button>
+  </div>;
   const detailFacts=active && <>
     <PalaceFacts chart={chart} palace={active} detail
       transit={view.transit[active.id]} hoa={view.hoa[active.id]}/>
@@ -208,7 +222,7 @@ export function ChartReader({chart:base,children,another,claim,reading,chat,more
         onClick={()=>open(part.pane)}>{part.name}</button>)}
     </div>}
     <div {...of("map")}><ChartMap chart={base} profile={profile} opened={opened} open={read} toChart={showOnChart} back={backToChart}
-      toBoard={()=>open("chart")} toReading={()=>goTo(saved?"reading-title":"teaser-title")}
+      toBoard={()=>open("chart")} toReading={toReading} articleOf={articleOf}
       toYear={there.year?()=>goTo("year-title"):undefined} toPillars={source?()=>goTo("pillars-title"):undefined}/></div>
     {there.year && <div {...of("year")}>{!periodsEnabled?seen.has("year") && source && "saved" in source && <SavedYear source={source} range={range}/>:
       <section className="tool year-pane" aria-labelledby="year-title">

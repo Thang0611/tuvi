@@ -32,6 +32,7 @@
 .map-point > details p { margin-bottom: 8px; color: var(--ink) }
 .overview .map-facts li { padding-block: 5px; border-top: 1px solid var(--line); color: var(--muted) }
 #map-open .overview-note { margin-top: 18px }
+#map-open [data-map-article-first] { margin-top: 12px }
 .map-actions, .map-onward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 12px }
 .map-next {
   display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 0 16px; width: 100%; margin-top: 16px; padding: 14px 18px; text-align: left;

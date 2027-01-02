@@ -3,7 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
 import {RefusedError,subjectText} from "../lib/readings";
-import {alongside,buyPath,chartPath,dongText,grantText,needsChart,orderPath,cardText,readWish,receiptText,shopApi,stateText,sumText,wishOf,xuText,
+import {alongside,buyPath,chartPath,readSection,sectionName,dongText,grantText,needsChart,orderPath,cardText,readWish,receiptText,shopApi,stateText,sumText,wishOf,xuText,
   type Grant,type Order,type OrderSummary} from "../lib/shop";
 import {retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
@@ -186,7 +186,9 @@ function CheckAgain({order,loading,error,reload}:{order:Order;loading:boolean;er
 function Done({order,wish}:{order:Order;wish:ReturnType<typeof readWish>}) {
   const {paid_at,pay,profile,product,sections,tops_up,questions,card_days}=order;
   const open=order.grants.filter(item=>item.state==="open" && item.section).length;
-  const single=product==="mot_phan" && open>0?sections[0]:undefined;
+  // Who came for one part reads that part, also when it was opened along with the whole chart.
+  const [from]=useState(()=>readSection(location.search));
+  const single=!open?undefined:product==="mot_phan"?sections[0]!.id:product==="tron_la_so"?from??undefined:undefined;
   return <div className="shop-done" data-order-done="">
     <p>Đã trả {sumText(order)}, {pay==="xu"?"bằng xu trong ví":"bằng chuyển khoản"}, lúc {when(paid_at!)}.{" "}
       {tops_up>0?`Ví đã nhận ${xuText(tops_up)}.`:
@@ -197,7 +199,7 @@ function Done({order,wish}:{order:Order;wish:ReturnType<typeof readWish>}) {
       {wish && <PublicLink className="primary" data-order-next="" href={wish.path}>Tiếp tục {wish.text}</PublicLink>}
       <PublicLink className={wish?"shop-outlined":"primary"} href="/vi-xu">Xem ví xu</PublicLink></div>:
       profile && single?<div className="shop-actions">
-        <PublicLink className="primary" data-order-next="" href={chartPath(profile.id,single.id)}>Đọc {subjectText(single.id,single.name)}</PublicLink>
+        <PublicLink className="primary" data-order-next="" href={chartPath(profile.id,single)}>Đọc {sectionName(single)}</PublicLink>
         <PublicLink href={chartPath(profile.id)}>Mở lá số {profile.name}</PublicLink></div>:
       profile?<PublicLink className="primary" href={chartPath(profile.id)}>Mở lá số {profile.name}</PublicLink>:
       !needsChart(product) && <PublicLink className="primary" href="/ho-so">Chọn lá số để hỏi</PublicLink>}

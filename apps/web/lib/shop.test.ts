@@ -10,7 +10,7 @@ import wanted from "../../../contracts/examples/quote-create.json" with {type:"j
 import waits from "../../../contracts/examples/order-waiting.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
 import {RefusedError,type ReadingBoard} from "./readings.ts";
-import {alongside,basketPath,buyPath,changeText,chartPath,codePixels,goOn,isComplete,packText,readSection,readWish,topUpFor,entryNames,entryText,cardLeft,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
+import {alongside,basketPath,buyPath,changeText,chartPath,codePixels,goOn,isComplete,packText,readSection,readWish,topUpFor,entryNames,entryText,cardLeft,example,grantText,isTrading,openPath,orderPath,payFields,price,productOf,qrPath,
   quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,stateText,sumText,wholeIsBetter,wishOf,type Order,type OrderSummary,type ProductList,
   type Quoting,type Wallet} from "./shop.ts";
 
@@ -341,10 +341,21 @@ test("FR-58 says that money came only where a bank was asked, and keeps what a t
   assert.equal(stateText({state:"paid",pay:"bank"}),"Đã nhận tiền");
   assert.equal(stateText({state:"paid",pay:"xu"}),stateNames.paid);
   assert.equal(stateText({state:"waiting",pay:"bank"}),stateNames.waiting);
-  const wish=`?tiep=mot_phan&ho-so=${profile}&phan=tat_ach`;
+  const wish=`?tiep=mot_phan&ho-so=${profile}&phan=phu_the`;
   const again=buyPath({...wishOf(wish),product:"nap_vua"});
   assert.deepEqual(readWish(again.slice(again.indexOf("?"))),readWish(wish));
-  assert.match(readWish(wish)!.text,/Tật Ách/);
   for (const foreign of ["?tiep=https://example.test","?tiep=//example.test&ho-so=x","?tiep=mot_phan&ho-so=../../x&phan=tat_ach","?tiep=nap_vua"])
     assert(!readWish(foreign) || readWish(foreign)!.path.startsWith("/"),foreign);
+});
+
+test("FR-58 opens Tật Ách with the whole chart, and keeps the palace on the way",()=>{
+  assert.equal(openPath(profile,"quan_loc"),`/mua?goi=mot_phan&ho-so=${profile}&phan=quan_loc`);
+  assert.equal(openPath(profile,"tat_ach"),`/mua?goi=tron_la_so&ho-so=${profile}&phan=tat_ach`);
+  // An address from elsewhere comes to the same.
+  const choice=readChoice(`?ho-so=${profile}&phan=tat_ach`);
+  assert.equal(choice.product,"tron_la_so");
+  assert.equal(choice.section,"tat_ach");
+  const wish=readWish(`?tiep=mot_phan&ho-so=${profile}&phan=tat_ach`)!;
+  assert.equal(wish.path,`/mua?goi=tron_la_so&ho-so=${profile}&phan=tat_ach&tra=xu`);
+  assert.match(wish.text,/Trọn lá số/);
 });

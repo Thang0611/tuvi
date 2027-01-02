@@ -4,12 +4,17 @@ import {useEffect,useRef,useState} from "react";
 import type {Chart} from "../lib/chart";
 import {coverageNames,firstPoints,loadMap,palaceWords,type ChartMap as MapData,type MapPalace,type MapPoint,type MapResult,type PalaceId}
   from "../lib/chart-map";
+import type {Step} from "../lib/readings";
 import {placeOf} from "../lib/year";
 import {Icon} from "./symbols";
 import "./chart-map.css";
 
 /** Wide enough for the twelve as a board with a palace beside it. Then one palace is always open. */
 export const isWide=()=>window.matchMedia("(min-width: 60rem)").matches;
+
+/** How far the long article about a palace is. Null where nobody knows, as on a chart that is not saved. */
+export type ArticleOf=(palace:PalaceId)=>Step["kind"]|null;
+const articleText=(kind:Step["kind"]|null)=>kind==="read"?"Đọc bài luận đầy đủ":kind==="wait"?"Xem bài đang viết":"Đọc bài luận dài hơn";
 
 /** Which palace is open and where the reader came from. turn grows with each request, also for the same palace. */
 export type Opened={palace:PalaceId;from:"map"|"chart";turn:number};
@@ -19,9 +24,9 @@ export type Opened={palace:PalaceId;from:"map"|"chart";turn:number};
  * It loads by itself, so a failure here never touches the chart. The open palace is kept by the page around it, because
  * the chart can open one as well.
  */
-export function ChartMap({chart,profile,opened,open,toChart,toBoard,toReading,toYear,toPillars,back}:{
+export function ChartMap({chart,profile,opened,open,toChart,toBoard,toReading,articleOf,toYear,toPillars,back}:{
   chart:Chart;profile:string|null;opened:Opened|null;open:(palace:PalaceId|null)=>void;
-  toChart:(palace:PalaceId)=>void;toBoard:()=>void;toReading:()=>void;toYear?:()=>void;toPillars?:()=>void;back:()=>void;
+  toChart:(palace:PalaceId)=>void;toBoard:()=>void;toReading:(palace:PalaceId)=>void;articleOf:ArticleOf;toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const [result,setResult]=useState<MapResult|null>(null);
   const [attempt,setAttempt]=useState(0);
@@ -47,13 +52,13 @@ export function ChartMap({chart,profile,opened,open,toChart,toBoard,toReading,to
       }}>Thử lại bản đồ</button>}
     </div>}
     {result?.status==="ready" && <Drawn chart={chart} map={result.map} opened={opened} open={open} toChart={toChart}
-      toBoard={toBoard} toReading={toReading} toYear={toYear} toPillars={toPillars} back={back}/>}
+      toBoard={toBoard} toReading={toReading} articleOf={articleOf} toYear={toYear} toPillars={toPillars} back={back}/>}
   </section>;
 }
 
-function Drawn({chart,map,opened,open,toChart,toBoard,toReading,toYear,toPillars,back}:{
-  chart:Chart;map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toBoard:()=>void;toReading:()=>void;
-  toYear?:()=>void;toPillars?:()=>void;back:()=>void;
+function Drawn({chart,map,opened,open,toChart,toBoard,toReading,articleOf,toYear,toPillars,back}:{
+  chart:Chart;map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toBoard:()=>void;toReading:(palace:PalaceId)=>void;
+  articleOf:ArticleOf;toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const title=useRef<HTMLHeadingElement>(null);
   // A small screen starts with one thing that stands out, and that one cut short.
@@ -98,8 +103,9 @@ function Drawn({chart,map,opened,open,toChart,toBoard,toReading,toYear,toPillars
             <span>{palaceWords[palace.id].about}</span>
             <em>{palace.points[0]?.title??palace.question}</em>
             {palace.coverage!=="ready" && <small data-coverage={palace.coverage}>{coverageNames[palace.coverage]}</small>}
+            {articleOf(palace.id)==="read" && <small data-has-article="">Đã có bài luận</small>}
           </button>
-          {here && <PalaceReading palace={palace} title={title} toChart={toChart} toReading={toReading}
+          {here && <PalaceReading palace={palace} title={title} toChart={toChart} toReading={()=>toReading(palace.id)} article={articleOf(palace.id)}
             next={next} open={open} back={opened?.from==="chart"?back:null}/>}
         </li>;
       })}
@@ -113,9 +119,9 @@ function Drawn({chart,map,opened,open,toChart,toBoard,toReading,toYear,toPillars
   </>;
 }
 
-function PalaceReading({palace,next,open,title,toChart,toReading,back}:{
+function PalaceReading({palace,next,open,title,toChart,toReading,article,back}:{
   palace:MapPalace;next:MapPalace;open:(palace:PalaceId)=>void;title:React.RefObject<HTMLHeadingElement|null>;toChart:(palace:PalaceId)=>void;toReading:()=>void;
-  back:(()=>void)|null;
+  article:Step["kind"]|null;back:(()=>void)|null;
 }) {
   const first=palace.points.slice(0,firstPoints),rest=palace.points.slice(firstPoints);
   // Where there is room under the board, what the palace holds is simply there.
@@ -126,6 +132,8 @@ function PalaceReading({palace,next,open,title,toChart,toReading,back}:{
       <span aria-hidden="true">‹</span>Quay lại lá số</button>}
     <h4 id="map-open-title" tabIndex={-1} ref={title}>{palace.question}</h4>
     <p>{palace.about}</p>
+    {(article==="read" || article==="wait") && <p><button type="button" className={article==="read"?"primary":"plain shop-outlined"}
+      data-map-article-first="" onClick={toReading}>{articleText(article)}</button></p>}
     {palace.points.length===0 && <p data-map-empty="">Chưa có lời giải nghĩa đủ căn cứ cho cung này. Dữ kiện trên lá số ở ngay
       dưới.</p>}
     {first.map(point=><Point key={point.id} point={point}/>)}
@@ -142,7 +150,7 @@ function PalaceReading({palace,next,open,title,toChart,toReading,back}:{
     </details>
     <div className="map-actions">
       <button type="button" className="plain" data-map-chart="" onClick={()=>toChart(palace.id)}>Xem cung này trên lá số</button>
-      <button type="button" className="plain" data-map-article="" onClick={toReading}>Đọc bài luận dài hơn</button>
+      <button type="button" className="plain" data-map-article="" onClick={toReading}>{articleText(article)}</button>
     </div>
     <button type="button" className="map-next" data-map-next={next.id} onClick={()=>open(next.id)}>
       <span>Đọc tiếp cung {next.name}</span><b>{palaceWords[next.id].ask}</b><Icon name="arrow"/></button>

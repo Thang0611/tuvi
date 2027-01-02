@@ -165,7 +165,6 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     }));
     assert(seen[0].bottom <= seen[1].top && seen[1].bottom <= 844 && seen[1].bottom <= seen[2].top,JSON.stringify(seen));
     assert(seen.every(one => one.right <= 390),JSON.stringify(seen));
-    await snap('shop-pay-small');
     // The picture that is kept holds the very modules the server sent, and a white border of four around them.
     const sent = await page.evaluate(async id => (await (await fetch('/v1/orders/'+id)).json()).payment.qr,page.url().split('/').pop());
     const [kept] = await Promise.all([page.waitForEvent('download'),page.locator('[data-save-code]').press('Enter')]);
@@ -197,6 +196,7 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await page.getByRole('button',{name:/^Chép nội dung/i}).press('Enter');
     await page.getByRole('status').filter({hasText:'Chữ đã được bôi đen'}).waitFor();
     assert.equal(await page.evaluate(() => String(getSelection()).trim()),pay);
+    await snap('shop-pay-small');
     await page.setViewportSize(big);
     // Asking again is only asking. The order waits on.
     await page.locator('[data-order-check]').press('Enter');
@@ -286,9 +286,10 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await grants.locator('[data-grant=returned]').first().waitFor();
   } else if (phase === 'shop-again') {
     // What went back can be bought again from its palace: one tap to the offer, one to pay from the purse.
-    await page.goto(origin+'/ho-so');
-    await button('Mở hồ sơ '+CHART).press('Enter');
-    await page.locator('[data-locked=quan_loc] a').press('Enter');
+    await page.goto(`${origin}/ho-so?ho-so=${chart}&phan=quan_loc`);
+    await page.locator('[data-reading-step=locked] #reading-heading:focus').filter({hasText:'Cung Quan Lộc'}).waitFor();
+    await snap('shop-locked');
+    await page.locator('[data-reading-buy=quan_loc]').press('Enter');
     await offer();
     assert.equal(await page.locator('[data-balance-before]').innerText(),'94 xu');
     assert.equal(await page.locator('[data-balance-after]').innerText(),'79 xu');
@@ -298,6 +299,10 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     assert.equal(await next.innerText(),'Đọc Cung Quan Lộc');
     assert.equal(new URL(await next.getAttribute('href'),origin).search,`?ho-so=${chart}&phan=quan_loc`);
     await snap('shop-opened');
+    // Paying leads to that palace and no further. Nothing is written before somebody asks for it.
+    await next.press('Enter');
+    await page.locator('[data-reading-step=write] #reading-heading:focus').filter({hasText:'Cung Quan Lộc'}).waitFor();
+    await page.locator('[data-reading-write=quan_loc]').waitFor();
     // Pressed again from an old address, it is open already and costs nothing.
     await page.goto(origin+'/gio');
     await page.locator('[data-basket=choose] [data-basket-total]').waitFor();

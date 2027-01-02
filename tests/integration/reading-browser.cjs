@@ -218,7 +218,10 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await article('ready').locator('[data-claim]').first().waitFor();
     await unnamed();
   } else if (phase === 'reading-failed') {
+    // Loading the page again keeps somebody at what they were reading.
     await page.reload();
+    await article('ready').locator('#reading-heading').filter({hasText:'Cung Quan Lộc'}).waitFor();
+    await page.goto(origin+'/ho-so');
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ hỏng');
     await ask('menh');
@@ -230,7 +233,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await page.locator('[data-reading-turns="12"]').waitFor();
     await snap('reading-failed');
   } else if (phase === 'reading-off') {
-    await page.reload();
+    await page.goto(origin+'/ho-so');
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
     await page.locator('[data-reading-closed]').filter({hasText:'tạm tắt'}).waitFor();
@@ -249,7 +252,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await focused(box);
   } else if (phase === 'reading-essay') {
     // The palace no book speaks about to a customer has an essay made from the points of this program.
-    await page.reload();
+    await page.goto(origin+'/ho-so');
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
     await ask('tat_ach');
@@ -265,13 +268,78 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await essay.locator('[data-essay-limits]').getByText('không thay cho khám chữa bệnh').waitFor();
     assert.doesNotMatch(await essay.innerText(),/sách/i);
     await snap('reading-essay');
+  } else if (phase === 'reading-guest') {
+    // On a telephone, from a palace of a chart nobody has saved, over signing in and saving, to the article of that palace.
+    const search = () => new URL(page.url()).search;
+    await button('Đăng xuất').press('Enter');
+    await page.locator('[data-account-form=login]').waitFor();
+    // Whoever takes this telephone next starts at their own list.
+    assert.equal(search(),'');
+    // snap leaves a wide window behind.
+    const small = () => page.setViewportSize({width:390,height:844});
+    await small();
+    await guestChart();
+    await page.locator('[data-tab=chart]').click();
+    await page.locator('[data-chart-view=fit] [data-palace=tat_ach]').click();
+    await page.locator('[data-read-palace]').click();
+    await focused('#map-open-title');
+    await page.locator('[data-map-open=tat_ach] [data-map-article]').click();
+    await focused('#teaser-title');
+    assert.match(await page.locator('#teaser-title').innerText(),/Cung Tật Ách/);
+    await button('Lưu lá số để đọc bài luận').click();
+    await signIn(page,'guest');
+    await page.locator('[data-account-claim] input[name=name]').fill('Hồ sơ từ khách');
+    await page.locator('[data-account-claim] button[type=submit]').click();
+    await page.locator('[data-claim-next]').filter({hasText:'Đọc tiếp Cung Tật Ách'}).click();
+    const step = page.locator('[data-reading-step=write]');
+    await step.locator('#reading-heading:focus').filter({hasText:'Cung Tật Ách'}).waitFor();
+    assert.match(search(),/^\?ho-so=[0-9a-f-]{36}&phan=tat_ach$/);
+    await snap('reading-step-small');
+    await small();
+    await page.locator('[data-reading-write=tat_ach]').click();
+    const essay = article('ready');
+    const same = () => essay.locator('#reading-heading:focus').filter({hasText:'Cung Tật Ách'}).waitFor({timeout:45000});
+    await same();
+    // The article comes first and its words are in sight. What stands in the chart waits behind a line below them.
+    const seen = await essay.evaluate(view => {
+      const top = one => view.querySelector(one).getBoundingClientRect().top;
+      return {title:top('#reading-heading'),words:top('[data-essay-part] p'),facts:top('.overview-facts'),
+        open:view.querySelector('.overview-facts').open,wide:document.documentElement.scrollWidth-innerWidth};
+    });
+    assert(seen.title >= 0 && seen.title < 60 && seen.words < 844 && seen.facts > seen.words && !seen.open && seen.wide <= 0,JSON.stringify(seen));
+    await snap('reading-small');
+    await small();
+    // Nobody is told about illness, so nobody is invited to ask about this palace.
+    assert.equal(await page.locator('[data-reading-chat]').count(),0);
+    await page.locator('[data-reading-after=tai_bach]').click();
+    await step.locator('#reading-heading:focus').filter({hasText:'Cung Tài Bạch'}).waitFor();
+    assert.match(search(),/phan=tai_bach$/);
+    await page.locator('[data-reading-before=tat_ach]').click();
+    await same();
+    // The board knows that the article is there, and leads straight to it.
+    await page.locator('[data-tab=chart]').click();
+    await page.locator('[data-chart-view=fit] [data-palace=tat_ach]').click();
+    await page.locator('[data-read-article]').click();
+    await same();
+    // A session that ran out meanwhile costs the place on the page nothing.
+    await page.context().clearCookies();
+    await page.locator('[data-reading-list] button').first().click();
+    await signIn(page,'guest');
+    await same();
+    // Another chart starts without what was open in this one.
+    await button('Về danh sách lá số').click();
+    assert.equal(search(),'');
+    await profile('Hồ sơ đọc');
+    assert.equal(await page.locator('[data-reading],[data-reading-step]').count(),0);
+    assert.equal(search(),'');
+    await page.setViewportSize({width:1440,height:960});
   } else if (phase === 'reading-revoke') {
     await tab('Kho tri thức');
     const source = desk.locator('[data-knowledge-sources] [data-source]');
     await source.locator('summary').press('Enter');
     await change(source.locator('form'),{reason:'Thử thu hồi'});
     await desk.locator('[data-source][data-revoked=true]').waitFor();
-    await page.reload();
+    await page.goto(origin+'/ho-so');
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
     await button('Bản đồ').press('Enter');

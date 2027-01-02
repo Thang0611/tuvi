@@ -68,6 +68,8 @@ export function BirthForm({children}:{children:React.ReactNode}) {
   // The palace to open first: pressed on this page, or named by the link that led here.
   const [chosen,setChosen]=useState<PalaceId|null>(null);
   const named=useSyncExternalStore(subscribe,addressed,nowhere);
+  /** The palace that was read last. Saving the chart leads back to it. */
+  const [read,setRead]=useState<PalaceId|null>(null);
   const start=chosen ?? (isPalaceId(named)?named:null);
   const dirty=draft!==initialDraft;
   const example=supportedOrigin!==false && !busy && !preview && !retry ? exampleDraft(draft) : null;
@@ -216,12 +218,12 @@ export function BirthForm({children}:{children:React.ReactNode}) {
     disabled={!!busy} onClick={()=>reset(true)}><span>Sửa<span className="wide-only"> thông tin</span></span></button>;
   // Offered with the chart and not before: what is kept earlier holds no chart to read later.
   const claim=preview?.can_create?<ClaimAccess key={preview.preview_id} previewId={preview.preview_id}
-    suggestedName={draft.nickname.trim()}/>:null;
+    suggestedName={draft.nickname.trim()} about={read ?? start}/>:null;
   if (preview?.can_create && result && result!=="loading" && result.status==="ready")
     return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
         identity={{nickname:draft.nickname.trim(),
           birth:`${day(preview.solar)} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}
-        source={birth?{birth}:undefined} start={start} claim={claim} reading={<ReadingTeaser/>} another={clearActions}>
+        source={birth?{birth}:undefined} start={start} claim={claim} reading={<ReadingTeaser about={read ?? start}/>} onPalace={setRead} another={clearActions}>
         {editAction}
       </ChartReader>;
 

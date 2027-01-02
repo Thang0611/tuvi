@@ -4,12 +4,14 @@ import {Icon} from "./symbols";
 import {birthForm} from "../lib/places";
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
 import {accountApi,AccountRequestError,accountsEnabled,type Account} from "../lib/accounts";
+import type {SubjectId} from "../lib/readings";
 import {AccountAccess,AccountError} from "./account-access";
 import {AccountConsents,AccountLibrary,DraftClaim} from "./account-profiles";
 import "./account.css";
 
 type Session="checking"|"signed-in"|"signed-out"|"unavailable"|"signing-out"|"sign-out-failed"|"insecure";
-type Draft={previewId:string;suggestedName:string};
+/** about: the palace somebody was reading. */
+type Draft={previewId:string;suggestedName:string;about?:SubjectId|null};
 
 export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLost:()=>void)=>React.ReactNode}) {
   const [session,setSession]=useState<Session>("checking");
@@ -111,6 +113,8 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     const controller=new AbortController();
     signingOut.current=controller;
     signOutRequired.current=true;
+    // The next person at this telephone starts at their own list.
+    if (!children && !draft && location.search) history.replaceState(null,"",location.pathname);
     check.current?.abort();
     setAccount(null);
     setEntered(false);
@@ -178,7 +182,7 @@ function Kept() {
   </section>;
 }
 
-export function ClaimAccess({previewId,suggestedName}:Draft) {
+export function ClaimAccess({previewId,suggestedName,about}:Draft) {
   const [open,setOpen]=useState(false);
   if (!accountsEnabled) return null;
   return <section className="account-inline">
@@ -187,6 +191,6 @@ export function ClaimAccess({previewId,suggestedName}:Draft) {
         onClick={()=>setOpen(!open)}>{open?"Đóng phần lưu lá số":"Lưu lá số"}</button>
       {!open && <p>Lưu vào tài khoản để đọc bài luận, hỏi đáp và mở lại bất cứ lúc nào.</p>}
     </div>
-    {open && <AccountPanel draft={{previewId,suggestedName}}/>}
+    {open && <AccountPanel draft={{previewId,suggestedName,about}}/>}
   </section>;
 }

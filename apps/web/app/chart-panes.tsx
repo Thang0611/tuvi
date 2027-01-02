@@ -7,6 +7,7 @@ import {isLuck,type Luck} from "../lib/luck";
 import type {SubjectId} from "../lib/readings";
 import {callSavedTool,callTool,type ToolReply} from "../lib/tools";
 import {BatTuResult} from "./bat-tu/bat-tu-result";
+import {goTo} from "./chart-overview";
 import type {Draft} from "./profile-chat";
 import {LuckTables,type MonthPick} from "./van-han/luck-result";
 import {YearView} from "./year-reading";
@@ -90,17 +91,24 @@ export function PillarsPane({source}:{source:Source}) {
   const {found,issue,busy,run}=useTool<BatTu>(source,"bat-tu",isBatTu,{target_year:now});
   const needsMinute=issue?.field==="time" || issue?.field==="local";
   const go=(next:number)=>{setYear(next); void run({target_year:next,...(local?{local}:{})});};
+  // The form that asked for the minute goes away with its answer, so the keyboard goes to what it brought.
+  const waited=useRef(false);
+  useEffect(()=>{
+    if (!found || !waited.current) return;
+    waited.current=false;
+    goTo("pillars-title");
+  },[found]);
   const born=found?Number(found.birth.solar.slice(0,4)):year;
   return <section className="tool year-pane" aria-labelledby="pillars-title">
     <div className="year-heading"><h2 id="pillars-title" tabIndex={-1}>Bát Tự của bạn</h2>
       {found && <YearPick year={year} min={Math.max(1900,born)} max={Math.min(2100,born+119)} go={go} busy={busy}/>}</div>
-    <p>Cùng ngày giờ sinh, xem theo cách khác: tám chữ và năm hành. Bát Tự và Tử Vi là hai cách độc lập, trang không trộn kết quả của nhau.</p>
     {!found && !issue && <p role="status">Đang lập bốn trụ…</p>}
     {issue && <div><p role="alert">{issue.message}</p>
-      {needsMinute?<form className="tool-form" onSubmit={event=>{event.preventDefault(); go(year);}}>
+      {needsMinute?<form className="tool-form" onSubmit={event=>{event.preventDefault(); waited.current=true; go(year);}}>
         <label>Giờ phút sinh<input type="time" required value={local} onChange={event=>setLocal(event.currentTarget.value)}/></label>
         <button type="submit" className="primary">Lập bốn trụ</button></form>:
         <button type="button" className="plain" onClick={()=>go(year)}>Thử lại</button>}</div>}
     {found && <BatTuResult data={found} inside/>}
+    <p>Cùng ngày giờ sinh, xem theo cách khác: tám chữ và năm hành. Bát Tự và Tử Vi là hai cách độc lập, trang không trộn kết quả của nhau.</p>
   </section>;
 }

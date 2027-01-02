@@ -5,14 +5,15 @@ import {accountApi,aiNotice,purposes,type Consents,type Impact,
   type Profile,type ProfileDetail,type Purpose,type Receipt,type Sort} from "../lib/accounts";
 import {readSavedChart} from "../lib/chart";
 import {day,isoDay} from "../lib/format";
-import {chartPath,readChart} from "../lib/shop";
+import {stepFor,type ReadingBoard,type SubjectId} from "../lib/readings";
+import {chartPath,readChart,readSection,sectionName} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {goTo} from "./chart-overview";
 import {ChartReader} from "./chart-reader";
 import {GoogleLink} from "./google-link";
 import {LoadState,onReturn,useLoaded} from "./loaded";
 import {ProfileChat,type Draft} from "./profile-chat";
-import {ProfileReading} from "./profile-reading";
+import {ProfileReading,type Wanted} from "./profile-reading";
 import {ProfileTools} from "./profile-tools";
 import {PublicLink} from "./public-shell";
 import {ProfileReports} from "./report-block";
@@ -76,8 +77,8 @@ export function AccountConsents({sessionLost,quiet=false,children}:{sessionLost:
 }
 
 /** canSave is false until somebody has agreed to be stored. Then the button says both, and does both. */
-export function DraftClaim({previewId,suggestedName,sessionLost,canSave,agreed}:{
-  previewId:string;suggestedName:string;sessionLost:SessionLost;canSave:boolean;agreed:()=>void;
+export function DraftClaim({previewId,suggestedName,about,sessionLost,canSave,agreed}:{
+  previewId:string;suggestedName:string;about?:SubjectId|null;sessionLost:SessionLost;canSave:boolean;agreed:()=>void;
 }) {
   const [saved,setSaved]=useState("");
   const operation=useAccountOperation(sessionLost);
@@ -85,7 +86,8 @@ export function DraftClaim({previewId,suggestedName,sessionLost,canSave,agreed}:
     <h2>Lưu lá số này</h2>
     {saved?<>
       <p role="status">Đã lưu lá số.</p>
-      <p><PublicLink className="primary" href={chartPath(saved)}>Mở lá số đã lưu</PublicLink></p>
+      {about && <p><PublicLink className="primary" data-claim-next="" href={chartPath(saved,about)}>Đọc tiếp {sectionName(about)}</PublicLink></p>}
+      <p><PublicLink className={about?"":"primary"} href={chartPath(saved)}>Mở lá số đã lưu</PublicLink></p>
     </>:<form method="post" data-account-claim="" onSubmit={event=>{
         event.preventDefault();
         const name=String(new FormData(event.currentTarget).get("name")??"").trim();
@@ -127,12 +129,15 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
   const open=useAccountOperation(sessionLost);
   /** The chart an order leads back to. The address holds its ID alone, and only until it is closed. */
   const [named,setNamed]=useState(()=>readChart(location.search));
+  /** The part of it somebody came to read. */
+  const [about,setAbout]=useState(()=>readSection(location.search));
   const shown=detail!==null || named!=="";
   const left=useRef(false);
   const closeDetail=useCallback(()=>{
     left.current=true;
     setDetail(null);
     setNamed("");
+    setAbout(null);
     if (location.search) history.replaceState(null,"",location.pathname);
   },[]);
   const arrive=useCallback((found:ProfileDetail)=>{
@@ -141,10 +146,11 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
   },[]);
   const seen=detail?.id;
   useEffect(()=>{
-    if (seen) goTo("profile-title");
+    // Whoever came for an article is led to it by the articles themselves.
+    if (seen) goTo(about?"reading-title":"profile-title");
     else if (left.current) goTo("library-title");
     left.current=false;
-  },[seen,named]);
+  },[seen,named,about]);
 
   function changeFilters(next:Filter) {
     setDetail(null);
@@ -195,6 +201,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
               onClick={()=>{
                 setDetail(null);
                 setNamed("");
+                setAbout(null);
                 void open.run(signal=>accountApi.profile(profile.id,signal),setDetail);
               }}>Mở</button>
           </li>)}
@@ -213,7 +220,7 @@ export function AccountLibrary({sessionLost,agreement}:{sessionLost:SessionLost;
     </section>
     {named && <NamedChart id={named} found={arrive} close={closeDetail} sessionLost={sessionLost}/>}
     {detail && <ProfilePanel key={detail.id} initial={detail} sessionLost={sessionLost} close={closeDetail}
-      agreement={agreement}
+      agreement={agreement} first={about}
       onRename={profile=>{setDetail({...detail,...profile});refresh();}}
       onDelete={value=>{
         setReceipt(value);
@@ -255,7 +262,7 @@ function DeletionReceipt({initial,sessionLost}:{initial:Receipt;sessionLost:Sess
   </section>;
 }
 
-function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{initial:ProfileDetail;
+function ProfilePanel({initial,first,sessionLost,close,agreement,onRename,onDelete}:{initial:ProfileDetail;first:SubjectId|null;
   sessionLost:SessionLost;close:()=>void;agreement:Agreement;onRename:(profile:Profile)=>void;
   onDelete:(receipt:Receipt)=>void}) {
   const [action,setAction]=useState<"rename"|"group"|"share"|"export"|"delete"|null>(null);
@@ -264,6 +271,13 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
   const [offer,setOffer]=useState<Draft|null>(null);
   const operation=useAccountOperation(sessionLost);
   const chart=readSavedChart(initial.chart);
+  const [wanted,setWanted]=useState<Wanted|null>(()=>first && {about:first,turn:1});
+  /** What the articles know, for the chart beside them. Null until they know it. */
+  const [board,setBoard]=useState<ReadingBoard|null>(null);
+  const read=(about:SubjectId)=>{
+    setWanted(last=>({about,turn:(last?.turn??0)+1}));
+    goTo("reading-title");
+  };
 
   function begin(next:typeof action) {
     setAction(next);
@@ -370,8 +384,9 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
       source={{saved:initial.id,sessionLost,ask:next=>{setOffer(next);goTo("chat-title");}}}
       identity={{nickname:initial.name,birth:day(initial.birth_date)}}
+      toReading={read} articleOf={palace=>board && stepFor(board,palace).kind}
       reading={<>
-        <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}
+        <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement} wanted={wanted} onBoard={setBoard}
           toChat={next=>{setOffer(next);goTo("chat-title");}}/>
         <ProfileReports profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>
       </>}

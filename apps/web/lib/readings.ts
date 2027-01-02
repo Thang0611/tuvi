@@ -192,6 +192,26 @@ export const ownText=({statements,own,coverage}:Pick<PalaceChoice,"statements"|"
   :own?`Trong ${statements} căn cứ có ${own} điều riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
   :"Chưa có căn cứ nào riêng cho bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
 export const isPending=(state:ReadingState)=>state==="queued" || state==="running";
+/** What somebody can do next who wants to read about one subject. An article that is there comes first, also while another
+ *  one is on its way. failed carries the last try. */
+export type Step={kind:"read"|"wait"|"write"|"failed"|"locked"|"missing";item:ReadingSummary|null};
+export function stepFor({items,shop,palaces,topics}:Pick<ReadingBoard,"items"|"shop"|"palaces"|"topics">,about:SubjectId):Step {
+  const enough=[...palaces,...topics].some(item=>item.id===about && item.enough);
+  if (shop && !shop.open.includes(about)) return {kind:enough?"locked":"missing",item:null};
+  const mine=items.filter(item=>item.palace===about);
+  const ready=mine.find(item=>item.state==="ready"),going=mine.find(item=>isPending(item.state));
+  if (ready) return {kind:"read",item:ready};
+  if (going) return {kind:"wait",item:going};
+  if (!enough) return {kind:"missing",item:null};
+  return mine[0]?{kind:"failed",item:mine[0]}:{kind:"write",item:null};
+}
+/** The palaces beside one in the ring of twelve. A topic has none. */
+export function besides(about:SubjectId):{before:PalaceId;after:PalaceId}|null {
+  const at=palaces.findIndex(item=>item===about);
+  return at<0?null:{before:palaces[(at+11)%12]!,after:palaces[(at+1)%12]!};
+}
+/** Tật Ách is never sold by itself and never asked about: it comes along with the whole chart. */
+export const silent:SubjectId="tat_ach";
 export const progressText=(state:ReadingState)=>state==="queued"?"Bài đang chờ tới lượt…":
   "Mô hình đang viết. Máy kiểm căn cứ và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
 /** Code checks IDs, names and words. A second model reads for sense, and it is no expert. */

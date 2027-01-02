@@ -188,6 +188,7 @@ def exercise_readings(
     essay = f"SELECT id FROM tuvi.readings WHERE profile_id='{profile}' AND palace='tat_ach'"
     shown = guest.request("GET", f"/v1/readings/{sql(essay)}", 200)
     assert shown["article"]["version"] == 2 and shown["sources"] == []
+    phase("reading-guest")
     settings(boss, prompt="cung-2")
 
     # A withdrawn book is gone from the next request on, from old articles as well.

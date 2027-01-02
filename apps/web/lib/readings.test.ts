@@ -4,8 +4,8 @@ import board from "../../../contracts/examples/readings.json" with {type:"json"}
 import sample from "../../../contracts/examples/reading.json" with {type:"json"};
 import essaySample from "../../../contracts/examples/essay.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
-import {amountText,askKey,checkedText,isLate,isPending,kept,limitText,ownText,palaceText,progressText,readText,readingClient,
-  RefusedError,reworded,soldRefusals,stopText,subjectText,turnsText,unavailableText,type Article,type Essay,type Reading,
+import {amountText,askKey,besides,checkedText,isLate,isPending,kept,limitText,ownText,palaceText,progressText,readText,readingClient,
+  RefusedError,reworded,soldRefusals,stepFor,stopText,subjectText,turnsText,unavailableText,type Article,type Essay,type Reading,
   type ReadingBoard} from "./readings.ts";
 
 const reading=sample as unknown as Reading & {article:Article};
@@ -242,4 +242,30 @@ test("FR-60 speaks of what was bought, never of free turns, where sections are s
   assert.equal(reworded(other,soldRefusals),other);
   const lost=new TypeError("offline");
   assert.equal(reworded(lost,soldRefusals),lost);
+});
+
+test("FR-31 says what comes next for a palace: the article that is there before anything else",()=>{
+  const item=(state:string,created_at:string,palace="tat_ach")=>({...desk.items[0]!,id:profile,palace,state,created_at,
+    reason:state==="needs_review"?"failed_check":null}) as ReadingBoard["items"][number];
+  const about=(items:ReadingBoard["items"],shop:ReadingBoard["shop"]=null,enough=true)=>stepFor({items,shop,topics:desk.topics,
+    palaces:desk.palaces.map(one=>({...one,enough:one.id==="tat_ach"?enough:one.enough}))},"tat_ach");
+  const old=item("ready","2027-01-01T00:00:00Z"),next=item("running","2027-01-02T00:00:00Z"),bad=item("needs_review","2027-01-02T00:00:00Z");
+  assert.deepEqual(about([next,old]),{kind:"read",item:old});
+  assert.deepEqual(about([next]),{kind:"wait",item:next});
+  assert.deepEqual(about([bad]),{kind:"failed",item:bad});
+  assert.deepEqual(about([bad,old]),{kind:"read",item:old});
+  // Another palace's article is no answer.
+  assert.deepEqual(about([item("ready","2027-01-01T00:00:00Z","menh")]),{kind:"write",item:null});
+  assert.deepEqual(about([],null,false),{kind:"missing",item:null});
+  // Where parts are sold, a closed one is closed whatever was written before.
+  const shop={mode:"open" as const,open:[] as string[],balance:0} as unknown as NonNullable<ReadingBoard["shop"]>;
+  assert.deepEqual(about([old],shop),{kind:"locked",item:null});
+  assert.deepEqual(about([],shop,false),{kind:"missing",item:null});
+  assert.deepEqual(about([old],{...shop,open:["tat_ach"]}),{kind:"read",item:old});
+});
+
+test("FR-31 goes round the twelve palaces both ways",()=>{
+  assert.deepEqual(besides("menh"),{before:"huynh_de",after:"phu_mau"});
+  assert.deepEqual(besides("tat_ach"),{before:"thien_di",after:"tai_bach"});
+  assert.equal(besides("cong_viec"),null);
 });

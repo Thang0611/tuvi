@@ -41,7 +41,8 @@ export function ProfileChat({profile,agreement,sessionLost,offer=null}:{
   const [offered,setOffered]=useState(offer);
   if (offer!==offered) {
     setOffered(offer);
-    if (offer) setDraft(offer);
+    // Without words of its own an offer only says what it is about. What was typed stays.
+    if (offer) setDraft(offer.text?offer:{...draft,about:offer.about});
   }
   useEffect(()=>{
     kept=null;
