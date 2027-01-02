@@ -11,14 +11,18 @@
 .home-price strong { color: var(--ink); font: bold 1.25rem/1.35 var(--serif); font-variant-numeric: tabular-nums }
 .public .home-offers li > a { justify-content: center; padding-inline: 14px; border: 1px solid var(--teal); border-radius: 10px }
 .public .home-offers li > a:hover { background: #e8f1ed }
-.home-article {
-  display: grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap: 24px clamp(24px,5vw,64px); margin-top: 20px;
-  padding: clamp(18px,3vw,36px); background: #fffefa; border: 1px solid var(--line); border-radius: 4px
+.home-article { display: grid; gap: 0 clamp(32px,6vw,80px); margin-top: 20px; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.home-article article { padding-block: 20px; border-top: 2px solid var(--teal) }
+.home-article p { margin-top: 12px; color: var(--ink); font-size: 1.06rem; line-height: 1.7 }
+.home-article summary { min-height: 44px; margin-top: 8px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }
+.home-article details p { margin-top: 0 }
+.home-questions { margin-top: 16px; padding: 0 }
+.home-questions li {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 24px; padding: 14px 0;
+  border-top: 1px solid var(--line)
 }
-.home-article > div:first-child > p { margin-top: 12px; color: var(--ink); font-size: 1.06rem; line-height: 1.7 }
-.home-basis h4 { margin: 0 0 10px; color: var(--muted); font-size: .95rem }
-.home-basis blockquote { margin: 0; font: 1.06rem/1.6 var(--serif) }
-.home-basis p { margin: 6px 0 18px; font-size: .92rem }
+.home-questions span { font: 1.25rem/1.4 var(--serif); color: var(--ink) }
+.home-questions small { margin: 0; font-size: .94rem }
 .home-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding: 0 }
 .home-tools li { display: block; padding: 0; border: 0 }
 .public .home-tools a { padding-inline: 16px; border: 1px solid #a4b5ae; border-radius: 8px; background: #fffefa }

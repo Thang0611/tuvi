@@ -1,0 +1,603 @@
+# Chính tinh ở mười cung ngoài Quan Lộc và Tật Ách. ten: tên ý. sang: khi sao miếu, vượng, đắc.
+# toi: khi sao bình hòa hay hãm. Lời của dự án, không chép sách.
+[tu_vi]
+net = "tự trọng, muốn nắm phần quyết định và đã nhận thì gánh tới cùng"
+[tu_vi.menh]
+ten = "Quen đứng mũi chịu sào"
+sang = "Bạn có dáng của người gánh việc: gặp lúc rối, người khác tự nhiên quay sang hỏi ý bạn. Bạn làm tốt nhất khi được quyết và được tôn trọng, và xuống sức nhanh khi bị kiểm soát từng bước."
+toi = "Bạn mang lòng tự trọng cao hơn vị trí mình đang có, nên dễ thấy ấm ức khi ý mình không được hỏi tới. Có một hai người giỏi đứng cạnh và nói thẳng với bạn thì bạn đi xa hơn hẳn."
+[tu_vi.phu_mau]
+ten = "Cha mẹ đặt chuẩn cao"
+sang = "Cha mẹ hay người trên của bạn có uy, giữ nếp và kỳ vọng rõ ràng. Bạn nhận được chỗ dựa vững, đổi lại phải học cách xin được tự quyết mà không thành cãi lời."
+toi = "Trong nhà có người muốn giữ tiếng nói cuối cùng, và bạn nhiều khi làm theo cho yên. Nói sớm điều mình muốn, lúc chuyện còn nhỏ, sẽ dễ hơn đợi đến lúc phải chọn."
+[tu_vi.phuc_duc]
+ten = "Nếp nhà coi trọng thể diện"
+sang = "Gia đình để lại cho bạn một nếp sống có chuẩn mực và một cái nền vững để quay về. Bạn yên lòng nhất khi thấy mình sống xứng với những gì đã được dạy."
+toi = "Bạn khó nghỉ thật sự vì trong đầu luôn có một chuẩn phải giữ. Cho phép mình được xuề xòa ở một chỗ, với một vài người, là cách bạn lấy lại sức nhanh nhất."
+[tu_vi.dien_trach]
+ten = "Cần một chỗ của riêng mình"
+sang = "Bạn hợp với nơi ở đàng hoàng, có trật tự, và có khả năng gây dựng được chỗ ấy theo ý mình. Khi nhà cửa ổn, bạn làm việc gì cũng chắc tay hơn."
+toi = "Bạn đặt yêu cầu về nhà cửa cao hơn điều kiện lúc đó nên hay chưa vừa ý. Chọn một góc làm cho thật đúng ý trước rồi mở rộng dần sẽ đỡ mệt hơn là chờ đủ hết."
+[tu_vi.no_boc]
+ten = "Bạn bè có người giỏi hơn mình"
+sang = "Quanh bạn thường có người có vị trí, có chủ kiến và giúp được việc lớn. Họ không thích bị sai bảo, nên rủ họ cùng quyết thì được việc hơn là nhờ làm hộ."
+toi = "Bạn dễ gặp cộng sự muốn làm chủ hơn là làm cùng. Chia rõ ai quyết việc gì ngay từ đầu giúp tránh cảnh hai người cùng cầm lái."
+[tu_vi.thien_di]
+ten = "Ra ngoài được nể"
+sang = "Ra ngoài bạn có phong thái khiến người lạ tin và giao việc. Đi xa hay đổi môi trường thường mở cho bạn vị trí tốt hơn là thu mình ở chỗ cũ."
+toi = "Bước vào nơi mới, bạn hay giữ vẻ cứng cáp nên người khác ngại bắt chuyện. Mở lời trước một câu nhẹ nhàng là đủ để họ thấy bạn dễ gần hơn vẻ ngoài."
+[tu_vi.tai_bach]
+ten = "Tiền đi cùng vị trí"
+sang = "Tiền đến với bạn khi bạn giữ phần chịu trách nhiệm, không phải khi làm thêm việc vặt. Bạn tiêu có phong độ, và giữ được nếu có một khoản đặt riêng không đụng tới."
+toi = "Bạn dễ chi để giữ thể diện: mời trước, nhận phần hơn, chọn đồ tốt hơn mức cần. Đặt sẵn một mức cho khoản xã giao sẽ giữ lại được nhiều hơn bạn nghĩ."
+[tu_vi.tu_tuc]
+ten = "Dạy bằng sự nghiêm mà thương"
+sang = "Bạn kỳ vọng ở con hay học trò và cho chúng điều kiện đàng hoàng để lớn. Lớp sau dễ có chí, có tự trọng, và cần được giao việc thật chứ không chỉ được khen."
+toi = "Bạn hay quyết hộ vì sợ chúng sai. Để chúng tự chọn ở những việc sai cũng không sao thì tới việc lớn chúng mới chịu nghe bạn."
+[tu_vi.phu_the]
+ten = "Bạn đời có chính kiến"
+sang = "Bạn hợp với người đàng hoàng, có năng lực và không dễ bị dắt đi. Hai người bền khi mỗi bên có một phần được toàn quyền, thay vì hỏi nhau từng chuyện."
+toi = "Cả hai đều muốn được nhường nên chuyện nhỏ dễ thành chuyện ai đúng. Người nào xuống giọng trước không thua; với hai bạn, đó là người giữ được nhà."
+[tu_vi.huynh_de]
+ten = "Có người đứng ra lo"
+sang = "Trong anh chị em có người đủ sức đứng ra gánh việc chung, và người ấy có khi chính là bạn. Anh chị em nể nhau nhiều hơn là thân mật."
+toi = "Việc chung trong nhà dễ kẹt ở chỗ ai là người quyết. Thống nhất một người chốt cho từng việc thì đỡ mất lòng."
+
+[liem_trinh]
+net = "thẳng, giữ nguyên tắc và quyết liệt khi thấy điều không đúng"
+[liem_trinh.menh]
+ten = "Thẳng và có lằn ranh"
+sang = "Bạn có lằn ranh rõ: được thì làm hết mình, không được thì nói ngay. Người làm việc nghiêm túc quý bạn ở chỗ đó, và bạn chịu được áp lực lâu hơn vẻ ngoài."
+toi = "Bạn nóng với điều trái ý và đã giận thì khó quay lại. Chừa một đêm trước khi trả lời chuyện làm mình bực giúp bạn giữ được cái thẳng mà không mất người."
+[liem_trinh.phu_mau]
+ten = "Nhà có phép tắc"
+sang = "Cha mẹ hay người dạy bạn nghiêm và công bằng, thưởng phạt rõ. Bạn học được kỷ luật từ sớm, và nhờ đó người trên dễ tin bạn."
+toi = "Bạn và người lớn trong nhà đều thẳng tính nên nói vài câu là căng. Việc khó nói, nhắn hay viết ra trước rồi mới ngồi lại thường êm hơn."
+[liem_trinh.phuc_duc]
+ten = "Yên lòng khi sống đúng"
+sang = "Bạn thấy nhẹ người khi mọi thứ rõ ràng và mình không nợ ai điều gì. Dọn dẹp, sắp xếp, làm cho xong một việc dở là cách nghỉ rất hợp với bạn."
+toi = "Bạn khó tha cho mình và cho người khác, nên đầu óc hay quay lại chuyện cũ. Tập thể dục ra mồ hôi giúp bạn gỡ cơn bực nhanh hơn ngồi nghĩ."
+[liem_trinh.dien_trach]
+ten = "Nhà phải ra nhà"
+sang = "Bạn giữ nhà có kỷ luật: đồ có chỗ, việc có người lo. Tự tay sửa sang, gây dựng dần thì được chỗ ở bền và đúng ý."
+toi = "Giấy tờ, ranh giới và chuyện láng giềng là chỗ bạn hay bực. Rõ bằng chữ ngay từ đầu thì sau này đỡ phải nói lại."
+[liem_trinh.no_boc]
+ten = "Ít bạn nhưng chắc"
+sang = "Bạn chọn bạn theo cách họ cư xử lúc có việc, không theo lời hay. Vì vậy vòng tròn không rộng nhưng khi cần là gọi được."
+toi = "Bạn dễ gặp người làm cùng cứng đầu, hai bên không ai chịu nhường. Nói với nhau bằng việc đã làm và con số, đừng nói bằng thái độ."
+[liem_trinh.thien_di]
+ten = "Ra ngoài giữ mình"
+sang = "Ở ngoài bạn nghiêm, làm đúng lời và được giao những việc cần người tin cậy. Nơi có luật lệ rõ hợp với bạn hơn nơi cả nể nhau."
+toi = "Ra ngoài bạn dễ va với người làm ăn không đàng hoàng. Việc nào thấy mập mờ từ đầu thì bước lui sớm, đừng cố sửa họ."
+[liem_trinh.tai_bach]
+ten = "Tiền sạch, tiêu dứt khoát"
+sang = "Bạn kiếm được nhờ làm đến nơi và dám nhận việc khó. Tiền ra tiền vào rạch ròi, ít khi để lẫn với tình cảm."
+toi = "Bạn hay chi mạnh lúc đang bực hoặc đang muốn chứng tỏ. Khoản nào quá mức thường ngày thì để qua hôm sau mới quyết."
+[liem_trinh.tu_tuc]
+ten = "Rèn nhiều hơn chiều"
+sang = "Bạn dạy bằng nguyên tắc và làm gương, nên lớp sau cứng cáp, tự lập sớm. Một lời khen đúng lúc của bạn có giá trị hơn mười lời nhắc."
+toi = "Bạn khắt khe vì thương, nhưng trẻ chỉ nghe thấy phần khắt khe. Nói ra phần thương thành lời, chúng sẽ bớt thủ thế."
+[liem_trinh.phu_the]
+ten = "Yêu là phải rõ ràng"
+sang = "Bạn hợp người thẳng thắn, đã hứa là giữ. Hai người hiểu nhau nhanh nhờ nói thật, kể cả khi lời thật hơi khó nghe."
+toi = "Tình cảm của bạn có lúc rất nồng, có lúc rất lạnh vì không ai chịu nói trước. Hẹn nhau một lúc trong tuần để nói chuyện khó thì bớt được những trận bùng lên."
+[liem_trinh.huynh_de]
+ten = "Thương nhưng không dễ dãi"
+sang = "Anh chị em giúp nhau bằng việc làm, ít lời ngọt. Chuyện tiền bạc và phần việc rạch ròi thì tình cảm bền."
+toi = "Anh em dễ giận nhau vì một chuyện công bằng hay không công bằng. Giải quyết đúng chuyện đó, đừng kéo chuyện cũ vào."
+
+[thien_dong]
+net = "hiền, dễ thích nghi, thích mới mẻ và chóng chán khi việc lặp lại"
+[thien_dong.menh]
+ten = "Mềm mà biết xoay"
+sang = "Bạn dễ chịu, biết nhường và thích nghi nhanh, nên vào đâu cũng ở được. Cái vui là động lực thật của bạn: việc có chút mới mẻ thì bạn làm rất bền."
+toi = "Bạn bắt đầu nhiều hơn kết thúc, và đổi ý khi hết hứng. Chia việc dài thành đoạn ngắn có phần thưởng nhỏ hợp với bạn hơn là tự ép kỷ luật."
+[thien_dong.phu_mau]
+ten = "Cha mẹ hiền, ít ép"
+sang = "Cha mẹ hay người trên của bạn dễ tính, cho bạn thử và cho bạn sai. Bạn thân với họ kiểu bạn bè hơn là kiểu trên dưới."
+toi = "Người lớn trong nhà thay đổi ý luôn nên bạn khó biết đâu là điều họ thật sự muốn. Hỏi lại một câu cho chắc đỡ hơn đoán ý rồi hờn."
+[thien_dong.phuc_duc]
+ten = "Biết tự làm mình vui"
+sang = "Bạn có khả năng tìm niềm vui trong chuyện nhỏ: bữa ăn ngon, một chuyến đi ngắn, vài người bạn cũ. Nhờ vậy buồn của bạn hiếm khi kéo dài."
+toi = "Bạn hay trốn chuyện khó bằng cách nghỉ thêm một chút, rồi lại áy náy vì đã nghỉ. Làm xong một việc nhỏ trước rồi nghỉ thì nghỉ mới thấy đã."
+[thien_dong.dien_trach]
+ten = "Nhà là chỗ để thở"
+sang = "Bạn cần một nơi ở thoải mái hơn là sang trọng, và đổi chỗ ở không làm bạn sợ. Mỗi lần dời thường hợp với mình hơn lần trước."
+toi = "Bạn hay muốn đổi chỗ ở hay đổi cách bày khi trong lòng không yên. Trước khi dời, hỏi xem mình đang chán căn nhà hay chán chuyện khác."
+[thien_dong.no_boc]
+ten = "Bạn vui nhiều, bạn việc chọn kỹ"
+sang = "Bạn dễ kết thân, và bạn bè đến với bạn vì thấy thoải mái. Rủ họ làm những việc nhẹ, có tính sáng tạo thì rất trôi."
+toi = "Bạn bè đến đi theo mùa, hứa rồi quên. Việc cần đúng hẹn thì giao cho người đã từng đúng hẹn, đừng giao theo mức thân."
+[thien_dong.thien_di]
+ten = "Hợp đi, hợp đổi"
+sang = "Ra ngoài bạn dễ gây thiện cảm và hòa vào nhóm mới rất nhanh. Việc có đi lại, gặp người, đổi cảnh làm bạn tươi lên."
+toi = "Ở nơi mới bạn hay xuôi theo người khác rồi mới thấy không hợp. Tự đặt trước một điều mình không đổi sẽ giúp bạn không bị cuốn."
+[thien_dong.tai_bach]
+ten = "Tiền đến nhiều ngả"
+sang = "Bạn kiếm được bằng nhiều nguồn nhỏ hơn một nguồn lớn, và hay gặp may ở việc mình làm vì thích. Tiền nhỏ gom đều hợp với bạn hơn cú lớn."
+toi = "Tiền của bạn vơi vì những khoản vui nhỏ mà nhiều. Không cần cấm, chỉ cần để riêng một phần cho vui và hết phần đó thì dừng."
+[thien_dong.tu_tuc]
+ten = "Chơi cùng rồi mới dạy"
+sang = "Bạn gần được trẻ vì biết chơi và biết nghe. Lớp sau kể chuyện thật với bạn, điều mà nhiều người lớn không có được."
+toi = "Bạn chiều rồi lại siết nên trẻ không biết đâu là giới hạn. Ba quy tắc ít mà giữ được hơn hẳn mười quy tắc thay đổi."
+[thien_dong.phu_the]
+ten = "Cần được dỗ dành"
+sang = "Bạn hợp người hiền, biết đùa và cùng thích những niềm vui nhỏ. Hai người giữ lửa bằng việc làm chuyện mới cùng nhau hơn là bằng lời hứa lớn."
+toi = "Hai người dễ tránh chuyện khó cho yên cửa nhà, rồi nó lớn dần. Nói chuyện lúc đang vui, đừng đợi lúc đã giận."
+[thien_dong.huynh_de]
+ten = "Anh em vui là chính"
+sang = "Anh chị em của bạn hòa, dễ bỏ qua, gặp nhau là vui. Nhờ nhau việc nhẹ thì tốt, việc nặng nên phân rõ từng phần."
+toi = "Anh chị em mỗi người một hướng và hay đổi kế hoạch chung. Chốt ngày giờ và phần việc bằng tin nhắn thì đỡ trông nhau."
+
+[vu_khuc]
+net = "quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm"
+[vu_khuc.menh]
+ten = "Làm trước, nói sau"
+sang = "Bạn quyết nhanh và đo mọi thứ bằng kết quả. Lúc người khác còn bàn, bạn đã làm xong phần đầu, và người ta tin bạn vì điều đó."
+toi = "Bạn cứng ở chỗ nên mềm, và ôm việc vì thấy nói ra còn mệt hơn làm. Nói trước một câu lý do khi từ chối hay khi quyết sẽ bớt được nhiều hiểu lầm."
+[vu_khuc.phu_mau]
+ten = "Thương bằng việc làm"
+sang = "Cha mẹ bạn lo bằng hành động và tiền bạc hơn là lời nói. Hiểu cách thương ấy, bạn sẽ thấy mình được lo nhiều hơn mình tưởng."
+toi = "Hai bên ít nói nên khoảng lặng dài dần. Một việc làm chung, như sửa đồ hay đi chợ, dễ kéo gần lại hơn là một cuộc nói chuyện nghiêm túc."
+[vu_khuc.phuc_duc]
+ten = "Yên khi mình tự lo được"
+sang = "Bạn thấy lòng yên khi có dự phòng và không phải nhờ vả ai. Cái nền ấy do chính bạn dựng, và nó vững thật."
+toi = "Bạn khó nghỉ vì thấy nghỉ là phí. Xếp giờ nghỉ vào lịch như một việc phải xong thì bạn mới chịu nghỉ."
+[vu_khuc.dien_trach]
+ten = "Tự tay gây dựng"
+sang = "Bạn có khiếu tính toán chuyện nhà cửa và gây dựng được bằng sức mình. Nhà của bạn gọn, chắc, ít thứ thừa."
+toi = "Bạn lo cho nhà bằng tiền và công nhưng quên phần ấm áp. Một bữa ăn đủ người có khi đáng hơn một món đồ mới."
+[vu_khuc.no_boc]
+ten = "Chơi với người được việc"
+sang = "Quanh bạn có người giỏi việc, giỏi tiền, nói là làm. Quan hệ bền nhờ sòng phẳng, và bạn cũng thích như vậy."
+toi = "Bạn dễ đánh giá người khác qua hiệu quả nên họ thấy bạn khô. Hỏi thăm một câu ngoài việc giúp họ ở lại với bạn lâu hơn."
+[vu_khuc.thien_di]
+ten = "Ra ngoài là để làm"
+sang = "Ra ngoài bạn đi thẳng vào việc và được nể vì dứt khoát. Đi xa để nhận phần việc khó thường đem lại kết quả rõ."
+toi = "Ở chỗ lạ bạn dễ bị coi là lạnh. Nói trước rằng mình quen đi thẳng vào việc, người ta sẽ hiểu khác đi."
+[vu_khuc.tai_bach]
+ten = "Có tay giữ tiền"
+sang = "Tiền bạc là chỗ bạn vững nhất: biết tính, biết chốt và chịu khó tích lũy. Cái bạn cần là một mục đích rõ để đồng tiền giữ được có chỗ đi."
+toi = "Bạn kiếm bằng sức, đến nhanh mà giữ vất vả. Tiêu chậm lại một nhịp sau mỗi khoản thu lớn là chỗ bạn giữ được nhiều nhất."
+[vu_khuc.tu_tuc]
+ten = "Dạy tự đứng vững"
+sang = "Bạn dạy lớp sau tự lo, tự chịu trách nhiệm, và chúng cứng cáp thật. Chúng nhớ những gì bạn làm cho, dù bạn ít nói."
+toi = "Bạn đưa giải pháp khi trẻ chỉ muốn được nghe. Hỏi con cần nghe hay cần giúp trước khi trả lời sẽ thay đổi hẳn câu chuyện."
+[vu_khuc.phu_the]
+ten = "Nghĩa nhiều hơn lời"
+sang = "Bạn hợp người tháo vát, tự lập, cùng xây được một thứ cụ thể. Hai người thương nhau qua việc cùng gánh, không qua lời ngọt."
+toi = "Hai người mạnh ở cạnh nhau dễ thành hai người làm việc chung nhà. Giữ một buổi không nói chuyện tiền và việc thì tình cảm mới có chỗ thở."
+[vu_khuc.huynh_de]
+ten = "Anh em sòng phẳng"
+sang = "Anh chị em giúp nhau thiết thực, nhất là lúc cần tiền hay cần người. Rõ vay trả thì giữ được lâu."
+toi = "Anh chị em ít gặp, mỗi người tự lo. Một cuộc gọi không vì việc gì cả có ích hơn bạn nghĩ."
+
+[thai_duong]
+net = "rộng lòng, trọng danh dự và hay lo cho người khác trước mình"
+[thai_duong.menh]
+ten = "Sáng cho người khác nhờ"
+sang = "Bạn rộng lòng, thẳng và thích làm điều có ích cho nhiều người. Được thấy mình có ích là bạn khỏe, còn việc chỉ lợi riêng mình lại khiến bạn mau nản."
+toi = "Bạn làm nhiều hơn phần mình được thấy, rồi buồn vì không ai nhắc. Kể ra việc mình đã làm, đúng lúc và đúng người, không phải là khoe."
+[thai_duong.phu_mau]
+ten = "Có người lớn để noi theo"
+sang = "Cha hay một người lớn trong nhà có tiếng nói, sống vì người khác và để lại cho bạn tấm gương rõ. Bạn được khuyến khích hơn là bị ép."
+toi = "Người lớn bận việc thiên hạ nên phần dành cho bạn có lúc thiếu. Bạn hỏi thẳng, họ sẽ dành; đợi họ nhận ra thì lâu."
+[thai_duong.phuc_duc]
+ten = "Vui vì thấy mình có ích"
+sang = "Bạn lấy lại sức khi được ra ngoài, gặp người và giúp được ai đó. Ở yên một chỗ quá lâu làm bạn xuống tinh thần."
+toi = "Bạn cho đi đến lúc cạn rồi mới biết mệt. Giữ một buổi trong tuần không nhận việc của ai là cách nạp lại hợp nhất."
+[thai_duong.dien_trach]
+ten = "Nhà mở cửa đón người"
+sang = "Nhà bạn hợp nơi thoáng, nhiều ánh sáng, người ra vào đông vui. Bạn gây dựng được và cũng sẵn lòng chia chỗ cho người thân."
+toi = "Bạn lo cho nhà chung nhiều hơn phần của riêng mình. Ghi rõ phần nào là của bạn, kể cả với người thân, để sau này không khó nói."
+[thai_duong.no_boc]
+ten = "Bạn bè đàng hoàng"
+sang = "Bạn có bạn tốt, rộng rãi, nói được chuyện lớn. Họ giúp bạn về danh tiếng và cơ hội nhiều hơn về tiền."
+toi = "Bạn giúp người nhiều hơn được giúp lại. Chọn lại vài người bạn biết hỏi han mình, và bớt phần còn lại mà không áy náy."
+[thai_duong.thien_di]
+ten = "Ra ngoài thì sáng"
+sang = "Ra ngoài bạn nổi bật, ăn nói đàng hoàng và được nhiều người biết. Chỗ đông, chỗ công khai hợp với bạn hơn làm việc sau lưng."
+toi = "Ở nơi lạ bạn phải làm nhiều hơn mới được nhìn nhận. Chọn một người có tiếng nói để họ biết việc bạn làm, đường sẽ ngắn lại."
+[thai_duong.tai_bach]
+ten = "Danh trước, tiền sau"
+sang = "Tiền đến với bạn sau uy tín: làm tốt, có tiếng, rồi người ta tìm đến. Bạn rộng tay, nên phần để dành cần được tách ra trước."
+toi = "Bạn hay nhận ít hơn công mình bỏ ra vì ngại nói giá. Nói giá trước khi làm, một lần thôi, là thay đổi đáng giá nhất."
+[thai_duong.tu_tuc]
+ten = "Cho con thấy rộng"
+sang = "Bạn mở đường cho lớp sau bằng sự khuyến khích và tấm gương. Chúng có chí và dễ tự hào về bạn."
+toi = "Bạn bận lo việc lớn nên trẻ thấy thiếu những lúc nhỏ. Mười phút mỗi tối có mặt thật sự đáng hơn một món quà lớn."
+[thai_duong.phu_the]
+ten = "Người bạn đời có lòng"
+sang = "Bạn hợp người rộng lượng, sống có trách nhiệm và được người ngoài quý. Cùng hướng tới một việc có ích thì hai người rất gắn."
+toi = "Một trong hai người lo cho thiên hạ nhiều hơn cho nhà. Nói rõ tuần này nhà cần gì, đừng để người kia đoán."
+[thai_duong.huynh_de]
+ten = "Có người lo cho cả nhà"
+sang = "Trong anh chị em có người rộng rãi, đứng ra lo và được cả nhà trông cậy. Được nhờ thì cũng nên hỏi xem người ấy có mệt không."
+toi = "Việc nhà dồn vào người dễ tính nhất, và người ấy có khi là bạn. Chia theo việc cụ thể, đừng chia theo lòng tốt."
+
+[thien_co]
+net = "nghĩ nhanh, tính trước nhiều đường và khó ngồi yên với một cách làm"
+[thien_co.menh]
+ten = "Đầu óc luôn chạy trước"
+sang = "Bạn thấy trước nhiều đường và tìm ra lối khác khi người ta bí. Việc cần tính toán, sắp xếp, sửa cho gọn là chỗ bạn hơn người."
+toi = "Bạn nghĩ quá nhiều cho một việc vừa tầm, rồi đổi kế hoạch khi đang làm dở. Đặt trước lúc nào thì thôi tính và bắt tay làm sẽ giúp bạn nhẹ đầu."
+[thien_co.phu_mau]
+ten = "Người lớn hay tính xa"
+sang = "Cha mẹ bạn khéo, tính xa và dạy bạn cách suy nghĩ. Hai bên nói chuyện được với nhau bằng lý lẽ."
+toi = "Người lớn lo xa nên hỏi han kỹ, bạn nghe thành soi xét. Báo trước một hai điều họ hay lo, họ sẽ hỏi ít đi."
+[thien_co.phuc_duc]
+ten = "Cần việc cho đầu óc nghỉ"
+sang = "Bạn nghỉ bằng cách đổi việc cho đầu óc: đọc, học thứ mới, tháo lắp một món đồ. Nằm không lại khiến bạn nghĩ nhiều hơn."
+toi = "Đầu bạn khó tắt, nhất là về đêm. Viết hết việc đang nghĩ ra giấy trước khi ngủ là thói quen đáng giữ nhất."
+[thien_co.dien_trach]
+ten = "Nhà hay sửa, hay đổi"
+sang = "Bạn thích cải tiến chỗ ở và làm khéo: góc nhỏ cũng thành tiện. Đổi nhà với bạn là dịp để sắp lại cuộc sống."
+toi = "Bạn hay dời, hay sửa khi chưa nghĩ xong. Ở với một phương án đủ lâu trước khi bắt tay sẽ đỡ tốn công làm lại."
+[thien_co.no_boc]
+ten = "Bạn bè lanh và hay đổi"
+sang = "Quanh bạn có người nhanh trí, nhiều ý tưởng, nói chuyện không chán. Họ hợp để bàn cách làm và mở hướng."
+toi = "Người làm cùng đổi luôn nên bạn phải chỉ lại từ đầu. Viết quy trình ra một lần sẽ đỡ cho bạn về sau."
+[thien_co.thien_di]
+ten = "Ra ngoài biết xoay"
+sang = "Ra ngoài bạn nắm tình hình nhanh và xoay được khi kế hoạch hỏng. Việc có đi lại, đổi bối cảnh hợp với bạn."
+toi = "Đi đâu bạn cũng tính nhiều phương án đến mệt. Chuẩn bị hai phương án là đủ, từ phương án thứ ba trở đi chỉ thêm lo."
+[thien_co.tai_bach]
+ten = "Kiếm bằng cách nghĩ"
+sang = "Tiền đến từ tính toán, kỹ năng và cách làm khéo hơn là từ sức. Bạn giỏi tìm ra chỗ tiết kiệm mà người khác không thấy."
+toi = "Bạn đổi cách làm tiền trước khi cách cũ kịp ra kết quả. Cho mỗi cách một thời hạn rõ rồi mới đổi."
+[thien_co.tu_tuc]
+ten = "Dạy cách nghĩ"
+sang = "Bạn dạy trẻ cách tìm ra câu trả lời chứ không đưa sẵn. Chúng lanh, hay hỏi và cần được trả lời đến nơi."
+toi = "Bạn đổi cách dạy liên tục theo điều vừa đọc được. Trẻ cần nếp đều hơn cần phương pháp hay nhất."
+[thien_co.phu_the]
+ten = "Nói chuyện hợp mới bền"
+sang = "Bạn hợp người nhanh trí, biết bàn tính và chịu đổi cùng mình. Còn chuyện để nói thì còn gần."
+toi = "Hai người phân tích nhau nhiều hơn là thương nhau. Lúc người kia buồn, bớt giải pháp, thêm một câu hỏi."
+[thien_co.huynh_de]
+ten = "Bàn việc nhà bằng lý lẽ"
+sang = "Anh chị em bạn khéo tính và giúp nhau bằng ý kiến. Việc chung nên giao cho người tính giỏi lên kế hoạch."
+toi = "Anh chị em mỗi người một cách nghĩ, bàn lâu mà chưa quyết. Đặt hạn chốt ngay khi bắt đầu bàn."
+
+[thien_phu]
+net = "điềm, biết giữ, chắc chắn và ngại liều"
+[thien_phu.menh]
+ten = "Chắc chân rồi mới bước"
+sang = "Bạn điềm tĩnh, biết giữ và lo được phần nền cho người khác đứng. Ai ở gần cũng thấy yên, và bạn tiến đều hơn là tiến nhanh."
+toi = "Bạn giữ cái đang có kỹ đến mức bỏ lỡ cái tốt hơn. Mỗi lần ngại đổi, thử tính xem đứng yên thì mất gì, không chỉ tính đổi thì mất gì."
+[thien_phu.phu_mau]
+ten = "Được lo chu đáo"
+sang = "Cha mẹ hay người trên của bạn vững, biết lo và để lại nền tốt. Họ thận trọng, nên muốn họ đồng ý thì đưa kế hoạch rõ."
+toi = "Người lớn giữ bạn trong vùng an toàn lâu hơn cần thiết. Cho họ thấy bạn làm được một việc nhỏ trước, họ sẽ nới tay."
+[thien_phu.phuc_duc]
+ten = "Bình thản là vốn quý"
+sang = "Bạn có cái nền bình thản: ăn được, nghỉ được, ít hoảng khi có chuyện. Nhịp sống đều là thứ giữ bạn khỏe tinh thần nhất."
+toi = "Bạn tỏ ra ổn khi chưa ổn. Nói với một người rằng mình đang mệt không làm bạn kém vững đi."
+[thien_phu.dien_trach]
+ten = "Giữ được nhà, giữ được nền"
+sang = "Đây là chỗ mạnh của bạn: gây dựng chậm mà chắc, đã có là giữ được. Nhà bạn đủ đầy và là nơi người thân quay về."
+toi = "Bạn giữ nhiều đồ, nhiều thứ không còn dùng. Dọn bớt một phần thường làm bạn thấy nhẹ hơn là sắm thêm."
+[thien_phu.no_boc]
+ten = "Bạn lâu năm"
+sang = "Bạn bè và người giúp việc ở với bạn lâu vì bạn cư xử rộng rãi và ổn định. Họ đáng tin trong việc giữ gìn hơn là việc mở đường."
+toi = "Bạn giữ người cũ dù họ không còn hợp việc. Đổi việc cho họ trước khi phải đổi người."
+[thien_phu.thien_di]
+ten = "Ra ngoài vẫn vững"
+sang = "Đến nơi mới bạn không vội, nhìn cho rõ rồi mới nhập cuộc, và vì vậy được tin. Đi xa bạn vẫn giữ được nếp của mình."
+toi = "Bạn ngại đổi chỗ nên hay từ chối lời mời tốt. Thử đi ngắn ngày trước khi trả lời là không."
+[thien_phu.tai_bach]
+ten = "Cái kho có khóa"
+sang = "Bạn giữ tiền giỏi, chi có tính và luôn có phần phòng xa. Điểm mạnh này càng rõ khi bạn định sẵn tiền giữ để làm gì."
+toi = "Bạn chần chừ cả với khoản đáng chi, đến lúc chi thì đã muộn hơn cần thiết. Đặt trước hai điều kiện, đủ là chi."
+[thien_phu.tu_tuc]
+ten = "Cho con cái nền vững"
+sang = "Bạn cho lớp sau sự ổn định và no đủ. Chúng lớn lên điềm, biết giữ, và cần bạn đẩy một chút khi phải thử điều lạ."
+toi = "Bạn che quá kỹ nên trẻ ít dịp vấp. Chọn vài việc để chúng tự vấp trong tầm mắt bạn."
+[thien_phu.phu_the]
+ten = "Yên ổn là hạnh phúc"
+sang = "Bạn hợp người điềm, biết lo và sống có nếp. Tình cảm của hai người không ồn ào nhưng chắc."
+toi = "Cuộc sống chung ổn đến mức thành thói quen. Chủ động làm một điều khác thường mỗi tháng giữ cho hai người không lạt đi."
+[thien_phu.huynh_de]
+ten = "Anh em có chỗ dựa"
+sang = "Anh chị em bạn khá vững và sẵn lòng đỡ nhau lúc cần. Có người giữ giúp phần chung thì cả nhà yên."
+toi = "Ai cũng giữ ý nên chuyện khó không ai mở lời. Người mở lời trước thường được cả nhà thầm cảm ơn."
+
+[thai_am]
+net = "tinh tế, kín đáo, tích lũy từ từ và để ý điều người khác bỏ qua"
+[thai_am.menh]
+ten = "Lặng mà để ý hết"
+sang = "Bạn tinh ý, nhớ lâu và làm đến nơi những việc cần kiên nhẫn. Người ta tin bạn vì bạn giữ được chuyện và giữ được lời."
+toi = "Bạn giữ trong lòng rồi tự suy diễn thêm phần người kia chưa hề nghĩ. Hỏi lại một câu ngắn đỡ cho bạn cả tuần nặng lòng."
+[thai_am.phu_mau]
+ten = "Được thương kín đáo"
+sang = "Mẹ hay một người phụ nữ trong nhà là chỗ dựa lớn của bạn, lo từng chút mà ít kể. Bạn học được sự tinh tế từ đó."
+toi = "Người lớn buồn mà không nói, bạn thấy mà không biết hỏi sao. Ngồi cạnh làm cùng một việc thường mở được lời."
+[thai_am.phuc_duc]
+ten = "Một góc yên của riêng mình"
+sang = "Bạn lấy lại sức khi ở một mình đúng cách: âm nhạc, sách, cây cỏ, đi bộ lúc vắng. Cái yên ấy nuôi bạn thật."
+toi = "Ở một mình quá lâu thì nỗi buồn của bạn tự lớn lên. Hẹn cố định với một người mỗi tuần để có lối ra."
+[thai_am.dien_trach]
+ten = "Gom góp thành nhà"
+sang = "Bạn gây dựng nhà cửa bằng tích lũy bền bỉ, và làm cho nơi ở êm, đẹp, có hồn. Đây là một trong những chỗ tốt của lá số."
+toi = "Bạn lo về nhà cửa nhiều hơn mức sự việc đòi hỏi. Tách ra xem đâu là việc phải làm tháng này, phần còn lại để sau."
+[thai_am.no_boc]
+ten = "Bạn tâm giao"
+sang = "Bạn có vài người bạn hiểu mình mà không cần nói nhiều, và hay được phụ nữ giúp đỡ. Chăm những mối ít mà sâu ấy là đủ."
+toi = "Bạn buồn vì bạn bè vô ý mà không nói cho họ biết. Nói ra một lần, người thật lòng sẽ sửa."
+[thai_am.thien_di]
+ten = "Ra ngoài được quý"
+sang = "Ở ngoài bạn nhã nhặn, biết lắng nghe và được lòng người. Đi xa hay tới nơi yên tĩnh đều hợp."
+toi = "Ra ngoài bạn mau cạn năng lượng vì phải để ý nhiều người. Chừa giờ nghỉ giữa các cuộc gặp, đừng xếp liền."
+[thai_am.tai_bach]
+ten = "Tích tiểu thành đại"
+sang = "Tiền của bạn lớn lên nhờ đều đặn và kín tiếng. Cứ để khoản tích lũy tự chạy, bạn không cần làm điều gì ngoạn mục."
+toi = "Bạn lo về tiền cả khi vẫn đủ, hoặc mua để dỗ lòng mình. Nhìn vào con số thật mỗi cuối tháng giúp nỗi lo nhỏ lại."
+[thai_am.tu_tuc]
+ten = "Hiểu con từ điều nhỏ"
+sang = "Bạn nhận ra con đang thế nào chỉ qua một ánh mắt. Lớp sau tình cảm, tinh ý và nhớ sự dịu dàng của bạn rất lâu."
+toi = "Bạn lo cho con đến trằn trọc mà con không biết. Nói điều mình lo bằng một câu ngắn, rồi để con trả lời."
+[thai_am.phu_the]
+ten = "Cần được hiểu"
+sang = "Bạn hợp người dịu, tinh tế, biết chăm chút cho nhà. Hai người gần nhau qua những việc nhỏ lặp lại mỗi ngày."
+toi = "Bạn chờ người kia tự hiểu rồi buồn vì họ không hiểu. Nói thẳng điều mình cần là món quà cho cả hai."
+[thai_am.huynh_de]
+ten = "Thương trong lặng lẽ"
+sang = "Anh chị em nhẹ nhàng với nhau, có chị em gái là người giữ cho cả nhà gần lại. Có chuyện, họ giúp mà không kể công."
+toi = "Anh chị em có điều buồn nhau mà không ai nói. Bắt đầu bằng một chuyện cũ vui sẽ dễ mở lời hơn."
+
+[tham_lang]
+net = "ham biết, giỏi giao thiệp, muốn thử nhiều thứ cùng lúc"
+[tham_lang.menh]
+ten = "Muốn nếm nhiều thứ"
+sang = "Bạn nhiều khiếu, giao thiệp khéo và học rất nhanh thứ mình thích. Cái làm bạn khác người là nối được những việc tưởng không liên quan."
+toi = "Bạn mở nhiều cửa rồi đứng giữa không biết vào cửa nào. Đóng bớt hai việc trước khi mở một việc mới là luật đáng giữ."
+[tham_lang.phu_mau]
+ten = "Người lớn nhiều sức sống"
+sang = "Cha mẹ hay người trên của bạn năng động, quen biết rộng và cho bạn va chạm sớm. Bạn học được nhiều ở ngoài bàn học."
+toi = "Người lớn có thú riêng nên bạn phải tự lo từ sớm. Bù lại bạn lanh lợi, và nên nói rõ khi nào mình cần họ."
+[tham_lang.phuc_duc]
+ten = "Vui bằng trải nghiệm"
+sang = "Bạn hồi lại nhờ trải nghiệm mới: một món ăn, một môn chơi, một nơi chưa tới. Đời sống tinh thần của bạn không nghèo."
+toi = "Bạn lấp chỗ trống bằng cách tìm thêm cái vui, rồi vẫn thấy thiếu. Bớt một thú vui và làm sâu một thú còn lại sẽ thấy đủ hơn."
+[tham_lang.dien_trach]
+ten = "Nhà có chỗ tiếp bạn"
+sang = "Bạn thích nơi ở có không khí, có chỗ tụ họp và bày biện theo gu. Gần nơi sầm uất hợp với bạn hơn chỗ vắng."
+toi = "Bạn chi cho phần đẹp trước phần cần. Làm xong phần cần rồi trang trí, niềm vui sẽ bền hơn."
+[tham_lang.no_boc]
+ten = "Quen rộng, thân ít"
+sang = "Bạn quen nhiều giới và biết ai nối với ai. Mạng lưới ấy là vốn thật, miễn là bạn giữ lời với họ."
+toi = "Cuộc vui kéo đến nhiều người hơn cuộc việc. Ai còn ở lại lúc không có gì vui thì giữ người ấy."
+[tham_lang.thien_di]
+ten = "Ra ngoài là có duyên"
+sang = "Ra ngoài bạn có duyên, mau thân và hay gặp cơ hội qua người quen. Nơi đông và nhiều chuyện mới làm bạn sáng lên."
+toi = "Ra ngoài bạn dễ nhận lời quá tay. Trả lời để tôi xem lại lịch rồi hẵng nhận sẽ cứu bạn nhiều lần."
+[tham_lang.tai_bach]
+ten = "Biết tìm ra tiền"
+sang = "Bạn nhạy với chỗ có tiền và kiếm được qua quan hệ, qua thứ mình có khiếu. Kiếm là sở trường, giữ mới là bài cần tập."
+toi = "Tiền vào theo hứng và ra theo hứng. Mỗi khoản vào, cất một phần trước khi kịp nghĩ nên tiêu gì."
+[tham_lang.tu_tuc]
+ten = "Mở cho con nhiều cửa"
+sang = "Bạn cho lớp sau thử nhiều thứ, nên chúng lanh và có khiếu. Việc của bạn là giúp chúng chọn một thứ để theo đến cùng."
+toi = "Trẻ bắt chước cái ham vui của bạn nhanh hơn lời khuyên của bạn. Cùng nhau giữ một nếp nhỏ mỗi ngày là cách dạy tốt nhất."
+[tham_lang.phu_the]
+ten = "Cần còn thấy mới"
+sang = "Bạn hợp người có sức sống, có thú riêng và cùng bạn khám phá. Tình cảm bền khi hai người còn điều để tò mò về nhau."
+toi = "Sức hút ban đầu mạnh hơn sự hiểu nhau. Đi chậm ở đoạn đầu và để ý cách họ xử lý chuyện chán ngắt hằng ngày."
+[tham_lang.huynh_de]
+ten = "Mỗi người một thú"
+sang = "Anh chị em bạn nhiều tài, mỗi người một ngả, gặp nhau thì rôm rả. Rủ nhau làm thứ cùng thích dễ hơn bàn việc nhà."
+toi = "Anh chị em mải việc riêng, việc chung ai cũng tưởng người kia lo. Gọi tên từng người cho từng việc."
+
+[cu_mon]
+net = "sắc sảo, hỏi tới cùng và thuyết phục người khác bằng lời"
+[cu_mon.menh]
+ten = "Hỏi đến tận cùng"
+sang = "Bạn nói có lý, thấy lỗ hổng rất nhanh và không dễ bị thuyết phục bằng lời hay. Khi dùng để làm rõ việc, cái miệng ấy là tài sản."
+toi = "Bạn nói đúng mà người nghe vẫn giận, vì họ nghe thấy giọng trước khi nghe thấy ý. Khen phần được trước, rồi hãy chỉ phần sai."
+[cu_mon.phu_mau]
+ten = "Nhà hay tranh luận"
+sang = "Nhà bạn nói chuyện thẳng, cãi lý được với nhau mà không giận lâu. Bạn học được cách bảo vệ ý mình từ bàn ăn."
+toi = "Bạn và người lớn hay vướng vì lời nói hơn vì sự việc. Dừng ở câu thứ ba, hôm sau nói tiếp, chuyện nhẹ đi nhiều."
+[cu_mon.phuc_duc]
+ten = "Nói ra được thì nhẹ"
+sang = "Bạn nhẹ lòng khi gọi tên được điều mình nghĩ, với người tin được hoặc trên trang giấy. Hiểu rõ rồi thì bạn buông được."
+toi = "Bạn nghi ngờ cả điều tốt nên khó thấy yên. Mỗi lần ngờ, tìm một bằng chứng ngược lại trước khi kết luận."
+[cu_mon.dien_trach]
+ten = "Rõ giấy tờ mới yên"
+sang = "Bạn tính kỹ chuyện nhà cửa và không dễ bị qua mặt. Hỏi cặn kẽ từ đầu là cách bạn có được chỗ ở ưng ý."
+toi = "Chuyện nhà đất, láng giềng của bạn hay sinh lời qua tiếng lại. Việc gì thỏa thuận xong thì ghi lại ngay."
+[cu_mon.no_boc]
+ten = "Bạn nói thật"
+sang = "Quanh bạn có người sắc sảo, dám nói điều bạn không muốn nghe. Giữ họ lại, họ cứu bạn khỏi nhiều quyết định dở."
+toi = "Chuyện trong nhóm dễ bị kể lại sai. Điều không muốn lan ra thì đừng nói với người thứ hai."
+[cu_mon.thien_di]
+ten = "Ra ngoài sống bằng lời"
+sang = "Ra ngoài bạn thuyết phục, thương lượng và trình bày tốt. Nơi nào cần người nói cho ra lẽ, nơi đó bạn có chỗ."
+toi = "Ra ngoài bạn dễ bị hiểu lầm chỉ vì một câu. Việc quan trọng nên xác nhận bằng chữ sau khi nói."
+[cu_mon.tai_bach]
+ten = "Kiếm bằng lời và lý"
+sang = "Tiền đến từ tư vấn, giảng giải, thương lượng hay phân tích. Bạn mặc cả giỏi và ít khi mua hớ."
+toi = "Kiếm tiền tốn nhiều lời và hay phải đòi. Thỏa thuận rõ lúc nhận việc, thu từng đợt, sẽ đỡ cho bạn nhiều lần khó xử."
+[cu_mon.tu_tuc]
+ten = "Trả lời hết câu hỏi của con"
+sang = "Trẻ bên bạn lý lẽ, hay hỏi và dám nói. Bạn giải thích được đến nơi, đó là điều chúng cần."
+toi = "Lời chê buột miệng của bạn nằm lại trong lòng trẻ rất lâu. Chê việc làm, đừng chê con người."
+[cu_mon.phu_the]
+ten = "Giữ nhau bằng cách nói"
+sang = "Bạn hợp người nói chuyện được đến cùng, không tránh né. Hai người hiểu nhau qua tranh luận, miễn là có lúc dừng."
+toi = "Hai người đau vì lời nhiều hơn vì việc. Đặt với nhau một câu báo hiệu tạm dừng, và khi nghe câu đó thì dừng thật."
+[cu_mon.huynh_de]
+ten = "Cãi rồi vẫn là anh em"
+sang = "Anh chị em nói thẳng với nhau, việc gì cũng đưa ra bàn. Nghe ồn nhưng ít chuyện ngấm ngầm."
+toi = "Một câu nói qua người thứ ba làm anh em xa nhau. Có gì gọi thẳng cho người đó."
+
+[thien_tuong]
+net = "chỉn chu, công bằng, thích giúp và để ý cách mọi thứ được trình bày"
+[thien_tuong.menh]
+ten = "Chỉn chu và biết điều"
+sang = "Bạn đàng hoàng, biết trước biết sau và làm cho mọi việc trông ra dáng. Người ta nhờ bạn đứng giữa vì thấy bạn công bằng."
+toi = "Bạn cả nể nên hay gánh việc của người khác rồi muộn việc mình. Trả lời chậm lại, chỉ nhận điều mình thật sự làm được."
+[thien_tuong.phu_mau]
+ten = "Cha mẹ trọng nếp"
+sang = "Cha mẹ bạn tử tế, sống đàng hoàng và đỡ bạn đúng lúc. Họ coi trọng cách cư xử, nên một lời thưa gửi có giá trị lớn."
+toi = "Người lớn lo người ngoài nghĩ gì nên góp ý nhiều về bề ngoài. Nghe ý lo bên trong, bỏ qua lời lẽ."
+[thien_tuong.phuc_duc]
+ten = "Yên khi mọi người yên"
+sang = "Bạn thấy vui khi người quanh mình được ổn, và nhà có sẵn nếp giúp đỡ nhau. Một bữa cơm đủ người với bạn là nghỉ ngơi."
+toi = "Bạn lo cho không khí chung đến quên mình muốn gì. Mỗi ngày làm một việc chỉ vì mình thích."
+[thien_tuong.dien_trach]
+ten = "Nhà gọn, tiếp khách được"
+sang = "Nhà bạn sạch sẽ, có gu và sẵn sàng đón người tới. Bạn giữ gìn đồ đạc tốt và ít khi để hỏng việc."
+toi = "Bạn mệt vì phải giữ nhà lúc nào cũng đẹp. Để một phòng được bừa, bạn sẽ thở được."
+[thien_tuong.no_boc]
+ten = "Có người giúp tử tế"
+sang = "Bạn bè và người giúp việc của bạn đàng hoàng, làm đúng phần mình. Đối xử công bằng là đủ để họ gắn bó."
+toi = "Bạn ngại nhắc lỗi nên tự làm lại cho xong. Nhắc sớm, nhẹ và cụ thể tốt cho cả hai."
+[thien_tuong.thien_di]
+ten = "Ra ngoài được tin"
+sang = "Ra ngoài bạn lịch sự, biết chỗ của mình và hay được người có vị trí nâng đỡ. Vai người kết nối rất hợp."
+toi = "Ở nơi mới bạn phụ thuộc nhiều vào người giới thiệu. Tự làm quen thêm vài người để không đứng trên một chân."
+[thien_tuong.tai_bach]
+ten = "Tiền đàng hoàng"
+sang = "Bạn kiếm ổn định qua công việc có nền nếp và tiêu có chừng mực. Giữ tiền hộ người khác cũng giữ được."
+toi = "Bạn tiêu cho hình thức và cho người khác nhiều hơn mình tưởng. Cộng riêng hai khoản đó một tháng rồi hãy quyết bớt khoản nào."
+[thien_tuong.tu_tuc]
+ten = "Dạy cách cư xử"
+sang = "Bạn dạy trẻ lễ độ, gọn gàng và biết nghĩ cho người khác. Chúng dễ thương và dễ được người ngoài giúp."
+toi = "Trẻ làm vừa lòng bạn mà giấu điều chúng nghĩ. Khen lúc chúng nói thật, kể cả khi lời thật trái ý bạn."
+[thien_tuong.phu_the]
+ten = "Tôn trọng nhau trước"
+sang = "Bạn hợp người tử tế, chỉn chu, giữ thể diện cho nhau. Sự lịch sự trong nhà là thứ giữ hai bạn lâu dài."
+toi = "Ngoài nhìn vào thấy ổn mà trong nhà có điều chưa nói. Dành lúc chỉ có hai người để nói phần thật."
+[thien_tuong.huynh_de]
+ten = "Anh em biết điều"
+sang = "Anh chị em đỡ đần nhau có trước có sau, ít để mất lòng. Bạn hay là người đứng giữa hòa giải."
+toi = "Bạn đứng giữa nên nghe hết phần mệt. Nối hai người nói thẳng với nhau rồi lui ra."
+
+[thien_luong]
+net = "che chở, thích chỉ bảo, lấy lẽ phải và kinh nghiệm làm gốc"
+[thien_luong.menh]
+ten = "Già dặn trước tuổi"
+sang = "Bạn điềm đạm, hay nghĩ cho người yếu hơn và nói điều có lý. Lúc rối, người ta tìm bạn để hỏi nên làm gì."
+toi = "Bạn khuyên người khác giỏi hơn là tự làm theo. Chọn một lời khuyên của chính mình và làm trước, lời nói sẽ nặng hơn hẳn."
+[thien_luong.phu_mau]
+ten = "Được dạy dỗ đến nơi"
+sang = "Cha mẹ hay thầy cô của bạn là người có kinh nghiệm, che chở và sống phải đạo. Bạn nhận được phần dạy dỗ mà nhiều người không có."
+toi = "Người lớn giảng giải nhiều, bạn nghe thành áp đặt. Hỏi họ đã từng gặp chuyện ấy ra sao, cuộc nói chuyện sẽ khác."
+[thien_luong.phuc_duc]
+ten = "Phúc nhà che chở"
+sang = "Nhà bạn có nếp sống hiền lương, và bạn hay gặp người giúp đúng lúc cần. Làm được điều lành nhỏ nào, bạn thấy nhẹ lòng ngay."
+toi = "Bạn gánh chuyện của cả nhà trong đầu dù không ai nhờ. Phân biệt điều mình lo được với điều chỉ nên thương."
+[thien_luong.dien_trach]
+ten = "Nhà có gốc"
+sang = "Bạn hợp nơi ở yên, có cây, có dấu vết cũ, và có thể được hưởng hoặc gìn giữ phần của gia đình. Ở càng lâu càng hợp."
+toi = "Việc nhà cửa của bạn dính tới nhiều người trong họ. Nói rõ phần ai lo trước khi bắt đầu."
+[thien_luong.no_boc]
+ten = "Bạn hiền, bạn lớn tuổi"
+sang = "Bạn có những người bạn chín chắn, nhiều khi lớn tuổi hơn, và lời họ đáng nghe. Họ giúp vì quý, không vì lợi."
+toi = "Bạn nhận vai người đỡ đầu cho bạn bè. Giúp một lần rồi chỉ cách, đừng giúp mãi."
+[thien_luong.thien_di]
+ten = "Đi đâu cũng có người giúp"
+sang = "Ra ngoài bạn được tin vì đứng đắn, và hay gặp người lớn tuổi chỉ đường. Lúc trục trặc thường có người đỡ."
+toi = "Ra ngoài bạn hay lo chuyện không phải của mình. Hỏi họ có cần giúp không trước khi giúp."
+[thien_luong.tai_bach]
+ten = "Tiền vừa đủ, lòng yên"
+sang = "Bạn kiếm bằng chuyên môn và uy tín, không thích đồng tiền khiến mình áy náy. Thiếu thì thường có người hay có việc đến kịp."
+toi = "Bạn lơ là chuyện tiền vì coi nó không đáng bận tâm. Mỗi tháng nhìn lại một lần là đủ để không hụt."
+[thien_luong.tu_tuc]
+ten = "Người thầy trong nhà"
+sang = "Bạn có duyên dạy dỗ: kiên nhẫn, giảng được lý do và sống làm gương. Lớp sau hiếu thuận và nghe lời phải."
+toi = "Bạn giảng dài khi trẻ cần một câu. Kể chuyện mình từng sai, chúng sẽ nghe lâu hơn."
+[thien_luong.phu_the]
+ten = "Nghĩa tình lâu dài"
+sang = "Bạn hợp người chín chắn, sống có trước sau, có thể chênh tuổi hoặc chênh trải nghiệm. Hai người đỡ nhau tốt nhất trong lúc khó."
+toi = "Một người thành thầy, một người thành trò, lâu ngày thì mệt. Hỏi ý người kia ở việc họ giỏi hơn bạn."
+[thien_luong.huynh_de]
+ten = "Có anh chị dìu"
+sang = "Anh chị em có người chín chắn dìu dắt cả nhà, gặp chuyện là đứng ra che. Tình ruột thịt ở đây bền."
+toi = "Người lớn trong anh em khuyên nhiều quá thành xa. Giúp bằng việc cụ thể, bớt một câu dạy."
+
+[that_sat]
+net = "dứt khoát, chịu được sức ép và thích tự mình mở đường"
+[that_sat.menh]
+ten = "Càng khó càng tỉnh"
+sang = "Bạn gan, quyết nhanh và sáng nhất khi việc đã khó. Bạn cần khoảng trời riêng; ai để bạn tự làm sẽ thấy hết sức của bạn."
+toi = "Bạn lao vào rồi mới nhìn đường, và dừng thì thấy bứt rứt. Tập hỏi nếu hỏng thì mất gì trước khi lao, chỉ một câu ấy thôi."
+[that_sat.phu_mau]
+ten = "Tự lập sớm"
+sang = "Cha mẹ bạn mạnh mẽ và để bạn tự lo sớm. Nhờ đó bạn cứng cáp, và hai bên nể nhau hơn là quấn quýt."
+toi = "Hai thế hệ đều cứng nên dễ xa. Người trẻ hỏi thăm trước, khoảng cách ngắn lại nhanh hơn mình tưởng."
+[that_sat.phuc_duc]
+ten = "Nghỉ bằng vận động"
+sang = "Bạn xả sức bằng cách dùng sức: leo núi, bơi, làm việc tay chân. Mệt người thì đầu bạn mới nhẹ."
+toi = "Bạn không yên được lâu, rảnh là tìm việc để lo. Tập dừng năm phút không làm gì, mỗi ngày một lần."
+[that_sat.dien_trach]
+ten = "Tự mình dựng chỗ đứng"
+sang = "Bạn tự tay gây dựng nhà cửa, ít trông vào sẵn có, và dám đổi chỗ khi cần. Nơi ở rộng thoáng hợp với bạn hơn nơi chật."
+toi = "Bạn quyết chuyện nhà cửa hơi nhanh. Đi xem lại một lần nữa vào giờ khác trong ngày trước khi chốt."
+[that_sat.no_boc]
+ten = "Bạn cùng xông pha"
+sang = "Bạn có những người cùng làm việc khó, ít lời mà chắc tay. Gặp việc gấp mới thấy họ quý."
+toi = "Người làm cùng bạn mạnh và khó giữ. Giao cho họ một mảng riêng, đừng giao từng việc lẻ."
+[that_sat.thien_di]
+ten = "Đi xa mới thành"
+sang = "Ra ngoài bạn mạnh dạn và được nể vì dám nhận phần khó. Đi xa nhà thường là bước ngoặt tốt."
+toi = "Ra ngoài bạn nóng vội trên đường và trong lời hẹn. Chừa dư thời gian, bạn sẽ bớt được nửa phần căng thẳng."
+[that_sat.tai_bach]
+ten = "Dám làm, dám nhận"
+sang = "Tiền đến từng đợt lớn nhờ bạn dám nhận việc người khác ngại. Giữa hai đợt là lúc cần có dự phòng."
+toi = "Tiền vào mạnh ra cũng mạnh. Mỗi đợt lớn, khóa lại một phần trong ba tháng trước khi tính tiếp."
+[that_sat.tu_tuc]
+ten = "Để con tự bước"
+sang = "Lớp sau của bạn mạnh, có chủ kiến và không thích bị dắt tay. Cho chúng thử sức sớm là đúng cách."
+toi = "Hai bên đều nóng nên dễ thành ra lệnh và chống lệnh. Đưa hai lựa chọn cho con chọn thay vì một mệnh lệnh."
+[that_sat.phu_the]
+ten = "Hai người mạnh"
+sang = "Bạn hợp người độc lập, quyết đoán, có việc riêng để theo. Hai người bền khi để cho nhau khoảng trống."
+toi = "Hai người cùng nóng, lời ra trước nghĩ. Ra ngoài đi một vòng rồi quay lại nói tiếp là thói quen giữ được nhà."
+[that_sat.huynh_de]
+ten = "Mỗi người một phương"
+sang = "Anh chị em mạnh mẽ, tự lập, ở xa mà lúc cần vẫn có mặt. Ít gặp không có nghĩa là ít thương."
+toi = "Anh chị em dễ va vì ai cũng quyết nhanh. Việc chung nên chia hẳn từng mảng, mỗi người lo trọn một mảng."
+
+[pha_quan]
+net = "dám bỏ cái cũ, mở cái mới và khó chịu với lối mòn"
+[pha_quan.menh]
+ten = "Phá ra để làm lại"
+sang = "Bạn không chịu được cái cũ đã hỏng và dám đập đi làm lại. Lúc người ta sợ thay đổi, bạn lại thấy rõ đường."
+toi = "Bạn bỏ cái đang dùng được chỉ vì đã chán. Trước khi bỏ, tìm xem phần nào đáng giữ, thường là hơn một nửa."
+[pha_quan.phu_mau]
+ten = "Đi lối khác cha mẹ"
+sang = "Bạn đi một lối khác hẳn cha mẹ và họ dần chấp nhận. Chính khác biệt ấy khiến hai bên có chuyện để kể nhau."
+toi = "Chuyện học, chuyện nghề của bạn hay trái ý người lớn. Cho họ xem việc đã làm được, đừng cãi bằng dự định."
+[pha_quan.phuc_duc]
+ten = "Nhẹ lòng khi được đổi mới"
+sang = "Bạn thấy tươi lại khi bỏ được một thứ đã cũ: thói quen, món đồ, một mối lo. Dọn dẹp với bạn là cách nghỉ."
+toi = "Lòng bạn hay bồn chồn, đổi xong lại muốn đổi nữa. Giữ cố định vài điều nhỏ mỗi ngày để có chỗ bám."
+[pha_quan.dien_trach]
+ten = "Đổi nhà, sửa nhà"
+sang = "Bạn biến được chỗ cũ thành mới và không sợ bắt đầu lại ở nơi khác. Mỗi lần đổi là một lần rộng ra."
+toi = "Sửa chữa của bạn hay vượt dự tính. Cộng thêm một phần ba vào dự toán trước khi bắt đầu."
+[pha_quan.no_boc]
+ten = "Bạn bè thay lớp"
+sang = "Mỗi chặng đời bạn có một lớp bạn mới, hợp với việc đang làm. Họ giúp bạn dám làm điều lạ."
+toi = "Người đến nhanh và đi cũng nhanh, việc giao dở phải làm lại. Giữ bản ghi việc để người sau nối được."
+[pha_quan.thien_di]
+ten = "Đi là để mở đường"
+sang = "Bạn hợp đến nơi chưa ai làm, việc chưa có lối sẵn. Ra ngoài bạn táo bạo và được nhớ tới."
+toi = "Ra ngoài bạn hay gặp cảnh kế hoạch đổi phút chót. Luôn có sẵn một phương án gọn để khỏi cuống."
+[pha_quan.tai_bach]
+ten = "Tiền chảy mạnh"
+sang = "Bạn dám chi để mở việc mới và có lúc thu về lớn. Tiền của bạn là tiền chảy, nên cần một cái bờ: mức nào thì dừng."
+toi = "Tiền hao vì bỏ dở rồi mua lại, làm lại. Dùng hết một thứ trước khi thay thứ khác là cách giữ tiền hợp nhất."
+[pha_quan.tu_tuc]
+ten = "Con không theo khuôn"
+sang = "Lớp sau của bạn cá tính, sáng kiến nhiều và không theo khuôn. Hỏi chúng định làm gì sẽ hay hơn bảo chúng làm gì."
+toi = "Trẻ bỏ dở nhiều thứ, giống một phần của bạn. Làm cùng chúng đến hết một việc nhỏ là bài học tốt nhất."
+[pha_quan.phu_the]
+ten = "Yêu là thay đổi cùng nhau"
+sang = "Bạn hợp người dám đổi, không ngại bắt đầu lại. Hai người qua được nhiều chặng vì cùng chịu thay mình."
+toi = "Hai người lúc rất gần lúc rất xa, và hay nói lời dứt khoát quá sớm. Hẹn nhau không quyết chuyện lớn trong lúc giận."
+[pha_quan.huynh_de]
+ten = "Khác nhau mới là anh em"
+sang = "Anh chị em mỗi người một kiểu sống, và chính người khác bạn nhất hay mở mắt cho bạn. Tôn trọng chỗ khác là đủ gần."
+toi = "Anh chị em ít hợp cách sống nên hay phán xét nhau. Nhờ nhau đúng việc mỗi người giỏi thì thấy quý hơn."

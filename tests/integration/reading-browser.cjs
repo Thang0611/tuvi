@@ -1,4 +1,4 @@
-// S07: knowledge and AI in the staff area, the free overview for guests, articles for customers.
+// S07: knowledge and AI in the staff area, the free map for guests, articles for customers.
 // Staff work in a window of their own, so nobody has to sign out between the phases.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -26,7 +26,6 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await button('Mở lá số').press('Enter');
     await page.locator('[data-chart]').waitFor();
     assert.equal(await page.locator('[data-chart] [data-palace]').count(),12);
-    await button('Tổng quan').press('Enter');
   }
   async function profile(name) {
     await button('Mở hồ sơ '+name).press('Enter');
@@ -58,11 +57,26 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
       if (/2023-01-22|example\.test|Mat-khau|Hồ sơ/.test(url)) errors.push('private URL');
     });
     await guestChart();
-    await page.locator('[data-overview=ready] [data-overview-gap]').waitFor();
-    assert.equal(await page.locator('[data-statement]').count(),0);
-    // What the chart itself says is there all the same.
-    assert(await page.locator('[data-overview-section=menh] [data-facts]').count()>0);
-    await snap('overview-none');
+    // Without a single book every palace still has something to read, and the facts it was read from.
+    await page.locator('[data-map=ready]').waitFor();
+    const palaces = page.locator('[data-map-palace]');
+    assert.equal(await palaces.count(),12);
+    for (let i = 0; i < 12; i++) {
+      const palace = palaces.nth(i);
+      if (await palace.locator('> button').getAttribute('aria-expanded') === 'false')
+        await palace.locator('> button').press('Enter');
+      const shown = palace.locator('[data-map-open]');
+      await shown.waitFor();
+      assert(await shown.locator('[data-map-point]').count()>0);
+      const why = shown.locator('[data-map-point] summary').first();
+      await why.press('Enter');
+      await shown.locator('[data-map-point] [data-fact]').first().waitFor();
+    }
+    await page.locator('[data-map-palace=tat_ach] > button').press('Enter');
+    await page.locator('#map-open-title:focus').waitFor();
+    assert.match(await page.locator('[data-map-limits]').innerText(),/không thay cho khám chữa bệnh/);
+    assert.doesNotMatch(await page.locator('[data-map]').innerText(),/sách|trang \d/i);
+    await snap('map-none');
   } else if (phase === 'reading-publish') {
     const context = await browser.newContext(options);
     desk = await context.newPage();
@@ -102,35 +116,27 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await snap('knowledge',desk);
   } else if (phase === 'reading-overview') {
     // The line drops for this part alone: the chart stays, and trying again is one key.
-    await page.route('**/overview',route => route.abort(),{times:1});
+    await page.route('**/map',route => route.abort(),{times:1});
     await guestChart();
-    const retry = page.locator('[data-overview-retry]');
+    const retry = page.locator('[data-map-retry]');
     await retry.waitFor();
     assert.equal(await page.locator('[data-chart] [data-palace]').count(),12);
-    const reply = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/overview'));
+    const reply = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/map'));
     await retry.press('Enter');
-    await focused('#overview-title');
+    await focused('#map-title');
     const given = await (await reply).json();
-    assert.equal(given.knowledge_version,VERSION);
-    await page.locator('[data-overview=ready]').waitFor();
-    for (const section of given.sections) {
-      const shown = page.locator(`[data-overview-section=${section.id}] [data-statement]`);
-      assert.deepEqual((await shown.evaluateAll(nodes => nodes.map(node => node.dataset.statement))).sort(),
-        section.statements.map(item => item.id).sort());
+    await page.locator('[data-map=ready]').waitFor();
+    assert.equal(await page.locator('[data-map-highlight]').count(),given.highlights.length);
+    for (const palace of given.palaces) {
+      const row = page.locator(`[data-map-palace=${palace.id}]`);
+      const line = row.locator('> button');
+      if (await line.getAttribute('aria-expanded') === 'false') await line.press('Enter');
+      const shown = row.locator('[data-map-open]');
+      await shown.waitFor();
+      assert.deepEqual(await shown.locator('[data-map-point]').evaluateAll(nodes => nodes.map(node => node.dataset.mapPoint)),
+        palace.points.map(point => point.id));
     }
-    // Each statement opens by keyboard onto the facts it rests on and its page in the book.
-    for (const item of given.sections[0].statements) {
-      const line = page.locator(`[data-overview-section=menh] [data-statement="${item.id}"]`);
-      assert.equal(await line.locator('blockquote').innerText(),item.quote);
-      await line.locator('summary').press('Enter');
-      assert.match(await line.locator('summary').innerText(),new RegExp(`${TITLE}, trang \\d+`));
-      for (const fact of item.facts) {
-        assert.equal(await line.locator(`[data-fact="${fact.id}"]`).innerText(),fact.text);
-      }
-      await line.getByText('Chưa ai xác minh').waitFor();
-    }
-    await page.locator(`[data-overview-book]`).filter({hasText:TITLE}).waitFor();
-    await snap('overview');
+    await snap('map');
   } else if (phase === 'reading-staff') {
     await tab('AI');
     await desk.locator('[data-ai-state=off]').waitFor();
@@ -252,8 +258,8 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await page.reload();
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
-    await button('Tổng quan').press('Enter');
-    await page.locator('[data-overview=ready] [data-overview-gap]').waitFor();
+    await button('Bản đồ').press('Enter');
+    await page.locator('[data-map=ready]').waitFor();
     assert.equal(await page.locator('[data-statement]').count(),0);
     await button('Bài luận').press('Enter');
     await page.locator('[data-reading-list] button').filter({hasText:'Cung Mệnh'}).press('Enter');

@@ -1,0 +1,42 @@
+.map-highlights { counter-reset: shown; margin: 20px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline) }
+.overview .map-highlights > li { padding-block: 18px 10px; border-bottom: 1px solid var(--line) }
+.chart-map h3 { font-size: 1.3rem; color: var(--ink) }
+.map-highlights p { margin-top: 6px; max-width: 68ch; color: var(--ink); font-size: 1.06rem; line-height: 1.65 }
+.map-highlights .plain, .map-actions .plain { margin-left: -6px }
+.overview .map-heading { margin-top: 32px; color: var(--teal) }
+.overview .map-palaces { margin: 12px 0 0; padding: 0; border-top: 1px solid var(--hairline) }
+.overview .map-palaces > li { border-bottom: 1px solid var(--line) }
+.map-palaces > li > button {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 12px; width: 100%; padding: 14px 8px; text-align: left
+}
+.map-palaces > li > button > b { font: bold 1.12rem/1.4 var(--serif); color: var(--jade) }
+.map-palaces > li > button > span { grid-column: 1/-1; color: var(--muted) }
+.map-palaces small { margin: 0; align-self: center; color: var(--muted); font-size: .86rem }
+.map-palaces small[data-coverage=ready] { color: var(--teal); font-weight: 600 }
+.map-palaces small[data-coverage=insufficient] { color: var(--warn) }
+.map-palaces > li > button:hover { background: #e8f1ed }
+.map-palaces > li > button[aria-expanded=true] { background: #e8f1ed; box-shadow: inset 3px 0 var(--teal) }
+#map-open { max-width: 72ch; padding: 12px 8px 24px }
+#map-open h4 { margin: 8px 0; font: bold 1.3rem/1.35 var(--serif); color: var(--teal); text-wrap: balance; scroll-margin-top: 16px }
+#map-open h4:focus { outline: none }
+.map-point { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line) }
+.overview .map-point h5 { margin: 0 0 6px; font: 600 1.18rem/1.4 var(--serif) }
+.map-point > p { color: var(--ink); font-size: 1.06rem; line-height: 1.7 }
+.map-point > p + p { margin-top: 10px }
+.map-point > .map-example { color: var(--muted) }
+.map-point > details p { margin-bottom: 8px; color: var(--ink) }
+.overview .map-facts li { padding-block: 5px; border-top: 1px solid var(--line); color: var(--muted) }
+#map-open .overview-note { margin-top: 18px }
+.map-actions, .map-onward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 12px }
+@media (min-width: 60rem) {
+  .map-highlights { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 40px }
+  .overview .map-highlights > li { display: flex; flex-direction: column; align-items: flex-start; border-bottom: 0 }
+  .map-highlights .plain { margin-top: auto }
+  /* The list stays on the left. The last row takes the height of a long reading, so the twelve keep theirs. */
+  .overview .map-palaces {
+    display: grid; grid-template-columns: minmax(18rem,23rem) minmax(0,1fr); grid-template-rows: repeat(12,auto) 1fr; column-gap: 48px
+  }
+  .overview .map-palaces > li { display: contents }
+  .map-palaces > li > button { grid-column: 1; border-bottom: 1px solid var(--line) }
+  #map-open { grid-column: 2; grid-row: 1/span 13; padding-top: 16px }
+}

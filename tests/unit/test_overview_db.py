@@ -169,6 +169,36 @@ class OverviewTest(KnowledgeCase):
                 self.assertEqual(guest.get(path).status_code, 200)
         self.read(guest, path)
 
+    def test_a_guest_reads_the_map_without_any_book(self) -> None:
+        guest = self.guest()
+        path = self.chart(guest)
+        reply = guest.get(path + "/map")
+        self.assertEqual(reply.status_code, 200, reply.text)
+        body = checked(reply, CHARTS + "/{id}/map")
+        self.assertEqual(len(body["palaces"]), 12)
+        self.assertEqual(self.guest().get(path + "/map").status_code, 404)
+        self.assertEqual(guest.get(path + "/map?year=2026").status_code, 422)
+        with patch("apps.api.overview.chart_map", side_effect=ValueError):
+            reply = guest.get(path + "/map")
+        self.assertEqual(reply.status_code, 503)
+        self.assertEqual(checked(reply, CHARTS + "/{id}/map")["code"], "MAP_UNAVAILABLE")
+        self.assertEqual(guest.get(path).status_code, 200)
+
+    def test_an_owner_reads_the_map_of_a_saved_chart(self) -> None:
+        owner, other = self.account(), self.account()
+        self.consent(owner, True)
+        path = self.chart(owner)
+        saved = f"{PROFILES}/{self.claim(owner, self.draft_of(path)).json()['id']}"
+        reply = owner.get(saved + "/map")
+        self.assertEqual(reply.status_code, 200, reply.text)
+        self.assertEqual(checked(reply, PROFILES + "/{id}/map"), owner.get(path + "/map").json())
+        for client, status in ((other, 404), (self.guest(), 401)):
+            reply = client.get(saved + "/map")
+            self.assertEqual(reply.status_code, status)
+            checked(reply, PROFILES + "/{id}/map")
+        ident = self.claim(owner, self.draft(owner)).json()["id"]
+        self.assertEqual(owner.get(f"{PROFILES}/{ident}/map").status_code, 404)
+
     def test_an_owner_reads_the_saved_chart(self) -> None:
         self.serve("tri-thuc-1", book())
         owner, other = self.account(), self.account()

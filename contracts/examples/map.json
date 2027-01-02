@@ -1,0 +1,1091 @@
+{
+  "chart_version_id": "00000000-0000-4000-8000-000000000003",
+  "rules_version": "tamhop-vn-0.1-dev",
+  "points_version": "luan-diem-1",
+  "origin": "template",
+  "highlights": [
+    {
+      "palace": "menh",
+      "name": "Mệnh",
+      "title": "Làm trước, nói sau",
+      "text": "Bạn quyết nhanh và đo mọi thứ bằng kết quả. Lúc người khác còn bàn, bạn đã làm xong phần đầu, và người ta tin bạn vì điều đó."
+    },
+    {
+      "palace": "phuc_duc",
+      "name": "Phúc Đức",
+      "title": "Chỗ thuận tay",
+      "text": "Hóa Lộc ở Phúc Đức: bạn biết hưởng những điều nhỏ và ít khi bị dồn tới cùng đường. Đó là phần phúc đáng giữ."
+    },
+    {
+      "palace": "thien_di",
+      "name": "Thiên Di",
+      "title": "Chỗ dễ bận lòng",
+      "text": "Hóa Kỵ ở Thiên Di: ra ngoài hay gặp hiểu lầm nhỏ, lời nói bị hiểu lệch. Nói chậm lại và xác nhận bằng chữ."
+    }
+  ],
+  "palaces": [
+    {
+      "id": "menh",
+      "name": "Mệnh",
+      "question": "Tôi thường phản ứng thế nào, mạnh ở đâu, điều gì dễ làm lệch thế mạnh đó?",
+      "about": "Mệnh là tính nết gốc: cách bạn phản ứng trước khi kịp nghĩ, và thế mạnh bạn mang theo vào mọi việc khác.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "menh.chi",
+          "text": "Cung Mệnh ở Sửu"
+        },
+        {
+          "id": "menh.chinh_tinh",
+          "text": "Cung Mệnh không có chính tinh"
+        },
+        {
+          "id": "menh.triet",
+          "text": "Cung Mệnh có Triệt án ngữ"
+        }
+      ],
+      "points": [
+        {
+          "id": "menh.vo_chinh_dieu",
+          "title": "Cung trống, nhận sắc từ bên kia",
+          "tone": "toi",
+          "text": "Mệnh không có chính tinh: bạn linh hoạt, học theo môi trường rất nhanh, nên chọn nơi ở và người ở cạnh chính là chọn con người mình.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "menh.chinh_tinh",
+              "text": "Cung Mệnh không có chính tinh"
+            }
+          ]
+        },
+        {
+          "id": "menh.vu_khuc.sang",
+          "title": "Làm trước, nói sau",
+          "tone": "sang",
+          "text": "Bạn quyết nhanh và đo mọi thứ bằng kết quả. Lúc người khác còn bàn, bạn đã làm xong phần đầu, và người ta tin bạn vì điều đó.",
+          "example": null,
+          "why": "Vũ Khúc sáng: quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "menh.xung_chieu.thien_di",
+              "text": "Cung Thiên Di xung chiếu cung Mệnh"
+            }
+          ]
+        },
+        {
+          "id": "menh.tham_lang.sang",
+          "title": "Muốn nếm nhiều thứ",
+          "tone": "sang",
+          "text": "Bạn nhiều khiếu, giao thiệp khéo và học rất nhanh thứ mình thích. Cái làm bạn khác người là nối được những việc tưởng không liên quan.",
+          "example": null,
+          "why": "Tham Lang sáng: ham biết, giỏi giao thiệp, muốn thử nhiều thứ cùng lúc. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.tham_lang",
+              "text": "Tham Lang tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "menh.xung_chieu.thien_di",
+              "text": "Cung Thiên Di xung chiếu cung Mệnh"
+            }
+          ]
+        },
+        {
+          "id": "menh.triet",
+          "title": "Một khúc đứt",
+          "tone": "toi",
+          "text": "Triệt ở Mệnh: bạn có quãng phải bắt đầu lại từ chính mình. Sau khúc đó bạn rõ mình muốn gì hơn hẳn.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "menh.triet",
+              "text": "Cung Mệnh có Triệt án ngữ"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phu_mau",
+      "name": "Phụ Mẫu",
+      "question": "Tôi đón nhận kỳ vọng, sự nâng đỡ và khác biệt thế hệ ra sao?",
+      "about": "Phụ Mẫu nói về cha mẹ, người dạy dỗ và người trên: bạn được nâng đỡ kiểu nào và dễ lệch nhau ở đâu.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "phu_mau.chi",
+          "text": "Cung Phụ Mẫu ở Dần"
+        },
+        {
+          "id": "phu_mau.chinh_tinh",
+          "text": "Cung Phụ Mẫu không có chính tinh"
+        }
+      ],
+      "points": [
+        {
+          "id": "phu_mau.vo_chinh_dieu",
+          "title": "Cung trống, nhận sắc từ bên kia",
+          "tone": "toi",
+          "text": "Phụ Mẫu không có chính tinh: cách dạy dỗ trong nhà không theo một khuôn, và bạn học được từ nhiều người lớn khác nhau.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "phu_mau.chinh_tinh",
+              "text": "Cung Phụ Mẫu không có chính tinh"
+            }
+          ]
+        },
+        {
+          "id": "phu_mau.thai_duong.toi",
+          "title": "Có người lớn để noi theo",
+          "tone": "toi",
+          "text": "Người lớn bận việc thiên hạ nên phần dành cho bạn có lúc thiếu. Bạn hỏi thẳng, họ sẽ dành; đợi họ nhận ra thì lâu.",
+          "example": null,
+          "why": "Thái Dương kém sáng: rộng lòng, trọng danh dự và hay lo cho người khác trước mình. Cung này không có chính tinh nên đọc theo sao ở cung Tật Ách chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tat_ach.sao.thai_duong",
+              "text": "Thái Dương tọa thủ cung Tật Ách, hãm địa"
+            },
+            {
+              "id": "phu_mau.xung_chieu.tat_ach",
+              "text": "Cung Tật Ách xung chiếu cung Phụ Mẫu"
+            }
+          ]
+        },
+        {
+          "id": "phu_mau.cu_mon.sang",
+          "title": "Nhà hay tranh luận",
+          "tone": "sang",
+          "text": "Nhà bạn nói chuyện thẳng, cãi lý được với nhau mà không giận lâu. Bạn học được cách bảo vệ ý mình từ bàn ăn.",
+          "example": null,
+          "why": "Cự Môn sáng: sắc sảo, hỏi tới cùng và thuyết phục người khác bằng lời. Cung này không có chính tinh nên đọc theo sao ở cung Tật Ách chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tat_ach.sao.cu_mon",
+              "text": "Cự Môn tọa thủ cung Tật Ách, đắc địa"
+            },
+            {
+              "id": "phu_mau.xung_chieu.tat_ach",
+              "text": "Cung Tật Ách xung chiếu cung Phụ Mẫu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phuc_duc",
+      "name": "Phúc Đức",
+      "question": "Điều gì giúp tôi lấy lại cân bằng, và nền nếp gia đình để lại gì cho tôi?",
+      "about": "Phúc Đức là chỗ dựa bên trong: nếp nghĩ thừa hưởng từ gia đình, cách bạn nghỉ và cách bạn thấy lòng yên.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "phuc_duc.chi",
+          "text": "Cung Phúc Đức ở Mão"
+        },
+        {
+          "id": "phuc_duc.chinh_tinh",
+          "text": "Chính tinh ở cung Phúc Đức: Liêm Trinh, Phá Quân"
+        },
+        {
+          "id": "phuc_duc.sao.liem_trinh",
+          "text": "Liêm Trinh tọa thủ cung Phúc Đức, hãm địa"
+        },
+        {
+          "id": "phuc_duc.sao.pha_quan",
+          "text": "Phá Quân tọa thủ cung Phúc Đức, hãm địa"
+        },
+        {
+          "id": "phuc_duc.hoa.loc",
+          "text": "Hóa Lộc ở cung Phúc Đức, theo Phá Quân"
+        }
+      ],
+      "points": [
+        {
+          "id": "phuc_duc.liem_trinh.toi",
+          "title": "Yên lòng khi sống đúng",
+          "tone": "toi",
+          "text": "Bạn khó tha cho mình và cho người khác, nên đầu óc hay quay lại chuyện cũ. Tập thể dục ra mồ hôi giúp bạn gỡ cơn bực nhanh hơn ngồi nghĩ.",
+          "example": null,
+          "why": "Liêm Trinh kém sáng: thẳng, giữ nguyên tắc và quyết liệt khi thấy điều không đúng.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "phuc_duc.sao.liem_trinh",
+              "text": "Liêm Trinh tọa thủ cung Phúc Đức, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "phuc_duc.pha_quan.toi",
+          "title": "Nhẹ lòng khi được đổi mới",
+          "tone": "toi",
+          "text": "Lòng bạn hay bồn chồn, đổi xong lại muốn đổi nữa. Giữ cố định vài điều nhỏ mỗi ngày để có chỗ bám.",
+          "example": null,
+          "why": "Phá Quân kém sáng: dám bỏ cái cũ, mở cái mới và khó chịu với lối mòn.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "phuc_duc.sao.pha_quan",
+              "text": "Phá Quân tọa thủ cung Phúc Đức, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "phuc_duc.hoa_loc",
+          "title": "Chỗ thuận tay",
+          "tone": "sang",
+          "text": "Hóa Lộc ở Phúc Đức: bạn biết hưởng những điều nhỏ và ít khi bị dồn tới cùng đường. Đó là phần phúc đáng giữ.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "phuc_duc.hoa.loc",
+              "text": "Hóa Lộc ở cung Phúc Đức, theo Phá Quân"
+            },
+            {
+              "id": "phuc_duc.sao.pha_quan",
+              "text": "Phá Quân tọa thủ cung Phúc Đức, hãm địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dien_trach",
+      "name": "Điền Trạch",
+      "question": "Tôi cần kiểu chỗ ở và nếp nhà nào để thấy ổn định?",
+      "about": "Điền Trạch nói về nơi ở, không khí trong nhà và cách bạn gây dựng, giữ gìn chỗ của riêng mình.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "dien_trach.chi",
+          "text": "Cung Điền Trạch ở Thìn"
+        },
+        {
+          "id": "dien_trach.chinh_tinh",
+          "text": "Cung Điền Trạch không có chính tinh"
+        },
+        {
+          "id": "dien_trach.tuan",
+          "text": "Cung Điền Trạch có Tuần án ngữ"
+        }
+      ],
+      "points": [
+        {
+          "id": "dien_trach.vo_chinh_dieu",
+          "title": "Cung trống, nhận sắc từ bên kia",
+          "tone": "toi",
+          "text": "Điền Trạch không có chính tinh: bạn chưa vội gắn mình với một nơi, và chỗ ở theo công việc nhiều hơn ngược lại.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "dien_trach.chinh_tinh",
+              "text": "Cung Điền Trạch không có chính tinh"
+            }
+          ]
+        },
+        {
+          "id": "dien_trach.thien_co.sang",
+          "title": "Nhà hay sửa, hay đổi",
+          "tone": "sang",
+          "text": "Bạn thích cải tiến chỗ ở và làm khéo: góc nhỏ cũng thành tiện. Đổi nhà với bạn là dịp để sắp lại cuộc sống.",
+          "example": null,
+          "why": "Thiên Cơ sáng: nghĩ nhanh, tính trước nhiều đường và khó ngồi yên với một cách làm. Cung này không có chính tinh nên đọc theo sao ở cung Tử Tức chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tu_tuc.sao.thien_co",
+              "text": "Thiên Cơ tọa thủ cung Tử Tức, miếu địa"
+            },
+            {
+              "id": "dien_trach.xung_chieu.tu_tuc",
+              "text": "Cung Tử Tức xung chiếu cung Điền Trạch"
+            }
+          ]
+        },
+        {
+          "id": "dien_trach.thien_luong.sang",
+          "title": "Nhà có gốc",
+          "tone": "sang",
+          "text": "Bạn hợp nơi ở yên, có cây, có dấu vết cũ, và có thể được hưởng hoặc gìn giữ phần của gia đình. Ở càng lâu càng hợp.",
+          "example": null,
+          "why": "Thiên Lương sáng: che chở, thích chỉ bảo, lấy lẽ phải và kinh nghiệm làm gốc. Cung này không có chính tinh nên đọc theo sao ở cung Tử Tức chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tu_tuc.sao.thien_luong",
+              "text": "Thiên Lương tọa thủ cung Tử Tức, miếu địa"
+            },
+            {
+              "id": "dien_trach.xung_chieu.tu_tuc",
+              "text": "Cung Tử Tức xung chiếu cung Điền Trạch"
+            }
+          ]
+        },
+        {
+          "id": "dien_trach.tuan",
+          "title": "Một lớp che phủ",
+          "tone": "toi",
+          "text": "Tuần ở Điền Trạch: chuyện nhà cửa đến từ từ, qua nhiều vòng mới ổn.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "dien_trach.tuan",
+              "text": "Cung Điền Trạch có Tuần án ngữ"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quan_loc",
+      "name": "Quan Lộc",
+      "question": "Cách làm việc, môi trường và loại trách nhiệm nào giúp tôi phát huy?",
+      "about": "Quan Lộc nói về công việc: bạn làm tốt nhất theo cách nào, được giao việc gì thì lên tay, và hay vấp ở khâu nào.",
+      "coverage": "ready",
+      "limits": null,
+      "facts": [
+        {
+          "id": "quan_loc.chi",
+          "text": "Cung Quan Lộc ở Tỵ"
+        },
+        {
+          "id": "quan_loc.chinh_tinh",
+          "text": "Chính tinh ở cung Quan Lộc: Thiên Phủ"
+        },
+        {
+          "id": "quan_loc.sao.thien_phu",
+          "text": "Thiên Phủ tọa thủ cung Quan Lộc, đắc địa"
+        },
+        {
+          "id": "quan_loc.tuan",
+          "text": "Cung Quan Lộc có Tuần án ngữ"
+        }
+      ],
+      "points": [
+        {
+          "id": "quan_loc.thien_phu.sang",
+          "title": "Người giữ cho cả bộ máy đứng vững",
+          "tone": "sang",
+          "text": "Bạn hợp vai giữ và phát triển cái đã có: quản trị, tài chính, kho vận, vận hành lâu dài. Nơi nào có bạn, nơi đó bớt hỏng vặt, và người ta chỉ nhận ra điều ấy khi bạn vắng mặt.",
+          "example": "Trưởng nhóm nghỉ đột ngột, ai cũng hoảng. Bạn mở danh sách việc đã ghi sẵn từ trước, chia lại cho từng người, hai ngày sau mọi thứ chạy như cũ.",
+          "why": "Thiên Phủ sáng là cái kho có người coi: điềm, chắc, biết phân phần. Sao này làm lớn bằng sự bền, ít khi bằng cú nhảy. Mạnh nhất ở tổ chức có nền. Ở nơi mọi thứ đổi mỗi tuần, bạn tốn sức để giữ hơn là để làm.",
+          "tip": "Mỗi năm chủ động nhận một việc mình chưa từng làm. Bạn có đủ nền để sai một chút mà không sao.",
+          "facts": [
+            {
+              "id": "quan_loc.sao.thien_phu",
+              "text": "Thiên Phủ tọa thủ cung Quan Lộc, đắc địa"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.tuan.toi",
+          "title": "Bị bọc lại một lớp",
+          "tone": "toi",
+          "text": "Khả năng nghề của bạn bị che một lớp: làm được mà chưa ai biết, hoặc phải qua nhiều vòng mới tới phần mình giỏi. Lớp bọc này mỏng dần khi bạn tích đủ thời gian và bằng chứng.",
+          "example": "Ba lần nộp hồ sơ bị trả về vì những lý do không dính tới năng lực. Lần thứ tư có người đọc kỹ, và hỏi vì sao trước giờ không thấy bạn.",
+          "why": "Tuần làm mọi thứ ở cung này dịu lại và chậm lại. Cái tốt bớt rực, cái xấu cũng bớt gắt. Đoạn đầu rõ nhất. Cung vốn nhiều sao khó thì Tuần lại là tấm chăn đỡ va đập.",
+          "tip": "Đừng đo mình bằng vài cánh cửa đầu. Đếm số sản phẩm đã hoàn thành, đó mới là thứ tháo lớp bọc.",
+          "facts": [
+            {
+              "id": "quan_loc.tuan",
+              "text": "Cung Quan Lộc có Tuần án ngữ"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.khoi_viet.sang",
+          "title": "Người có vị trí để mắt tới bạn",
+          "tone": "sang",
+          "text": "Bạn hay được người đi trước nâng lên, giao việc lớn sớm hơn tuổi nghề. Bạn cũng có dáng của người đứng đầu nhóm.",
+          "example": "Một người lớn tuổi chỉ gặp bạn hai lần đã giới thiệu bạn cho chỗ tốt. Bạn hỏi vì sao, họ bảo vì hôm đó em ở lại dọn ghế.",
+          "why": "Thiên Khôi, Thiên Việt là người dẫn cửa: người ta thấy tiềm năng ở bạn trước khi bạn tự thấy. Cơ hội kiểu này đến kèm kỳ vọng. Nhận rồi làm cho đáng thì cửa tiếp theo mở, làm hời hợt thì cửa ấy đóng.",
+          "tip": "Giữ liên lạc với người từng dìu mình, báo cho họ biết kết quả. Người nâng đỡ muốn thấy mình đúng.",
+          "facts": [
+            {
+              "id": "quan_loc.sao.thien_viet",
+              "text": "Thiên Việt tọa thủ cung Quan Lộc"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.xuong_khuc.sang",
+          "title": "Chữ nghĩa giúp bạn đi nhanh hơn",
+          "tone": "sang",
+          "text": "Khả năng viết, trình bày và học hỏi nâng bạn lên trong bất cứ nghề nào. Cùng một việc, bản của bạn rõ hơn nên được chọn.",
+          "example": "Ba người nộp cùng một ý tưởng. Bản của bạn có một sơ đồ và ba gạch đầu dòng, và bản đó được đem đi họp.",
+          "why": "Văn Xương và Văn Khúc cho sự sáng rõ và cái duyên của câu chữ, hợp việc có giấy tờ, thi cử, nội dung, thiết kế. Mạnh nhất khi bạn hoàn thành. Trau chuốt mãi mà không đưa ra thì phần đẹp ấy không ai hưởng.",
+          "tip": "Nhận phần viết biên bản, viết đề xuất mà người khác ngại. Người viết ra là người định hình câu chuyện.",
+          "facts": [
+            {
+              "id": "quan_loc.sao.van_khuc",
+              "text": "Văn Khúc tọa thủ cung Quan Lộc"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.thien_ma.sang",
+          "title": "Việc có đi thì có tiến",
+          "tone": "sang",
+          "text": "Bạn tiến nhanh khi công việc có di chuyển: đi công tác, đổi địa bàn, phụ trách nhiều nơi, làm với khách ở xa. Ngồi một chỗ lâu, năng lượng của bạn đọng lại.",
+          "example": "Ba ngày ở tỉnh bạn giải quyết xong việc đã treo hai tháng trên thư điện tử, chỉ vì gặp mặt và đi cùng họ xuống kho.",
+          "why": "Thiên Mã là sức đi. Ở cung công việc nó biến sự bận rộn thành đà, miễn là có nơi để tới. Uổng đi khi chạy nhiều mà không có đích: ngày kín lịch, cuối tuần không kể được mình đã xong việc gì.",
+          "tip": "Với việc treo quá lâu, tới tận nơi. Với bạn một chuyến đi đáng giá bằng hai mươi lá thư.",
+          "facts": [
+            {
+              "id": "quan_loc.sao.thien_ma",
+              "text": "Thiên Mã tọa thủ cung Quan Lộc"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.co_qua.toi",
+          "title": "Làm một mình thì sâu, làm chung thì hụt",
+          "tone": "toi",
+          "text": "Bạn cho ra việc tốt nhất khi được yên một mình, và hay bị nghĩ là khó gần. Nghề chuyên sâu, việc tự quản thời gian hợp với bạn hơn việc phải có mặt ở mọi cuộc họp.",
+          "example": "Bạn đeo tai nghe làm một mạch tới chiều, ngẩng lên thì cả nhóm đã thống nhất xong một việc có liên quan đến bạn.",
+          "why": "Cô Thần, Quả Tú dựng một khoảng cách quanh người. Khoảng ấy giữ sự tập trung và cũng giữ luôn người muốn giúp ở bên ngoài. Thiệt nhất khi cần người lên tiếng thay cho mình mà không ai biết bạn đang cần.",
+          "tip": "Giữ đúng một cuộc hẹn ngắn mỗi tuần với người làm cùng. Một thôi, nhưng đều.",
+          "facts": [
+            {
+              "id": "quan_loc.sao.co_than",
+              "text": "Cô Thần tọa thủ cung Quan Lộc"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.tang_ho.toi",
+          "title": "Gánh nặng nhưng cứng lưng",
+          "tone": "toi",
+          "text": "Việc của bạn hay kèm trách nhiệm nặng và chuyện không vui của người khác: giải quyết khiếu nại, xử lý hậu quả, nhận chỗ người ta vừa bỏ đi. Bạn chịu được, và vì chịu được nên hay bị giao.",
+          "example": "Phòng có chuyện khó nói với nhân viên, mọi người cùng nhìn sang bạn. Bạn nói được, họ nghe được, chỉ có bạn mang câu chuyện ấy về nhà.",
+          "why": "Tang Môn, Bạch Hổ mang chất nghiêm và nặng. Ở cung công việc, chúng cho uy khi có chuyện và lấy đi sự nhẹ nhõm thường ngày. Mệt nhất khi không có ranh giới giữa việc và nhà.",
+          "tip": "Sau một việc nặng, làm một việc tay chân ngắn trước khi bước vào nhà: rửa xe, đi bộ một vòng. Đó là cái cửa ngăn hai bên.",
+          "facts": [
+            {
+              "id": "quan_loc.sao.tang_mon",
+              "text": "Tang Môn tọa thủ cung Quan Lộc"
+            }
+          ]
+        },
+        {
+          "id": "quan_loc.menh.tru-tru",
+          "title": "Con người bạn và việc bạn làm",
+          "tone": "sang",
+          "text": "Con người bạn và công việc cùng một chất: vững, có trách nhiệm, thích nền nếp. Bạn lên đều, và phải tự tạo ra thử thách nếu không muốn đứng yên.",
+          "example": null,
+          "why": "Mệnh của bạn có nét quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm, còn cung này có nét điềm, biết giữ, chắc chắn và ngại liều.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "quan_loc.sao.thien_phu",
+              "text": "Thiên Phủ tọa thủ cung Quan Lộc, đắc địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no_boc",
+      "name": "Nô Bộc",
+      "question": "Tôi hợp cộng tác kiểu nào, và cần để ý gì khi chọn người đồng hành?",
+      "about": "Nô Bộc nói về bạn bè, đồng nghiệp và người giúp việc: kiểu người hay đến với bạn và cách giữ cho mối quan hệ ấy lành.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "no_boc.chi",
+          "text": "Cung Nô Bộc ở Ngọ"
+        },
+        {
+          "id": "no_boc.chinh_tinh",
+          "text": "Chính tinh ở cung Nô Bộc: Thiên Đồng, Thái Âm"
+        },
+        {
+          "id": "no_boc.sao.thien_dong",
+          "text": "Thiên Đồng tọa thủ cung Nô Bộc, hãm địa"
+        },
+        {
+          "id": "no_boc.sao.thai_am",
+          "text": "Thái Âm tọa thủ cung Nô Bộc, hãm địa"
+        },
+        {
+          "id": "no_boc.hoa.khoa",
+          "text": "Hóa Khoa ở cung Nô Bộc, theo Thái Âm"
+        }
+      ],
+      "points": [
+        {
+          "id": "no_boc.thien_dong.toi",
+          "title": "Bạn vui nhiều, bạn việc chọn kỹ",
+          "tone": "toi",
+          "text": "Bạn bè đến đi theo mùa, hứa rồi quên. Việc cần đúng hẹn thì giao cho người đã từng đúng hẹn, đừng giao theo mức thân.",
+          "example": null,
+          "why": "Thiên Đồng kém sáng: hiền, dễ thích nghi, thích mới mẻ và chóng chán khi việc lặp lại.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "no_boc.sao.thien_dong",
+              "text": "Thiên Đồng tọa thủ cung Nô Bộc, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "no_boc.thai_am.toi",
+          "title": "Bạn tâm giao",
+          "tone": "toi",
+          "text": "Bạn buồn vì bạn bè vô ý mà không nói cho họ biết. Nói ra một lần, người thật lòng sẽ sửa.",
+          "example": null,
+          "why": "Thái Âm kém sáng: tinh tế, kín đáo, tích lũy từ từ và để ý điều người khác bỏ qua.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "no_boc.sao.thai_am",
+              "text": "Thái Âm tọa thủ cung Nô Bộc, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "no_boc.hoa_khoa",
+          "title": "Chỗ được tiếng tốt",
+          "tone": "sang",
+          "text": "Hóa Khoa ở Nô Bộc: bạn có người bạn hiểu biết, quen họ làm bạn khá lên.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "no_boc.hoa.khoa",
+              "text": "Hóa Khoa ở cung Nô Bộc, theo Thái Âm"
+            },
+            {
+              "id": "no_boc.sao.thai_am",
+              "text": "Thái Âm tọa thủ cung Nô Bộc, hãm địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thien_di",
+      "name": "Thiên Di",
+      "question": "Ra ngoài, đổi môi trường hay gặp người mới, tôi khác đi ra sao?",
+      "about": "Thiên Di là con người bạn khi bước ra khỏi nhà: ấn tượng bạn để lại, và những gì bạn gặp khi đi xa hay đổi chỗ.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "thien_di.chi",
+          "text": "Cung Thiên Di ở Mùi"
+        },
+        {
+          "id": "thien_di.chinh_tinh",
+          "text": "Chính tinh ở cung Thiên Di: Vũ Khúc, Tham Lang"
+        },
+        {
+          "id": "thien_di.sao.vu_khuc",
+          "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+        },
+        {
+          "id": "thien_di.sao.tham_lang",
+          "text": "Tham Lang tọa thủ cung Thiên Di, miếu địa"
+        },
+        {
+          "id": "thien_di.hoa.ky",
+          "text": "Hóa Kỵ ở cung Thiên Di, theo Tham Lang"
+        }
+      ],
+      "points": [
+        {
+          "id": "thien_di.vu_khuc.sang",
+          "title": "Ra ngoài là để làm",
+          "tone": "sang",
+          "text": "Ra ngoài bạn đi thẳng vào việc và được nể vì dứt khoát. Đi xa để nhận phần việc khó thường đem lại kết quả rõ.",
+          "example": null,
+          "why": "Vũ Khúc sáng: quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            }
+          ]
+        },
+        {
+          "id": "thien_di.tham_lang.sang",
+          "title": "Ra ngoài là có duyên",
+          "tone": "sang",
+          "text": "Ra ngoài bạn có duyên, mau thân và hay gặp cơ hội qua người quen. Nơi đông và nhiều chuyện mới làm bạn sáng lên.",
+          "example": null,
+          "why": "Tham Lang sáng: ham biết, giỏi giao thiệp, muốn thử nhiều thứ cùng lúc.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.tham_lang",
+              "text": "Tham Lang tọa thủ cung Thiên Di, miếu địa"
+            }
+          ]
+        },
+        {
+          "id": "thien_di.hoa_ky",
+          "title": "Chỗ dễ bận lòng",
+          "tone": "toi",
+          "text": "Hóa Kỵ ở Thiên Di: ra ngoài hay gặp hiểu lầm nhỏ, lời nói bị hiểu lệch. Nói chậm lại và xác nhận bằng chữ.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.hoa.ky",
+              "text": "Hóa Kỵ ở cung Thiên Di, theo Tham Lang"
+            },
+            {
+              "id": "thien_di.sao.tham_lang",
+              "text": "Tham Lang tọa thủ cung Thiên Di, miếu địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tat_ach",
+      "name": "Tật Ách",
+      "question": "Khi bị dồn sức, tôi căng ở đâu trước, hồi lại nhanh hay chậm, và nên giữ nếp sinh hoạt nào?",
+      "about": "Tật Ách nói về sức chịu đựng: áp lực thường vào bằng cửa nào, bạn hồi lại nhanh hay lâu, và ai hay điều gì đỡ bạn qua lúc khó.",
+      "coverage": "partial",
+      "limits": "Dữ kiện của cung đã đủ. Một phần lời giải nghĩa dựa trên tính chất chung của sao, chưa có căn cứ riêng cho cung này. Cung này nói về sức chịu đựng và nếp sống, không thay cho khám chữa bệnh.",
+      "facts": [
+        {
+          "id": "tat_ach.chi",
+          "text": "Cung Tật Ách ở Thân"
+        },
+        {
+          "id": "tat_ach.chinh_tinh",
+          "text": "Chính tinh ở cung Tật Ách: Thái Dương, Cự Môn"
+        },
+        {
+          "id": "tat_ach.sao.thai_duong",
+          "text": "Thái Dương tọa thủ cung Tật Ách, hãm địa"
+        },
+        {
+          "id": "tat_ach.sao.cu_mon",
+          "text": "Cự Môn tọa thủ cung Tật Ách, đắc địa"
+        },
+        {
+          "id": "tat_ach.hoa.quyen",
+          "text": "Hóa Quyền ở cung Tật Ách, theo Cự Môn"
+        }
+      ],
+      "points": [
+        {
+          "id": "tat_ach.thai_duong-cu_mon",
+          "title": "Mệt vì phải giải thích",
+          "tone": "toi",
+          "text": "Thái Dương trọng danh dự, Cự Môn nhạy với lời: bị hiểu lầm làm bạn hao hơn làm việc nặng. Giải thích đúng một lần, cho đúng người, rồi thôi.",
+          "example": null,
+          "why": "Thái Dương: rộng lòng, trọng danh dự và hay lo cho người khác trước mình. Cự Môn: sắc sảo, hỏi tới cùng và thuyết phục người khác bằng lời.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tat_ach.sao.thai_duong",
+              "text": "Thái Dương tọa thủ cung Tật Ách, hãm địa"
+            },
+            {
+              "id": "tat_ach.sao.cu_mon",
+              "text": "Cự Môn tọa thủ cung Tật Ách, đắc địa"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.thai_duong.toi",
+          "title": "Cho đi tới lúc cạn",
+          "tone": "toi",
+          "text": "Bạn vẫn lo cho mọi người như thường trong khi phần mình đã hụt. Sự mệt của bạn lặng lẽ và đi kèm một chút tủi vì không ai nhận ra.",
+          "example": "Bạn nhớ sinh nhật của tất cả mọi người. Tới sinh nhật bạn, bạn tự mua bánh rồi bảo là tiện đường.",
+          "why": "Thái Dương kém sáng vẫn phải chiếu, nhưng nguồn mỏng hơn. Nghỉ ngơi với bạn là nạp lại chứ không phải lười. Nặng khi thức khuya nhiều và ít ra ngoài ban ngày. Nhịp sáng tối có ảnh hưởng tới tinh thần bạn hơn người khác.",
+          "tip": "Mỗi sáng ra ngoài trời mười lăm phút trước khi mở điện thoại. Và nói ra một điều bạn muốn được người khác làm cho.",
+          "facts": [
+            {
+              "id": "tat_ach.sao.thai_duong",
+              "text": "Thái Dương tọa thủ cung Tật Ách, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.cu_mon.sang",
+          "title": "Nói ra được là xong nửa đường",
+          "tone": "sang",
+          "text": "Bạn gỡ áp lực bằng cách gọi đúng tên nó. Khi đã nói hoặc viết được vấn đề là gì, bạn bình tĩnh lại nhanh đến mức người khác ngạc nhiên.",
+          "example": "Bạn hỏi thẳng: anh đang giận em chuyện gì. Câu trả lời không dễ nghe, nhưng tối đó bạn ngủ được.",
+          "why": "Cự Môn sáng dùng lời để soi. Cửa vào của áp lực là những điều mập mờ: câu nói nửa chừng, tin nhắn không trả lời. Nặng khi bị bảo đừng hỏi nữa. Bạn chịu được sự thật xấu, khó chịu hơn nhiều là không biết.",
+          "tip": "Hỏi sớm, hỏi bằng giọng bình thường, và chỉ một câu. Để lâu, câu hỏi của bạn sẽ thành lời buộc tội.",
+          "facts": [
+            {
+              "id": "tat_ach.sao.cu_mon",
+              "text": "Cự Môn tọa thủ cung Tật Ách, đắc địa"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.hoa_quyen.sang",
+          "title": "Quyết là qua nhanh",
+          "tone": "sang",
+          "text": "Khi đã quyết định thay đổi một nếp sống, bạn làm được, và chuyện khó của bạn kết thúc dứt khoát hơn người khác. Bạn khó chịu với tình trạng dở dở ương ương.",
+          "example": "Bạn bảo từ mai ngủ trước mười một giờ. Hôm sau mười giờ rưỡi bạn tắt đèn thật, cả nhà ngạc nhiên.",
+          "why": "Hóa Quyền đi cùng sao che chở thì đẩy bạn qua đoạn khó rất nhanh. Đi cùng nhiều sao khó, nó lại làm bạn cố quá sức. Lệch đi khi bạn dùng ý chí để bỏ qua dấu hiệu mệt.",
+          "tip": "Dùng ý chí để đặt nếp, đừng dùng để chịu đựng. Nếp giữ được lâu, chịu đựng thì có ngày hết.",
+          "facts": [
+            {
+              "id": "tat_ach.hoa.quyen",
+              "text": "Hóa Quyền ở cung Tật Ách, theo Cự Môn"
+            },
+            {
+              "id": "tat_ach.sao.cu_mon",
+              "text": "Cự Môn tọa thủ cung Tật Ách, đắc địa"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.giai_than.sang",
+          "title": "Chuyện rối có ngày tự gỡ",
+          "tone": "sang",
+          "text": "Những rắc rối của bạn hay tan theo cách không ngờ: một bên rút lời, một thủ tục được bỏ, một hiểu lầm tự sáng ra. Kiên nhẫn đúng chỗ là một chiến lược thật với bạn.",
+          "example": "Bạn soạn sẵn ba trang giải trình. Sáng ra người ta gọi bảo thôi, bên kia nhầm.",
+          "why": "Thiên Giải, Địa Giải, Giải Thần là nhóm sao tháo gỡ, làm nhẹ cả điều khó lẫn sự nặng nề quanh nó. Đừng lẫn kiên nhẫn với bỏ mặc. Việc có hạn chót thì vẫn phải làm đúng hạn.",
+          "tip": "Trước khi phản ứng mạnh, chờ qua một đêm. Một phần kha khá chuyện của bạn sẽ không còn cần phản ứng nữa.",
+          "facts": [
+            {
+              "id": "tat_ach.sao.thien_giai",
+              "text": "Thiên Giải tọa thủ cung Tật Ách"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.quang_quy.sang",
+          "title": "Có ân tình che chở",
+          "tone": "sang",
+          "text": "Bạn được giúp vì từng tử tế với người khác, có khi từ rất lâu. Người giúp bạn lúc khó thường không đòi gì.",
+          "example": "Cô giáo cũ gọi hỏi thăm đúng hôm bạn tệ nhất. Cô nói cô chẳng có việc gì, chỉ tự nhiên nhớ.",
+          "why": "Ân Quang, Thiên Quý là ơn nghĩa. Ở cung này chúng đưa người tốt tới gần khi bạn cần. Dày lên khi bạn giữ lời và nhớ ơn, mỏng đi khi coi đó là chuyện đương nhiên.",
+          "tip": "Mỗi tháng cảm ơn một người đã giúp mình từ lâu. Bạn đang chăm đúng cái lưới sẽ đỡ bạn.",
+          "facts": [
+            {
+              "id": "tat_ach.sao.an_quang",
+              "text": "Ân Quang tọa thủ cung Tật Ách"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.menh.tru-sang",
+          "title": "Tính bạn và sức chịu của bạn",
+          "tone": "sang",
+          "text": "Bạn giữ thể diện, còn áp lực lại đến từ lời nói và ánh mắt người khác. Chọn vài người có quyền nhận xét bạn, phần còn lại cho qua.",
+          "example": null,
+          "why": "Mệnh của bạn có nét quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm, còn cung này có nét rộng lòng, trọng danh dự và hay lo cho người khác trước mình.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "tat_ach.sao.thai_duong",
+              "text": "Thái Dương tọa thủ cung Tật Ách, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "tat_ach.phuc_duc.liem_trinh.toi",
+          "title": "Nơi bạn lấy lại sức",
+          "tone": "toi",
+          "text": "Bạn khó tha cho mình và cho người khác, nên đầu óc hay quay lại chuyện cũ. Tập thể dục ra mồ hôi giúp bạn gỡ cơn bực nhanh hơn ngồi nghĩ.",
+          "example": null,
+          "why": "Phúc Đức là chỗ dựa bên trong. Cung ấy tốt thì chuyện khó ở đây nhẹ đi.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "phuc_duc.sao.liem_trinh",
+              "text": "Liêm Trinh tọa thủ cung Phúc Đức, hãm địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tai_bach",
+      "name": "Tài Bạch",
+      "question": "Điều gì giúp tôi tạo, giữ và dùng tiền? Tôi dễ vướng ở kiểu quyết định nào?",
+      "about": "Tài Bạch nói về tiền: bạn kiếm theo lối nào, giữ được đến đâu và hay do dự hay vội tay ở loại khoản chi nào.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "tai_bach.chi",
+          "text": "Cung Tài Bạch ở Dậu"
+        },
+        {
+          "id": "tai_bach.chinh_tinh",
+          "text": "Chính tinh ở cung Tài Bạch: Thiên Tướng"
+        },
+        {
+          "id": "tai_bach.sao.thien_tuong",
+          "text": "Thiên Tướng tọa thủ cung Tài Bạch, hãm địa"
+        }
+      ],
+      "points": [
+        {
+          "id": "tai_bach.thien_tuong.toi",
+          "title": "Tiền đàng hoàng",
+          "tone": "toi",
+          "text": "Bạn tiêu cho hình thức và cho người khác nhiều hơn mình tưởng. Cộng riêng hai khoản đó một tháng rồi hãy quyết bớt khoản nào.",
+          "example": null,
+          "why": "Thiên Tướng kém sáng: chỉn chu, công bằng, thích giúp và để ý cách mọi thứ được trình bày.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tai_bach.sao.thien_tuong",
+              "text": "Thiên Tướng tọa thủ cung Tài Bạch, hãm địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tu_tuc",
+      "name": "Tử Tức",
+      "question": "Tôi chăm sóc, hướng dẫn và trao lại kinh nghiệm theo cách nào?",
+      "about": "Tử Tức nói về con cái, học trò và những gì bạn tạo ra: bạn nuôi dưỡng theo lối nào và lớp sau thường đáp lại ra sao.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "tu_tuc.chi",
+          "text": "Cung Tử Tức ở Tuất"
+        },
+        {
+          "id": "tu_tuc.chinh_tinh",
+          "text": "Chính tinh ở cung Tử Tức: Thiên Cơ, Thiên Lương"
+        },
+        {
+          "id": "tu_tuc.sao.thien_co",
+          "text": "Thiên Cơ tọa thủ cung Tử Tức, miếu địa"
+        },
+        {
+          "id": "tu_tuc.sao.thien_luong",
+          "text": "Thiên Lương tọa thủ cung Tử Tức, miếu địa"
+        }
+      ],
+      "points": [
+        {
+          "id": "tu_tuc.thien_co.sang",
+          "title": "Dạy cách nghĩ",
+          "tone": "sang",
+          "text": "Bạn dạy trẻ cách tìm ra câu trả lời chứ không đưa sẵn. Chúng lanh, hay hỏi và cần được trả lời đến nơi.",
+          "example": null,
+          "why": "Thiên Cơ sáng: nghĩ nhanh, tính trước nhiều đường và khó ngồi yên với một cách làm.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tu_tuc.sao.thien_co",
+              "text": "Thiên Cơ tọa thủ cung Tử Tức, miếu địa"
+            }
+          ]
+        },
+        {
+          "id": "tu_tuc.thien_luong.sang",
+          "title": "Người thầy trong nhà",
+          "tone": "sang",
+          "text": "Bạn có duyên dạy dỗ: kiên nhẫn, giảng được lý do và sống làm gương. Lớp sau hiếu thuận và nghe lời phải.",
+          "example": null,
+          "why": "Thiên Lương sáng: che chở, thích chỉ bảo, lấy lẽ phải và kinh nghiệm làm gốc.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "tu_tuc.sao.thien_luong",
+              "text": "Thiên Lương tọa thủ cung Tử Tức, miếu địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phu_the",
+      "name": "Phu Thê",
+      "question": "Tôi coi trọng gì ở bạn đời, và cách nói chuyện nào giúp hai người hiểu nhau hơn?",
+      "about": "Phu Thê nói về người bạn đời: kiểu người hay hợp duyên với bạn và chỗ hai người cần nhường nhau.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "phu_the.chi",
+          "text": "Cung Phu Thê ở Hợi"
+        },
+        {
+          "id": "phu_the.chinh_tinh",
+          "text": "Chính tinh ở cung Phu Thê: Tử Vi, Thất Sát"
+        },
+        {
+          "id": "phu_the.sao.tu_vi",
+          "text": "Tử Vi tọa thủ cung Phu Thê, bình hòa"
+        },
+        {
+          "id": "phu_the.sao.that_sat",
+          "text": "Thất Sát tọa thủ cung Phu Thê, vượng địa"
+        }
+      ],
+      "points": [
+        {
+          "id": "phu_the.tu_vi.toi",
+          "title": "Bạn đời có chính kiến",
+          "tone": "toi",
+          "text": "Cả hai đều muốn được nhường nên chuyện nhỏ dễ thành chuyện ai đúng. Người nào xuống giọng trước không thua; với hai bạn, đó là người giữ được nhà.",
+          "example": null,
+          "why": "Tử Vi kém sáng: tự trọng, muốn nắm phần quyết định và đã nhận thì gánh tới cùng.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "phu_the.sao.tu_vi",
+              "text": "Tử Vi tọa thủ cung Phu Thê, bình hòa"
+            }
+          ]
+        },
+        {
+          "id": "phu_the.that_sat.sang",
+          "title": "Hai người mạnh",
+          "tone": "sang",
+          "text": "Bạn hợp người độc lập, quyết đoán, có việc riêng để theo. Hai người bền khi để cho nhau khoảng trống.",
+          "example": null,
+          "why": "Thất Sát sáng: dứt khoát, chịu được sức ép và thích tự mình mở đường.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "phu_the.sao.that_sat",
+              "text": "Thất Sát tọa thủ cung Phu Thê, vượng địa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "huynh_de",
+      "name": "Huynh Đệ",
+      "question": "Tôi mong gì ở anh chị em, và nên chia việc nhà ra sao?",
+      "about": "Huynh Đệ nói về anh chị em ruột và người thân cùng lứa: ai là chỗ dựa của ai, và việc chung hay vướng ở đâu.",
+      "coverage": "partial",
+      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "facts": [
+        {
+          "id": "huynh_de.chi",
+          "text": "Cung Huynh Đệ ở Tý"
+        },
+        {
+          "id": "huynh_de.chinh_tinh",
+          "text": "Cung Huynh Đệ không có chính tinh"
+        },
+        {
+          "id": "huynh_de.triet",
+          "text": "Cung Huynh Đệ có Triệt án ngữ"
+        }
+      ],
+      "points": [
+        {
+          "id": "huynh_de.vo_chinh_dieu",
+          "title": "Cung trống, nhận sắc từ bên kia",
+          "tone": "toi",
+          "text": "Huynh Đệ không có chính tinh: anh chị em mỗi người một nét, quan hệ tùy vào việc có chủ động gặp nhau hay không.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "huynh_de.chinh_tinh",
+              "text": "Cung Huynh Đệ không có chính tinh"
+            }
+          ]
+        },
+        {
+          "id": "huynh_de.thien_dong.toi",
+          "title": "Anh em vui là chính",
+          "tone": "toi",
+          "text": "Anh chị em mỗi người một hướng và hay đổi kế hoạch chung. Chốt ngày giờ và phần việc bằng tin nhắn thì đỡ trông nhau.",
+          "example": null,
+          "why": "Thiên Đồng kém sáng: hiền, dễ thích nghi, thích mới mẻ và chóng chán khi việc lặp lại. Cung này không có chính tinh nên đọc theo sao ở cung Nô Bộc chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "no_boc.sao.thien_dong",
+              "text": "Thiên Đồng tọa thủ cung Nô Bộc, hãm địa"
+            },
+            {
+              "id": "huynh_de.xung_chieu.no_boc",
+              "text": "Cung Nô Bộc xung chiếu cung Huynh Đệ"
+            }
+          ]
+        },
+        {
+          "id": "huynh_de.thai_am.toi",
+          "title": "Thương trong lặng lẽ",
+          "tone": "toi",
+          "text": "Anh chị em có điều buồn nhau mà không ai nói. Bắt đầu bằng một chuyện cũ vui sẽ dễ mở lời hơn.",
+          "example": null,
+          "why": "Thái Âm kém sáng: tinh tế, kín đáo, tích lũy từ từ và để ý điều người khác bỏ qua. Cung này không có chính tinh nên đọc theo sao ở cung Nô Bộc chiếu sang.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "no_boc.sao.thai_am",
+              "text": "Thái Âm tọa thủ cung Nô Bộc, hãm địa"
+            },
+            {
+              "id": "huynh_de.xung_chieu.no_boc",
+              "text": "Cung Nô Bộc xung chiếu cung Huynh Đệ"
+            }
+          ]
+        },
+        {
+          "id": "huynh_de.triet",
+          "title": "Một khúc đứt",
+          "tone": "toi",
+          "text": "Triệt ở Huynh Đệ: anh chị em có quãng xa nhau, mỗi người một nơi. Nối lại dễ hơn bạn nghĩ.",
+          "example": null,
+          "why": null,
+          "tip": null,
+          "facts": [
+            {
+              "id": "huynh_de.triet",
+              "text": "Cung Huynh Đệ có Triệt án ngữ"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -106,3 +106,4 @@
 @media (max-width: 30rem) {
   #birth { padding: 20px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent }
 }
+.birth-samples { display: flex; flex-wrap: wrap; gap: 0 24px }

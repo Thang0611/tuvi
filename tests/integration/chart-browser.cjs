@@ -65,8 +65,11 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     assert.equal(response.url(),endpoint+'/'+facts.chart_version_id);
     assert.equal(facts.is_example,false);
     assert.equal(facts.status,'unverified');
-    await page.locator('[data-chart-status]').filter({hasText:'chưa được chuyên gia đối chứng'}).waitFor();
     await reader.waitFor();
+    // Reading comes first. The grid is one tab away.
+    await page.locator('[data-map=ready]').waitFor();
+    await button('Lá số').press('Enter');
+    await page.locator('[data-chart-status]').filter({hasText:'chưa được chuyên gia đối chứng'}).waitFor();
     const ids = relation => reader.locator('[data-relation="'+relation+'"]')
       .evaluateAll(nodes=>nodes.map(el=>el.dataset.palace).sort());
     // Every star of the response is on screen, rings included. The grid shortens brightness
@@ -112,6 +115,14 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await palace('menh').click();
     await reader.locator('#detail-title:focus').waitFor();
     assert.match(await reader.locator('[data-chart-detail]').innerText(),/Quan Lộc.*Tài Bạch/);
+    // From the grid into what the palace means, and back to the same palace at the same place.
+    const before=await page.evaluate(()=>scrollY);
+    await reader.locator('[data-read-palace]').press('Enter');
+    await reader.locator('[data-map-open=menh] #map-open-title:focus').waitFor();
+    await reader.locator('[data-map-back]').press('Enter');
+    await reader.locator('[data-read-palace]:focus').waitFor();
+    await reader.locator('[data-palace=menh][aria-pressed="true"]').waitFor();
+    assert(Math.abs(await page.evaluate(()=>scrollY)-before)<3);
     await reader.locator('[data-toggle-lines]').click();
     assert.equal(await reader.locator('[data-chart-lines]').count(),0);
     assert.equal((await ids('trine')).length,2);

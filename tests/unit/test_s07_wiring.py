@@ -62,7 +62,7 @@ def test_a_malformed_chart_id_never_reaches_the_api_as_typed() -> None:
     maps = (ROOT / "ops/nginx-http.conf").read_text(encoding="utf-8")
     block = maps.split("$chart_part {")[1].split("}\n")[0]
     (rule,) = re.findall(r"~(\S+) \$uri;", block)
-    for part in ("periods", "overview"):
+    for part in ("periods", "overview", "map"):
         assert re.search(rule, f"/v1/charts/{IDENT}/{part}")
     for wrong in ("x/overview", f"{IDENT}/overview/x", f"{IDENT}/birth", f"{IDENT}%2f/overview"):
         assert not re.search(rule, f"/v1/charts/{wrong}")

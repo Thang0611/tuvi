@@ -1,0 +1,37 @@
+# Mười hai cung bằng lời thường: câu hỏi người đọc muốn biết, và cung ấy nói về chuyện gì.
+[menh]
+hoi = "Tôi thường phản ứng thế nào, mạnh ở đâu, điều gì dễ làm lệch thế mạnh đó?"
+nghia = "Mệnh là tính nết gốc: cách bạn phản ứng trước khi kịp nghĩ, và thế mạnh bạn mang theo vào mọi việc khác."
+[phu_mau]
+hoi = "Tôi đón nhận kỳ vọng, sự nâng đỡ và khác biệt thế hệ ra sao?"
+nghia = "Phụ Mẫu nói về cha mẹ, người dạy dỗ và người trên: bạn được nâng đỡ kiểu nào và dễ lệch nhau ở đâu."
+[phuc_duc]
+hoi = "Điều gì giúp tôi lấy lại cân bằng, và nền nếp gia đình để lại gì cho tôi?"
+nghia = "Phúc Đức là chỗ dựa bên trong: nếp nghĩ thừa hưởng từ gia đình, cách bạn nghỉ và cách bạn thấy lòng yên."
+[dien_trach]
+hoi = "Tôi cần kiểu chỗ ở và nếp nhà nào để thấy ổn định?"
+nghia = "Điền Trạch nói về nơi ở, không khí trong nhà và cách bạn gây dựng, giữ gìn chỗ của riêng mình."
+[quan_loc]
+hoi = "Cách làm việc, môi trường và loại trách nhiệm nào giúp tôi phát huy?"
+nghia = "Quan Lộc nói về công việc: bạn làm tốt nhất theo cách nào, được giao việc gì thì lên tay, và hay vấp ở khâu nào."
+[no_boc]
+hoi = "Tôi hợp cộng tác kiểu nào, và cần để ý gì khi chọn người đồng hành?"
+nghia = "Nô Bộc nói về bạn bè, đồng nghiệp và người giúp việc: kiểu người hay đến với bạn và cách giữ cho mối quan hệ ấy lành."
+[thien_di]
+hoi = "Ra ngoài, đổi môi trường hay gặp người mới, tôi khác đi ra sao?"
+nghia = "Thiên Di là con người bạn khi bước ra khỏi nhà: ấn tượng bạn để lại, và những gì bạn gặp khi đi xa hay đổi chỗ."
+[tat_ach]
+hoi = "Khi bị dồn sức, tôi căng ở đâu trước, hồi lại nhanh hay chậm, và nên giữ nếp sinh hoạt nào?"
+nghia = "Tật Ách nói về sức chịu đựng: áp lực thường vào bằng cửa nào, bạn hồi lại nhanh hay lâu, và ai hay điều gì đỡ bạn qua lúc khó."
+[tai_bach]
+hoi = "Điều gì giúp tôi tạo, giữ và dùng tiền? Tôi dễ vướng ở kiểu quyết định nào?"
+nghia = "Tài Bạch nói về tiền: bạn kiếm theo lối nào, giữ được đến đâu và hay do dự hay vội tay ở loại khoản chi nào."
+[tu_tuc]
+hoi = "Tôi chăm sóc, hướng dẫn và trao lại kinh nghiệm theo cách nào?"
+nghia = "Tử Tức nói về con cái, học trò và những gì bạn tạo ra: bạn nuôi dưỡng theo lối nào và lớp sau thường đáp lại ra sao."
+[phu_the]
+hoi = "Tôi coi trọng gì ở bạn đời, và cách nói chuyện nào giúp hai người hiểu nhau hơn?"
+nghia = "Phu Thê nói về người bạn đời: kiểu người hay hợp duyên với bạn và chỗ hai người cần nhường nhau."
+[huynh_de]
+hoi = "Tôi mong gì ở anh chị em, và nên chia việc nhà ra sao?"
+nghia = "Huynh Đệ nói về anh chị em ruột và người thân cùng lứa: ai là chỗ dựa của ai, và việc chung hay vướng ở đâu."

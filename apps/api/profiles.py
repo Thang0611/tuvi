@@ -24,6 +24,7 @@ from src.adapters.reports import Reports
 from src.adapters.shop import Shop
 from src.adapters.writers import available
 from src.application.accounts import AccountError
+from src.application.chart_map import chart_map
 from src.application.profiles import (
     History,
     Profile,
@@ -202,6 +203,13 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             chart = chart_of(request, await profiles.read(ident))
         async with asyncio.timeout(settings.timeout):
             return JSONResponse(await overview.compose(request.app.state.health.db, shelf, chart))
+
+    @routes.get(PROFILES + "/{id}/map", operation_id="readProfileMap")
+    async def read_map(request: Request, id: str) -> JSONResponse:
+        ident = object_id(id)
+        async with store(request) as profiles:
+            chart = chart_of(request, await profiles.read(ident))
+        return JSONResponse(chart_map(chart))
 
     @routes.patch(PROFILES + "/{id}", operation_id="renameProfile")
     async def rename_profile(request: Request, id: str) -> JSONResponse:

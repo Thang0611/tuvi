@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One made-up visitor walks through a running site: home page, preview, chart, years, overview.
+# One made-up visitor walks through a running site: home page, preview, chart, years, overview, map.
 # What must stay closed is tried as well. The chart expires by itself.
 #   bash ops/scripts/smoke-site.sh https://host[:port]     CURL_CA_BUNDLE names a private CA
 # SMOKE_ACCOUNTS=1 where compose.invited.yaml is layered.
@@ -30,6 +30,7 @@ chart=$(field chart_version_id)
 ask 200 "/v1/charts/$chart"
 ask 200 "/v1/charts/$chart/periods?year=2027"
 ask 200 "/v1/charts/$chart/overview"
+ask 200 "/v1/charts/$chart/map"
 for path in /docs /openapi.json /internal/status /v1/internal/status /quan-tri /v1/admin/me; do
     ask 404 "$path"
 done

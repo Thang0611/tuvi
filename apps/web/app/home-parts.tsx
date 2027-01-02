@@ -11,7 +11,7 @@ const nobody=()=>{};
 const offers:{id:ProductId;name:string;about:string}[]=[
   {id:"tron_la_so",name:"Trọn lá số",about:"Mở mọi phần của một lá số cùng lúc, rẻ hơn mở lẻ. Kèm câu hỏi và báo cáo PDF để tải về."},
   {id:"mot_phan",name:"Mở từng phần",about:`Chọn một cung, hoặc một chuyên đề: ${Object.values(topicNames).join(", ")}.`},
-  {id:"cau_hoi",name:"Gói câu hỏi",about:"Hỏi tiếp về lá số của bạn. Câu trả lời cũng dẫn sách như bài luận."},
+  {id:"cau_hoi",name:"Gói câu hỏi",about:"Hỏi tiếp về điều bạn đang phân vân. Câu trả lời dựa trên chính lá số của bạn."},
   {id:"the_30_ngay",name:"Thẻ 30 ngày",about:"Mỗi ngày hỏi vài câu về một lá số, trong 30 ngày."},
 ];
 
@@ -41,7 +41,7 @@ function OfferList({shop,known,failed=false}:{shop:ProductList|null;known:boolea
     {shop && <TestNote/>}
     <ul className="home-offers">
       <li data-offer="mien_phi">
-        <div><h3>Lá số và phần tổng quan</h3><p>Lá số 12 cung, đại vận, tiểu hạn, và các câu sách khớp với từng cung.</p></div>
+        <div><h3>Lá số và bản đồ 12 cung</h3><p>Lá số đầy đủ, đại vận, tiểu hạn, và lời đọc cho từng cung bằng tiếng Việt thường ngày.</p></div>
         <p className="home-price"><strong>Miễn phí</strong><span>không cần tài khoản</span></p>
         <a href="#calendar">Lập lá số</a>
       </li>

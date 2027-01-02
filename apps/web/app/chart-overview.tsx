@@ -1,9 +1,7 @@
 "use client";
 
-import {Fragment,useEffect,useState} from "react";
-import type {Chart} from "../lib/chart";
-import {coverageText,cut,emptyText,exceptCut,gapText,groupStatements,isCut,loadOverview,oppositeText,reasonText,sections,
-  shownIn,type Book,type Line,type Overview,type OverviewResult,type Section,type Statement} from "../lib/overview";
+import {Fragment} from "react";
+import {cut,exceptCut,groupStatements,isCut,oppositeText,type Book,type Line,type Statement} from "../lib/overview";
 import {authorships,editions,pageText,verdicts} from "../lib/sources";
 import "./chart-overview.css";
 
@@ -24,58 +22,6 @@ export function goTo(id:string) {
   requestAnimationFrame(arrive);
 }
 
-/** The free reading beside the chart. It loads by itself, so a failure here never touches the chart. */
-export function ChartOverview({chart,profile}:{chart:Chart;profile:string|null}) {
-  const [result,setResult]=useState<OverviewResult|null>(null);
-  const [attempt,setAttempt]=useState(0);
-  useEffect(()=>{
-    const controller=new AbortController();
-    void loadOverview(chart,profile,controller.signal).then(value=>{
-      if (value) setResult(value);
-    });
-    return ()=>controller.abort();
-  },[chart,profile,attempt]);
-
-  return <section className="overview" aria-labelledby="overview-title" data-overview={result?.status??"loading"}>
-    <h2 id="overview-title" tabIndex={-1}>Đọc tổng quan</h2>
-    <p role="status" className={result?"sr":undefined}>{result?result.status==="ready"?"Đã ghép xong phần đọc tổng quan.":"":
-      "Đang ghép câu sách với lá số…"}</p>
-    {result && result.status!=="ready" && <div>
-      <p role="alert">{result.message}</p>
-      {result.status==="retry" && <button type="button" className="plain" data-overview-retry="" onClick={()=>{
-        // The button goes away, so the keyboard keeps its place on the heading.
-        document.getElementById("overview-title")?.focus();
-        setResult(null);
-        setAttempt(attempt+1);
-      }}>Thử lại phần tổng quan</button>}
-    </div>}
-    {result?.status==="ready" && <Reading overview={result.overview}/>}
-  </section>;
-}
-
-function Reading({overview}:{overview:Overview}) {
-  const gap=gapText(overview);
-  const titles:Titles=new Map(overview.sources.map(book=>[book.id,book.title]));
-  const everywhere=shownIn(overview);
-  const quoted=overview.sections.flatMap(({statements,open})=>[...statements,...open]);
-  const verified=overview.sections.flatMap(section=>section.statements)
-    .filter(item=>item.expert?.verdict==="verified").length;
-  return <>
-    {gap?<p data-overview-gap="">{gap}</p>:<>
-      <p>Máy ghép phần này từ lá số và câu trích trong sách, không dùng AI. Bấm vào dòng “Căn cứ” để xem vì sao một câu
-        khớp với lá số.</p>
-      <p className="overview-status" data-overview-verified={verified}>
-        Câu trích giữ nguyên lời sách{exceptCut(quoted)}. {verified?
-          `${verified} câu đã được người có chuyên môn xác minh.`:"Chưa có câu nào được người có chuyên môn xác minh."}</p>
-      <CutNote items={quoted}/>
-    </>}
-    {overview.sections.map(section=>
-      <SectionView key={section.id} section={section} titles={titles} everywhere={everywhere}/>)}
-    <Books items={overview.sources}/>
-    {overview.knowledge_version && <p className="overview-small">Bản tri thức {overview.knowledge_version}</p>}
-  </>;
-}
-
 /** Once for all the quotations of a list, above them: the mark is met before the end of the page. */
 export function CutNote({items}:{items:{quote:string}[]}) {
   return isCut(items) && <p className="overview-small" data-cut-note="">Dấu {cut} là chỗ trang không in: lời sách quá nặng, hoặc lời chỉ dành cho giới tính kia.</p>;
@@ -94,50 +40,11 @@ export function Books({items}:{items:Book[]}) {
     theo bản đã nhập, có thể lệch với bản in.</p>);
 }
 
-function SectionView({section,titles,everywhere}:{section:Section;titles:Titles;everywhere:Map<string,string>}) {
-  const {id,facts,links,statements,open,coverage}=section;
-  return <section className="overview-section" aria-labelledby={`overview-${id}`} data-overview-section={id}>
-    <h3 id={`overview-${id}`}>{sections[id]}</h3>
-    <div className="overview-facts">
-      <h4>Lá số có gì</h4>
-      <Lines items={facts}/>
-      {links.length>0 && <Lines items={links}/>}
-      {titles.size>0 && coverage.length>0 && <p className="overview-small" data-overview-coverage="">
-        Số dữ kiện đã có câu sách nói tới: {coverage.map(coverageText).join(", ")}. Đây là mức đủ tài liệu, không phải
-        độ đúng.</p>}
-    </div>
-    {titles.size>0 && <div className="overview-quotes">
-      <h4>Sách nói gì</h4>
-      {statements.length===0 && <p data-overview-empty="">{emptyText(section)}</p>}
-      {id==="than" && statements.length>0 && <p className="overview-small">Sách viết chung cho Mệnh và Thân. Câu có chữ
-        “cung Mệnh” ở mục này là nói về cung Thân.</p>}
-      <Quotations statements={statements} titles={titles} everywhere={everywhere} plain={id==="menh_cuc"}/>
-      {section.hidden>0 && <p className="overview-small" data-overview-hidden={section.hidden}>
-        Còn {section.hidden} câu khớp với lá số nhưng không hiện, vì lời nặng nề, như nói về cái chết,
-        bệnh tật, tù tội hoặc chê bai.</p>}
-      {open.length+section.open_hidden>0 && <details data-overview-open={open.length}>
-        <summary>Câu sách máy chưa xét được: {open.length+section.open_hidden}</summary>
-        <p>Đây không phải nhận định về lá số. Máy thiếu dữ kiện hoặc chưa hiểu hết câu, nên để riêng và ghi lý do.
-          {section.open_hidden>0 && ` ${section.open_hidden} câu trong số này không hiện vì lời nặng nề.`}</p>
-        <ul>{open.map(item=><li key={item.id}>
-          <Quote text={item.quote}/>
-          <p className="overview-small">{titles.get(item.source)}, {pageText(item.pages)}.
-            {" "}{item.reasons.map(reasonText).join(". ")}.</p>
-        </li>)}</ul>
-      </details>}
-    </div>}
-  </section>;
-}
-
-/** plain leaves out what each group is about, where every statement is about the same thing. everywhere names the
- *  section of each statement on the page, where there is more than one section. */
-export function Quotations({statements,titles,everywhere,plain=false}:{
-  statements:Statement[];titles:Titles;everywhere?:Map<string,string>;plain?:boolean;
-}) {
+export function Quotations({statements,titles}:{statements:Statement[];titles:Titles}) {
   return groupStatements(statements).map(({about,items})=><div key={about??""} data-overview-about={about??""}>
-    {!plain && <h5>{about??"Vị trí cung và các sao chiếu"}</h5>}
+    <h5>{about??"Vị trí cung và các sao chiếu"}</h5>
     <ul>{items.map(item=><StatementView key={item.id} statement={item} titles={titles}
-      opposite={oppositeText(item,statements,everywhere)}/>)}</ul>
+      opposite={oppositeText(item,statements)}/>)}</ul>
   </div>);
 }
 

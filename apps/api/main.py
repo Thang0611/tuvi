@@ -276,7 +276,11 @@ def create_app(config: Settings | None = None) -> FastAPI:
 
     @app.get(preview.CHARTS + "/{id}/overview", operation_id="readChartOverview")
     async def read_chart_overview(request: Request, health: Probe, id: str) -> JSONResponse:
-        return await overview.handle(request, health.db, shelf, settings, id)
+        return await overview.read_overview(request, health.db, shelf, settings, id)
+
+    @app.get(preview.CHARTS + "/{id}/map", operation_id="readChartMap")
+    async def read_chart_map(request: Request, health: Probe, id: str) -> JSONResponse:
+        return await overview.read_map(request, health.db, settings, id)
 
     @app.get("/v1/internal/status", operation_id="internalStatus")
     async def status(request: Request, health: Probe) -> JSONResponse:

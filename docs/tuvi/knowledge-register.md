@@ -154,6 +154,21 @@ Mỗi câu luận giải phải trỏ về một đoạn sách có quyền sử 
 | A03 | Tám quan hệ "xem cung này phải xem cả cung kia" đều có lời dặn nguyên văn của sách kèm trang (52, 168, 181, 190, 198, 208, 217, 235). Sách không dặn cho Phụ Mẫu, Phúc Đức, Điền Trạch, Thiên Di, nên bốn cung ấy xem một mình | Nguồn thứ hai có cùng lời dặn |
 | A04 | Ba chuyên đề lấy Quan Lộc, Phu Thê, Tài Bạch làm cung gốc cho công việc, quan hệ, quản lý tiền. Đây là cách hiểu của dự án: sách chỉ dặn xem cung nào cùng cung nào, không gọi tên chuyên đề | Chủ dự án hoặc nguồn chuẩn xác nhận |
 
+## LD · Lớp luận điểm
+
+Lời do dự án viết ngày 02/01/2027 bằng AI, phiên bản `luan-diem-1`, chưa người am hiểu Tử Vi nào đọc duyệt. `sach` nghĩa là hợp với ít nhất một sách trong thư viện, chưa phải đã kiểm chứng.
+
+| Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
+|---|---|---|---|
+| LD01 | 28 ý của 14 chính tinh ở Quan Lộc và 24 cặp sao cùng cung (`quan_loc.toml`, `ghep.toml`) | Hướng nghề và mức thuận của từng sao theo một cuốn, mục Quan Lộc. Cảnh minh họa và lời khuyên là của dự án | Người am hiểu đọc duyệt |
+| LD02 | Tật Ách: sao che chở, Hóa Khoa, Hóa Lộc, Hóa Quyền, Lộc Tồn, Tả Hữu, nhóm Giải, Tuần, Triệt, cung trống, Tràng Sinh, Đế Vượng, Dưỡng, Cô Quả, Hỏa Linh | Một đến hai cuốn, chỉ lấy phần cứu giải và sức chịu | Như LD01 |
+| LD03 | CHƯA CÓ SÁCH ĐỠ. Tật Ách: 23 ý của các chính tinh suy từ tính sao, và các nhóm Kình Dương, Đà La, Không Kiếp, Thiên Hình, Khốc Hư, Thiên Mã, Quang Quý | Không. Sách viết về bệnh và tai nạn, không dùng làm căn cứ | Sách nói về sức chịu và nếp sống ở cung này |
+| LD04 | CHƯA CÓ SÁCH ĐỠ. 280 ý của 14 chính tinh ở mười cung còn lại, suy từ tính sao và nghĩa cung | Chưa đối chiếu từng ý | Đối chiếu từng cung, thuộc đợt C |
+| LD05 | CHƯA CÓ SÁCH ĐỠ. Lớp phủ Tứ Hóa, Tuần, Triệt, cung trống ở mười cung còn lại (`lien.toml`) | Chưa đối chiếu từng ý | Như LD04 |
+| LD06 | CHƯA CÓ SÁCH ĐỠ. Bốn kiểu người ở Mệnh và 32 đường nối sang Quan Lộc, Tật Ách (`noi.toml`) | Cách chia nhóm Tử Phủ Vũ Tướng, Sát Phá Tham, Cơ Nguyệt Đồng Lương, Cự Nhật là phổ biến; lời nối là của dự án | Người am hiểu đọc duyệt |
+| LD07 | Sáng là miếu, vượng, đắc; tối là bình hòa và hãm | Cách gộp của dự án | Nguồn nói rõ mức bình hòa |
+| LD08 | Cung trống mượn chính tinh ở cung đối diện | Một cuốn nói ở mục Quan Lộc; dùng cho cả 12 cung là lựa chọn của dự án | Nguồn nói cho từng cung |
+
 ## R · Cách máy hiểu câu chữ của sách
 
 Mã nằm ở `src/domain/knowledge/`. Đây là các chỗ sách không định nghĩa hoặc định nghĩa chưa đủ, nên máy phải chọn. R01 đến R11 ghi trước khi có báo cáo nào của người chấm. R12 đến R30 ghi sau khi viết xong bộ đọc và trước khi mở đáp án của bộ chấm độc lập. R31 đến R37 ghi sau khi chấm lần đầu, vì xem lại các chỗ máy quá dè dặt; bản dùng chúng phải thi đề khác. R38 đến R40 ghi sau khi chấm đề hai. R41 đến R44 ghi sau khi chấm đề bốn, là đề chấm bộ kiểm bài. R45 đến R61 ghi khi sách có đủ mười hai cung, sau khi đọc chín chương mới và trước khi có đề chấm nào cho chín chương đó. R67 đến R70 ghi ngày 1/1/2027, sau khi xem vì sao nhiều câu hỏi không có câu sách nào, không do đề chấm nào báo. R62 đến R66 ghi sau khi đề năm đã chấm lần chính thức: người viết chưa xem đề năm, chỉ được báo các dạng câu cần xem lại, và căn cứ lấy từ sách. Sách trích là "Tử vi đẩu số tân biên", trang theo tệp PDF.

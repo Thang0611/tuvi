@@ -1,0 +1,147 @@
+# Hai chính tinh cùng cung: cái mới sinh ra khi hai tính chất đứng chung. 24 cặp có thể gặp.
+# Khóa: sao thứ nhất rồi sao thứ hai theo thứ tự trong src/domain/points/__init__.py.
+[quan_loc.tu_vi-thien_phu]
+ten = "Vừa cầm lái vừa giữ kho"
+loi = "Tử Vi quyết hướng, Thiên Phủ giữ nền, nên bạn hợp điều hành một bộ máy lâu dài hơn là một chiến dịch ngắn. Chỗ cần canh là hai sự thận trọng cộng lại dễ thành chậm."
+[quan_loc.tu_vi-thien_tuong]
+ten = "Tổ chức giỏi, dễ lấn việc người trên"
+loi = "Tử Vi muốn quyết, Thiên Tướng biết sắp xếp và ngoại giao: bạn bắt đầu từ vị trí nhỏ rồi lớn dần nhờ tài tổ chức. Coi chừng lúc làm hay quá mức được giao, người trên sẽ thấy bị vượt mặt."
+[quan_loc.tu_vi-that_sat]
+ten = "Người chỉ huy lúc gấp"
+loi = "Tử Vi cho uy, Thất Sát cho sự dứt khoát: bạn dẫn đội rất tốt ở việc có áp lực và hạn ngắn. Lúc bình yên, nhớ hạ giọng xuống một bậc."
+[quan_loc.tu_vi-pha_quan]
+ten = "Lên bằng cách thay cái cũ"
+loi = "Tử Vi muốn dựng nền, Phá Quân muốn phá nền: bạn mạnh ở cải tổ và kinh doanh, và sự nghiệp vì vậy có nhịp lên xuống rõ. Mỗi lần đổi, giữ lại ít nhất một người cũ hiểu việc."
+[quan_loc.tu_vi-tham_lang]
+ten = "Càng nổi càng cần giữ mình"
+loi = "Tử Vi cho vị thế, Tham Lang cho quan hệ và ham muốn: bạn đi lên nhờ giao thiệp, và chính giao thiệp cũng là chỗ dễ bị mang tiếng. Việc tiền nong ở chỗ làm càng minh bạch càng yên."
+[quan_loc.liem_trinh-thien_phu]
+ten = "Nghiêm mà giữ được người"
+loi = "Liêm Trinh cho kỷ luật, Thiên Phủ cho độ rộng, nên bạn quản được việc khó mà người làm cùng vẫn ở lại. Đây là cặp của người lập thành tích bền."
+[quan_loc.liem_trinh-thien_tuong]
+ten = "Người giữ luật được nể"
+loi = "Liêm Trinh giữ nguyên tắc, Thiên Tướng biết trình bày cho vừa lòng: bạn vừa làm đúng vừa làm đẹp. Hợp quản lý, pháp chế, hành chính cấp cao."
+[quan_loc.liem_trinh-that_sat]
+ten = "Lên rất nhanh, rủi đi kèm"
+loi = "Liêm Trinh gắt, Thất Sát gấp: bạn bật lên trong việc khó và cũng dễ khựng vì một va chạm. Đem sức ấy sang kỹ thuật hay kinh doanh thì vừa khá vừa yên hơn đường chức vụ."
+[quan_loc.liem_trinh-pha_quan]
+ten = "Nghề và buôn hợp hơn ghế"
+loi = "Liêm Trinh không chịu điều sai, Phá Quân không chịu điều cũ, nên ở nơi nhiều tầng nấc bạn hay hậm hực. Nghề kỹ thuật và thương mại dùng được cả hai tính ấy."
+[quan_loc.liem_trinh-tham_lang]
+ten = "Tránh xa chỗ tranh lợi"
+loi = "Liêm Trinh và Tham Lang đứng chung thì nguyên tắc và ham muốn giằng nhau. Việc có dính giấy phép, tiền chung, quan hệ riêng là nơi bạn cần ranh giới bằng văn bản nhất."
+[quan_loc.vu_khuc-thien_phu]
+ten = "Hợp nghề giữ tiền, sinh tiền"
+loi = "Vũ Khúc kiếm, Thiên Phủ giữ: tài chính, kế toán, đầu tư, quản trị đều hợp. Bạn là người mà tổ chức giao ngân sách đầu tiên."
+[quan_loc.vu_khuc-thien_tuong]
+ten = "Làm thuê hay làm chủ đều được"
+loi = "Vũ Khúc làm ra kết quả, Thiên Tướng làm cho kết quả được tin. Bạn đi đường chức vụ thuận, mà tự kinh doanh cũng sớm có chỗ đứng."
+[quan_loc.vu_khuc-that_sat]
+ten = "Giỏi nhất ở nơi xa và khó"
+loi = "Vũ Khúc cứng, Thất Sát gan: bạn hợp được cử đi mở địa bàn, gánh việc khó một mình. Thành tích cao đi kèm va chạm cao, nên cần một người đứng sau nói đỡ."
+[quan_loc.vu_khuc-pha_quan]
+ten = "Ra làm ăn thì thoáng"
+loi = "Vũ Khúc muốn kết quả, Phá Quân muốn cách mới, và khuôn phép của tổ chức cản cả hai. Kinh doanh, sản xuất, nghề tự do trả công cho bạn xứng hơn."
+[quan_loc.vu_khuc-tham_lang]
+ten = "Nở muộn mà nở lớn"
+loi = "Vũ Khúc cho sức làm, Tham Lang cho cái mũi thính với thị trường. Đoạn đầu thường trầy trật vì hai sức kéo hai hướng; khi chúng cùng nhìn về một nghề thì đi rất nhanh."
+[quan_loc.thien_dong-thai_am]
+ten = "Khéo và dịu, thuyết phục được người trên"
+loi = "Thiên Đồng mềm, Thái Âm tinh, nên bạn nói được điều khó nói mà người nghe không mất lòng. Nghề cần gu, cần chăm chút, cần thuyết phục nhẹ nhàng đều hợp."
+[quan_loc.thien_dong-thien_luong]
+ten = "Nghề giúp người là nghề của bạn"
+loi = "Thiên Đồng có lòng, Thiên Lương có lẽ: dạy học, y dược, tư vấn, công tác xã hội là nơi bạn vừa vui vừa có tiếng."
+[quan_loc.thien_dong-cu_mon]
+ten = "Cần một người dìu"
+loi = "Thiên Đồng muốn êm, Cự Môn muốn nói cho ra lẽ, nên bạn hay vừa nói xong đã tiếc. Có một người trên hiểu và đỡ lời, đường nghề của bạn nhẹ đi một nửa."
+[quan_loc.thai_duong-cu_mon]
+ten = "Nói cho nhiều người nghe"
+loi = "Thái Dương cho tiếng, Cự Môn cho lý: luật, giảng dạy, báo chí, đàm phán rất hợp. Bạn thắng bằng lập luận công khai, thua bằng lời qua tiếng lại sau lưng."
+[quan_loc.thai_duong-thien_luong]
+ten = "Danh đến từ việc có ích"
+loi = "Thái Dương rộng, Thiên Lương chính: bạn hợp nghề dạy, nghề y, việc chung, và tên tuổi lớn theo số người được giúp. Nóng lòng đòi công nhận sớm là điều duy nhất làm hỏng nó."
+[quan_loc.thai_duong-thai_am]
+ten = "Hai nhịp trong một người"
+loi = "Thái Dương muốn ra ngoài, Thái Âm muốn ở trong, nên bạn lúc hăng lúc rút và người khác khó đoán. Tìm được nghề có cả phần đứng trước đám đông lẫn phần làm một mình thì hai nhịp ấy thành lợi thế."
+[quan_loc.thien_co-thai_am]
+ten = "Tính kỹ và làm tinh"
+loi = "Thiên Cơ nghĩ cách, Thái Âm làm cho kỹ: phân tích, nghiên cứu, y, sư phạm, thiết kế đều hợp. Cái thiếu thường là người đẩy bạn đưa việc ra."
+[quan_loc.thien_co-cu_mon]
+ten = "Bóc vấn đề đến tận gốc"
+loi = "Thiên Cơ tháo ra, Cự Môn hỏi vì sao: bạn rất mạnh ở kỹ thuật, nghiên cứu, kiểm tra, sửa lỗi hệ thống. Nói kết luận trước, phân tích sau thì người nghe theo kịp hơn."
+[quan_loc.thien_co-thien_luong]
+ten = "Người bày kế được tin"
+loi = "Thiên Cơ cho mưu, Thiên Lương cho chừng mực: bạn hợp vai tham mưu, hoạch định, thầy thuốc, thầy giáo. Lời khuyên của bạn có giá vì đã qua hai lần cân nhắc."
+
+[tat_ach.tu_vi-thien_phu]
+ten = "Chỗ dựa kép"
+loi = "Hai sao che chở cùng đứng ở đây, nên chuyện khó thường dừng ở mức gỡ được. Phần bạn phải tự canh là thói quen giấu mệt."
+[tat_ach.tu_vi-thien_tuong]
+ten = "Giữ dáng cho người khác yên"
+loi = "Tử Vi muốn vững, Thiên Tướng muốn mọi người yên: bạn qua khó bằng sự bình tĩnh, rồi mệt vì phải bình tĩnh quá lâu."
+[tat_ach.tu_vi-that_sat]
+ten = "Có lực lẫn chỗ tựa"
+loi = "Thất Sát đưa chuyện tới nhanh, Tử Vi đỡ cho nó nhẹ bớt. Bạn qua cơn gấp rất tốt, cần học cách dừng sau cơn gấp."
+[tat_ach.tu_vi-pha_quan]
+ten = "Đổ rồi dựng lại cho vững hơn"
+loi = "Phá Quân làm xáo trộn, Tử Vi giữ một cái trục ở giữa. Sau mỗi lần đảo lộn, bạn đứng lại được nhờ biết điều gì không được phép mất."
+[tat_ach.tu_vi-tham_lang]
+ten = "Chừng mực là lớp che"
+loi = "Tham Lang kéo bạn về phía quá tay, Tử Vi giữ bạn lại bằng lòng tự trọng. Áp lực nhẹ đi khi bạn biết điểm dừng trong vui chơi lẫn công việc."
+[tat_ach.liem_trinh-thien_phu]
+ten = "Căng bên ngoài, vững bên trong"
+loi = "Liêm Trinh làm bạn siết, Thiên Phủ cho nền để chịu được sức siết ấy. Nghỉ có giờ giấc là cách nới hợp nhất."
+[tat_ach.liem_trinh-thien_tuong]
+ten = "Giữ đúng mực tới mức mệt"
+loi = "Cả hai sao đều coi trọng cái đúng và cái phải phép. Bạn ít gây chuyện, nhưng nén nhiều."
+[tat_ach.liem_trinh-that_sat]
+ten = "Nóng và gấp cùng lúc"
+loi = "Liêm Trinh gắt, Thất Sát vội, nên đoạn nguy của bạn là lúc đang giận mà phải làm nhanh. Tách hai thứ ấy ra là đã tránh được phần lớn rắc rối."
+[tat_ach.liem_trinh-pha_quan]
+ten = "Bực rồi phá"
+loi = "Liêm Trinh giữ cơn bực, Phá Quân xả nó bằng cách bỏ ngang. Cho cơn bực một lối khác, như vận động mạnh, thì bạn giữ lại được nhiều thứ đáng giữ."
+[tat_ach.liem_trinh-tham_lang]
+ten = "Ranh giới giữ bạn an toàn"
+loi = "Nguyên tắc và ham muốn kéo hai phía, và áp lực của bạn hay đến từ chỗ đã lỡ nhận lời. Nói không sớm là cách giữ sức tốt nhất."
+[tat_ach.vu_khuc-thien_phu]
+ten = "Bền như người có dự phòng"
+loi = "Vũ Khúc chịu cực, Thiên Phủ phòng xa: bạn ít bị dồn vào chân tường. Áp lực lớn nhất là tự bắt mình luôn phải đủ."
+[tat_ach.vu_khuc-thien_tuong]
+ten = "Cứng việc, mềm người"
+loi = "Vũ Khúc gánh, Thiên Tướng đỡ không khí chung, nên bạn lo cả việc lẫn lòng người. Bớt một trong hai là nhẹ hẳn."
+[tat_ach.vu_khuc-that_sat]
+ten = "Ép mình tới giới hạn"
+loi = "Hai sao cứng đứng chung: sức chịu rất cao và ngưỡng dừng rất mờ. Bạn cần giới hạn bằng con số, đừng dựa vào cảm giác."
+[tat_ach.vu_khuc-pha_quan]
+ten = "Làm tới kiệt rồi đổi"
+loi = "Vũ Khúc làm tới cùng, Phá Quân bỏ thật gọn. Chen một quãng nghỉ vào giữa hai thứ ấy, bạn sẽ thấy nhiều việc không cần bỏ."
+[tat_ach.vu_khuc-tham_lang]
+ten = "Làm nhiều, muốn nhiều"
+loi = "Bạn tiêu sức cho cả việc lẫn vui. Chỉ cần một trong hai có giờ tắt, phần kia tự cân lại."
+[tat_ach.thien_dong-thai_am]
+ten = "Nhạy như mặt nước"
+loi = "Thiên Đồng dễ buồn dễ vui, Thái Âm thấm sâu, nên không khí quanh bạn quyết định một nửa sức khỏe tinh thần của bạn. Chọn người ở gần là việc nghiêm túc."
+[tat_ach.thien_dong-thien_luong]
+ten = "Hiền gặp lành"
+loi = "Thiên Đồng mau quên chuyện buồn, Thiên Lương đưa người tới giúp. Bạn qua khó nhẹ hơn mình tưởng, miễn là đừng né quá lâu."
+[tat_ach.thien_dong-cu_mon]
+ten = "Im cho yên rồi ấm ức"
+loi = "Thiên Đồng muốn hòa, Cự Môn muốn nói, và bạn hay chọn im. Điều không nói ra chính là thứ ở lại với bạn lâu nhất."
+[tat_ach.thai_duong-cu_mon]
+ten = "Mệt vì phải giải thích"
+loi = "Thái Dương trọng danh dự, Cự Môn nhạy với lời: bị hiểu lầm làm bạn hao hơn làm việc nặng. Giải thích đúng một lần, cho đúng người, rồi thôi."
+[tat_ach.thai_duong-thien_luong]
+ten = "Lo cho thiên hạ"
+loi = "Hai sao đều hướng ra người khác, nên bạn có phúc của người hay giúp và cũng có cái mệt của người hay giúp."
+[tat_ach.thai_duong-thai_am]
+ten = "Ngày và đêm giành nhau"
+loi = "Một phần bạn cần đám đông, một phần cần vắng vẻ. Giữ nhịp thức ngủ đều thì hai phần ấy thay ca cho nhau thay vì giành nhau."
+[tat_ach.thien_co-thai_am]
+ten = "Nghĩ nhiều, thấm nhiều"
+loi = "Thiên Cơ làm đầu chạy, Thái Âm giữ lại mọi cảm giác. Giấc ngủ là nơi báo động đầu tiên của bạn, và cũng là nơi sửa hiệu quả nhất."
+[tat_ach.thien_co-cu_mon]
+ten = "Tự tra hỏi mình"
+loi = "Thiên Cơ tính tới tính lui, Cự Môn hỏi vặn. Bạn thành người bị chất vấn bởi chính mình, và cần một người ngoài để ngắt vòng ấy."
+[tat_ach.thien_co-thien_luong]
+ten = "Lo xa nhưng có lối"
+loi = "Thiên Cơ lo trước, Thiên Lương tìm được người hỏi. Với bạn, hỏi sớm là cách gỡ nhanh nhất cho lo xa."

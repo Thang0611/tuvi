@@ -203,10 +203,11 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
 
   return <><div className="birth-layout">
     <div className="birth-intro">
-      <h1>Lập lá số Tử Vi, đọc lời luận có dẫn sách</h1>
-      <p className="birth-lead">Nhập ngày giờ sinh để xem lá số 12 cung, miễn phí. Muốn đọc kỹ hơn, AI viết bài luận cho riêng lá số
-        của bạn, và mỗi ý đều kèm câu sách làm căn cứ.</p>
-      <a href="/mau" {...linkProps}>Xem lá số mẫu <Icon name="arrow" /></a>
+      <h1>Lá số của bạn kể gì về công việc, tình cảm và cách bạn đi qua áp lực?</h1>
+      <p className="birth-lead">Nhập ngày giờ sinh, bạn có ngay lá số và bản đồ 12 cung viết bằng lời thường: bạn mạnh ở đâu,
+        hay vướng ở đâu, nên làm gì với điều đó. Miễn phí, không cần tài khoản.</p>
+      <p className="birth-samples"><a href="#bai-mau">Đọc bài luận mẫu <Icon name="arrow" /></a>
+        <a href="/mau" {...linkProps}>Xem lá số mẫu</a></p>
       <p className="caveat">Chỉ để tham khảo. Cách an sao chưa được chuyên gia đối chứng.</p>
       {aside}
     </div>

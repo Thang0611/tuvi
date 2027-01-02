@@ -1,0 +1,44 @@
+# Đường nối giữa Mệnh và cung đang đọc, theo bốn kiểu người:
+# tru: Tử Vi, Thiên Phủ, Vũ Khúc, Thiên Tướng, Liêm Trinh. dong: Thất Sát, Phá Quân, Tham Lang.
+# tinh: Thiên Cơ, Thái Âm, Thiên Đồng, Thiên Lương. sang: Thái Dương, Cự Môn.
+# Khóa thứ nhất là kiểu của Mệnh, khóa thứ hai là kiểu của cung đang đọc.
+[quan_loc.tru]
+tru = "Con người bạn và công việc cùng một chất: vững, có trách nhiệm, thích nền nếp. Bạn lên đều, và phải tự tạo ra thử thách nếu không muốn đứng yên."
+dong = "Bạn thích chắc chắn mà công việc lại đòi liều. Căng thẳng ấy có ích khi bạn để dành một phần an toàn, ví dụ một khoản dự phòng, rồi cho phép mình mạo hiểm ở phần còn lại."
+tinh = "Bạn muốn nắm quyền, còn công việc thưởng cho người biết lắng nghe và tính kỹ. Hạ một nửa giọng ra lệnh, bạn sẽ thấy người ta đưa cho mình thông tin thật."
+sang = "Bạn có uy, công việc cho bạn nơi để nói. Lời bạn nói ra dễ thành quyết định của người khác, nên kiểm lại dữ kiện trước khi lên tiếng."
+[quan_loc.dong]
+tru = "Trong bạn có máu xông pha, mà công việc lại cần người giữ nhịp. Nhận phần mở đường trong một tổ chức vững là chỗ hai bên gặp nhau."
+dong = "Từ tính nết tới công việc đều là chuyển động: bạn tiến bằng những cú bật. Cái cần thêm từ bên ngoài là người giữ sổ và người nhắc dừng."
+tinh = "Bạn muốn làm ngay, công việc bắt nghĩ đã. Mỗi việc lớn nên có hai buổi: buổi đầu chỉ tính, buổi sau chỉ làm."
+sang = "Bạn mạnh dạn, công việc cần lời nói và sự công khai: hợp đi đầu, hợp thuyết phục. Chừa chỗ cho người khác nói nốt câu."
+[quan_loc.tinh]
+tru = "Bạn nghĩ sâu và mềm tính, công việc lại đặt bạn vào chỗ phải quyết. Chuẩn bị kỹ bằng văn bản giúp bạn quyết chắc mà không phải gồng."
+dong = "Tính bạn muốn êm, việc của bạn lại nhiều sóng. Bạn qua được nhờ đoán trước, nên dành giờ đầu tuần để vẽ các tình huống."
+tinh = "Con người và công việc đều thiên về tính toán, chăm chút, giúp người. Bạn làm rất tốt ở hậu trường, và cần tập đưa tên mình ra trước."
+sang = "Bạn tinh tế bên trong, công việc đòi bạn đứng ra nói. Viết trước ba ý chính, bạn sẽ thấy mình nói hay hơn người ưa nói."
+[quan_loc.sang]
+tru = "Bạn thẳng và thích nói ra, công việc thì cần khuôn phép. Chọn đúng nơi và đúng lúc để nói, lời bạn sẽ có gấp đôi sức nặng."
+dong = "Bạn thích ánh sáng, công việc thích thử thách: hợp làm người dẫn đầu một việc mới. Giữ lại một người dám nói với bạn rằng chưa được."
+tinh = "Bạn hướng ra ngoài, công việc lại cần sự tỉ mỉ. Ghép đôi với một người kỹ tính, hai người đi xa hơn từng người."
+sang = "Lời nói là trục của cả con người lẫn nghề của bạn. Tên tuổi lên bằng miệng và cũng có thể mất bằng miệng, nên việc nào quan trọng thì viết ra."
+[tat_ach.tru]
+tru = "Bạn quen làm trụ, và sức chịu của bạn cũng là sức của cây trụ: cứng, lặng, ít kêu. Người khác chỉ biết bạn mệt khi bạn đã rất mệt, nên phải tự nói."
+dong = "Tính bạn chậm chắc mà áp lực tới nhanh. Bạn bực vì bị bất ngờ hơn vì bản thân sự việc, nên có sẵn phương án là đã bớt một nửa."
+tinh = "Bên ngoài bạn vững, bên trong tích lại từng chút lo. Giấc ngủ nói thật hơn nét mặt bạn."
+sang = "Bạn giữ thể diện, còn áp lực lại đến từ lời nói và ánh mắt người khác. Chọn vài người có quyền nhận xét bạn, phần còn lại cho qua."
+[tat_ach.dong]
+tru = "Bạn lao nhanh nhưng có nền đỡ bên dưới. Nhờ vậy bạn được phép sai vài lần, và đừng vì thế mà thôi không để ý."
+dong = "Tính gấp gặp áp lực gấp: bạn qua khó rất nhanh và cũng dễ vấp vì nhanh. Một nhịp dừng trước khi bắt đầu là thói quen quý nhất của bạn."
+tinh = "Bạn hành động để khỏi phải nghĩ, trong khi thứ làm bạn mệt lại nằm ở chỗ chưa nghĩ tới. Cho mình một buổi không làm gì để nó hiện ra."
+sang = "Bạn phản ứng bằng việc làm, còn áp lực đến bằng lời. Chờ qua một bữa ăn rồi hãy trả lời."
+[tat_ach.tinh]
+tru = "Bạn nhạy cảm nhưng phần chịu đựng lại dày hơn bạn nghĩ. Lần tới khi sợ mình không kham nổi, nhớ lại lần trước bạn đã kham được."
+dong = "Bạn muốn yên, chuyện khó lại hay tới dồn dập. Xử lý từng việc một, viết ra thứ tự, là cách bạn không bị cuốn."
+tinh = "Bạn nghĩ nhiều và thấm nhiều, từ tính nết tới sức chịu. Lối ra của bạn nằm ngoài cái đầu: đi bộ, làm vườn, nấu ăn, việc gì dùng tay."
+sang = "Bạn giữ trong lòng, mà thứ làm nhẹ bạn lại là nói ra. Chọn một người và nói câu đầu tiên, các câu sau tự tới."
+[tat_ach.sang]
+tru = "Bạn bộc trực nên xả được nhanh, và bên dưới có nền vững. Chỉ cần để ý những ngày mình bỗng dưng ít nói."
+dong = "Bạn nói ra, rồi chuyện lại tới nhanh hơn lời. Lúc gấp thì làm trước, kể sau."
+tinh = "Bên ngoài bạn sôi nổi, bên trong có chỗ trầm mà ít người biết. Cho chỗ trầm ấy thời gian riêng, đừng lấp nó bằng những cuộc gặp."
+sang = "Lời nói vừa làm bạn mệt vừa gỡ cho bạn. Bớt tranh luận với người lạ, thêm chuyện trò với người thân."

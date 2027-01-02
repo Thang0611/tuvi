@@ -3,11 +3,13 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {ChartBoard,PalaceFacts} from "../lib/chart-board";
 import type {Chart} from "../lib/chart";
+import type {PalaceId} from "../lib/chart-map";
 import {notice} from "../lib/chart-facts";
 import type {ExportIdentity} from "../lib/chart-export";
 import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
 import {ChartExport} from "./chart-export";
-import {ChartOverview} from "./chart-overview";
+import {ChartMap,isWide,type Opened} from "./chart-map";
+import {goTo} from "./chart-overview";
 import {Icon} from "./symbols";
 import {ChartReport} from "./ticket-form";
 import "./chart.css";
@@ -20,7 +22,7 @@ const chartLayers=[
   ["flights","Phi hóa"],["rings","Vòng Thái Tuế · Bác Sĩ"],
 ] as const;
 
-const paneNames={reading:"Bài luận",chart:"Lá số",overview:"Tổng quan",chat:"Hỏi đáp",more:"Thêm"} as const;
+const paneNames={map:"Bản đồ",chart:"Lá số",reading:"Bài luận",chat:"Hỏi đáp",more:"Thêm"} as const;
 type Pane=keyof typeof paneNames;
 const paneOrder=Object.keys(paneNames) as Pane[];
 
@@ -34,12 +36,13 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
   identity?:ExportIdentity;profile?:string|null;
 }) {
   const saved=profile!==null;
-  const [pane,setPane]=useState<Pane>(saved?"reading":"chart");
+  const [pane,setPane]=useState<Pane>(saved?"reading":"map");
   const periodsEnabled=periodsFeature && !saved;
   const [grid,setGrid]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
   const [zoom,setZoom]=useState(false);
   const [lines,setLines]=useState(true);
   const [selected,setSelected]=useState<string|null>(null);
+  const [opened,setOpened]=useState<Opened|null>(()=>isWide()?{palace:"menh",from:"map",turn:0}:null);
   const [year,setYear]=useState(base.target_year);
   const [period,setPeriod]=useState<Period|null>(null);
   const [request,setRequest]=useState<PeriodResult|"loading"|null>(periodsEnabled?"loading":null);
@@ -55,6 +58,9 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
   const heading=useRef<HTMLHeadingElement>(null);
   const viewport=useRef<HTMLDivElement>(null);
   const detail=useRef<HTMLHeadingElement>(null);
+  const reader=useRef<HTMLButtonElement>(null);
+  // How far down the chart somebody was before they went to read a palace.
+  const depth=useRef(0);
 
   useEffect(()=>{heading.current?.focus();},[]);
   useEffect(()=>{
@@ -95,6 +101,30 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     button?.scrollIntoView({block:"nearest",inline:"nearest"});
   }
 
+  const read=(palace:PalaceId|null,from:Opened["from"]="map")=>
+    setOpened(last=>palace && {palace,from,turn:(last?.turn??0)+1});
+
+  function readFromChart(palace:PalaceId) {
+    depth.current=window.scrollY;
+    read(palace,"chart");
+    setPane("map");
+  }
+
+  /** The palace, the year and the layers never left. The place on the page comes back once the chart is drawn again. */
+  function backToChart() {
+    setPane("chart");
+    requestAnimationFrame(()=>{
+      window.scrollTo(0,depth.current);
+      reader.current?.focus({preventScroll:true});
+    });
+  }
+
+  function showOnChart(palace:PalaceId) {
+    setSelected(palace);
+    setPane("chart");
+    requestAnimationFrame(()=>detail.current?.focus());
+  }
+
   function showGrid(next:boolean) {
     setGrid(next);
     if (viewport.current) viewport.current.scrollLeft=0;
@@ -119,7 +149,8 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
       {paneOrder.filter(name=>name!=="chat" || chat).map(name=><button key={name} type="button" data-tab={name}
         aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>setPane(name)}>{paneNames[name]}</button>)}
     </div>
-    <div {...of("reading")}>{reading}</div>
+    <div {...of("map")}><ChartMap chart={base} profile={profile} opened={opened} open={read} toChart={showOnChart} back={backToChart}
+      toReading={()=>goTo(saved?"reading-title":"teaser-title")}/></div>
     <div {...of("chart")}>
     {base.status==="unverified" && <p className="chart-notice" role="note" data-chart-status={base.status}>
       <Icon name="alert"/>{notice}
@@ -177,7 +208,7 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
         </button>
       </div>}
     </div>
-    <p className="chart-help">Chọn một cung để xem đủ sao, tam hợp, xung chiếu và phi hóa.
+    <p className="chart-help">Chọn một cung để đọc ý nghĩa và xem đủ sao, tam hợp, xung chiếu, phi hóa.
       {grid && <span> Nếu cần, cuộn ngang trong lưới để xem đủ bốn cột.</span>}</p>
     <div className="chart-layout">
       <div className="chart-viewport" ref={viewport} data-zoomed={grid && zoom}
@@ -193,6 +224,8 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
             <Icon name="close"/>Đóng chi tiết
           </button>
           {active.body && <span className="body-palace">Cung Thân</span>}
+          <button type="button" className="primary" data-read-palace="" ref={reader}
+            onClick={()=>readFromChart(active.id as PalaceId)}>Đọc cung {active.name}</button>
           <PalaceFacts chart={chart} palace={active} detail
             transit={view.transit[active.id]} hoa={view.hoa[active.id]}/>
           {!!annotations[active.id]?.length && <ul data-period-detail="">
@@ -221,7 +254,7 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
       {period && <> · Lớp vận {period.version}</>}
     </p>
     </div>
-    <div {...of("overview")}><ChartOverview chart={base} profile={profile}/></div>
+    <div {...of("reading")}>{reading}</div>
     {chat && <div {...of("chat")}>{chat}</div>}
     <div {...of("more")}>
       {more}

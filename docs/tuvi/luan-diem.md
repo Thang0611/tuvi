@@ -1,0 +1,63 @@
+# Lớp luận điểm, bản đồ lá số và bài luận bản 2
+
+Lập ngày 02/01/2027, trước khi sửa mã, trên nhánh `work/doc-la-so` từ `7c9dd96`. Đây cũng là commit production đang chạy. Việc theo hai đợt A và B của kế hoạch trải nghiệm do chủ dự án giao.
+
+## Vì sao phải thêm một lớp
+
+Đo trên 40 lá số giả với gói sách đang phục vụ: số câu sách đủ điều kiện gửi cho mô hình, tính trung vị mỗi cung, là 2 ở Quan Lộc, 1 ở Phu Thê, Thiên Di và Nô Bộc, 0 ở Tật Ách (cả 40 lá). Mô hình chỉ được viết từ những câu đó nên bài ngắn và chung chung. Đổi lời nhắc không sửa được việc này.
+
+Lớp luận điểm là kiến thức viết sẵn bằng lời của dự án, mỗi ý gắn với điều kiện trên lá số: sao nào, sáng hay tối, hóa nào, Tuần hay Triệt, cặp sao nào, kiểu người nào ở Mệnh. Ba nơi dùng chung: bản đồ miễn phí, bài AI, PDF.
+
+- Dữ liệu: `src/domain/points/*.toml`. Mã ghép: `src/domain/points/__init__.py`. Phiên bản: `POINTS_VERSION`.
+- Không chép câu sách, không nêu tên sách, tác giả hay số trang trong phần người đọc thấy. Chủ dự án yêu cầu ngày 02/01/2027.
+- Mỗi ý sâu có `can_cu`: `sach` là hợp với ít nhất một sách trong thư viện, `kinh_nghiem` là hiểu biết chung chưa có sách đỡ. Cột này chỉ dùng nội bộ và để tính trạng thái căn cứ.
+- Nhãn nguồn tạo nói đúng sự thật: bản đồ là "ghép từ lá số của bạn theo bộ luận điểm của Tử Vi AI", bài luận là "AI viết từ dữ kiện lá số". Không nói có chuyên gia đọc riêng.
+
+## Chỗ đổi hợp đồng
+
+| Mã | Đợt | Đổi gì | Tệp |
+|---|---|---|---|
+| C1 | A | Thêm `GET /v1/charts/{id}/map` và `GET /v1/profiles/{id}/map`, lỗi mới `MAP_UNAVAILABLE`. Chạy thuần bằng mã, không cần kho sách, không gọi AI | `contracts/openapi.yaml`, `apps/api/chart_map.py`, `apps/api/main.py`, `apps/api/profiles.py`, `ops/nginx-http.conf`, `ops/nginx-routes.conf`, `.dockerignore` |
+| C2 | B | Gói đã lưu có thêm `plan` bản 2. `statements` giữ nguyên để việc rút câu sách vẫn chạy | `src/application/essay.py`, `src/adapters/readings.py` |
+| C3 | B | `article` của API có thêm dạng `version: 2`: tóm tắt, các phần có tiêu đề, đoạn văn, lý do, dữ kiện. Bài bản 1 vẫn mở được | `contracts/openapi.yaml`, `apps/web/lib/readings.ts` |
+| C4 | B | Lời nhắc viết `luan-1` và lời nhắc đọc lại `soat-6`. Chọn ở trang cài đặt AI như các bản trước. Cung ngoài Quan Lộc và Tật Ách vẫn dùng lối cũ | `src/application/reading.py`, `src/application/rereading.py` |
+| C5 | B | Bảng bài luận có thêm `coverage` cho từng cung | `apps/api/readings.py` |
+| C6 | B | Bài bản 2 gửi tên sao và độ sáng của cung cho AI. Lời xin đồng ý phải nói rõ, nên `ai_processing` có phiên bản mới và khách được hỏi lại | `src/application/profiles.py`, `apps/web/lib/accounts.ts` |
+| C7 | B | PDF in được bài bản 2. Tật Ách chỉ vào PDF khi đã có bài | `src/application/report.py`, `report_pages.py` |
+| C8 | B | Chat: giữ nguyên, vẫn từ chối câu hỏi về bệnh và Tật Ách. Câu từ chối chỉ người hỏi sang bản đồ | `src/application/chat.py` |
+| C9 | B | Bảng giá: Tật Ách đọc được nhưng chưa bán, không tính vào giá gói cho tới khi chủ dự án quyết | `apps/api/shop.py`, `apps/web/app/shop-prices.tsx` |
+
+API tổng quan cũ (`/overview`) giữ nguyên. Trang quản trị và PDF còn dùng nó.
+
+### `GET /map`
+
+```text
+chart_version_id, rules_version, points_version, origin: "template"
+highlights: tới 3 mục {palace, name, title, text}
+palaces: đủ 12 mục, theo thứ tự cung trên lá số kể từ Mệnh
+  id, name, question, about
+  coverage: ready | partial | insufficient
+  limits: câu nói rõ phần nào chưa đọc được, hoặc null
+  facts: [{id, text}]
+  points: [{id, title, tone: sang | toi, text, example, why, tip, facts: [{id, text}]}]
+```
+
+`ready` khi ý chính của cung có sách đỡ. `partial` khi có ý đọc được nhưng ý chính mới dựa vào hiểu biết chung, hoặc cung mới có lớp đầu. `insufficient` khi chưa có ý nào; trang vẫn hiện dữ kiện.
+
+### `plan` trong gói bản 2
+
+```text
+version: 2, points_version, palace, coverage
+points: 3–6 mục {id: "P1", key, title, tone, lead, judgment, why, when, scene, tip, fact_ids}
+facts: {id: câu dữ kiện}
+```
+
+Mô hình trả `{summary, sections: [{point_id, title, paragraphs}], follow_ups}`. Mã kiểm: đủ các ý dẫn, không ý lạ, tên sao và độ sáng nằm trong gói, không nhắc sách, không bệnh, không tuổi thọ, không thời điểm, không hứa chắc.
+
+## Ranh giới của Tật Ách
+
+Chỉ nói về sức chịu đựng, cửa vào của áp lực, cách hồi lại, ai đỡ và nếp sinh hoạt. Không tên bệnh, không đoán bộ phận cơ thể, không tuổi thọ, không lời khuyên chữa trị. Câu sách nói về bệnh không được dùng làm căn cứ cho một ý về nếp sống. Bài có dòng nhắc: cung này không thay cho khám chữa bệnh.
+
+## Chưa có căn cứ đủ
+
+Liệt kê trong [knowledge-register.md](knowledge-register.md), mục LD.

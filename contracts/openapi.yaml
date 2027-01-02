@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.23.0
+  version: 1.24.0
 paths:
   /health/live:
     get:
@@ -1131,6 +1131,72 @@ paths:
                   request_id: *requestId
               examples:
                 unavailable: {externalValue: examples/overview-503.json}
+  /v1/charts/{id}/map:
+    get:
+      operationId: readChartMap
+      description: >-
+        Đọc bản đồ miễn phí của lá số trong cùng phiên khách và thời hạn của bản chụp: đủ 12
+        cung, mỗi cung có dữ kiện, các ý đọc được và mức căn cứ. Máy ghép từ bộ luận điểm của
+        dự án, không gọi AI và không cần kho sách. Lỗi ở đây không ảnh hưởng lá số.
+      security:
+      - guestSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *previewId
+      responses:
+        '200':
+          description: Bản đồ ghép theo mẫu
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartMap'
+              examples:
+                map: {externalValue: examples/map.json}
+        '403': *previewForbidden
+        '404': *guestMissing
+        '410': *guestExpired
+        '422':
+          description: Mã bản chụp không hợp lệ
+          headers: *publicHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, field, message, request_id]
+                additionalProperties: false
+                properties:
+                  code: {type: string, const: VALIDATION_ERROR}
+                  field: {type: string, const: body}
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                invalid: {externalValue: examples/chart-422.json}
+        '503':
+          description: Mất kết nối, quá hạn xử lý hoặc kho tri thức không đọc được. Lá số vẫn đọc được.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+            Retry-After:
+              required: true
+              schema: {type: integer, const: 5}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, field, message, request_id]
+                additionalProperties: false
+                properties:
+                  code: {type: string, const: MAP_UNAVAILABLE}
+                  field: {type: string, const: body}
+                  message: {type: string, minLength: 1}
+                  request_id: *requestId
+              examples:
+                unavailable: {externalValue: examples/map-503.json}
   /v1/auth/register:
     post:
       operationId: registerAccount
@@ -1702,6 +1768,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChartOverview'
+        '401':
+          $ref: '#/components/responses/AccountError401'
+        '403':
+          $ref: '#/components/responses/AccountError403'
+        '404':
+          $ref: '#/components/responses/AccountError404'
+        '422':
+          $ref: '#/components/responses/AccountError422'
+        '503':
+          $ref: '#/components/responses/AccountError503'
+  /v1/profiles/{id}/map:
+    get:
+      operationId: readProfileMap
+      description: >-
+        Đọc bản đồ của lá số đã lưu, cùng dạng với bản đồ của khách. Trả 404 khi hồ sơ chưa có
+        lá số.
+      security:
+      - accountSession: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/X-Request-ID'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartMap'
         '401':
           $ref: '#/components/responses/AccountError401'
         '403':
@@ -7375,6 +7478,115 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/OverviewSection'
+    ChartMap:
+      type: object
+      description: >-
+        Mỗi ý nêu mã dữ kiện của lá số mà nó dựa vào. Lời giải nghĩa do dự án viết, chưa người
+        am hiểu Tử Vi nào duyệt.
+      required: [chart_version_id, rules_version, points_version, origin, highlights, palaces]
+      additionalProperties: false
+      properties:
+        chart_version_id:
+          type: string
+          format: uuid
+        rules_version:
+          type: string
+          pattern: ^[A-Za-z0-9._-]{1,100}$
+        points_version:
+          description: Phiên bản của bộ luận điểm.
+          type: string
+          pattern: ^[a-z0-9.-]{2,60}$
+        origin:
+          description: Ai viết phần chữ. template là máy ghép theo mẫu, không dùng AI.
+          type: string
+          enum: [template]
+        highlights:
+          description: Tới ba điều nổi bật nhất của lá số này.
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [palace, name, title, text]
+            additionalProperties: false
+            properties:
+              palace:
+                $ref: '#/components/schemas/PalaceId'
+              name: {type: string, minLength: 1}
+              title: {type: string, minLength: 1}
+              text: {type: string, minLength: 1}
+        palaces:
+          description: Đủ 12 cung, kể từ Mệnh theo chiều thuận.
+          type: array
+          minItems: 12
+          maxItems: 12
+          items:
+            $ref: '#/components/schemas/MapPalace'
+    PalaceId:
+      type: string
+      enum: [menh, phu_mau, phuc_duc, dien_trach, quan_loc, no_boc, thien_di, tat_ach, tai_bach, tu_tuc, phu_the, huynh_de]
+    MapPalace:
+      type: object
+      required: [id, name, question, about, coverage, limits, facts, points]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/PalaceId'
+        name: {type: string, minLength: 1}
+        question:
+          description: Câu hỏi đời thường mà cung này trả lời.
+          type: string
+          minLength: 1
+        about: {type: string, minLength: 1}
+        coverage:
+          description: >-
+            ready khi ý chính có căn cứ riêng cho cung. partial khi mới đọc được một phần.
+            insufficient khi chỉ có dữ kiện.
+          type: string
+          enum: [ready, partial, insufficient]
+        limits:
+          description: Phần chưa đọc được hoặc điều cần nhớ khi đọc. Null khi không có gì.
+          type: [string, 'null']
+        facts:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/MapFact'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/MapPoint'
+    MapFact:
+      type: object
+      required: [id, text]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/FactId'
+        text: {type: string, minLength: 1}
+    MapPoint:
+      type: object
+      required: [id, title, tone, text, example, why, tip, facts]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z_]+([.][a-z_-]+){1,4}$
+        title: {type: string, minLength: 1}
+        tone:
+          description: sang là chỗ thuận, toi là chỗ cần để ý.
+          type: string
+          enum: [sang, toi]
+        text: {type: string, minLength: 1}
+        example:
+          description: Cảnh minh họa, không phải chuyện đã xảy ra với người đọc.
+          type: [string, 'null']
+        why: {type: [string, 'null']}
+        tip: {type: [string, 'null']}
+        facts:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/MapFact'
     OverviewSource:
       type: object
       required: [id, title, author, authorship, edition, school]
