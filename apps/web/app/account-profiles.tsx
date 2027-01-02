@@ -368,6 +368,7 @@ function ProfilePanel({initial,sessionLost,close,agreement,onRename,onDelete}:{i
       <p><PublicLink className="primary" href="/">Lập lá số</PublicLink></p>
     </div>}
     {chart && <ChartReader key={chart.chart_version_id} chart={chart} profile={initial.id}
+      source={{saved:initial.id,sessionLost,ask:next=>{setOffer(next);goTo("chat-title");}}}
       identity={{nickname:initial.name,birth:day(initial.birth_date)}}
       reading={<>
         <ProfileReading profile={initial.id} sessionLost={sessionLost} agreement={agreement}/>

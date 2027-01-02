@@ -1,0 +1,550 @@
+# Lời giải nghĩa cho năm xem. Năm tiểu hạn đứng ở cung nào thì cung ấy là chuyện chính của năm; đại vận là nền của mười năm.
+# Chưa có bảng trọng số nào được duyệt, nên không chấm điểm năm tốt xấu. Căn cứ: knowledge-register.md, N22 đến N29.
+
+[noi]
+menh = "chính bạn và cách bạn sống"
+phu_mau = "cha mẹ, người trên và giấy tờ"
+phuc_duc = "nếp nhà và sự yên trong lòng"
+dien_trach = "nhà cửa và chỗ ở"
+quan_loc = "công việc"
+no_boc = "bạn bè, cộng sự, người làm cùng"
+thien_di = "chuyện đi lại và những nơi bạn bước ra"
+tat_ach = "sức bền và nhịp nghỉ"
+tai_bach = "tiền nong"
+tu_tuc = "con cái và những thứ bạn gây dựng"
+phu_the = "chuyện hai người"
+huynh_de = "anh chị em và người cùng lứa"
+
+# ---------------------------------------------------------------- Mười năm đại vận
+[muoi_nam.menh]
+ten = "Mười năm định hình con người bạn"
+loi = "Chặng này mọi việc quay về câu hỏi bạn là ai và muốn sống kiểu gì. Đổi nghề, đổi chỗ ở hay đổi bạn bè thì gốc cũng là bạn đang đổi."
+nen = "Chọn một hai điều bạn muốn người ta nhớ về mình và làm đều."
+giu = "Ôm mọi việc vào người vì nghĩ không ai làm thay được."
+[muoi_nam.phu_mau]
+ten = "Mười năm học và dựa vào người trên"
+loi = "Người lớn tuổi, thầy, cấp trên và giấy tờ có tiếng nói lớn trong chặng này. Học thêm, lấy bằng, được đỡ đầu đều là đường đi thật, và việc nhà với cha mẹ cũng cần bạn hơn trước."
+nen = "Giữ quan hệ với hai ba người trên thật sự hiểu bạn."
+giu = "Cãi cho thắng với người có quyền ký."
+[muoi_nam.phuc_duc]
+ten = "Mười năm lo phần bên trong"
+loi = "Thành tích ngoài đời chậm lại một nhịp để bạn sắp lại nếp sống, họ hàng, niềm tin. Bạn thấy đủ hay thiếu trong chặng này phần nhiều do đầu óc có được nghỉ hay không."
+nen = "Giữ một việc nuôi tinh thần mà không kiếm tiền từ nó."
+giu = "Lấy bận rộn để khỏi phải nghĩ."
+[muoi_nam.dien_trach]
+ten = "Mười năm gây dựng chỗ ở"
+loi = "Nhà cửa, chỗ ở, cái nền để trở về là chuyện chính. Chuyển chỗ, sửa nhà, chia phần trong gia đình hay xảy ra trong chặng này hơn các chặng khác."
+nen = "Tích dần cho một mục tiêu rõ về chỗ ở, và viết rõ phần của từng người."
+giu = "Gánh một căn nhà to hơn sức mình chỉ để bằng người khác."
+[muoi_nam.quan_loc]
+ten = "Mười năm của nghề nghiệp"
+loi = "Việc làm chiếm chỗ lớn nhất: bạn được giao nặng hơn, bị nhìn kỹ hơn, và cũng lên nhanh hơn nếu chịu được. Cái tên bạn có trong nghề phần lớn dựng ở chặng này."
+nen = "Gom sức vào một nghề, để lại kết quả người khác xem được."
+giu = "Đổi chỗ liên tục trước khi kịp có thành quả ở chỗ cũ."
+[muoi_nam.no_boc]
+ten = "Mười năm đi cùng người khác"
+loi = "Bạn bè, cộng sự, người dưới quyền kéo bạn lên hoặc kéo bạn lệch. Việc lớn của chặng này hiếm khi làm một mình được."
+nen = "Chọn người kỹ ngay từ đầu, việc chung nào cũng nói rõ phần ai."
+giu = "Tin hết một người chỉ vì họ hợp tính."
+[muoi_nam.thien_di]
+ten = "Mười năm ra ngoài"
+loi = "Cơ hội nằm ở nơi khác, ở người lạ, ở những chuyến đi hơn là ở chỗ quen. Bạn đổi nhiều nhất khi bước khỏi nơi mình đang đứng."
+nen = "Nhận những việc đưa bạn đi xa hoặc gặp người mới."
+giu = "Chạy khắp nơi mà không để lại gốc ở đâu."
+[muoi_nam.tat_ach]
+ten = "Mười năm học cách giữ sức"
+loi = "Cơ thể và đầu óc nhắc bạn rằng sức có hạn. Ai chỉnh được nhịp làm và nghỉ trong chặng này thì những chặng sau đi rất nhẹ."
+nen = "Đặt giờ ngủ, giờ vận động như đặt lịch họp, và khám định kỳ như mọi người."
+giu = "Gắng thêm một chút, rồi lại thêm một chút."
+[muoi_nam.tai_bach]
+ten = "Mười năm của tiền nong"
+loi = "Kiếm, giữ, chia tiền thành việc phải nghĩ mỗi ngày. Đây là chặng bạn học được mình kiếm bằng cách nào thì bền."
+nen = "Tách tiền sống, tiền dự phòng và tiền làm ăn ra ba chỗ."
+giu = "Để tiền của mình lẫn với tiền của người khác."
+[muoi_nam.tu_tuc]
+ten = "Mười năm gieo và nuôi"
+loi = "Con cái, học trò, hoặc một thứ do bạn tạo ra là tâm điểm. Bạn bỏ công trước, kết quả đến sau, nên chặng này cần kiên nhẫn hơn cần giỏi."
+nen = "Chọn ít thứ để nuôi, và nuôi cho tới."
+giu = "Bắt người sau sống lại giấc mơ của mình."
+[muoi_nam.phu_the]
+ten = "Mười năm của hai người"
+loi = "Chuyện đôi lứa, hoặc một người đồng hành rất gần, chi phối các quyết định lớn. Hợp nhau thì mọi việc nhẹ, lệch nhau thì việc gì cũng thành khó."
+nen = "Nói thẳng về tiền, về con, về cha mẹ hai bên, trước khi có chuyện."
+giu = "Im lặng cho qua rồi nhớ rất lâu."
+[muoi_nam.huynh_de]
+ten = "Mười năm với người cùng lứa"
+loi = "Anh chị em và bạn cùng lứa là nguồn đỡ, cũng là nơi dễ so đo. Nhiều việc trong chặng này bắt đầu bằng câu: mình làm chung đi."
+nen = "Giúp nhau có giới hạn rõ, nhất là về tiền."
+giu = "So mình với người cùng lứa đến mất vui."
+
+# ---------------------------------------------------------------- Một năm
+[nam.menh]
+ten = "Năm của chính bạn"
+loi = "Năm nay bạn là trung tâm của câu chuyện: người ta nhìn vào bạn nhiều hơn, và bạn cũng muốn thay đổi bản thân hơn mọi năm. Việc gì do bạn tự khởi xướng thì chạy, việc chờ người khác quyết thì đứng lại."
+canh = "Bạn đổi kiểu tóc, nhận một vai mới, hoặc bỗng nói được lời từ chối đã để dành mấy năm."
+nen = "Chọn đúng một thay đổi về bản thân và theo cho đến cuối năm."
+giu = "Cái gì cũng muốn làm lại từ đầu."
+[nam.phu_mau]
+ten = "Năm của giấy tờ và người trên"
+loi = "Hồ sơ, bằng cấp, hợp đồng, lời của cấp trên và của cha mẹ nặng hơn bình thường. Năm hợp để học, để thi, để xin một chữ ký đã treo lâu."
+canh = "Một tờ giấy thiếu dấu làm bạn đi lại ba lần, rồi một người lớn tuổi nói một câu là xong."
+nen = "Kiểm kỹ giấy tờ trước khi nộp, và hỏi thăm cha mẹ trước khi họ phải gọi."
+giu = "Ký vội, hoặc đôi co với người đang giữ hồ sơ của bạn."
+[nam.phuc_duc]
+ten = "Năm lắng lại"
+loi = "Năm này trong lòng có chuyện nhiều hơn ngoài đời. Họ hàng, việc nhà, giấc ngủ và những câu hỏi cũ quay lại đòi được trả lời."
+canh = "Một buổi giỗ, một chuyến về quê làm bạn nghĩ khác về điều mình đang theo."
+nen = "Để trống vài khoảng trong lịch, và giữ lời với người thân."
+giu = "Dồn lịch kín mít để khỏi thấy trống."
+[nam.dien_trach]
+ten = "Năm của nhà cửa"
+loi = "Chỗ ở, đồ đạc, hàng xóm, phần chung trong gia đình chiếm nhiều thời gian và tiền bạc hơn mọi năm. Nhà yên thì việc ngoài cũng yên."
+canh = "Chuyện bắt đầu từ cái vòi nước hỏng, kết thúc bằng việc sắp lại cả căn nhà."
+nen = "Sửa những chỗ hỏng đã để lâu, và ghi rõ chi tiêu chung."
+giu = "Quyết chuyện nhà lớn khi cả nhà chưa nói cùng một ý."
+[nam.quan_loc]
+ten = "Năm của công việc"
+loi = "Nghề nghiệp là tâm điểm: việc mới, vị trí mới, hoặc yêu cầu cao hơn ở vị trí cũ. Năm này bạn làm gì người ta cũng thấy, cả lúc hay lẫn lúc dở."
+canh = "Sếp giao cho bạn phần việc mà năm ngoái bạn nghĩ còn lâu mới tới lượt mình."
+nen = "Chọn một kết quả đo được để cuối năm đem ra nói chuyện lương và vị trí."
+giu = "Nhận thêm việc mà không hỏi thêm quyền và thêm người."
+[nam.no_boc]
+ten = "Năm của bạn bè và cộng sự"
+loi = "Người đến người đi nhiều. Bạn được giúp nhờ quen biết, và cũng có thể mệt vì chuyện của người khác."
+canh = "Một người bạn cũ rủ làm chung, một người khác nhờ đỡ giúp đúng lúc bạn bận nhất."
+nen = "Việc chung nào cũng nhắn lại một dòng: ai làm gì, bao giờ xong."
+giu = "Đứng giữa hai bên và nhận lỗi của cả hai."
+[nam.thien_di]
+ten = "Năm đi ra ngoài"
+loi = "Đi lại, gặp người lạ, làm việc với nơi khác tăng lên. Ở nhà thấy bí, bước ra ngoài thì có lối."
+canh = "Một chuyến đi tưởng phụ lại đưa đến người bạn cần gặp."
+nen = "Nhận lời ít nhất một chuyến đi hay một nhóm mới trong nửa năm."
+giu = "Hứa ở quá nhiều nơi cùng lúc."
+[nam.tat_ach]
+ten = "Năm giữ sức"
+loi = "Năm này mệt đến nhanh hơn, và nhịp sống lệch thì thấy ngay. Không phải năm để chứng minh mình chịu được bao nhiêu."
+canh = "Bạn ngủ bù cả cuối tuần mà sáng thứ hai vẫn thấy nặng người."
+nen = "Chỉnh giấc ngủ trước, rồi mới tính đến những mục tiêu khác. Thấy lạ trong người thì đi khám."
+giu = "Lấy cà phê và ý chí thay cho nghỉ ngơi."
+[nam.tai_bach]
+ten = "Năm của tiền"
+loi = "Dòng tiền động mạnh: có khoản vào mới, và cũng có khoản phải chi không né được. Cuối năm còn lại bao nhiêu do cách bạn giữ nhiều hơn do cách bạn kiếm."
+canh = "Tiền thưởng vừa về thì có ngay một việc đúng bằng số ấy."
+nen = "Ghi chi tiêu ba tháng liền, rồi cắt đúng một khoản."
+giu = "Bỏ tiền vào chỗ mình chưa hiểu vì nghe người quen kể."
+[nam.tu_tuc]
+ten = "Năm của con cái và điều mình tạo ra"
+loi = "Con cái, học trò, hoặc một sản phẩm của riêng bạn cần nhiều thời gian hơn. Năm hợp để bắt đầu một thứ mang tên mình."
+canh = "Con hỏi một câu làm bạn phải xem lại chính mình."
+nen = "Dành giờ cố định mỗi tuần cho thứ bạn đang nuôi."
+giu = "Đòi kết quả trong khi mới gieo."
+[nam.phu_the]
+ten = "Năm của hai người"
+loi = "Chuyện tình cảm đứng lên trước: người độc thân dễ gặp người đáng để ý, người có đôi thì phải nói với nhau những điều lâu nay để đó."
+canh = "Một bữa tối bình thường bỗng thành buổi nói chuyện quan trọng nhất năm."
+nen = "Hỏi người kia đang cần gì, trước khi nói mình cần gì."
+giu = "Đem việc ở chỗ làm về nhà rồi trút lên người gần nhất."
+[nam.huynh_de]
+ten = "Năm của anh chị em"
+loi = "Anh chị em và bạn cùng lứa xuất hiện trong phần lớn việc đáng nhớ của năm. Có việc phải cùng gánh, và có chuyện cũ cần nói cho rõ."
+canh = "Cả nhà bàn nhau ai lo phần nào, và bạn là người lập danh sách."
+nen = "Nói rõ phần mình làm được, rồi làm đúng phần ấy."
+giu = "Ngầm chờ người khác tự hiểu."
+
+# ---------------------------------------------------------------- Chính tinh ở cung của mười năm
+[sao_muoi_nam.tu_vi]
+sang = "Tử Vi sáng cho chặng này một cái thế: người ta chờ bạn quyết, và bạn quyết được."
+toi = "Tử Vi yếu: trách nhiệm đến trước, quyền đến sau, nên cần người giúp hơn cần danh."
+[sao_muoi_nam.liem_trinh]
+sang = "Liêm Trinh sáng: kỷ luật và nguyên tắc là thứ đưa bạn lên."
+toi = "Liêm Trinh tối: dễ căng với luật lệ và với người, chặng này càng rõ ràng giấy trắng mực đen càng tốt."
+[sao_muoi_nam.vu_khuc]
+sang = "Vũ Khúc sáng: làm ra của bằng tay nghề và sự bền bỉ."
+toi = "Vũ Khúc tối: kiếm được mà giữ vất vả, lại hay phải làm một mình."
+[sao_muoi_nam.thien_dong]
+sang = "Thiên Đồng sáng: nhịp dễ chịu, hay có người đỡ, thay đổi mà vẫn vui."
+toi = "Thiên Đồng tối: hay đổi ý giữa đường, khởi đầu dễ hơn kết thúc."
+[sao_muoi_nam.thai_duong]
+sang = "Thái Dương sáng: được nhìn thấy, được tin, càng cho đi càng lên."
+toi = "Thái Dương tối: làm nhiều mà ít người biết, phải học cách nói về việc mình làm."
+[sao_muoi_nam.thien_co]
+sang = "Thiên Cơ sáng: nhiều thay đổi, và mỗi lần đổi bạn khéo hơn một bậc."
+toi = "Thiên Cơ tối: tính nhiều, đổi nhiều, mệt vì phải nghĩ hơn vì phải làm."
+[sao_muoi_nam.thien_phu]
+sang = "Thiên Phủ sáng: chặng của tích lũy, chậm mà chắc tay."
+toi = "Thiên Phủ yếu: cái nền có sẵn vơi dần nếu bạn sống theo nếp cũ."
+[sao_muoi_nam.thai_am]
+sang = "Thái Âm sáng: của cải và tình cảm vun lên từng chút, không ồn ào."
+toi = "Thái Âm tối: hay lo thầm, và tiền thì rò ở những khoản nhỏ."
+[sao_muoi_nam.tham_lang]
+sang = "Tham Lang sáng: nhiều cơ hội, nhiều quan hệ, chặng đầy màu sắc."
+toi = "Tham Lang tối: muốn nhiều thứ cùng lúc, và những thứ muốn ấy kéo nhau."
+[sao_muoi_nam.cu_mon]
+sang = "Cự Môn sáng: lời nói và lý lẽ làm nên việc."
+toi = "Cự Môn tối: lời qua tiếng lại nhiều, nói ít đi một nửa là nhẹ đi một nửa."
+[sao_muoi_nam.thien_tuong]
+sang = "Thiên Tướng sáng: được tin giao việc, có người chống lưng."
+toi = "Thiên Tướng tối: gánh việc hộ người khác, cần học nói không."
+[sao_muoi_nam.thien_luong]
+sang = "Thiên Lương sáng: gặp khó có người gỡ, làm điều phải thì được đền."
+toi = "Thiên Lương tối: hay lo chuyện của người, chặng này nên lo cho mình trước."
+[sao_muoi_nam.that_sat]
+sang = "Thất Sát sáng: bứt lên nhờ gan, những quyết định lớn nằm ở chặng này."
+toi = "Thất Sát tối: nóng ruột và va chạm, mỗi bước lớn nên hỏi thêm một người."
+[sao_muoi_nam.pha_quan]
+sang = "Phá Quân sáng: bỏ cái cũ để dựng cái mới, và cái mới khá hơn."
+toi = "Phá Quân tối: đổi nhiều mà chưa chắc hơn, trước khi bỏ gì hãy giữ một đường lùi."
+
+# ---------------------------------------------------------------- Chính tinh ở cung của năm
+[sao.tu_vi.sang]
+ten = "Bạn được giao quyền quyết"
+loi = "Tử Vi sáng đứng ở cung của năm: người quanh bạn chờ bạn nói câu cuối. Việc khó tới tay bạn vì người ta tin bạn gánh được."
+nen = "Quyết ít mà rõ, và chọn sẵn hai người giúp mình."
+[sao.tu_vi.toi]
+ten = "Có danh mà thiếu người đỡ"
+loi = "Tử Vi yếu ở cung của năm: bạn đứng mũi nhưng phía sau thưa người. Tự ái lớn hơn mọi năm, và đó là chỗ dễ vấp."
+nen = "Nhờ giúp sớm, trước khi việc thành rối."
+[sao.liem_trinh.sang]
+ten = "Năm được việc nhờ nghiêm"
+loi = "Liêm Trinh sáng: làm đúng quy trình lại là đường nhanh nhất. Người ta nể bạn vì nói thẳng mà có lý."
+nen = "Giữ nguyên tắc với việc, mềm hơn một bậc với người."
+[sao.liem_trinh.toi]
+ten = "Năm phải rõ ràng từng dòng"
+loi = "Liêm Trinh tối: chuyện nhỏ về quy định, lời hứa, ranh giới dễ thành chuyện lớn. Người mới quen chưa nên tin hết."
+nen = "Mọi thỏa thuận ghi lại bằng chữ, kể cả với người thân."
+[sao.vu_khuc.sang]
+ten = "Năm kiếm được bằng tay nghề"
+loi = "Vũ Khúc sáng: bỏ công bao nhiêu thấy kết quả bấy nhiêu, rõ nhất ở việc có con số. Bạn quyết nhanh và ít phải sửa."
+nen = "Hỏi mức giá xứng với việc mình làm."
+[sao.vu_khuc.toi]
+ten = "Năm phải gồng"
+loi = "Vũ Khúc tối: việc nào cũng tốn sức hơn dự tính, tiền vào chậm hơn tiền ra. Bạn lại dễ cứng, không chịu nói mình đang khó."
+nen = "Cắt bớt một việc ngay từ đầu năm, đừng đợi đến lúc đuối."
+[sao.thien_dong.sang]
+ten = "Năm đổi mới mà nhẹ"
+loi = "Thiên Đồng sáng: có thay đổi ở chỗ ở, cách làm hay người quanh bạn, và phần lớn là đổi sang dễ chịu hơn. Bạn vui lại với những việc nhỏ."
+nen = "Nhận thay đổi đến với mình, rồi giữ một nếp không đổi."
+[sao.thien_dong.toi]
+ten = "Năm đầu hăng, cuối nản"
+loi = "Thiên Đồng tối: nửa đầu mọi thứ trôi, về sau dễ buông giữa chừng. Cảm xúc lên xuống làm kế hoạch lệch theo."
+nen = "Chia việc thành đoạn ngắn, mỗi đoạn có ngày xong."
+[sao.thai_duong.sang]
+ten = "Năm bạn được nhìn thấy"
+loi = "Thái Dương sáng: tiếng nói đi xa hơn, công sức được ghi nhận. Việc có tính giúp người, dạy người, dẫn người rất hợp."
+nen = "Nhận phần việc đứng trước đám đông."
+[sao.thai_duong.toi]
+ten = "Năm làm mà ít ai biết"
+loi = "Thái Dương tối: bạn cho đi nhiều hơn nhận lại, và dễ thấy mình bị quên. Cố sáng cho mọi người thì bạn là người cạn trước."
+nen = "Báo kết quả đều đặn cho người cần biết, và bớt một người mình đang cõng hộ."
+[sao.thien_co.sang]
+ten = "Năm đầu óc chạy nhanh"
+loi = "Thiên Cơ sáng: ý tưởng đến đúng lúc, tính đường nào cũng ra lối. Việc cần sắp xếp, lên kế hoạch, học cái mới tiến rất nhanh."
+nen = "Chọn một ý tốt nhất để làm thật, số còn lại ghi vào sổ."
+[sao.thien_co.toi]
+ten = "Năm nghĩ nhiều hơn làm"
+loi = "Thiên Cơ tối: lo xa quá thành đứng yên, hoặc đổi kế hoạch liên tục. Trong nhà và chỗ làm dễ có chuyện rối lặt vặt."
+nen = "Đặt hạn chót cho việc suy nghĩ: đến ngày đó thì chọn."
+[sao.thien_phu.sang]
+ten = "Năm giữ được và thêm được"
+loi = "Thiên Phủ sáng: của có sẵn đứng vững, việc đang làm thêm dày. Hợp củng cố hơn hợp liều."
+nen = "Để dành trước khi tiêu, và nâng cấp thứ đang có."
+[sao.thien_phu.toi]
+ten = "Năm cái nền bị thử"
+loi = "Thiên Phủ yếu: khoản dự phòng, nếp quen, người chống lưng đều có lúc thiếu. Dễ tin nhầm vì muốn mọi chuyện êm."
+nen = "Kiểm lại những thứ bạn vẫn cho là đã chắc."
+[sao.thai_am.sang]
+ten = "Năm vun từng chút"
+loi = "Thái Âm sáng: tiền và tình cảm lên đều, không ồn. Trong nhà có chuyện vui, và chỗ ở cũng dễ sửa sang cho đẹp hơn."
+nen = "Chăm việc nhỏ hằng ngày, kết quả nằm ở đó."
+[sao.thai_am.toi]
+ten = "Năm hay lo thầm"
+loi = "Thái Âm tối: bạn giữ trong lòng nhiều hơn nói ra, tiền thì rò ở những khoản nhỏ. Người phụ nữ gần bạn cần được hỏi han hơn."
+nen = "Nói một nỗi lo ra với người tin được, và xem lại các khoản trả đều mỗi tháng."
+[sao.tham_lang.sang]
+ten = "Năm nhiều mối mở ra"
+loi = "Tham Lang sáng: quan hệ mới, sở thích mới, lời mời mới kéo nhau tới. Người khéo chọn thì năm này rất được."
+nen = "Mỗi quý chỉ giữ một mối để làm tới cùng."
+[sao.tham_lang.toi]
+ten = "Năm dễ quá đà"
+loi = "Tham Lang tối: ăn chơi, mua sắm, tình cảm đều dễ vượt mức mình định. Vui thì nhanh, dọn lại thì lâu."
+nen = "Đặt trước một giới hạn về tiền và giờ giấc, rồi nói cho một người biết."
+[sao.cu_mon.sang]
+ten = "Năm thắng bằng lời nói"
+loi = "Cự Môn sáng: trình bày, đàm phán, dạy, bán hàng đều trôi. Tranh luận có lý thì bạn được phần hơn."
+nen = "Chuẩn bị lý lẽ trước những cuộc gặp lớn, và dừng khi đã đủ."
+[sao.cu_mon.toi]
+ten = "Năm giữ miệng"
+loi = "Cự Môn tối: một câu lỡ lời đi xa hơn bạn tưởng, và chuyện người ta nói sau lưng cũng nhiều hơn. Buồn phiền phần lớn từ lời nói mà ra."
+nen = "Chuyện đang nóng thì để qua một đêm rồi mới nhắn."
+[sao.thien_tuong.sang]
+ten = "Năm được tin dùng"
+loi = "Thiên Tướng sáng: có người đứng ra nói tốt cho bạn, việc đến mà không phải chen. Hình ảnh và cách cư xử của bạn là tấm giấy giới thiệu."
+nen = "Giữ lời hẹn, kể cả những lời nhỏ."
+[sao.thien_tuong.toi]
+ten = "Năm gánh hộ người khác"
+loi = "Thiên Tướng tối: bạn bị kéo vào giữa việc của người khác, làm phần không phải của mình. Cũng dễ có người nhờ bạn đứng tên, đứng ra nhận."
+nen = "Không đứng tên thay ai, và hỏi rõ trước khi nhận lời."
+[sao.thien_luong.sang]
+ten = "Năm gặp người gỡ giúp"
+loi = "Thiên Lương sáng: việc kẹt có người lớn tuổi hoặc người hiểu chuyện chỉ lối. Làm điều phải thì được đền theo cách không ngờ."
+nen = "Hỏi người đi trước, và giúp lại một người đi sau."
+[sao.thien_luong.toi]
+ten = "Năm đổi chỗ, đổi việc nhỏ"
+loi = "Thiên Lương tối: có việc phải đi xa hoặc đổi cách làm, và tiền đi theo lòng tốt. Lo cho người khác quá thì phần mình trễ."
+nen = "Giúp bằng thời gian nhiều hơn bằng tiền."
+[sao.that_sat.sang]
+ten = "Năm quyết nhanh, việc thành nhanh"
+loi = "Thất Sát sáng: việc để lâu nay dứt được, và gan của bạn đặt đúng chỗ. Năm của bước nhảy hơn là bước đều."
+nen = "Chọn đúng một bước lớn và dồn sức cho nó."
+[sao.that_sat.toi]
+ten = "Năm dễ nóng"
+loi = "Thất Sát tối: bực thì quyết ngay, mà quyết lúc bực thì phải làm lại. Việc đổ bể thường từ vội chứ không từ kém."
+nen = "Việc lớn để qua vài ngày; đi đường và làm việc nặng thì chậm lại một nhịp."
+[sao.pha_quan.sang]
+ten = "Năm thay cái cũ bằng cái hơn"
+loi = "Phá Quân sáng: bỏ được thứ đã hết hợp, và chỗ trống ấy có thứ tốt hơn lấp vào. Tiền ra nhiều nhưng ra vì việc đáng."
+nen = "Viết ra ba thứ cần bỏ, và bỏ thứ to nhất trước."
+[sao.pha_quan.toi]
+ten = "Năm xáo trộn"
+loi = "Phá Quân tối: kế hoạch hay gãy giữa chừng, tiền hao vì sửa và vì đổi. Người gần bạn cũng mệt lây."
+nen = "Giữ lại một thứ không đổi trong năm: một chỗ làm, một nếp nhà, một khoản để dành."
+
+# ---------------------------------------------------------------- Bốn Lưu Hóa vào từng cung
+[hoa.loc]
+menh = "Người ta có thiện cảm với bạn ngay từ đầu. Việc bạn tự đứng ra làm là việc có lộc nhất."
+phu_mau = "Người trên rộng tay với bạn, giấy tờ trôi. Xin việc gì cần chữ ký thì xin năm nay."
+phuc_duc = "Lòng nhẹ hơn, họ hàng có chuyện vui. Bạn nghỉ được mà không thấy có lỗi."
+dien_trach = "Nhà có thêm đồ, thêm người, thêm tiếng cười. Tiền bỏ vào chỗ ở là tiền đáng."
+quan_loc = "Việc đem lại tiền và lời khen. Cơ hội ở chỗ làm mở hơn, nên hỏi điều mình muốn."
+no_boc = "Bạn bè và cộng sự đem việc tới. Mời người ta một bữa, mối ấy còn dài."
+thien_di = "Ra ngoài thì gặp người tốt. Chuyến đi, sự kiện, khách mới đều có lợi."
+tat_ach = "Người nhẹ hơn, ngủ ngon hơn. Năm hợp để sửa một nếp sống đã muốn sửa từ lâu."
+tai_bach = "Tiền vào dễ hơn, từ một nguồn mới hoặc một khoản cũ nay mới trả. Để dành ngay phần đầu."
+tu_tuc = "Con cái có chuyện vui, việc bạn gây dựng bắt đầu cho quả."
+phu_the = "Hai người dễ thương lại. Người độc thân được để ý nhiều hơn, thường từ chỗ quen biết."
+huynh_de = "Anh chị em, bạn cùng lứa giúp được việc thật. Hợp làm chung một việc nhỏ."
+[hoa.quyen]
+menh = "Bạn muốn nắm lái, và người ta cũng để bạn nắm. Nhớ hỏi ý trước khi ra lệnh."
+phu_mau = "Người trên siết chặt hơn. Nghe hết rồi hãy trình bày cách của mình."
+phuc_duc = "Bạn tự đặt yêu cầu cao cho mình, nghỉ cũng muốn nghỉ cho đúng. Nới ra một chút."
+dien_trach = "Bạn là người quyết chuyện nhà. Việc sửa, việc chia, việc dọn đều qua tay bạn."
+quan_loc = "Quyền ở chỗ làm tăng: thêm người, thêm việc, thêm tiếng nói. Lấy luôn cả quyền lẫn trách nhiệm."
+no_boc = "Quanh bạn có người mạnh tiếng. Chia phần rõ thì họ thành cánh tay, để mơ hồ thì thành va chạm."
+thien_di = "Ra ngoài bạn nói có người nghe. Hợp đại diện, đàm phán, mở nơi mới."
+tat_ach = "Sức bật tốt mà hay ép mình. Tập đều thì lợi, tập dồn thì hại."
+tai_bach = "Bạn siết được tiền: đòi nợ, mặc cả, tăng giá đều làm được."
+tu_tuc = "Con cái có ý riêng và nói ra. Đặt luật ít mà giữ cho được."
+phu_the = "Một trong hai người muốn quyết. Chia mảng ra, mỗi người quyết một mảng."
+huynh_de = "Anh chị em có người đứng ra làm đầu. Nếu là bạn, hãy giao việc thay vì làm thay."
+[hoa.khoa]
+menh = "Tên bạn được nhắc tới với ý tốt. Hợp học, thi, viết, ra mắt điều gì đó."
+phu_mau = "Bằng cấp, chứng chỉ, lời giới thiệu đều thuận. Gặp được thầy tốt."
+phuc_duc = "Nghĩ thông một chuyện cũ. Đọc, học, đi một nơi yên làm bạn khá lên rõ."
+dien_trach = "Giấy tờ nhà cửa gỡ được, chỗ ở gọn và đẹp hơn."
+quan_loc = "Có tiếng trong nghề, có người trong ngành chú ý. Để việc làm của mình ở nơi người ta xem được."
+no_boc = "Gặp bạn có học, có tâm. Một lời khuyên đúng lúc đáng giá hơn một khoản giúp."
+thien_di = "Đi đâu cũng có người chỉ đường. Việc rắc rối ở ngoài được gỡ êm."
+tat_ach = "Có gì lạ thì gặp đúng người để hỏi. Hợp đi khám định kỳ và chỉnh lối sống."
+tai_bach = "Tiền đến từ hiểu biết và uy tín, không phải từ may mắn. Sổ sách rõ thì càng dễ thở."
+tu_tuc = "Con cái học khá lên, việc bạn tạo ra được khen."
+phu_the = "Nói chuyện được với nhau. Người mới gặp thì đàng hoàng, qua giới thiệu càng tốt."
+huynh_de = "Anh chị em có người làm rạng mặt, hoặc đứng ra hòa giải."
+[hoa.ky]
+menh = "Bạn hay nghĩ quẩn quanh một chuyện và tự trách mình. Việc gì cũng thấy vướng cho tới khi nói ra."
+phu_mau = "Giấy tờ dễ sai một chữ, người trên dễ hiểu lầm. Kiểm hai lần, nói rõ một lần."
+phuc_duc = "Lòng khó yên, ngủ hay nghĩ. Bớt tin tức buổi tối, thêm một người để nói chuyện."
+dien_trach = "Nhà có chỗ hỏng hoặc chuyện chung chưa xong. Đừng quyết việc lớn về chỗ ở khi còn một người chưa đồng ý."
+quan_loc = "Việc hay phải làm lại, công hay bị hiểu sai. Báo cáo bằng chữ, chốt từng bước, và chưa vội bỏ chỗ cũ khi chưa có chỗ mới."
+no_boc = "Có người nói một đằng làm một nẻo. Việc chung ghi ra chữ, tiền chung tách riêng."
+thien_di = "Đi lại hay trễ, hẹn hay đổi, ra ngoài dễ bị hiểu lầm. Đi sớm hơn và mang đủ giấy tờ."
+tat_ach = "Người hay mệt vì lo. Nghỉ đúng giờ, và thấy lạ thì đi khám chứ đừng đoán."
+tai_bach = "Tiền ra không đúng lúc. Giữ sẵn một khoản phòng, và năm nay không đứng ra bảo lãnh cho ai."
+tu_tuc = "Con cái có chuyện giấu, hoặc việc bạn gây dựng chậm lại. Hỏi nhẹ thì nghe được thật."
+phu_the = "Hai người hay hiểu lầm vì điều không nói ra. Nói điều mình cần, đừng bắt người kia đoán."
+huynh_de = "Có chuyện so đo giữa anh chị em. Tiền bạc với nhau càng rõ càng giữ được tình."
+
+# ---------------------------------------------------------------- Chín lưu tinh vào từng cung
+[luu.thai_tue]
+menh = "Lời bạn nói nặng ký hơn, và cũng bị soi nhiều hơn. Nói ít mà đúng thì được nể."
+phu_mau = "Với cha mẹ, cấp trên hay nơi giữ hồ sơ dễ có lời qua lại. Nói càng mềm càng được việc."
+phuc_duc = "Họ hàng nhắc đến bạn nhiều, và có việc chung cần bạn có mặt."
+dien_trach = "Chuyện nhà phải bàn đi bàn lại. Họp một lần cho đủ người còn hơn nói riêng từng người."
+quan_loc = "Chỗ làm nhiều cuộc họp, nhiều ý kiến, và tiếng nói của bạn có trọng lượng."
+no_boc = "Chuyện giữa bạn bè, người làm cùng hay kéo bạn vào. Nghe cả hai bên rồi hãy nói."
+thien_di = "Ra ngoài bạn hay phải lên tiếng, cho mình hoặc cho người khác."
+tat_ach = "Lời ra tiếng vào làm bạn mệt hơn cả việc làm. Chọn điều để bỏ ngoài tai."
+tai_bach = "Chuyện tiền phải nói thẳng và ghi rõ. Im lặng vì nể thì thiệt."
+tu_tuc = "Con cái hay lý sự, người học trò hay hỏi vặn. Trả lời cho ra lẽ là thắng."
+phu_the = "Hai người nói với nhau nhiều hơn, có lúc thành cãi. Chọn giờ mà nói."
+huynh_de = "Anh chị em có chuyện cần nói cho ra, và bạn hay bị gọi ra phân giải."
+[luu.loc_ton]
+menh = "Bạn giữ mình tốt: ít phung phí, ít hứa, và vì thế được tin."
+phu_mau = "Người trên giúp thật nhưng giúp dè dặt. Xin từng phần nhỏ thì được."
+phuc_duc = "Nhà có của để dành, lòng có chỗ dựa. Giữ nếp cũ là có lợi."
+dien_trach = "Chỗ ở giữ được giá, đồ dùng bền. Hợp tu sửa hơn đổi mới."
+quan_loc = "Việc đều, tiền đều. Giữ chỗ đang đứng và xin thêm từng nấc."
+no_boc = "Bạn có ít người, nhưng là người giữ lời."
+thien_di = "Đi ra ngoài thì có phần, miễn đi chậm và chuẩn bị kỹ."
+tat_ach = "Sức bền khá. Ăn uống, ngủ nghỉ điều độ thì cả năm ổn."
+tai_bach = "Tiền giữ được. Năm tốt để bắt đầu một khoản để dành đều."
+tu_tuc = "Thứ bạn gây dựng lớn chậm mà không lùi."
+phu_the = "Hai người lo cho nhau bằng việc làm nhiều hơn bằng lời. Nhớ thêm vài lời."
+huynh_de = "Anh chị em giúp nhau được chuyện thiết thực, nhất là lúc thiếu."
+[luu.thien_ma]
+menh = "Chân bạn không yên: đổi chỗ, đổi nếp, đổi hướng. Đổi có chủ ý thì thành bước tiến."
+phu_mau = "Phải đi lại vì cha mẹ hoặc vì giấy tờ. Đi sớm một chuyến đỡ ba chuyến sau."
+phuc_duc = "Về quê, thăm họ hàng, hoặc đi một chuyến cho đầu óc nhẹ lại."
+dien_trach = "Có chuyện dời chỗ, đổi phòng, sửa nhà, hoặc bạn ở nhà ít hơn hẳn."
+quan_loc = "Việc đưa bạn đi: công tác, đổi vị trí, đổi cách làm."
+no_boc = "Người quanh bạn thay đổi nhanh: có người đi, có người mới tới."
+thien_di = "Đi nhiều nhất trong mấy năm gần đây, và chuyến nào cũng đem về điều gì đó."
+tat_ach = "Nhịp sống lệch vì chạy nhiều. Ngủ đủ trước những chuyến dài."
+tai_bach = "Tiền chạy theo bước chân: càng đi gặp người càng có, và cũng càng tốn."
+tu_tuc = "Con cái đi học xa, đổi trường, hoặc việc bạn gây dựng phải đổi hướng."
+phu_the = "Một trong hai người đi vắng nhiều. Hẹn trước giờ gọi, đừng để im cả tuần."
+huynh_de = "Anh chị em mỗi người một nơi, gặp được nhau là nhờ ai đó chịu đi."
+[luu.kinh_duong]
+menh = "Bạn thẳng và gấp hơn mọi năm. Được việc, nhưng nhớ đếm đến ba trước khi trả lời."
+phu_mau = "Dễ căng với người trên vì nói thẳng. Chọn lúc riêng mà nói."
+phuc_duc = "Trong họ có chuyện cãi cọ cũ bùng lại. Đừng là người châm lửa."
+dien_trach = "Nhà dễ có việc phải đục, phải cắt, phải tranh một bức tường. Làm đúng giấy tờ."
+quan_loc = "Áp lực cao và đối thủ rõ mặt. Hợp việc cạnh tranh, mệt với việc cần êm."
+no_boc = "Có người làm cùng cứng đầu. Nói một lần cho rõ còn hơn nhịn mười lần."
+thien_di = "Ra ngoài dễ va chạm vì vội. Đi chậm lại, nhường trước."
+tat_ach = "Làm gấp thì hay va quệt lặt vặt. Vào bếp, cầm dao, đi xe đều chậm lại một nhịp."
+tai_bach = "Tiền ra thành khoản lớn, thường vì một quyết định nóng. Để qua đêm rồi hãy trả."
+tu_tuc = "Con cái bướng hơn. Ra lệnh ít đi, cho chọn một trong hai."
+phu_the = "Hai người dễ nói nặng. Giận thì hẹn giờ nói lại, đừng nói ngay."
+huynh_de = "Anh chị em có lúc va nhau vì một câu. Người xuống nước trước là người giỏi."
+[luu.da_la]
+menh = "Bạn hay gỡ mãi một chuyện trong đầu. Viết ra giấy thì nó ngắn lại."
+phu_mau = "Giấy tờ kéo dài, người trên lần lữa. Hỏi lại mỗi tuần một lần, lịch sự."
+phuc_duc = "Một chuyện cũ trong nhà chưa ngã ngũ làm bạn vướng lòng."
+dien_trach = "Sửa nhà kéo dài hơn hẹn, thợ hay sai lịch. Trả tiền theo từng phần xong."
+quan_loc = "Việc tới bước cuối hay phải quay lại. Chốt từng đoạn bằng chữ."
+no_boc = "Có người hứa mà chậm. Đặt hạn, và có sẵn người thay."
+thien_di = "Chuyến đi hay trễ, hẹn hay dời. Tính dư một buổi."
+tat_ach = "Mệt âm ỉ hơn là mệt hẳn. Chuyện đã kéo dài thì đi khám cho rõ."
+tai_bach = "Tiền người ta nợ bạn về chậm. Nhắc sớm, nhắc đều."
+tu_tuc = "Việc bạn nuôi dậm chân một quãng. Chưa thấy gì không có nghĩa là hỏng."
+phu_the = "Một chuyện cũ cứ nhắc lại. Nói cho xong một lần, rồi cất."
+huynh_de = "Việc chung với anh chị em ì ra vì không ai nhận. Chia tên từng phần."
+[luu.tang_mon]
+menh = "Có những ngày bạn chùng xuống không rõ vì sao. Ra ngoài đi bộ, gọi cho một người."
+phu_mau = "Lo cho cha mẹ nhiều hơn. Gọi đều thì đỡ lo hơn là nghĩ."
+phuc_duc = "Nhớ người cũ, nhớ nếp cũ. Một buổi về thăm nhà làm nhẹ đi nhiều."
+dien_trach = "Nhà có lúc vắng, có lúc buồn. Thêm ánh sáng, thêm một bữa ăn chung."
+quan_loc = "Chỗ làm có chuyện khiến bạn nản. Nghỉ một ngày rồi hãy quyết."
+no_boc = "Một người bạn đi xa hoặc xa dần. Giữ những người còn lại cho kỹ."
+thien_di = "Ra ngoài hay thấy lạc lõng. Đi cùng một người quen thì khác hẳn."
+tat_ach = "Buồn lâu cũng làm người mệt. Nói ra với người nghe được."
+tai_bach = "Có khoản chi vì việc nhà, việc người thân. Để sẵn một phần."
+tu_tuc = "Lo cho con, cho việc mình gây dựng nhiều hơn mức cần. Hỏi thẳng thì đỡ đoán."
+phu_the = "Một người buồn mà không nói. Hỏi lại lần thứ hai."
+huynh_de = "Anh chị em có người đang khó. Một cuộc gọi đúng lúc đáng hơn lời khuyên."
+[luu.bach_ho]
+menh = "Bạn cứng hơn mọi năm. Hợp để dứt một điều dây dưa."
+phu_mau = "Người trên gắt hơn. Làm đúng hạn là cách đỡ bị la nhất."
+phuc_duc = "Nhà có việc phải quyết dứt khoát. Quyết xong thì thôi nhắc."
+dien_trach = "Chuyện nhà cần người nói câu cuối. Nói gọn, đừng nói gắt."
+quan_loc = "Việc đòi bạn mạnh tay: cắt, sửa, nói không. Làm được và bị để ý."
+no_boc = "Có người dữ tiếng trong nhóm. Giữ khoảng cách vừa đủ."
+thien_di = "Ra ngoài gặp người khó tính. Giữ giấy tờ, giữ giọng."
+tat_ach = "Người hay mỏi vì làm quá. Giãn người trước khi làm việc nặng."
+tai_bach = "Phải mạnh tay với một khoản chi đã thành nếp."
+tu_tuc = "Dạy con, dẫn người dễ thành quát. Hạ giọng một bậc thì họ nghe hơn."
+phu_the = "Lời nói với nhau có gai. Khen trước rồi mới góp ý."
+huynh_de = "Anh chị em có người nói gắt. Nghe phần đúng, bỏ phần giọng."
+[luu.thien_khoc]
+menh = "Dễ chạnh lòng, dễ nhớ chuyện cũ. Viết ra, hoặc kể cho một người."
+phu_mau = "Một câu của cha mẹ hay cấp trên làm bạn buồn lâu. Hỏi lại xem họ có ý ấy không."
+phuc_duc = "Chuyện cũ trong họ được nhắc lại. Nghe để hiểu, không để xử."
+dien_trach = "Chỗ ở cũ, đồ vật cũ gợi nhiều cảm xúc. Giữ vài thứ, buông phần còn lại."
+quan_loc = "Có công mà chưa ai nhắc tới. Tự ghi lại việc mình đã làm."
+no_boc = "Một người bạn làm bạn buồn. Coi lại mình đã chờ gì ở họ."
+thien_di = "Đi xa hay nhớ nhà. Mang theo một nếp quen."
+tat_ach = "Buồn thì người mệt. Đừng xử lý bằng thức khuya."
+tai_bach = "Tiếc một khoản đã mất. Tiếc xong rút một bài học, rồi thôi."
+tu_tuc = "Con cái hay thứ mình nuôi có lúc làm bạn tủi. Chuyện qua nhanh hơn bạn nghĩ."
+phu_the = "Có lần thấy mình không được hiểu. Nói câu ấy ra, đừng đợi người kia nhận thấy."
+huynh_de = "Một chuyện thuở nhỏ được nhắc lại. Cười được với nhau là xong."
+[luu.thien_hu]
+menh = "Nhiều điều nghe to mà thật thì ít, kể cả lời khen. Giữ mức vừa phải."
+phu_mau = "Lời hứa của người trên chưa chắc thành. Có giấy thì hãy tính."
+phuc_duc = "Lo những điều chưa xảy ra. Hỏi: có gì làm được ngay hôm nay không?"
+dien_trach = "Nhà có chỗ trông ổn mà không ổn. Kiểm điện, nước, mái một lượt."
+quan_loc = "Dự án nghe lớn mà nền mỏng. Hỏi ai chịu trách nhiệm, tiền từ đâu."
+no_boc = "Đông người quen, ít người cậy được. Biết ai là ai thì không hụt."
+thien_di = "Lời mời ở ngoài nghe hay hơn thật. Đi xem một lần rồi hãy nhận."
+tat_ach = "Lo về sức khỏe nhiều hơn mức thật. Khám định kỳ một lần cho yên lòng."
+tai_bach = "Khoản tiền nghe chắc mà chưa vào túi thì chưa tính là có."
+tu_tuc = "Kỳ vọng vào con, vào việc mình gây dựng hơi cao hơn thực. Hạ một nấc thì vui."
+phu_the = "Người mới gặp nói hay hơn làm. Nhìn việc họ làm trong ba tháng."
+huynh_de = "Anh chị em hứa vui miệng. Đừng dựa cả kế hoạch vào đó."
+
+# ---------------------------------------------------------------- Khi các lớp gặp nhau
+[gap.trung_cung]
+ten = "Năm và mười năm cùng nói một chuyện"
+loi = "Tiểu hạn đứng đúng cung của đại vận, nên chuyện chính của cả chặng dồn vào năm này. Việc bạn làm cho phần ấy bây giờ có tác dụng lâu hơn một năm."
+[gap.nam_loc]
+ten = "Lộc của năm rơi đúng chuyện chính"
+loi = "Hóa Lộc của năm vào ngay cung tiểu hạn. Chuyện chính của năm có lối mở, nên chủ động hỏi, chủ động xin."
+[gap.nam_quyen]
+ten = "Bạn cầm lái chuyện chính của năm"
+loi = "Hóa Quyền của năm vào ngay cung tiểu hạn. Bạn quyết được nhiều, và người ta cũng nhìn vào cách bạn quyết."
+[gap.nam_khoa]
+ten = "Có người gỡ đúng chỗ khó"
+loi = "Hóa Khoa của năm vào ngay cung tiểu hạn. Chỗ rối có người hiểu chuyện chỉ giúp, giấy tờ và tiếng tăm đều đỡ."
+[gap.nam_ky]
+ten = "Chuyện chính cũng là chỗ vướng"
+loi = "Hóa Kỵ của năm vào ngay cung tiểu hạn. Đi chậm ở đúng phần này, làm xong từng việc nhỏ, và đừng lấy một lần trục trặc làm kết luận."
+[gap.ky_chieu]
+ten = "Vướng từ phía đối diện"
+loi = "Hóa Kỵ của năm đứng ở cung đối diện, chiếu thẳng vào cung tiểu hạn. Chuyện chính của năm vướng không tại nó mà tại {doi}."
+[gap.ky_ky]
+ten = "Chỗ nhạy của bạn bị chạm lại"
+loi = "Hóa Kỵ của năm vào đúng cung có sẵn Hóa Kỵ lúc sinh. Bạn đã quen chỗ vướng này từ trước, nên hãy làm theo cách lần trước đã có ích, sớm hơn lần trước."
+[gap.loc_loc]
+ten = "Chỗ dễ của bạn lại thêm dễ"
+loi = "Hóa Lộc của năm vào đúng cung có sẵn Hóa Lộc lúc sinh. Đây là nơi bạn bỏ ít công mà được nhiều, nên dồn sức vào đây trước."
+[gap.loc_ky]
+ten = "Được và vướng ở cùng một chỗ"
+loi = "Hóa Lộc và Hóa Kỵ của năm vào chung cung {cung}. Có phần được thật, kèm điều kiện đi theo: nhận thì đọc kỹ phần kèm."
+[gap.ma_loc]
+ten = "Càng đi càng có"
+loi = "Lưu Thiên Mã gặp lộc ở cung {cung}. Chuyện này muốn được thì phải đi, phải gặp; ngồi chờ thì lộc đi qua."
+[gap.bac_dau]
+ten = "Nửa đầu năm rõ hơn"
+loi = "{sao} thuộc nhóm Bắc Đẩu, sức dồn vào nửa đầu. Việc chính nên bắt đầu sớm, nửa sau để giữ và sửa."
+[gap.nam_dau]
+ten = "Nửa sau năm rõ hơn"
+loi = "{sao} thuộc nhóm Nam Đẩu, sức dồn về nửa sau. Nửa đầu chuẩn bị, chưa thấy gì cũng đừng bỏ."
+[gap.trong]
+ten = "Năm theo người, theo hoàn cảnh"
+loi = "Cung tiểu hạn không có chính tinh nên năm này không có một nét riêng thật đậm. Bạn chịu ảnh hưởng của người quanh mình nhiều hơn, và chọn người để ở gần là việc quan trọng nhất."
+[gap.tuan]
+ten = "Khởi động chậm"
+loi = "Cung tiểu hạn có Tuần: điều tốt tới từ từ, điều khó cũng nhẹ bớt. Kế hoạch nên tính dư ra một quãng."
+[gap.triet]
+ten = "Đầu năm hay khựng"
+loi = "Cung tiểu hạn có Triệt: việc hay gãy ở đoạn đầu rồi mới nối lại được. Gãy lần đầu chưa phải là hỏng."
+
+# ---------------------------------------------------------------- Một tháng âm đứng ở từng cung
+[thang]
+menh = "Tháng của bạn: tự bắt đầu, tự quyết, người khác theo sau."
+phu_mau = "Tháng của giấy tờ và người trên: nộp, xin, hỏi cho xong."
+phuc_duc = "Tháng lắng lại: gặp họ hàng, ngủ đủ, nghĩ kỹ."
+dien_trach = "Tháng của nhà: sửa, dọn, bàn chuyện chung."
+quan_loc = "Tháng của việc làm: dồn sức, báo cáo, nói chuyện lương."
+no_boc = "Tháng của bạn bè và cộng sự: nhiều người tìm, chia phần cho rõ."
+thien_di = "Tháng ra ngoài: đi, gặp, mở mối mới."
+tat_ach = "Tháng giữ sức: bớt một việc, thêm một giờ ngủ."
+tai_bach = "Tháng của tiền: thu cho đủ, chi cho gọn."
+tu_tuc = "Tháng của con cái và việc mình gây dựng: bỏ giờ ra là thấy."
+phu_the = "Tháng của hai người: hẹn nhau, nói điều để lâu."
+huynh_de = "Tháng của anh chị em: gọi, giúp, gỡ chuyện cũ."
+[thang_hoa]
+loc = "Lộc của năm đang ở đây, nên tranh thủ."
+quyen = "Quyền của năm ở đây, bạn nói có người nghe."
+khoa = "Khoa của năm ở đây, việc rối dễ gỡ."
+ky = "Kỵ của năm ở đây, làm chậm và kiểm hai lần."

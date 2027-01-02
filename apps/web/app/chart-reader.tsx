@@ -8,10 +8,12 @@ import {notice} from "../lib/chart-facts";
 import type {ExportIdentity} from "../lib/chart-export";
 import {periodRange,periodRequest,presentPeriod,type Period,type PeriodResult} from "../lib/periods";
 import {ChartExport} from "./chart-export";
+import {PillarsPane,SavedYear,YearPick,type Source} from "./chart-panes";
 import {ChartMap,isWide,type Opened} from "./chart-map";
 import {goTo} from "./chart-overview";
 import {Icon} from "./symbols";
 import {ChartReport} from "./ticket-form";
+import {YearView} from "./year-reading";
 import "./chart.css";
 
 const periodsFeature=process.env.NEXT_PUBLIC_CHART_PERIODS_ENABLED!=="0";
@@ -22,21 +24,23 @@ const chartLayers=[
   ["flights","Phi hóa"],["rings","Vòng Thái Tuế · Bác Sĩ"],
 ] as const;
 
-const paneNames={map:"Bản đồ",chart:"Lá số",reading:"Bài luận",chat:"Hỏi đáp",more:"Thêm"} as const;
+const paneNames={map:"Bản đồ",year:"Năm xem",pillars:"Bát Tự",chart:"Lá số",reading:"Bài luận",chat:"Hỏi đáp",more:"Thêm"} as const;
 type Pane=keyof typeof paneNames;
 const paneOrder=Object.keys(paneNames) as Pane[];
 
 /**
  * One part of the page at a time. The others stay in the page out of sight, so nothing that was typed or is on its way is lost.
  * children are more buttons beside the title of a chart of this visit. more comes before what every chart has there.
- * profile is the ID of a saved profile, or null for the chart of this visit.
+ * profile is the ID of a saved profile, or null for the chart of this visit. source asks for more about the same birth.
  */
-export function ChartReader({chart:base,children,claim,reading,chat,more,identity,profile=null}:{
+export function ChartReader({chart:base,children,claim,reading,chat,more,identity,source,profile=null}:{
   chart:Chart;children?:React.ReactNode;claim?:React.ReactNode;reading:React.ReactNode;chat?:React.ReactNode;more?:React.ReactNode;
-  identity?:ExportIdentity;profile?:string|null;
+  identity?:ExportIdentity;source?:Source;profile?:string|null;
 }) {
   const saved=profile!==null;
   const [pane,setPane]=useState<Pane>(saved?"reading":"map");
+  // The year and Bát Tự are worked out when somebody first opens them, and stay after that.
+  const [seen,setSeen]=useState<ReadonlySet<Pane>>(new Set());
   const periodsEnabled=periodsFeature && !saved;
   const [grid,setGrid]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
   const [zoom,setZoom]=useState(false);
@@ -130,6 +134,12 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     if (viewport.current) viewport.current.scrollLeft=0;
   }
 
+  const open=(name:Pane)=>{
+    setSeen(last=>last.has(name)?last:new Set(last).add(name));
+    setPane(name);
+  };
+  const there:Record<Pane,boolean>={map:true,year:periodsEnabled || (periodsFeature && !!source && "saved" in source),pillars:!!source,
+    chart:true,reading:true,chat:!!chat,more:true};
   const of=(name:Pane)=>({"data-pane":name,hidden:pane!==name});
   return <article data-chart="" onKeyDown={event=>{
     if (event.key==="Escape" && active && pane==="chart") {
@@ -146,11 +156,21 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     </div>}
     {claim}
     <div className="chart-tabs" role="group" aria-label="Các phần của lá số">
-      {paneOrder.filter(name=>name!=="chat" || chat).map(name=><button key={name} type="button" data-tab={name}
-        aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>setPane(name)}>{paneNames[name]}</button>)}
+      {paneOrder.filter(name=>there[name]).map(name=><button key={name} type="button" data-tab={name}
+        aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>open(name)}>{paneNames[name]}</button>)}
     </div>
     <div {...of("map")}><ChartMap chart={base} profile={profile} opened={opened} open={read} toChart={showOnChart} back={backToChart}
-      toReading={()=>goTo(saved?"reading-title":"teaser-title")}/></div>
+      toReading={()=>goTo(saved?"reading-title":"teaser-title")}
+      toYear={there.year?()=>goTo("year-title"):undefined} toPillars={source?()=>goTo("pillars-title"):undefined}/></div>
+    {there.year && <div {...of("year")}>{!periodsEnabled?seen.has("year") && source && "saved" in source && <SavedYear source={source} range={range}/>:
+      <section className="tool year-pane" aria-labelledby="year-title">
+        <div className="year-heading"><h2 id="year-title" tabIndex={-1}>Năm của bạn</h2>
+          <YearPick year={year} min={range.min} max={range.max} go={loadYear} busy={loading}/></div>
+        {issue && <div><p role="alert">{issue.message}</p>
+          {issue.status==="retry" && <button type="button" className="plain" onClick={()=>loadYear(year)}>Thử lại</button>}</div>}
+        {period && <YearView key={period.year} reading={period.reading} canChi={period.can_chi} age={period.age} go={loadYear}/>}
+      </section>}</div>}
+    {source && <div {...of("pillars")}>{seen.has("pillars") && <PillarsPane source={source}/>}</div>}
     <div {...of("chart")}>
     {base.status==="unverified" && <p className="chart-notice" role="note" data-chart-status={base.status}>
       <Icon name="alert"/>{notice}

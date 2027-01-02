@@ -17,3 +17,24 @@
   .bat-tu th, .bat-tu td { padding: 6px 4px }
   .bat-tu-pillars strong { font-size: 1.05rem }
 }
+/* The eight signs and how many belong to each element. An element is written under its signs, so its colour is never alone. */
+.tool .bat-tu-eight { display: grid; grid-template-columns: repeat(auto-fit,minmax(4.6rem,1fr)); gap: 8px; max-width: 40rem; margin: 16px 0 12px; padding: 0; list-style: none }
+.tool .bat-tu-eight > li { display: grid; justify-items: center; gap: 2px; margin: 0; padding: 12px 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa }
+.bat-tu-eight > li[data-me] { border: 2px solid #b08a45 }
+.bat-tu-eight span { color: var(--muted); font-size: .9rem }
+.bat-tu-eight b { font: bold clamp(1.35rem,4.4vw,1.9rem)/1.25 var(--serif) }
+.bat-tu-eight small { margin: 4px 0 0; font-size: .8125rem; text-align: center }
+.bat-tu-eight [data-element=Kim] { color: #6d6346 }
+.bat-tu-eight [data-element=Mộc] { color: #256b3a }
+.bat-tu-eight [data-element=Thủy] { color: #1e5d91 }
+.bat-tu-eight [data-element=Hỏa] { color: #a8321f }
+.bat-tu-eight [data-element=Thổ] { color: #8a5a17 }
+.tool .bat-tu-five { display: grid; gap: 6px; max-width: 40rem; margin: 0 0 20px; padding: 0; list-style: none }
+.tool .bat-tu-five > li { display: grid; grid-template-columns: 3.2rem minmax(0,1fr) 4rem; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0 }
+.bat-tu-five i { height: 12px; min-width: 3px; border-radius: 6px }
+.bat-tu-five b { font-size: .94rem }
+.bat-tu-five [data-element=Kim] { background: #a89a6c }
+.bat-tu-five [data-element=Mộc] { background: #3f8a55 }
+.bat-tu-five [data-element=Thủy] { background: #3b7bb0 }
+.bat-tu-five [data-element=Hỏa] { background: #c4513c }
+.bat-tu-five [data-element=Thổ] { background: #b98336 }

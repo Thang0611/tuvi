@@ -990,7 +990,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [chart_version_id, year, age, period_id, version, is_example, can_chi, direction, major, minor, stars, hoa]
+                required: [chart_version_id, year, age, period_id, version, is_example, can_chi, direction, major, minor, stars, hoa, reading]
                 additionalProperties: false
                 properties:
                   chart_version_id: *previewId
@@ -1042,6 +1042,110 @@ paths:
                         name: *chartLabel
                         kind: {type: string, const: transit}
                         brightness: {type: 'null'}
+                  reading:
+                    description: >-
+                      Lời giải nghĩa của năm, máy ghép từ bộ luận điểm của dự án, không gọi AI và
+                      không chấm điểm năm. tone chỉ cho biết Tứ Hóa của năm ở cung đó: sang có Lộc,
+                      Quyền hoặc Khoa, toi có Kỵ, hai_mat có cả hai, yen không có. Công cụ van-han
+                      trả cùng dạng này trong khóa reading.
+                    type: object
+                    required: [version, origin, year, headline, decade, main, points, palaces, months, limits]
+                    additionalProperties: false
+                    properties:
+                      version: {type: string, pattern: '^nam-[0-9]+$'}
+                      origin: {type: string, const: template}
+                      year: *periodYear
+                      headline: &yearNote
+                        type: object
+                        required: [title, text]
+                        additionalProperties: false
+                        properties:
+                          title: &yearText {type: string, minLength: 1, maxLength: 600}
+                          text: *yearText
+                      decade:
+                        type: object
+                        required: [palace, name, start_age, end_age, title, text, stars, tip, watch]
+                        additionalProperties: false
+                        properties:
+                          palace: *palaceId
+                          name: *chartLabel
+                          start_age: {type: integer, minimum: 1, maximum: 116}
+                          end_age: {type: integer, minimum: 1, maximum: 125}
+                          title: *yearText
+                          text: *yearText
+                          stars: {type: array, minItems: 1, maxItems: 2, items: *yearText}
+                          tip: *yearText
+                          watch: *yearText
+                      main:
+                        type: object
+                        required: [palace, name, title, text, example, tip, watch]
+                        additionalProperties: false
+                        properties:
+                          palace: *palaceId
+                          name: *chartLabel
+                          title: *yearText
+                          text: *yearText
+                          example: *yearText
+                          tip: *yearText
+                          watch: *yearText
+                      points:
+                        type: array
+                        minItems: 1
+                        maxItems: 16
+                        items:
+                          type: object
+                          required: [id, title, tone, text, tip, why]
+                          additionalProperties: false
+                          properties:
+                            id: {type: string, pattern: '^[a-z_]+(\.[a-z_]+)+$'}
+                            title: *yearText
+                            tone: {type: string, enum: [sang, toi]}
+                            text: *yearText
+                            tip: {type: [string, 'null'], minLength: 1, maxLength: 600}
+                            why: *yearText
+                      palaces:
+                        type: array
+                        minItems: 12
+                        maxItems: 12
+                        items:
+                          type: object
+                          required: [id, name, branch, tone, about, natal, lines]
+                          additionalProperties: false
+                          properties:
+                            id: *palaceId
+                            name: *chartLabel
+                            tone: &yearTone {type: string, enum: [sang, toi, hai_mat, yen]}
+                            branch: *chartLabel
+                            about: *yearText
+                            natal: *yearNote
+                            lines:
+                              type: array
+                              items:
+                                type: object
+                                required: [mark, tone, text]
+                                additionalProperties: false
+                                properties:
+                                  mark: *chartLabel
+                                  tone: {type: string, enum: [sang, toi, yen]}
+                                  text: *yearText
+                      months:
+                        description: Mười hai hoặc mười ba tháng âm của năm, kèm ngày dương mở và đóng tháng.
+                        type: array
+                        maxItems: 13
+                        items:
+                          type: object
+                          required: [month, leap, from, to, palace, name, tone, text]
+                          additionalProperties: false
+                          properties:
+                            month: {type: integer, minimum: 1, maximum: 12}
+                            leap: {type: boolean}
+                            from: {type: string, format: date}
+                            to: {type: string, format: date}
+                            palace: *palaceId
+                            name: *chartLabel
+                            tone: *yearTone
+                            text: *yearText
+                      limits: {type: [string, 'null'], minLength: 1, maxLength: 600}
               examples:
                 period: {externalValue: examples/period.json}
         '403': *previewForbidden
@@ -2335,7 +2439,8 @@ paths:
     post:
       operationId: runTool
       description: Công cụ không cần tài khoản. Không lưu, không ghi nhật ký nội dung. Mỗi công cụ tự kiểm
-        dữ liệu vào và trả dữ liệu thuần, kèm phiên bản quy tắc.
+        dữ liệu vào và trả dữ liệu thuần, kèm phiên bản quy tắc. van-han và bat-tu kèm reading là lời giải
+        nghĩa máy ghép từ bộ luận điểm, không gọi AI.
       security:
       - previewHeader: []
       parameters:

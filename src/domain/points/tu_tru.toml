@@ -1,0 +1,251 @@
+# Lời giải nghĩa cho Bát Tự. Đọc theo Nhật Chủ, khí tháng sinh, số chữ của từng hành và Thập Thần của vận, của năm.
+# Không kết luận vượng suy, dụng thần, cách cục vì chưa có bộ quy tắc được duyệt. Căn cứ: knowledge-register.md, B15 đến B20.
+
+# ---------------------------------------------------------------- Nhật Chủ
+[chu.giap]
+ten = "Giáp Mộc: cái cây lớn"
+loi = "Bạn mọc thẳng: có lý lẽ riêng, ghét đi cửa sau, thích che cho người khác. Người ta dựa vào bạn vì bạn đứng yên một chỗ khi mọi thứ lung lay. Mặt kia là khó cúi, góp ý nhẹ thôi bạn cũng thấy như bị đốn."
+canh = "Trong nhóm bạn, bạn là người được hỏi ý cuối cùng, và cũng là người không chịu nói mình mệt."
+nen = "Cho phép mình đổi ý mỗi khi có thêm dữ kiện. Cây cũng phải ngả theo nắng."
+giu = "Gánh phần của người khác rồi trách họ không lớn."
+[chu.at]
+ten = "Ất Mộc: dây leo và hoa cỏ"
+loi = "Bạn mềm mà dai: không đối đầu, nhưng rồi cũng tới được chỗ mình muốn. Bạn đọc người giỏi, biết bám vào đâu, biết lúc nào nên vòng. Mặt kia là dễ bị cuốn theo người đang ở gần."
+canh = "Bị từ chối ở cửa chính, bạn cười, hỏi thăm một câu, và tuần sau có người mở cửa phụ."
+nen = "Chọn một người, một nơi đáng bám và ở lại lâu."
+giu = "Chiều lòng nhiều phía đến mức quên mình muốn gì."
+[chu.binh]
+ten = "Bính Hỏa: mặt trời"
+loi = "Bạn ấm và lộ: vui buồn ai cũng thấy, có bạn thì chỗ ấy sáng lên. Bạn cho trước, tính sau. Mặt kia là nhanh nguội, và hay quên rằng có người cần được hỏi riêng."
+canh = "Cuộc họp đang xuống, bạn kể một chuyện và mọi người làm tiếp. Việc theo dõi sau đó thì bạn quên."
+nen = "Đi cùng một người giỏi việc nhỏ, và cảm ơn họ trước mặt mọi người."
+giu = "Hứa lúc đang hăng."
+[chu.dinh]
+ten = "Đinh Hỏa: ngọn đèn"
+loi = "Bạn sáng theo kiểu gần: tinh, để ý, hiểu một người rất sâu. Bạn bền khi tin vào việc mình làm, và chập chờn khi bị nghi ngờ. Điều bạn nghĩ thường nhiều hơn điều bạn nói."
+canh = "Cả nhóm ra về, bạn là người nhắn riêng hỏi một người: hôm nay có chuyện gì à?"
+nen = "Giữ một nơi yên để làm việc, và một người khen thật lòng."
+giu = "Để bụng một câu nói suốt nhiều tuần."
+[chu.mau]
+ten = "Mậu Thổ: quả núi"
+loi = "Bạn vững và chậm đổi: đã nhận là làm tới nơi, đã tin là tin lâu. Người ta gửi của, gửi lời ở chỗ bạn. Mặt kia là cứng, và hay im khi đáng ra phải nói."
+canh = "Ai cũng cuống, bạn hỏi đúng một câu: giờ cần làm gì trước?"
+nen = "Nói ra điều mình không đồng ý ngay lần đầu."
+giu = "Giữ một cách làm cũ chỉ vì nó từng đúng."
+[chu.ky]
+ten = "Kỷ Thổ: đất vườn"
+loi = "Bạn nuôi được người và việc: kiên nhẫn, khéo thu xếp, biết dùng thứ sẵn có. Ở gần bạn người ta lớn lên. Mặt kia là nhận hết vào mình và đa nghi khi mệt."
+canh = "Ai cũng mang đồ hỏng tới nhờ bạn, và lạ là bạn sửa được."
+nen = "Chọn thứ để nuôi. Vườn nào cũng có hạn."
+giu = "Lo thay cho người lớn đã tự lo được."
+[chu.canh]
+ten = "Canh Kim: thép thô"
+loi = "Bạn thẳng, nhanh, trọng nghĩa: việc đúng thì làm, khó cũng làm. Bạn chịu rèn tốt hơn chịu vuốt ve. Mặt kia là nói nặng tay và ít khi quay lại xin lỗi."
+canh = "Bạn cãi cho đồng nghiệp trước mặt sếp, rồi về mắng chính người ấy vì làm ẩu."
+nen = "Tìm một việc đủ khó để mài mình mỗi ngày."
+giu = "Dùng đúng một giọng cho cả việc lẫn người."
+[chu.tan]
+ten = "Tân Kim: trang sức"
+loi = "Bạn tinh và có gu: thấy lỗi nhỏ người khác không thấy, giữ thể diện cho mình và cho người. Được trân trọng thì bạn sáng hẳn lên. Mặt kia là dễ tổn thương và khó nói là mình tổn thương."
+canh = "Bản trình bày ai cũng khen, bạn thì thức thêm một giờ để sửa một chữ."
+nen = "Ở nơi người ta biết giá trị của sự kỹ càng."
+giu = "Lạnh đi thay vì nói ra."
+[chu.nham]
+ten = "Nhâm Thủy: sông lớn"
+loi = "Bạn rộng và động: nghĩ xa, học nhanh, đi đâu cũng thành quen. Kế hoạch lớn làm bạn thức. Mặt kia là khó ở yên, và dễ tràn sang chuyện không phải của mình."
+canh = "Đang làm việc này bạn đã thấy ba việc khác hay hơn, và cả ba đều có lý."
+nen = "Đặt bờ cho mình: một mục tiêu một mùa."
+giu = "Bỏ dở ở đoạn phải làm đều tay."
+[chu.quy]
+ten = "Quý Thủy: mưa nhỏ"
+loi = "Bạn nhẹ mà thấm: tinh ý, giàu tưởng tượng, biết trước người khác sắp buồn. Bạn ảnh hưởng bằng sự bền, không bằng tiếng to. Mặt kia là hay lo và khó dứt một chuyện."
+canh = "Bạn nói ít trong buổi họp, nhưng hôm sau mọi người làm theo đúng ý bạn."
+nen = "Viết ra những điều cứ quay trong đầu, rồi chọn một việc để làm."
+giu = "Đoán lòng người thay vì hỏi."
+
+# ---------------------------------------------------------------- Khí của tháng sinh so với Nhật Chủ
+[thang.ty_kiep]
+ten = "Sinh vào mùa của chính mình"
+loi = "Tháng sinh cùng hành với Nhật Chủ: nét của bạn hiện rõ từ nhỏ, tự làm được và cũng tự ái. Bạn lớn lên nhờ va với người giỏi ngang mình."
+nen = "Tìm việc có chỗ để bung sức, đừng ở nơi chỉ cần bạn ngồi yên."
+[thang.an]
+ten = "Sinh vào mùa được nuôi"
+loi = "Tháng sinh sinh ra Nhật Chủ: bạn hay có người đỡ, có thầy, có chỗ học. Sức của bạn đến từ việc hiểu sâu. Dễ quen được lo, nên khởi sự một mình thấy ngại."
+nen = "Học xong một điều thì đem làm ngay, đừng đợi học đủ."
+[thang.thuc_thuong]
+ten = "Sinh vào mùa phải cho ra"
+loi = "Nhật Chủ sinh ra tháng sinh: bạn sống bằng thứ mình tạo ra, lời nói, tay nghề, ý tưởng. Làm nhiều thì vui, mà cũng nhanh cạn."
+nen = "Xếp lịch nghỉ đều như lịch làm."
+[thang.tai]
+ten = "Sinh vào mùa phải lo toan"
+loi = "Nhật Chủ khắc tháng sinh: bạn biết tính, biết việc, sớm nghĩ đến chuyện đủ hay thiếu. Bạn tháo vát, và cũng khó ngồi yên khi việc chưa xong."
+nen = "Định trước thế nào là đủ cho năm nay."
+[thang.quan_sat]
+ten = "Sinh vào mùa có khuôn phép"
+loi = "Tháng sinh khắc Nhật Chủ: bạn lớn lên trong yêu cầu, quen với áp lực và biết giữ luật. Nhờ vậy bạn đáng tin. Chỗ cần coi là hay tự phạt mình."
+nen = "Phân biệt yêu cầu thật với yêu cầu mình tự đặt."
+
+# ---------------------------------------------------------------- Nhóm Thập Thần có nhiều chữ nhất
+[nhieu.ty_kiep]
+ten = "Nhiều sức của chính mình"
+loi = "Chữ cùng hành với bạn nhiều nhất: ý chí mạnh, bạn bè đông, thích tự làm. Khó nhất là nhường và chia phần."
+nen = "Làm chung với người có điều mình thiếu, không phải người giống mình."
+[nhieu.an]
+ten = "Nhiều hiểu biết, nhiều người đỡ"
+loi = "Chữ sinh ra bạn nhiều nhất: ham học, nghĩ sâu, hay có người lo cho. Khó nhất là rời chỗ yên để làm thử."
+nen = "Mỗi tháng đưa ra ngoài một thứ chưa hoàn hảo."
+[nhieu.thuc_thuong]
+ten = "Nhiều thứ muốn nói, muốn làm"
+loi = "Chữ bạn sinh ra nhiều nhất: có tài, có lời, có gu, không chịu bị gò. Khó nhất là giữ sức và giữ miệng với người trên."
+nen = "Chọn một chỗ để bung, còn chỗ khác thì giữ lễ."
+[nhieu.tai]
+ten = "Nhiều việc phải lo, nhiều mối phải tính"
+loi = "Chữ bạn khắc được nhiều nhất: thực tế, nhanh với cơ hội, nhiều mối một lúc. Khó nhất là ôm quá sức mình."
+nen = "Cứ nhận một việc mới thì bỏ một việc cũ."
+[nhieu.quan_sat]
+ten = "Nhiều yêu cầu đặt lên vai"
+loi = "Chữ khắc bạn nhiều nhất: có kỷ luật, có trách nhiệm, được giao việc khó. Khó nhất là không tự ép mình đến kiệt."
+nen = "Xin thêm người, xin thêm hạn. Đó cũng là làm việc giỏi."
+
+# ---------------------------------------------------------------- Hành không có chữ nào
+[thieu.ty_kiep]
+ten = "Thiếu người ngang vai"
+loi = "Tám chữ không có chữ nào khác cùng hành với bạn: bạn hay làm một mình và thấy ít ai giống mình."
+nen = "Chủ động giữ hai ba người bạn cùng nghề."
+[thieu.an]
+ten = "Thiếu chỗ tựa"
+loi = "Tám chữ không có hành sinh ra bạn: bạn tự lo sớm, ít khi được chỉ trước. Nghỉ và học là thứ phải tự xếp lịch."
+nen = "Tìm một người thầy, và trả ơn họ bằng cách làm cho ra."
+[thieu.thuc_thuong]
+ten = "Thiếu chỗ để nói ra"
+loi = "Tám chữ không có hành do bạn sinh ra: bạn nghĩ nhiều mà ít bày tỏ, người khác hay đoán sai ý bạn."
+nen = "Tập một cách để bày ra: viết, vẽ, nấu, dạy, cách nào cũng được."
+[thieu.tai]
+ten = "Ít bận tâm chuyện tiền"
+loi = "Tám chữ không có hành bạn khắc được: tiền với bạn là chuyện phụ, nên dễ để nó trôi. Không thiếu phần kiếm, mà thiếu phần để ý."
+nen = "Đặt một khoản tự động để dành, khỏi phải nhớ."
+[thieu.quan_sat]
+ten = "Ít khuôn phép"
+loi = "Tám chữ không có hành khắc bạn: bạn tự do, khó chịu khi bị quản, và cũng thiếu người thúc."
+nen = "Tự đặt hạn, rồi nói cho một người biết."
+[thieu.du]
+ten = "Đủ năm hành"
+loi = "Tám chữ có đủ năm hành, kể cả chữ ẩn: bạn xoay được ở nhiều hoàn cảnh, ít có chỗ trống hẳn. Nét riêng vì vậy nằm ở hành có nhiều chữ nhất."
+nen = "Dùng chỗ mạnh nhất làm nghề, những chỗ còn lại để sống cho cân."
+
+# ---------------------------------------------------------------- Mười năm đại vận theo Thập Thần của Can
+[van.ty_kien]
+ten = "Mười năm tự đứng"
+loi = "Bạn muốn làm theo cách của mình và có sức để làm. Bạn bè, đồng nghiệp ngang vai vừa là chỗ dựa vừa là người đua."
+nen = "Lập cái riêng của mình, và viết rõ phần chia với người làm chung."
+[van.kiep_tai]
+ten = "Mười năm đông người, tốn của"
+loi = "Nhiều người đến với bạn, nhiều việc chung, và tiền cũng theo đó mà đi. Bạn gan hơn, quyết nhanh hơn."
+nen = "Tách tiền chung và tiền riêng, kể cả với người thân."
+[van.thuc_than]
+ten = "Mười năm làm ra và hưởng được"
+loi = "Tay nghề chín, lòng nhẹ, ăn ngon ngủ yên hơn. Thứ bạn làm ra có người thích mà không phải rao nhiều."
+nen = "Làm đều một thứ mình giỏi cho tới khi người ta nhớ tên."
+[van.thuong_quan]
+ten = "Mười năm bật ra"
+loi = "Bạn nói thẳng hơn, sáng tạo hơn, ít chịu khuôn hơn. Dễ nổi lên, và cũng dễ va với người có quyền."
+nen = "Để tác phẩm nói thay cho lời cãi."
+[van.chinh_tai]
+ten = "Mười năm gây dựng đều tay"
+loi = "Tiền đến từ việc làm đều, nhà cửa và gia đình thành chuyện phải lo. Chậm nhưng thấy rõ từng nấc."
+nen = "Lập một kế hoạch tiền bạc mười năm, xem lại mỗi năm một lần."
+[van.thien_tai]
+ten = "Mười năm nhiều cơ hội ngoài lương"
+loi = "Mối làm ăn, người quen, cơ hội đến từ nhiều phía. Tiền vào ra nhanh, và tính rộng rãi cũng lớn theo."
+nen = "Mỗi lần thử một thứ mới, đặt trước mức mất chịu được."
+[van.chinh_quan]
+ten = "Mười năm vào khuôn, lên bậc"
+loi = "Vị trí, danh nghĩa, trách nhiệm rõ dần. Bạn được tin vì làm đúng, và đời sống cũng nề nếp hơn."
+nen = "Chọn nơi có bậc thang rõ, rồi kiên nhẫn leo."
+[van.that_sat]
+ten = "Mười năm bị ép thì lớn"
+loi = "Áp lực nhiều, việc khó nhiều, người khó cũng nhiều. Ai đứng được thì lên rất nhanh, ai gồng một mình thì cạn."
+nen = "Giữ sức là việc số một, và luôn có một người để hỏi."
+[van.chinh_an]
+ten = "Mười năm học và được đỡ"
+loi = "Thầy tốt, bằng cấp, người lớn giúp. Bạn nghĩ sâu hơn là chạy nhanh, và tiếng tốt lên dần."
+nen = "Học một thứ cho tới nơi, rồi dạy lại."
+[van.thien_an]
+ten = "Mười năm đi đường riêng"
+loi = "Bạn quan tâm thứ ít người quan tâm, hiểu rất sâu một mảng hẹp. Bên ngoài có thể thấy bạn lạ và khó gần."
+nen = "Giữ vài mối thân trong lúc đi sâu."
+
+# ---------------------------------------------------------------- Một năm theo Thập Thần của Can
+[nam.ty_kien]
+ten = "Năm làm theo ý mình"
+loi = "Bạn tự tin hơn và muốn tự làm. Có người ngang sức xuất hiện, để cùng làm hoặc để so."
+nen = "Bắt đầu một việc mang tên mình, nhỏ thôi cũng được."
+giu = "Tranh phần chỉ vì không muốn thua."
+[nam.kiep_tai]
+ten = "Năm đông vui mà hao"
+loi = "Bạn bè rủ rê, việc chung nhiều, và tiền đi nhanh hơn dự tính. Được việc nhờ gan, mất phần vì nể."
+nen = "Đặt sẵn một khoản cho bạn bè, hết thì thôi."
+giu = "Đứng ra bảo lãnh, cho mượn vì không dám từ chối."
+[nam.thuc_than]
+ten = "Năm dễ thở"
+loi = "Làm ra thứ mình thích, ăn ngủ tốt hơn, người gần cũng dễ chịu hơn. Tài nghề được nhắc tới tự nhiên."
+nen = "Hoàn thành một thứ để khoe được."
+giu = "Dễ chịu quá thành lười."
+[nam.thuong_quan]
+ten = "Năm muốn nói hết"
+loi = "Ý tưởng nhiều, lời cũng nhiều. Hợp sáng tạo, viết, bán, trình bày; không hợp cãi người trên."
+nen = "Viết ra trước, đợi một ngày, rồi mới gửi."
+giu = "Chê thẳng trước mặt đông người."
+[nam.chinh_tai]
+ten = "Năm của tiền công đều đặn"
+loi = "Công bỏ ra được trả đúng. Chuyện nhà cửa, gia đình, người bạn đời cũng đòi được lo cho tử tế."
+nen = "Hỏi tăng giá hoặc tăng lương, kèm số liệu."
+giu = "Tính toán cả với người nhà."
+[nam.thien_tai]
+ten = "Năm có cửa ngoài"
+loi = "Cơ hội ngoài lương, mối mới, khoản bất ngờ. Đến nhanh mà đi cũng nhanh."
+nen = "Giữ lại một phần cố định của mọi khoản ngoài dự tính."
+giu = "Bỏ tiền theo lời rủ khi chưa hiểu việc."
+[nam.chinh_quan]
+ten = "Năm được giao trách nhiệm"
+loi = "Chức phận, quy định, giấy tờ rõ hơn. Làm đúng thì được công nhận, và người ta nhìn vào bạn như một người lớn."
+nen = "Nhận một vai có tên rõ ràng."
+giu = "Sợ sai đến mức không dám quyết."
+[nam.that_sat]
+ten = "Năm áp lực"
+loi = "Hạn gấp, người khó, việc nặng cùng lúc. Vượt được thì lên hẳn một bậc."
+nen = "Bỏ bớt việc không quan trọng ngay từ đầu, và ngủ đủ."
+giu = "Gồng một mình và nổi nóng với người gần."
+[nam.chinh_an]
+ten = "Năm có người đỡ"
+loi = "Học hành, giấy tờ, người lớn tuổi đều thuận. Bạn được che chở, và nghĩ kỹ hơn trước khi làm."
+nen = "Học lấy một chứng nhận hoặc theo một người thầy."
+giu = "Chờ người khác quyết hộ."
+[nam.thien_an]
+ten = "Năm lặng và sâu"
+loi = "Bạn muốn ở một mình nhiều hơn, tìm hiểu một điều rất riêng. Trực giác tốt, hẹn hò xã giao thì thưa."
+nen = "Dành giờ cho thứ mình đang mê, và báo trước cho người thân."
+giu = "Nghi ngờ người có ý tốt."
+
+# ---------------------------------------------------------------- Hợp, xung, hình, hại. {a} và {b} là phần đời của hai trụ.
+[tru]
+year = "ông bà, gốc gác"
+month = "cha mẹ, chỗ làm"
+day = "bạn, người bạn đời"
+hour = "con cái, những năm về sau"
+[quan_he]
+luc_hop = "Phía {a} và phía {b} kéo về nhau: việc ở hai phía giúp nhau, và cũng khó tách ra."
+luc_xung = "Phía {a} và phía {b} đẩy nhau: ở đây hay có đổi chỗ, đổi ý, và đổi xong thì mới yên."
+luc_hai = "Phía {a} và phía {b} có điều ngầm không vừa: nói ra sớm thì nhẹ."
+tuong_hinh = "Phía {a} và phía {b} cọ nhau: làm đúng lẽ rồi mà vẫn bực, nên cần một khoảng cách vừa phải."
+tu_hinh = "Phía {a} và phía {b} lặp lại nhau: chuyện cũ quay lại dưới tên mới, và người làm khó mình hay là chính mình."
+thien_can_ngu_hop = "Phía {a} và phía {b} hợp ở bề mặt: dễ thuận lời, dễ ngồi chung bàn."
+thien_can_tuong_xung = "Phía {a} và phía {b} trái ý ngay trên lời nói: cãi được là tốt, miễn cãi cho xong."
+[quan_he_nam]
+luc_hop = "Năm này kéo phía {b} lại gần bạn: việc ở đây có người giúp và dễ thành."
+luc_xung = "Năm này đẩy phía {b}: ở đây có đổi chỗ, đổi ý, và đổi xong thì mới yên."
+luc_hai = "Năm này có điều ngầm không vừa ở phía {b}: nói ra sớm thì nhẹ."
+tuong_hinh = "Năm này cọ vào phía {b}: làm đúng lẽ rồi mà vẫn bực, nên lùi một bước cho đỡ rát."
+tu_hinh = "Năm này nhắc lại chuyện cũ ở phía {b}: lần này làm khác lần trước thì xong."
+thien_can_ngu_hop = "Năm này thuận lời với phía {b}: nên mở lời lúc này."
+thien_can_tuong_xung = "Năm này trái ý với phía {b} ngay trên lời nói: cãi được là tốt, miễn cãi cho xong."

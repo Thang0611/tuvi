@@ -1,0 +1,113 @@
+/* The year on the square of the chart. A tone is a colour and a word: the key names it and every button says it. */
+.year, .pillars-told {
+  --open: #d9ece3; --open-line: #2b7a5d; --watch: #f9e3d2; --watch-line: #b0531f; --calm: #f1f0ea; --gold-line: #b08a45;
+  overflow-wrap: break-word; min-width: 0
+}
+.year h3 { margin: 36px 0 12px; font: bold 1.4rem/1.35 var(--serif); color: var(--teal); text-wrap: balance }
+.year h3:focus { outline: none }
+.year p { margin: 0; color: var(--ink) }
+.year ul, .year ol { margin: 0; padding: 0; list-style: none }
+.year li { display: block; padding: 0; border: 0 }
+.year-lead { padding: clamp(18px,3vw,30px); border-radius: 16px; background: #103e44 radial-gradient(ellipse at 88% 0%,#20706c,transparent 62%) }
+.year .year-lead h3 { margin: 0 0 8px; font-size: clamp(1.5rem,3.4vw,2.1rem); color: #f3dca8 }
+.year .year-lead p { max-width: 72ch; color: #eef5f1; font-size: 1.08rem; line-height: 1.65 }
+.year-top { display: grid; gap: 24px; margin-top: 20px }
+.year-board { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(4,minmax(86px,auto)); gap: 4px }
+.year-board > button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 8px clamp(5px,1.4vw,12px); text-align: left;
+  border: 1px solid #cfd8d2; border-radius: 8px; background: var(--calm)
+}
+.year-board b { font: bold clamp(.9rem,2.5vw,1.06rem)/1.25 var(--serif); color: #074a47 }
+.year-board em { margin-top: auto; font: 600 .8125rem/1.3 inherit; font-style: normal; color: #6b4d12 }
+.year-board > button:has(em) { border: 2px solid var(--gold-line) }
+.year-board > button:hover { border-color: var(--teal) }
+.year-board > button[aria-pressed=true] { outline: 3px solid var(--teal); outline-offset: -1px }
+.year [data-tone=sang] { background: var(--open) }
+.year [data-tone=toi] { background: var(--watch) }
+.year [data-tone=hai_mat] { background: linear-gradient(135deg,var(--open) 50%,var(--watch) 50%) }
+.year-marks { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: .8125rem; line-height: 1.35 }
+.year-marks > span { background: none !important; color: var(--muted) }
+.year-marks > [data-tone=sang] { color: #1b6b3a; font-weight: 700 }
+.year-marks > [data-tone=toi] { color: #8f2a1b; font-weight: 700 }
+.year-middle {
+  grid-area: 2/2/4/4; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px;
+  background: #103e44; color: #f3dca8; text-align: center
+}
+.year-middle strong { font: bold clamp(1.8rem,6vw,3rem)/1.1 var(--serif) }
+.year-middle span { color: #eef5f1 }
+.year .year-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: .9rem; color: var(--muted) }
+.year-key li { display: flex; align-items: center; gap: 7px }
+.year-key i { width: 18px; height: 18px; border: 1px solid #a9b8b0; border-radius: 4px; background: var(--calm) }
+.year-panel { min-width: 0 }
+.year .year-kicker { color: var(--muted); font-size: .95rem }
+.year .year-panel h3 { margin: 4px 0 10px; font-size: 1.55rem; color: var(--ink); scroll-margin-top: 16px }
+.year-panel > p:not(.year-kicker), .year-points p, .year-ground p { font-size: 1.05rem; line-height: 1.68 }
+.year .year-example { margin-top: 10px; padding-left: 14px; border-left: 3px solid var(--gold-line); color: #40555b }
+.year-do { display: grid; gap: 8px; margin: 16px 0 0 }
+.year-do > div { display: grid; grid-template-columns: 4.2rem minmax(0,1fr); gap: 10px }
+.year-do dt { font-weight: 700; color: #1b6b3a }
+.year-do > div + div dt { color: #934119 }
+.year-do dd { margin: 0; line-height: 1.6 }
+.year .year-lines { margin-top: 16px; border-top: 1px solid var(--line) }
+.year-lines li { padding-block: 12px; border-bottom: 1px solid var(--line) }
+.year-lines span { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 999px; background: #e9ebe6; font-size: .9rem; font-weight: 600 }
+.year-lines p { line-height: 1.6 }
+.year-natal { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: #f3efe2 }
+.year-natal p { line-height: 1.6 }
+.year-panel > .plain { margin-top: 8px; margin-left: -6px }
+.year-points { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap: 16px }
+.year .year-points li { padding: 16px 18px 8px; border: 1px solid var(--line); border-top: 4px solid var(--open-line); border-radius: 12px; background: #fffefa }
+.year .year-points li[data-tone=toi] { border-top-color: var(--watch-line) }
+.year-points h4 { margin: 0 0 6px; font: bold 1.15rem/1.4 var(--serif) }
+.year-points p + p { margin-top: 8px }
+.year summary { min-height: 44px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }
+.year-decade { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 4px }
+.year-decade > li > * { display: grid; width: 100%; min-height: 52px; padding: 6px 2px; align-content: center; text-align: center; border-radius: 8px; background: var(--calm) }
+.year-decade button:hover { background: #dfe9e3 }
+.year-decade span { font-size: .8125rem; color: var(--muted) }
+.year-decade [aria-current] > * { background: #103e44; color: #f3dca8 }
+.year-decade [aria-current] span { color: #eef5f1 }
+.year-ground { display: grid; gap: 4px 40px; margin-top: 16px }
+.year-ground p + p { margin-top: 8px }
+.year-months { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15.5rem),1fr)); gap: 10px }
+.year .year-months li { padding: 12px 14px; border-radius: 10px; background: var(--calm) }
+.year .year-months li[data-tone=sang] { background: var(--open) }
+.year .year-months li[data-tone=toi] { background: var(--watch) }
+.year .year-months li[data-tone=hai_mat] { background: linear-gradient(135deg,var(--open) 50%,var(--watch) 50%) }
+.year-months li[aria-current] { outline: 2px solid var(--teal) }
+.year-months li > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 4px }
+.year-months span { color: var(--muted); font-size: .9rem }
+.year-months em { font-style: normal; font-weight: 700; font-size: .9rem; color: var(--teal) }
+.year .year-note { margin-top: 20px; color: var(--muted); font-size: .94rem; max-width: 80ch }
+@media (min-width: 60rem) {
+  .year-top { grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); gap: 40px; align-items: start }
+  .year-board { grid-template-rows: repeat(4,minmax(118px,auto)) }
+  .year-ground { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) }
+}
+@media (max-width: 47.99rem) {
+  .year-decade { grid-template-columns: repeat(5,minmax(0,1fr)) }
+}
+/* The control of the year, beside the title of its part. */
+.year-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px }
+.tool .year-heading h2 { margin: 0; font-size: clamp(1.6rem,3vw,2.1rem); color: var(--teal) }
+.year-pick { display: flex; align-items: center; gap: 6px }
+.year-pick button { width: 44px; min-height: 44px; border: 1px solid #a4b5ae; border-radius: 8px; background: #fffefa; color: var(--teal); font-size: 1.5rem; line-height: 1 }
+.year-pick button:disabled { opacity: .45; cursor: default }
+.year-pick label { margin: 0 }
+.year-pick select { min-height: 44px; padding: 6px 12px; border: 1px solid #788d8c; border-radius: 8px; background: white; color: var(--ink); font: 700 1.1rem/1.2 inherit; font-size: 1.1rem }
+.year-pick p { margin-left: 8px }
+.year-tables { margin-top: 24px; border-block: 1px solid var(--line) }
+.year-tables[open] { padding-bottom: 20px }
+.year-tables > summary { min-height: 48px; padding-block: 12px; color: var(--teal); font-weight: 600; cursor: pointer }
+.year-tables h3 { margin: 28px 0 12px; font: bold 1.2rem/1.4 var(--serif) }
+.year-pane { padding-block: 0 }
+/* Bát Tự in everyday words. */
+.pillars-told .year-lead .year-do { margin-top: 18px; color: #eef5f1 }
+.pillars-told .year-lead dt { color: #f3dca8 }
+.year .year-lead-example { margin-top: 12px; padding-left: 14px; border-left: 3px solid #d9b56b; color: #cfe2dc }
+.pillars-now { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: 16px; margin-top: 16px }
+.pillars-now > section { padding: 18px 20px 8px; border-radius: 12px; background: #f3efe2 }
+.pillars-now h4, .pillars-told h4 { margin: 2px 0 6px; font: bold 1.25rem/1.35 var(--serif) }
+.pillars-now p { font-size: 1.05rem; line-height: 1.65 }
+.pillars-now p + p { margin-top: 8px }
+.pillars-told .year-lines { margin-top: 4px }

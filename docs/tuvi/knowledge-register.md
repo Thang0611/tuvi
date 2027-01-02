@@ -113,6 +113,14 @@ Mã nằm ở `src/domain/tuvi_engine.py`, bảng ở `src/domain/tuvi_rules.py`
 | N04 | Nguyệt hạn: từ cung tiểu hạn kể là tháng Giêng, đếm nghịch đến tháng sinh, kể cung đó là giờ Tý, đếm thuận đến giờ sinh thì được cung tháng Giêng, mỗi tháng tiến một cung. Tháng nhuận dùng cung của tháng cùng số | Hai sách: Tân Biên mục 10.4 (cách thứ nhất trong ba cách, sách ghi là cách hay dùng), Hàm Số mục Nguyệt hạn. Tháng nhuận theo Khảo Luận | Bản in, và chủ dự án chọn một trong ba cách |
 | N05 | Nhật hạn: cung nguyệt hạn là mồng một, mỗi ngày tiến một cung | Hai sách: Tân Biên mục 10.5, Hàm Số | Bản in |
 | N06 | Chưa có lưu đại hạn và điểm số theo năm | Chưa làm. Ví dụ lưu đại hạn trong bản số hóa tự mâu thuẫn; không có bảng trọng số nào được duyệt | Bản in, bảng trọng số |
+| N22 | Cung tiểu hạn là chuyện chính của năm, cung đại vận là nền của mười năm (`nam.toml`, 24 ý theo cung) | Cách đọc phổ biến: hạn đứng ở cung nào xét cung ấy. Lời tả là của dự án, không đoán việc cụ thể | Nguồn nói nghĩa của từng cung khi hạn tới |
+| N23 | Chính tinh ở cung của năm: 14 sao, sáng và tối (28 ý), và một câu cho mười năm (28 câu) | Tân Biên mục 3.2, chỉ lấy hướng thuận hay khó và tính chất. Bỏ mọi câu về đau ốm, tai nạn, kiện tụng, tang, tù, chết, và mọi lời hứa phát tài | Người am hiểu đọc duyệt |
+| N24 | Nửa đầu hay nửa sau năm theo nhóm Bắc Đẩu, Nam Đẩu của chính tinh đứng đầu cung. Tử Vi thuộc cả hai nên không nói. Có Tuần, Triệt thì không nói | Tân Biên mục 3.1 cho nhịp, chương 1 mục 3 cho nhóm sao. Một cuốn; cuốn này coi Tuần, Triệt như Bắc Đẩu, máy chọn im lặng | Nguồn thứ hai |
+| N25 | CHƯA CÓ SÁCH ĐỠ. Bốn Lưu Hóa vào 12 cung (48 ý) | Tân Biên chỉ nói bốn Hóa nhập hạn, không nói theo cung; Lưu Hóa vốn không có trong các sách Việt đang có (xem N03) | Nguồn Việt về Lưu Hóa |
+| N26 | CHƯA CÓ SÁCH ĐỠ. Chín lưu tinh vào 12 cung (108 câu) | Nghĩa chung của từng sao theo Tân Biên mục 3.2, phần riêng cho từng cung là của dự án. Bỏ câu về tang và bệnh | Nguồn nói theo cung |
+| N27 | Khi các lớp gặp nhau: đại tiểu hạn trùng cung, Lưu Hóa vào cung tiểu hạn, Lưu Kỵ chiếu, Lộc gặp Lộc, Kỵ gặp Kỵ, Lộc và Kỵ chung cung, Lưu Mã gặp lộc, cung trống, Tuần, Triệt (15 ý) | Trùng phùng và Mã gặp Lộc có ở Tân Biên. Các ý còn lại là hiểu biết chung | Như N23 |
+| N28 | Một câu cho mỗi tháng theo cung nguyệt hạn, thêm câu khi cung ấy có Lưu Hóa | Dùng N04. Lời của dự án | Như N04 |
+| N29 | Không chấm điểm năm. Màu của cung chỉ cho biết có Lưu Lộc, Quyền, Khoa hay Lưu Kỵ | Theo N06 | Bảng trọng số |
 
 ## N · Chọn ngày và lịch ngày
 
@@ -283,6 +291,12 @@ Mã nằm ở `src/domain/bat_tu.py`, `src/domain/bat_tu_rules.py` và `src/doma
 | B12 | Lưu niên là Can Chi của năm xem, tính từ Lập Xuân đến Lập Xuân sau | Suy từ B02 | Sách in |
 | B13 | Giờ chưa chính xác: nếu khoảng giờ có thể sinh (khung giờ, ước lượng cộng trừ một giờ, hoặc cả ngày khi chưa biết giờ) chứa một tiết thì hỏi lại. Giờ chính xác cách tiết không quá 2 phút thì vẫn lập và cảnh báo | Lựa chọn của dự án | Chủ dự án quyết độ rộng |
 | B14 | Vượng suy, dụng thần, cách cục: không làm, vì chưa có bộ quy tắc được duyệt | Không phải kiến thức | Bộ quy tắc được duyệt |
+| B15 | CHƯA CÓ SÁCH ĐỠ. Tính nết của mười Nhật Chủ (`tu_tru.toml`) | Hình ảnh cây lớn, dây leo, mặt trời, ngọn đèn… là cách ví phổ biến. Lời tả là của dự án | Sách Bát Tự do chủ dự án chọn |
+| B16 | CHƯA CÓ SÁCH ĐỠ. Hành của Chi tháng sinh so với Nhật Chủ, 5 ý. Không kết luận vượng suy | Hiểu biết chung về nguyệt lệnh | Như B15 |
+| B17 | CHƯA CÓ SÁCH ĐỠ. Hành có nhiều chữ nhất và hành không có chữ nào, đọc theo nhóm Thập Thần | Đếm như B09, không kể Can ngày. Hai hành bằng nhau thì nói cả hai | Cách đếm được duyệt |
+| B18 | CHƯA CÓ SÁCH ĐỠ. Mười Thập Thần của Can đại vận và Can năm (20 ý) | Hiểu biết chung, chưa xét Chi | Như B15 |
+| B19 | CHƯA CÓ SÁCH ĐỠ. Trụ năm là gốc gác, trụ tháng là cha mẹ và chỗ làm, trụ ngày là bạn và người bạn đời, trụ giờ là con cái; nghĩa của hợp, xung, hình, hại giữa hai trụ | Cách chia cung vị phổ biến | Như B15 |
+| B20 | Không nói dụng thần, cách cục, mạnh yếu | Theo B14 | Như B14 |
 
 ## Q · Quẻ Dịch
 

@@ -1,45 +1,34 @@
 "use client";
 
 import {useEffect,useRef,useState} from "react";
-import {isBatTu,type BatTu} from "../lib/bat-tu";
 import {addDays,lunarText,solarText,vietnamToday,weekdays} from "../lib/days";
-import type {Guard} from "../lib/guards";
-import {dayQuestion,isLuck,isPersonalDay,seatText,type Luck,type PersonalDay} from "../lib/luck";
+import {dayQuestion,isPersonalDay,seatText,type PersonalDay} from "../lib/luck";
 import type {SubjectId} from "../lib/readings";
 import {callSavedTool} from "../lib/tools";
-import {BatTuResult} from "./bat-tu/bat-tu-result";
 import type {Draft} from "./profile-chat";
-import {LuckResult,type MonthPick} from "./van-han/luck-result";
 import "./tools.css";
-import "./bat-tu/bat-tu.css";
 
-type Found={kind:"ngay-ca-nhan";data:PersonalDay}|{kind:"van-han";data:Luck;month:MonthPick|null}|{kind:"bat-tu";data:BatTu};
-type Kind=Found["kind"];
-const names:Record<Kind,string>={"ngay-ca-nhan":"Xem theo ngày","van-han":"Vận hạn","bat-tu":"Bát Tự"};
-
-/** The public tools on this chart. The server reads the birth, so nothing is typed twice (FR-38, FR-49). */
+/** Any day on this chart. The server reads the birth, so nothing is typed twice (FR-38, FR-49). The year and Bát Tự have parts of their own. */
 export function ProfileTools({profile,sessionLost,ask}:{profile:string;sessionLost:()=>void;ask:(draft:Draft)=>void}) {
-  const [kind,setKind]=useState<Kind>("ngay-ca-nhan");
-  const [found,setFound]=useState<Found|null>(null);
+  const [found,setFound]=useState<PersonalDay|null>(null);
   const [issue,setIssue]=useState<{message:string;field:string}|null>(null);
   const [busy,setBusy]=useState(false);
   const [on,setOn]=useState(()=>vietnamToday());
-  const [year,setYear]=useState(()=>vietnamToday().slice(0,4));
-  const [local,setLocal]=useState("");
   const turn=useRef<AbortController|null>(null);
   const title=useRef<HTMLHeadingElement>(null), alert=useRef<HTMLParagraphElement>(null);
   useEffect(()=>()=>turn.current?.abort(),[]);
 
   // Only the newest question may answer, so a quick change never shows the day before.
-  async function run<T>(tool:Kind,body:object,guard:Guard<T>,keep:(data:T)=>Found,focus=true) {
+  async function look(date:string,focus=true) {
+    setOn(date);
     turn.current?.abort();
     const mine=turn.current=new AbortController();
     setBusy(true); setIssue(null);
-    const reply=await callSavedTool(profile,tool,body,guard,mine.signal);
+    const reply=await callSavedTool(profile,"ngay-ca-nhan",{on:date},isPersonalDay,mine.signal);
     if (mine.signal.aborted) return;
     setBusy(false);
     if (reply.ok) {
-      setFound(keep(reply.data));
+      setFound(reply.data);
       if (focus) requestAnimationFrame(()=>title.current?.focus());
     } else if (reply.ended) sessionLost();
     else {
@@ -47,46 +36,19 @@ export function ProfileTools({profile,sessionLost,ask}:{profile:string;sessionLo
       requestAnimationFrame(()=>alert.current?.focus());
     }
   }
-  const day=(date:string,focus=true)=>{
-    setOn(date);
-    void run("ngay-ca-nhan",{on:date},isPersonalDay,data=>({kind:"ngay-ca-nhan",data}),focus);
-  };
-  const luck=(year:number,month:MonthPick|null,focus=true)=>{
-    setYear(String(year));
-    void run("van-han",{year,...(month?{month}:{})},isLuck,data=>({kind:"van-han",data,month}),focus);
-  };
-  const pillars=()=>void run("bat-tu",{target_year:Number(year),...(local?{local}:{})},isBatTu,data=>({kind:"bat-tu",data}));
-  const choose=(next:Kind)=>{turn.current?.abort(); setBusy(false); setKind(next); setFound(null); setIssue(null);};
 
-  return <section className="tool profile-tools" aria-labelledby="tools-title" data-profile-tools={kind}>
-    <h2 id="tools-title" tabIndex={-1}>Ngày, vận hạn và Bát Tự</h2>
-    <p>Tính từ ngày giờ sinh đã lưu của lá số này, không cần nhập lại. Miễn phí, không dùng AI.</p>
-    <div className="profile-tools-kinds" role="group" aria-label="Chọn công cụ">
-      {(Object.keys(names) as Kind[]).map(one=><button key={one} type="button" className="plain" aria-pressed={one===kind}
-        onClick={()=>choose(one)}>{names[one]}</button>)}
-    </div>
-    <form method="post" className="tool-form" onSubmit={event=>{
-      event.preventDefault();
-      if (kind==="ngay-ca-nhan") day(on);
-      else if (kind==="van-han") luck(Number(year),null);
-      else pillars();
-    }}>
-      {kind==="ngay-ca-nhan"?
-        <label>Ngày muốn xem<input type="date" required min="1900-02-01" max="2100-12-31" value={on} aria-invalid={issue?.field==="on"||undefined}
-          onChange={event=>setOn(event.currentTarget.value)}/></label>:
-        <label>Năm muốn xem<input type="number" inputMode="numeric" required min={1900} max={2100} value={year}
-          aria-invalid={issue?.field==="year"||issue?.field==="target_year"||undefined} onChange={event=>setYear(event.currentTarget.value)}/></label>}
-      {kind==="bat-tu" && (local || issue?.field==="time" || issue?.field==="local") && <label>Giờ phút sinh
-        <input type="time" value={local} aria-invalid={issue?.field==="time"||issue?.field==="local"||undefined} onChange={event=>setLocal(event.currentTarget.value)}/></label>}
-      <button type="submit" className="primary" disabled={busy}>{kind==="bat-tu"?"Lập bốn trụ":"Xem"}</button>
+  return <section className="tool profile-tools" aria-labelledby="tools-title" data-profile-tools="">
+    <h2 id="tools-title" tabIndex={-1}>Một ngày của bạn</h2>
+    <p>Xem một ngày rơi vào cung nào của lá số này, và lịch dân gian nói gì về ngày ấy. Miễn phí, không dùng AI.</p>
+    <form method="post" className="tool-form" onSubmit={event=>{event.preventDefault(); void look(on);}}>
+      <label>Ngày muốn xem<input type="date" required min="1900-02-01" max="2100-12-31" value={on} aria-invalid={issue?.field==="on"||undefined}
+        onChange={event=>setOn(event.currentTarget.value)}/></label>
+      <button type="submit" className="primary" disabled={busy}>Xem ngày</button>
     </form>
     {issue && <p role="alert" tabIndex={-1} ref={alert}>{issue.message}</p>}
     <p role="status">{busy?"Đang tính…":""}</p>
-    {found?.kind==="ngay-ca-nhan" && <DayResult found={found.data} title={title} go={step=>day(addDays(found.data.on,step),false)}
-      ask={()=>ask({text:dayQuestion(found.data),about:found.data.day.id as SubjectId})}/>}
-    {found?.kind==="van-han" && <LuckResult found={found.data} chosen={found.month} title={title}
-      go={part=>luck(part.year??found.data.year,part.month??null,false)}/>}
-    {found?.kind==="bat-tu" && <div><h3 tabIndex={-1} ref={title}>Bốn trụ của lá số này</h3><BatTuResult data={found.data}/></div>}
+    {found && <DayResult found={found} title={title} go={step=>void look(addDays(found.on,step),false)}
+      ask={()=>ask({text:dayQuestion(found),about:found.day.id as SubjectId})}/>}
   </section>;
 }
 

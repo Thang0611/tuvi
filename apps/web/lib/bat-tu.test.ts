@@ -37,7 +37,9 @@ const reply={system:"bat_tu",version:"v",status:"unverified",
   relations:[],
   luck:{reason:"r",years:1,months:2,days:3,start_date:"2025-04-07",term:{name:"Kinh Trập",at:"2024-03-05 09:23"},
     approximate:false,pillars:[{...parts,from_year:2025,to_year:2034,from_age:1,current:false}]},
-  annual:null,strength:"s",warnings:["w"]};
+  annual:null,strength:"s",warnings:["w"],
+  reading:{version:"tu-tru-1",origin:"template",parts:[{id:"chu.giap",title:"t",text:"x",example:null,tip:"n",watch:null,why:"y"}],
+    ties:[{mark:"m",text:"x"}],decade:null,year:null}};
 
 test("accepts a reply of the agreed shape and no other",()=>{
   assert.equal(isBatTu(reply),true);
@@ -45,6 +47,7 @@ test("accepts a reply of the agreed shape and no other",()=>{
   assert.equal(isBatTu({...reply,system:"tuvi"}),false);
   assert.equal(isBatTu({...reply,pillars:[{...parts,key:"week",label:"x"}]}),false);
   assert.equal(isBatTu({...reply,luck:null}),false);
+  assert.equal(isBatTu({...reply,reading:{...reply.reading,parts:[{id:"chu.giap"}]}}),false);
 });
 
 test("writes a moment the Vietnamese way",()=>{

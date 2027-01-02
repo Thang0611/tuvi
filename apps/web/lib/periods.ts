@@ -1,4 +1,5 @@
 import {errorCode,errorTag,hoaTypes,type Chart,type Landing} from "./chart.ts";
+import {isYearReading,type YearReading} from "./year.ts";
 
 export type TransitStar={palace_id:string;name:string;kind:"transit";brightness:string|null};
 export type Period={
@@ -6,7 +7,7 @@ export type Period={
   version:string;is_example:boolean;can_chi:string;direction:"forward"|"reverse";
   major:{palace_id:string;start_age:number;end_age:number};
   minor:{palace_id:string};
-  stars:TransitStar[];hoa:Landing[];
+  stars:TransitStar[];hoa:Landing[];reading:YearReading;
 };
 export type Layers={major:boolean;minor:boolean;transit:boolean};
 
@@ -35,7 +36,7 @@ export function readPeriod(value:unknown,chart:Chart,year:number):Period|null {
   const palaceIds=new Set(chart.palaces.map(p=>p.id));
   const range=periodRange(chart);
   if (!fields(data,["chart_version_id","year","age","period_id","version","is_example","can_chi","direction",
-        "major","minor","stars","hoa"]) ||
+        "major","minor","stars","hoa","reading"]) ||
       data.chart_version_id!==chart.chart_version_id || data.year!==year ||
       !Number.isInteger(year) || year<range.min || year>range.max ||
       data.version!==chart.rules_version || data.period_id!==`${data.version}-${year}` ||
@@ -52,7 +53,9 @@ export function readPeriod(value:unknown,chart:Chart,year:number):Period|null {
         (star.brightness===null || nonempty(star.brightness))) ||
       !Array.isArray(data.hoa) || data.hoa.length!==4 || !data.hoa.every(hoa=>
         fields(hoa,["type","star","palace_id"]) && hoaTypes.includes(hoa.type) &&
-        nonempty(hoa.star) && palaceIds.has(hoa.palace_id))) return null;
+        nonempty(hoa.star) && palaceIds.has(hoa.palace_id)) ||
+      !isYearReading(data.reading) || data.reading.year!==year || data.reading.palaces.length!==12 ||
+      !data.reading.palaces.every(palace=>palaceIds.has(palace.id))) return null;
   return data;
 }
 

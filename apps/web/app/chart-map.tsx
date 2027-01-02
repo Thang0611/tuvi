@@ -4,7 +4,6 @@ import {useEffect,useRef,useState} from "react";
 import type {Chart} from "../lib/chart";
 import {coverageNames,firstPoints,loadMap,type ChartMap as MapData,type MapPalace,type MapPoint,type MapResult,type PalaceId}
   from "../lib/chart-map";
-import {PublicLink} from "./public-shell";
 import "./chart-map.css";
 
 /** Wide enough for the list and a palace side by side. Then one palace is always open. */
@@ -18,9 +17,9 @@ export type Opened={palace:PalaceId;from:"map"|"chart";turn:number};
  * It loads by itself, so a failure here never touches the chart. The open palace is kept by the page around it, because
  * the chart can open one as well.
  */
-export function ChartMap({chart,profile,opened,open,toChart,toReading,back}:{
+export function ChartMap({chart,profile,opened,open,toChart,toReading,toYear,toPillars,back}:{
   chart:Chart;profile:string|null;opened:Opened|null;open:(palace:PalaceId|null)=>void;
-  toChart:(palace:PalaceId)=>void;toReading:()=>void;back:()=>void;
+  toChart:(palace:PalaceId)=>void;toReading:()=>void;toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const [result,setResult]=useState<MapResult|null>(null);
   const [attempt,setAttempt]=useState(0);
@@ -46,13 +45,13 @@ export function ChartMap({chart,profile,opened,open,toChart,toReading,back}:{
       }}>Thử lại bản đồ</button>}
     </div>}
     {result?.status==="ready" && <Drawn map={result.map} opened={opened} open={open} toChart={toChart}
-      toReading={toReading} back={back}/>}
+      toReading={toReading} toYear={toYear} toPillars={toPillars} back={back}/>}
   </section>;
 }
 
-function Drawn({map,opened,open,toChart,toReading,back}:{
+function Drawn({map,opened,open,toChart,toReading,toYear,toPillars,back}:{
   map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toReading:()=>void;
-  back:()=>void;
+  toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const title=useRef<HTMLHeadingElement>(null);
   const turn=opened?.turn;
@@ -89,8 +88,10 @@ function Drawn({map,opened,open,toChart,toReading,back}:{
     </ul>
     <p className="overview-small">Phần này do máy ghép từ lá số của bạn theo bộ luận điểm của Tử Vi AI, không dùng AI lúc bạn mở trang.
       Chưa có người am hiểu Tử Vi duyệt, nên hãy đọc để tham khảo. Bản {map.points_version}.</p>
-    <p className="map-onward">Đọc tiếp: <PublicLink href="/van-han">Vận hạn từng năm</PublicLink>{" "}
-      <PublicLink href="/bat-tu">Bát Tự</PublicLink></p>
+    {(toYear || toPillars) && <div className="map-onward">
+      {toYear && <button type="button" onClick={toYear}><b>Năm nay của bạn</b><span>Chuyện chính của năm, mười hai tháng và nền mười năm</span></button>}
+      {toPillars && <button type="button" onClick={toPillars}><b>Bát Tự của bạn</b><span>Tám chữ và năm hành, từ cùng ngày giờ sinh</span></button>}
+    </div>}
   </>;
 }
 

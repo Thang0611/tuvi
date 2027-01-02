@@ -12,7 +12,7 @@ from apps.api.preview import CHARTS, allowed, body, canonical_id, error, guest
 from apps.api.settings import Settings
 from src.adapters.database import Database
 from src.application.charts import ChartError
-from src.domain.periods import for_year
+from src.domain.periods import read_year
 from src.domain.rulesets import BUILTIN
 
 _ERRORS = {
@@ -86,7 +86,7 @@ async def handle(
                         if facts["rules_version"] != BUILTIN.version:
                             ruleset = await db.rules(facts["rules_version"])
                         request.state.rules_version = facts["rules_version"]
-                        facts = for_year(facts, year, ruleset)
+                        facts = read_year(facts, year, ruleset)
                     except ValueError:
                         raise ChartError("YEAR_OUT_OF_RANGE") from None
                 else:

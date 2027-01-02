@@ -19,7 +19,7 @@ export function BatTuTool() {
   useEffect(()=>()=>request.current?.abort(),[]);
   useEffect(()=>{
     if (issue) document.getElementById(issue.field==="body"?"bat-tu-error":issue.field)?.focus();
-    else if (result) document.getElementById("bat-tu-result")?.focus();
+    else if (result) document.getElementById("bat-tu-told")?.focus();
   },[issue,result]);
 
   function change(patch:Partial<BatTuDraft>) {

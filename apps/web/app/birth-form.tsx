@@ -54,6 +54,8 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
   const [result,setResult]=useState<ChartResult|"loading"|null>(null);
   const requestRef=useRef<ReturnType<typeof chartRequest>|null>(null);
   const revision=useRef(0);
+  // What the chart was asked with, for the tools beside it. It stays in this page and is never written down.
+  const [birth,setBirth]=useState<Record<string,unknown>|null>(null);
   const [more,setMore]=useState(false);
   const dirty=draft!==initialDraft;
   const example=supportedOrigin && !busy && !preview && !retry ? exampleDraft(draft) : null;
@@ -150,7 +152,11 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
       if (current!==revision.current) {
         if (response.preview) await discard(response.preview.preview_id,"Đã hủy kết quả cũ. Hãy đối chiếu lại.");
       } else if (response.issue) refuse(response.issue);
-      else setPreview(response.preview);
+      else {
+        const {calendar,date,lunar,is_leap_month,time,zone,sex}=request.payload;
+        setBirth({calendar,...(date?{date,is_leap_month}:{lunar}),time,zone,sex});
+        setPreview(response.preview);
+      }
     };
     try {
       // Serialize first visits across tabs until the browser applies the HttpOnly guest cookie.
@@ -197,7 +203,7 @@ export function BirthForm({aside,children}:{aside:React.ReactNode;children:React
     return <ChartReader key={result.chart.chart_version_id} chart={result.chart}
         identity={{nickname:draft.nickname.trim(),
           birth:`${day(preview.solar)} · ${draft.kind==="branch"?branches[preview.hour_branch]:draft.local} (giờ Việt Nam)`}}
-        claim={claim} reading={<ReadingTeaser/>}>
+        source={birth?{birth}:undefined} claim={claim} reading={<ReadingTeaser/>}>
         {editAction}{clearActions}
       </ChartReader>;
 

@@ -39,3 +39,9 @@
   .map-palaces > li > button { grid-column: 1; border-bottom: 1px solid var(--line) }
   #map-open { grid-column: 2; grid-row: 1/span 13; padding-top: 16px }
 }
+.map-onward > button {
+  display: grid; flex: 1 1 18rem; gap: 2px; padding: 16px 20px; text-align: left; border: 1px solid #b9cbc2; border-radius: 12px; background: #e8f1ed
+}
+.map-onward > button:hover { background: #dbe9e2 }
+.map-onward b { font: bold 1.15rem/1.4 var(--serif); color: var(--jade) }
+.map-onward span { color: var(--muted) }

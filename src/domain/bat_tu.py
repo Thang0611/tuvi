@@ -14,6 +14,7 @@ from typing import Any
 
 from src.domain import bat_tu_rules as rules
 from src.domain import calendar, lunar, solar_terms
+from src.domain.points.pillars import pillars_reading
 from src.domain.tool_error import ToolError
 from src.domain.tuvi_rules import ELEMENTS
 
@@ -319,7 +320,7 @@ def bat_tu(payload: dict[str, Any]) -> dict[str, Any]:
             pillar["ten_god"] = "Nhật Chủ"
         pillars.append(dict(pillar, key=key, label=_LABELS[key]))
     entered = resolved.lunar
-    return dict(
+    found = dict(
         system="bat_tu",
         version=VERSION,
         status="unverified",
@@ -350,6 +351,7 @@ def bat_tu(payload: dict[str, Any]) -> dict[str, Any]:
         strength=STRENGTH,
         warnings=warnings,
     )
+    return found | {"reading": pillars_reading(found)}
 
 
 TOOLS = {"bat-tu": bat_tu}

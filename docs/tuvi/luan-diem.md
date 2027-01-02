@@ -112,6 +112,20 @@ Khi bật `luan-1`, câu hỏi được trả lời từ chính gói luận đi�
 
 Mới qua máy viết giả lập, chưa có lời đáp do AI thật viết.
 
+### Năm xem
+
+`src/domain/points/year.py` và `nam.toml` (bản `nam-1`) ghép lời cho một năm của một lá số. Không gọi AI, không chấm điểm năm. Ba lớp:
+
+- **Mười năm**: cung đại vận, chính tinh ở đó, và nét gốc của lá số ở cung ấy.
+- **Năm nay**: cung tiểu hạn là chuyện chính, chính tinh ở đó sáng hay tối, và chỗ các lớp gặp nhau (15 kiểu, N27).
+- **Mười hai cung trong năm**: mỗi cung ghi đúng những gì Lưu Tứ Hóa và chín lưu tinh mang tới, mỗi sao một câu riêng cho cung ấy. Cung không có gì thì để trống. Cuối cùng là một câu cho mỗi tháng âm.
+
+Trả trong khóa `reading` của `GET /v1/charts/{id}/periods` (lá số khách) và của công cụ `van-han` (trang công khai và lá số đã lưu).
+
+### Bát Tự
+
+`src/domain/points/pillars.py` và `tu_tru.toml` (bản `tu-tru-1`): Nhật Chủ, khí tháng sinh, hành nhiều và hành thiếu, đại vận và năm theo Thập Thần, hợp xung giữa các trụ. Trả trong khóa `reading` của công cụ `bat-tu`. Chưa có cuốn Bát Tự nào đỡ (B15 đến B19), không nói mạnh yếu, dụng thần.
+
 ## Ranh giới của Tật Ách
 
 Chỉ nói về sức chịu đựng, cửa vào của áp lực, cách hồi lại, ai đỡ và nếp sinh hoạt. Không tên bệnh, không đoán bộ phận cơ thể, không tuổi thọ, không lời khuyên chữa trị. Câu sách nói về bệnh không được dùng làm căn cứ cho một ý về nếp sống. Bài có dòng nhắc: cung này không thay cho khám chữa bệnh.

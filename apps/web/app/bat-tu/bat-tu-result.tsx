@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {PillarsTold} from "../pillars-reading";
 import {readDate,type BatTu,type Parts,type PillarKey,type Relation} from "../../lib/bat-tu";
 
 const short={year:"Năm",month:"Tháng",day:"Ngày",hour:"Giờ"};
@@ -16,7 +17,8 @@ function Relations({items}:{items:Relation[]}) {
     `${item.names[i]} (${names[key]??key})`).join(" – ")}</li>)}</ul>;
 }
 
-export function BatTuResult({data}:{data:BatTu}) {
+/** What the pillars say, then the pillars themselves. inside is under a title of a saved chart, where the tables start closed. */
+export function BatTuResult({data,inside=false}:{data:BatTu;inside?:boolean}) {
   const [chosen,setChosen]=useState<PillarKey>("day");
   const {pillars,luck,annual,day_master:master,terms,birth}=data;
   const pillar=pillars.find(item=>item.key===chosen)??pillars[0];
@@ -29,8 +31,8 @@ export function BatTuResult({data}:{data:BatTu}) {
     ["Tàng Can",hidden],
     ["Nạp âm",p=>p.nap_am],
   ];
-  return <section aria-labelledby="bat-tu-result">
-    <h2 id="bat-tu-result" tabIndex={-1}>Bốn trụ</h2>
+  const tables=<section aria-labelledby="bat-tu-result">
+    <h2 id="bat-tu-result">Bốn trụ</h2>
     <p>Sinh ngày {readDate(birth.solar)} dương lịch ({day}/{month}/{year}{leap?" nhuận":""} âm lịch).
       Nhật Chủ, tức chữ đại diện cho bạn, là <b>{master.stem} {master.element}</b> ({master.polarity}).</p>
     {data.warnings.map(warning=><p key={warning} className="tool-note">{warning}</p>)}
@@ -108,4 +110,15 @@ export function BatTuResult({data}:{data:BatTu}) {
 
     <p className="tool-note">{data.strength}</p>
   </section>;
+  return <>
+    {!inside && <h2 id="bat-tu-told" tabIndex={-1}>Tám chữ của bạn</h2>}
+    <ol className="bat-tu-eight" aria-label="Bốn trụ">{pillars.map(item=><li key={item.key} data-me={item.key==="day"||undefined}>
+      <span>{short[item.key]}</span><b data-element={item.stem_element}>{item.stem}</b><b data-element={item.branch_element}>{item.branch}</b>
+      <small>{item.stem_element} · {item.branch_element}</small></li>)}</ol>
+    <ul className="bat-tu-five" aria-label="Số chữ của mỗi hành, kể cả tàng can">{data.elements.map(item=><li key={item.element}>
+      <span>{item.element}</span><i data-element={item.element} style={{width:`${100*(item.visible+item.hidden)/most}%`}}/>
+      <b>{item.visible+item.hidden} chữ</b></li>)}</ul>
+    <PillarsTold told={data.reading}/>
+    <details className="year-tables"><summary>Bảng bốn trụ, ngũ hành, hợp xung và đại vận</summary>{tables}</details>
+  </>;
 }

@@ -8,7 +8,7 @@ import {periodRange, periodRequest, presentPeriod, readPeriod, type Period} from
 const chart=example as unknown as Chart;
 const facts=sample as unknown as Period;
 // The same layer for another year of the same chart.
-const year=(value:number,age:number,major=facts.major)=>({...facts,year:value,age,major,
+const year=(value:number,age:number,major=facts.major)=>({...facts,year:value,age,major,reading:{...facts.reading,year:value},
   period_id:`${facts.version}-${value}`});
 
 test("FR-15 reads the contract example and checks IDs, year, version and palace references",()=>{
@@ -29,6 +29,9 @@ test("FR-15 reads the contract example and checks IDs, year, version and palace 
     {hoa:hoa.map((h,i)=>i?h:{...h,palace_id:"missing"})}, {hoa:hoa.map((h,i)=>i?h:{...h,star:" "})}, {hoa:null},
   ]) assert.equal(readPeriod({...facts,...patch},chart,2027),null,JSON.stringify(patch).slice(0,80));
   assert.equal(readPeriod(withoutHoa,chart,2027),null);
+  for (const patch of [{year:2028},{palaces:facts.reading.palaces.slice(1)},{points:[{}]},{headline:null},
+    {palaces:facts.reading.palaces.map((one,i)=>i?one:{...one,id:"missing"})},{months:[{month:1}]}])
+    assert.equal(readPeriod({...facts,reading:{...facts.reading,...patch}},chart,2027),null,Object.keys(patch)[0]);
   assert.equal(readPeriod(facts,chart,2028),null);
   assert.equal(readPeriod(null,chart,2027),null);
   // A layer computed under other rules does not belong to this chart.

@@ -35,4 +35,5 @@
 !contracts/openapi.yaml
 !src/domain/*.py
 !src/domain/knowledge/*.py
+!src/domain/points/*.py
 !src/domain/points/*.toml

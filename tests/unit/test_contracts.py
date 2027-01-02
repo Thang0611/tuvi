@@ -250,7 +250,7 @@ def test_engine_output_fits_the_contract() -> None:
     # The examples cover one chart. This runs the schema over charts of every decade,
     # both sexes and all twelve hours, and over period layers up to the last year of life.
     from src.domain.chart import build_chart
-    from src.domain.periods import for_year
+    from src.domain.periods import read_year
 
     spec = schema("openapi.yaml")
 
@@ -278,7 +278,7 @@ def test_engine_output_fits_the_contract() -> None:
         born = facts["basis"]["lunar_year"]
         for age in (1, 6, 60, 116, 120):
             if born + age - 1 <= 2100:
-                period_schema.validate(ident | for_year(facts, born + age - 1))
+                period_schema.validate(ident | read_year(facts, born + age - 1))
                 checked += 1
     assert checked > 150
 

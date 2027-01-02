@@ -13,11 +13,12 @@ from src.domain import day_calendar, lunar
 from src.domain.calendar import CALENDAR_VERSION, CalendarError, resolve
 from src.domain.day_choice import chosen_day, relation
 from src.domain.lunar import label, year_stem_branch
+from src.domain.points.year import year_reading
 from src.domain.rulesets import BUILTIN
 from src.domain.tool_error import ToolError
 from src.domain.tuvi_engine import MAX_AGE, cast, period
 
-VERSION = f"van-han-1+{BUILTIN.version}"
+VERSION = f"van-han-2+{BUILTIN.version}"
 _BIRTH = ("calendar", "date", "is_leap_month", "lunar", "time", "sex")
 
 
@@ -60,6 +61,33 @@ def _seat(palace: dict[str, Any]) -> dict[str, Any]:
         "branch": palace["branch"],
         "stars": [star["name"] for star in palace["stars"] if star["kind"] == "major"],
     }
+
+
+def month_seats(facts: dict[str, Any], layer: dict[str, Any]) -> list[dict[str, Any]]:
+    """The lunar months of a year, each with the days it covers and the index of its palace."""
+    year, basis = layer["year"], facts["basis"]
+    minor = next(
+        index
+        for index, palace in enumerate(facts["palaces"])
+        if palace["id"] == layer["minor"]["palace_id"]
+    )
+    start = first_month(minor, basis["month"], basis["hour"])
+    months = []
+    for month, leap in months_of(year):
+        opens = lunar.to_solar(year, month, 1, leap)
+        length = lunar.month_length(year, month, leap)
+        if opens is None or length is None:
+            continue
+        months.append(
+            {
+                "month": month,
+                "leap": leap,
+                "from": opens.isoformat(),
+                "to": (opens + timedelta(days=length - 1)).isoformat(),
+                "seat": start + month - 1,
+            }
+        )
+    return months
 
 
 def luck(payload: dict[str, Any]) -> dict[str, Any]:
@@ -118,24 +146,18 @@ def luck(payload: dict[str, Any]) -> dict[str, Any]:
                 "palace": place(ids.index(layer["minor"]["palace_id"])),
             }
         )
-    start = first_month(
-        ids.index(current["minor"]["palace_id"]), found.basis.month, found.basis.hour
-    )
+    seats = month_seats(facts, current)
     months, days = [], []
-    for month, leap in months_of(year):
-        opens = lunar.to_solar(year, month, 1, leap)
-        length = lunar.month_length(year, month, leap)
-        if opens is None or length is None:
-            continue
-        seat = start + month - 1
+    for row in seats:
+        month, leap, opens = row["month"], row["leap"], date.fromisoformat(row["from"])
         months.append(
             {
                 "month": month,
                 "leap": leap,
                 "can_chi": label(*lunar.month_stem_branch(year, month)),
-                "from": opens.isoformat(),
-                "to": (opens + timedelta(days=length - 1)).isoformat(),
-                "palace": place(seat),
+                "from": row["from"],
+                "to": row["to"],
+                "palace": place(row["seat"]),
             }
         )
         if (month, leap) == wanted:
@@ -144,9 +166,9 @@ def luck(payload: dict[str, Any]) -> dict[str, Any]:
                     "day": day + 1,
                     "date": (opens + timedelta(days=day)).isoformat(),
                     "can_chi": label(*lunar.day_stem_branch(opens + timedelta(days=day))),
-                    "palace": place(seat + day),
+                    "palace": place(row["seat"] + day),
                 }
-                for day in range(length)
+                for day in range((date.fromisoformat(row["to"]) - opens).days + 1)
             ]
     return {
         "version": VERSION,
@@ -172,6 +194,7 @@ def luck(payload: dict[str, Any]) -> dict[str, Any]:
         "years": years,
         "months": months,
         "days": days,
+        "reading": year_reading(facts, current, seats),
     }
 
 
