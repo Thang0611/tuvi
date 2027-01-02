@@ -1,14 +1,14 @@
 {
   "chart_version_id": "00000000-0000-4000-8000-000000000003",
   "rules_version": "tamhop-vn-0.1-dev",
-  "points_version": "luan-diem-1",
+  "points_version": "luan-diem-2",
   "origin": "template",
   "highlights": [
     {
       "palace": "menh",
       "name": "Mệnh",
-      "title": "Làm trước, nói sau",
-      "text": "Bạn quyết nhanh và đo mọi thứ bằng kết quả. Lúc người khác còn bàn, bạn đã làm xong phần đầu, và người ta tin bạn vì điều đó."
+      "title": "Ít lời, chắc tay",
+      "text": "Bạn tin vào việc làm hơn lời nói: thấy vấn đề là xắn tay, xong rồi mới kể, mà kể cũng ngắn. Người ta dựa vào bạn khi cần một chuyện thật sự được làm cho xong."
     },
     {
       "palace": "phuc_duc",
@@ -29,8 +29,8 @@
       "name": "Mệnh",
       "question": "Tôi thường phản ứng thế nào, mạnh ở đâu, điều gì dễ làm lệch thế mạnh đó?",
       "about": "Mệnh là tính nết gốc: cách bạn phản ứng trước khi kịp nghĩ, và thế mạnh bạn mang theo vào mọi việc khác.",
-      "coverage": "partial",
-      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "coverage": "ready",
+      "limits": null,
       "facts": [
         {
           "id": "menh.chi",
@@ -47,13 +47,13 @@
       ],
       "points": [
         {
-          "id": "menh.vo_chinh_dieu",
-          "title": "Cung trống, nhận sắc từ bên kia",
+          "id": "menh.vo_chinh_dieu.toi",
+          "title": "Nước đựng trong bình nào thì theo hình bình ấy",
           "tone": "toi",
-          "text": "Mệnh không có chính tinh: bạn linh hoạt, học theo môi trường rất nhanh, nên chọn nơi ở và người ở cạnh chính là chọn con người mình.",
-          "example": null,
-          "why": null,
-          "tip": null,
+          "text": "Bạn linh hoạt hiếm có: ở với người học thì ham học, ở với người buôn thì biết buôn. Vì vậy chọn người ở cạnh và chọn nơi sống quan trọng với bạn hơn với bất cứ ai.",
+          "example": "Bạn ở cùng phòng với một người dậy sớm. Hai tháng sau bạn chạy bộ lúc năm rưỡi, dù trước đó chưa từng thấy mặt trời mọc.",
+          "why": "Mệnh không có chính tinh như căn nhà để trống: sáng hay tối tùy ánh đèn từ bên kia chiếu sang. Trống cũng là rộng, nên bạn học nhanh và ít cố chấp. Rõ nhất mỗi lần đổi chỗ làm hay đổi nhóm bạn. Sau vài tháng, người quen cũ thấy bạn nói năng khác đi.",
+          "tip": "Mỗi đầu năm viết tên năm người bạn gặp nhiều nhất. Hỏi mình có muốn giống họ không, rồi sắp lại lịch gặp.",
           "facts": [
             {
               "id": "menh.chinh_tinh",
@@ -62,13 +62,36 @@
           ]
         },
         {
-          "id": "menh.vu_khuc.sang",
-          "title": "Làm trước, nói sau",
+          "id": "menh.vu_khuc-tham_lang",
+          "title": "Chậm nở, nở thì rộ",
           "tone": "sang",
-          "text": "Bạn quyết nhanh và đo mọi thứ bằng kết quả. Lúc người khác còn bàn, bạn đã làm xong phần đầu, và người ta tin bạn vì điều đó.",
+          "text": "Vũ Khúc muốn vững, Tham Lang muốn nhiều: lúc đầu hai cái ấy giành nhau nên bạn hay đổi ý. Khi đã biết mình thật sự muốn gì, tài và sức nhập làm một, và bạn đi rất nhanh.",
           "example": null,
-          "why": "Vũ Khúc sáng: quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang.",
+          "why": "Vũ Khúc: quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm. Tham Lang: ham biết, giỏi giao thiệp, muốn thử nhiều thứ cùng lúc. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang.",
           "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "thien_di.sao.tham_lang",
+              "text": "Tham Lang tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "menh.xung_chieu.thien_di",
+              "text": "Cung Thiên Di xung chiếu cung Mệnh"
+            }
+          ]
+        },
+        {
+          "id": "menh.vu_khuc.sang",
+          "title": "Ít lời, chắc tay",
+          "tone": "sang",
+          "text": "Bạn tin vào việc làm hơn lời nói: thấy vấn đề là xắn tay, xong rồi mới kể, mà kể cũng ngắn. Người ta dựa vào bạn khi cần một chuyện thật sự được làm cho xong.",
+          "example": "Người yêu kể một ngày tệ, bạn đưa ra ba cách giải quyết. Họ bảo chỉ cần anh hay em nghe thôi, và bạn thật lòng không hiểu.",
+          "why": "Vũ Khúc sáng là kim loại tốt: cứng, bền, quyết nhanh, có chí lớn. Mặt sau của kim loại là lạnh khi chạm vào, nên người thân đôi lúc thấy bạn xa. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang. Sáng nhất khi có mục tiêu đo được. Lúng túng nhất khi có người ngồi trước mặt bạn mà khóc.",
+          "tip": "Khi ai đó kể chuyện buồn, hỏi trước một câu: bạn cần mình nghe hay cần mình giúp. Một câu ấy đổi cả buổi nói chuyện.",
           "facts": [
             {
               "id": "thien_di.sao.vu_khuc",
@@ -82,12 +105,12 @@
         },
         {
           "id": "menh.tham_lang.sang",
-          "title": "Muốn nếm nhiều thứ",
+          "title": "Muốn sống nhiều hơn một đời",
           "tone": "sang",
-          "text": "Bạn nhiều khiếu, giao thiệp khéo và học rất nhanh thứ mình thích. Cái làm bạn khác người là nối được những việc tưởng không liên quan.",
-          "example": null,
-          "why": "Tham Lang sáng: ham biết, giỏi giao thiệp, muốn thử nhiều thứ cùng lúc. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang.",
-          "tip": null,
+          "text": "Bạn ham: ham học, ham gặp, ham thử, ham được thích. Sức hút của bạn đến từ sự tò mò thật lòng, và bạn giỏi nhiều thứ trước khi giỏi hẳn một thứ.",
+          "example": "Bạn vào quán quen của người khác, nửa tiếng sau chủ quán đã mang ra món không có trong thực đơn.",
+          "why": "Tham Lang sáng là sao của ham muốn và tài khéo, vừa biết chơi vừa biết làm. Nó đưa bạn đi xa khi có đích, và đưa đi vòng khi chỉ có hứng. Cung này không có chính tinh nên đọc theo sao ở cung Thiên Di chiếu sang. Nở rộ khi bạn được đổi cảnh và gặp người mới. Khi buồn chán, chính sức ấy chạy vào chỗ tiêu pha hay cuộc vui dài.",
+          "tip": "Chọn một điều muốn giỏi thật trong năm và cho nó giờ đẹp nhất trong ngày. Những điều còn lại vẫn được chơi, sau giờ ấy.",
           "facts": [
             {
               "id": "thien_di.sao.tham_lang",
@@ -100,17 +123,62 @@
           ]
         },
         {
-          "id": "menh.triet",
-          "title": "Một khúc đứt",
+          "id": "menh.triet.toi",
+          "title": "Khởi đầu gập ghềnh, chân nhờ đó mà vững",
           "tone": "toi",
-          "text": "Bạn có quãng phải bắt đầu lại từ chính mình. Sau khúc đó bạn rõ mình muốn gì hơn hẳn.",
-          "example": null,
-          "why": null,
-          "tip": null,
+          "text": "Những lần đầu của bạn hay bị chặn: lần thử đầu, kế hoạch đầu, niềm tin đầu. Bạn quen tự đứng dậy nên về sau ít sợ, và cũng khó tin rằng có việc lại trơn tru thật.",
+          "example": "Hồ sơ của bạn bị trả lại vì thiếu một tờ giấy. Lần sau bạn mang cả tập, và người sau bạn phải hỏi mượn.",
+          "why": "Triệt ở Mệnh cắt ngang dòng chảy của các sao, mạnh nhất ở đoạn đầu rồi giãn ra. Sao sáng bị chậm lại, sao khó thì bị chặn bớt, nên không phải toàn điều dở. Rõ ở chặng khởi đầu của bất cứ việc gì. Nhẹ hơn nhiều ở lần thứ hai, thứ ba.",
+          "tip": "Với việc mới, tính sẵn là lần đầu để học. Đặt tên nó là bản nháp thì bị chặn cũng không thành vết thương.",
           "facts": [
             {
               "id": "menh.triet",
               "text": "Cung Mệnh có Triệt án ngữ"
+            }
+          ]
+        },
+        {
+          "id": "menh.kinh_duong.sang",
+          "title": "Lưỡi dao có vỏ",
+          "tone": "sang",
+          "text": "Bạn cứng rắn và quyết đoán tới mức người khác vừa nhờ vừa ngại. Bạn không cần đông người đứng sau mới dám làm điều mình tin.",
+          "example": "Ai cũng biết nên dừng dự án mà không ai nói. Bạn nói, ghi ngày dừng lên bảng, rồi nhận luôn việc dọn dẹp.",
+          "why": "Kình Dương đắc địa là lưỡi sắc đã có chuôi: bạo, mạnh, nhiều mưu. Sắc thì phải chọn chỗ cắt. Quý nhất khi phải dứt khoát bỏ một thứ. Hại nhất khi bạn dùng đúng lực ấy với người mình thương.",
+          "tip": "Sau mỗi lần cứng, làm một việc mềm cho cùng người ấy trong ngày. Họ cần biết lưỡi dao không chĩa vào mình.",
+          "facts": [
+            {
+              "id": "menh.sao.kinh_duong",
+              "text": "Kình Dương tọa thủ cung Mệnh, đắc địa"
+            }
+          ]
+        },
+        {
+          "id": "menh.co_qua.toi",
+          "title": "Cần khoảng trống để là chính mình",
+          "tone": "toi",
+          "text": "Bạn ở một mình giỏi, có lúc giỏi quá: người ta tưởng bạn không cần ai. Bạn thân với ít người và chỉ mở lòng khi đã xem xét rất kỹ.",
+          "example": "Nhóm bạn đi chơi và quên gọi bạn. Họ bảo: tưởng cậu không thích. Bạn nhận ra mình đã từ chối bốn lần liền.",
+          "why": "Quả Tú là sao đứng riêng, cho sự kín đáo và biết giữ gìn. Cô ở đây là thói quen hơn là số phần. Lành khi bạn chọn một mình. Buồn khi bạn một mình vì không ai biết là nên rủ.",
+          "tip": "Cứ ba lời mời thì nhận một, kể cả khi không hứng. Nhận để người ta còn mời.",
+          "facts": [
+            {
+              "id": "menh.sao.qua_tu",
+              "text": "Quả Tú tọa thủ cung Mệnh"
+            }
+          ]
+        },
+        {
+          "id": "menh.than_phuc_duc.sang",
+          "title": "Càng lớn càng quay về gốc",
+          "tone": "sang",
+          "text": "Nửa sau của con người bạn nghiêng về gia đình, nếp nghĩ và sự yên trong lòng. Thành công mà nhà không êm thì bạn không thấy là thành công.",
+          "example": "Hồi nhỏ bạn chỉ mong đi thật xa. Giờ bạn là người nhớ hết ngày giỗ và gọi từng người về.",
+          "why": "Thân đóng ở Phúc Đức: chỗ bạn dốc sức về sau là nền bên trong và họ hàng. Nền ấy tốt hay vướng ảnh hưởng tới bạn nhiều hơn mức thường. Hiện ra sau vài lần được thua ngoài đời. Trước đó bạn có thể nghĩ mình chẳng cần ai trong nhà.",
+          "tip": "Dành một buổi ghi lại chuyện của ông bà, cha mẹ. Với bạn, biết mình từ đâu tới là biết mình nên đi đâu.",
+          "facts": [
+            {
+              "id": "than_cu",
+              "text": "Cung Thân đóng ở Phúc Đức"
             }
           ]
         }
@@ -494,7 +562,7 @@
           ]
         },
         {
-          "id": "quan_loc.menh.tru-tru",
+          "id": "quan_loc.noi.tru-tru",
           "title": "Con người bạn và việc bạn làm",
           "tone": "sang",
           "text": "Con người bạn và công việc cùng một chất: vững, có trách nhiệm, thích nền nếp. Bạn lên đều, và phải tự tạo ra thử thách nếu không muốn đứng yên.",
@@ -805,7 +873,7 @@
           ]
         },
         {
-          "id": "tat_ach.menh.tru-sang",
+          "id": "tat_ach.noi.tru-sang",
           "title": "Tính bạn và sức chịu của bạn",
           "tone": "sang",
           "text": "Bạn giữ thể diện, còn áp lực lại đến từ lời nói và ánh mắt người khác. Chọn vài người có quyền nhận xét bạn, phần còn lại cho qua.",
@@ -845,8 +913,8 @@
       "name": "Tài Bạch",
       "question": "Điều gì giúp tôi tạo, giữ và dùng tiền? Tôi dễ vướng ở kiểu quyết định nào?",
       "about": "Tài Bạch nói về tiền: bạn kiếm theo lối nào, giữ được đến đâu và hay do dự hay vội tay ở loại khoản chi nào.",
-      "coverage": "partial",
-      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "coverage": "ready",
+      "limits": null,
       "facts": [
         {
           "id": "tai_bach.chi",
@@ -864,13 +932,122 @@
       "points": [
         {
           "id": "tai_bach.thien_tuong.toi",
-          "title": "Tiền đàng hoàng",
+          "title": "Đẹp mặt, nhẹ túi",
           "tone": "toi",
-          "text": "Bạn tiêu cho hình thức và cho người khác nhiều hơn mình tưởng. Cộng riêng hai khoản đó một tháng rồi hãy quyết bớt khoản nào.",
+          "text": "Bạn khó nói không khi được nhờ hoặc được khen, nên tiền đi vào quà cáp, góp chung, mua giúp. Việc có tay nghề rõ ràng cho bạn thu nhập chắc hơn việc dựa vào quan hệ.",
+          "example": "Người bán khen bạn mặc màu này hợp quá. Bạn mua cả hai màu, trong đó màu kia không hợp.",
+          "why": "Thiên Tướng kém sáng ở cung tiền bạc cho mức sống bình ổn mà dễ hao vì cảm xúc. Nghề kỹ, nghề làm ra sản phẩm là chỗ giữ chân tốt. Hao vào mùa lễ, cưới, họp mặt. Ít hao khi có người nhà cùng giữ sổ.",
+          "tip": "Khi nghe lời khen ở chỗ bán hàng, ra ngoài đi một vòng mười phút. Nếu vẫn muốn quay lại thì mua.",
+          "facts": [
+            {
+              "id": "tai_bach.sao.thien_tuong",
+              "text": "Thiên Tướng tọa thủ cung Tài Bạch, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.hoa_linh.toi",
+          "title": "Chi trong một phút, tiếc trong một tháng",
+          "tone": "toi",
+          "text": "Khoản đau ví nhất của bạn thường được quyết trong chưa tới một phút: đặt bừa vì sốt ruột, mua vì giận, trả phí vì gấp. Bạn biết trước khi bấm, mà tay vẫn nhanh hơn.",
+          "example": "Xe tới chậm năm phút, bạn đặt chiếc khác, phải trả tiền cả hai. Hai xe tới cùng lúc.",
+          "why": "Linh Tinh kém sáng là tia lửa gần tiền giấy. Khoảng chờ càng dài thì càng ít cháy. Dễ xảy ra lúc đói, mệt, đang tranh cãi. Ít khi thông tin thẻ không lưu sẵn.",
+          "tip": "Xóa thẻ đã lưu khỏi mọi ứng dụng mua sắm. Phải đứng dậy tìm ví đã đủ để tắt một nửa số tia lửa.",
+          "facts": [
+            {
+              "id": "tai_bach.sao.linh_tinh",
+              "text": "Linh Tinh tọa thủ cung Tài Bạch, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.xuong_khuc.sang",
+          "title": "Chữ nghĩa và cái đẹp sinh ra tiền",
+          "tone": "sang",
+          "text": "Viết, dạy, thiết kế, giấy tờ, kể chuyện: việc nào cần chữ và cần gu thì bạn được trả tốt hơn. Bạn tiêu nhiều cho sách, cho đồ đẹp, cho những buổi diễn, và không thấy đó là phí.",
+          "example": "Bạn viết lại tờ quảng cáo cho quán đầu hẻm, đổi đúng hai câu. Chủ quán trả bạn bằng cà phê miễn phí cả năm, rồi bằng tiền.",
+          "why": "Văn Xương ở cung tiền bạc cho nguồn thu từ học thức và tài hoa. Nét thích thử vận cũng nằm trong đó, cần tự nhắc. Khá khi bạn bán đúng thứ mình tinh. Hao khi nghĩ mình đọc được trò may rủi.",
+          "tip": "Gom những thứ đã viết, đã vẽ vào một chỗ cho người khác xem được. Tài hoa không ai thấy thì không ai trả.",
+          "facts": [
+            {
+              "id": "tai_bach.sao.van_xuong",
+              "text": "Văn Xương tọa thủ cung Tài Bạch"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.thien_hinh.sang",
+          "title": "Tay nghề chính xác được trả công",
+          "tone": "sang",
+          "text": "Bạn kiếm bằng sự chuẩn xác: đo, cắt, kiểm, soát, làm đúng quy định. Tiền bạc của bạn cũng rạch ròi như thế, không thích nợ và không thích bị nợ.",
+          "example": "Khách bảo lệch hai li không sao. Bạn tháo ra làm lại, không lấy thêm tiền, và họ kể chuyện đó suốt năm.",
+          "why": "Thiên Hình ở cung tiền bạc là con dao của người thợ giỏi và cây thước của người giữ luật. Thiếu mềm mỏng thì dễ mất khách vì đúng quá. Tốt ở nghề cần chứng nhận, tiêu chuẩn. Gay khi có điều khoản bạn chưa đọc.",
+          "tip": "Trước khi ký gì có tiền, đọc to từng dòng. Chỗ nào đọc vấp thì hỏi lại chỗ đó.",
+          "facts": [
+            {
+              "id": "tai_bach.sao.thien_hinh",
+              "text": "Thiên Hình tọa thủ cung Tài Bạch"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.khoc_hu.toi",
+          "title": "Có tiền mà lòng chưa vui",
+          "tone": "toi",
+          "text": "Bạn lo hết tiền ngay lúc đang có, nên ít khi hưởng được thành quả của mình. Nỗi lo ấy thường là ký ức của một quãng thiếu hơn là chuyện của bây giờ.",
+          "example": "Bạn mua cho mình đôi giày tốt đầu tiên, rồi để trong hộp ba tuần vì sợ mòn.",
+          "why": "Thiên Hư đem tiếng thở dài vào chuyện tiền bạc: khó trước, dịu sau. Nó làm bạn cẩn thận, và cướp mất niềm vui. Nặng vào cuối năm, lúc tính sổ. Nhẹ khi bạn dùng tiền cho một người mình thương.",
+          "tip": "Với mỗi mốc đạt được, mua một thứ nhỏ và dùng ngay hôm đó. Dạy cho nỗi lo biết rằng lần này không giống lần trước.",
+          "facts": [
+            {
+              "id": "tai_bach.sao.thien_hu",
+              "text": "Thiên Hư tọa thủ cung Tài Bạch"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.song_hao.toi",
+          "title": "Nước chảy qua tay",
+          "tone": "toi",
+          "text": "Bạn kiếm được và tiêu được, với tốc độ gần như nhau. Bạn rộng lượng, mau chán đồ cũ, và thấy tiền nằm yên là phí.",
+          "example": "Ngày lãnh lương bạn đi một vòng trả nợ, mua quà, ăn ngon. Ngày thứ tư, bạn nấu mì và thấy cũng ngon.",
+          "why": "Đại Hao là sao hao ở đúng cung tiền bạc. Hao vào học hành, tay nghề, công cụ thì nước chảy qua ruộng; hao vào vui nhất thời thì nước chảy qua cống. Chảy mạnh ngay sau khi có tiền. Chậm lại khi bạn thấy đích dành dụm bằng mắt, như một tấm hình dán tường.",
+          "tip": "Đổi thứ tự: để dành trước, trả việc bắt buộc, rồi tiêu hết phần còn lại mà không áy náy. Bạn không cần tiêu ít đi, bạn cần tiêu sau.",
+          "facts": [
+            {
+              "id": "tai_bach.sao.dai_hao",
+              "text": "Đại Hao tọa thủ cung Tài Bạch"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.vong_ben.sang",
+          "title": "Nguồn thu có sức lớn",
+          "tone": "sang",
+          "text": "Đường tiền của bạn có sức hồi: đứt chỗ này thì nối chỗ kia, càng làm lâu càng dày. Cái cần là đủ kiên nhẫn để nó lớn.",
+          "example": "Vườn bạn trồng ba năm chỉ tốn tiền phân. Năm thứ tư hàng xóm tới hỏi mua cây giống.",
+          "why": "Cung này ở chặng lên của vòng mười hai bước, khí đang sinh hoặc đang đầy. Nó nhân thêm mọi sao tốt cùng chỗ. Rõ khi bạn theo một nghề đủ lâu. Phí khi bạn bắt đầu lại quá nhiều lần.",
+          "tip": "Chọn một nguồn thu để nuôi năm năm, mỗi năm làm nó tốt hơn một bậc. Ghi bậc ấy là gì trước khi năm bắt đầu.",
+          "facts": [
+            {
+              "id": "tai_bach.trang_sinh",
+              "text": "Cung Tài Bạch ở Đế Vượng của vòng Tràng Sinh"
+            }
+          ]
+        },
+        {
+          "id": "tai_bach.noi.tru-tru",
+          "title": "Tính bạn và đồng tiền",
+          "tone": "sang",
+          "text": "Tính bạn vững và tiền của bạn cũng đi theo lối vững. Cái mất thường không phải tiền, mà là dịp đáng dùng tiền bạn để trôi qua.",
           "example": null,
-          "why": "Thiên Tướng kém sáng: chỉn chu, công bằng, thích giúp và để ý cách mọi thứ được trình bày.",
+          "why": "Mệnh của bạn có nét quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm, còn cung này có nét chỉn chu, công bằng, thích giúp và để ý cách mọi thứ được trình bày.",
           "tip": null,
           "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            },
             {
               "id": "tai_bach.sao.thien_tuong",
               "text": "Thiên Tướng tọa thủ cung Tài Bạch, hãm địa"
@@ -942,8 +1119,8 @@
       "name": "Phu Thê",
       "question": "Tôi coi trọng gì ở bạn đời, và cách nói chuyện nào giúp hai người hiểu nhau hơn?",
       "about": "Phu Thê nói về người bạn đời: kiểu người hay hợp duyên với bạn và chỗ hai người cần nhường nhau.",
-      "coverage": "partial",
-      "limits": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. Các sao nhỏ trong cung chưa được tính vào.",
+      "coverage": "ready",
+      "limits": null,
       "facts": [
         {
           "id": "phu_the.chi",
@@ -964,13 +1141,32 @@
       ],
       "points": [
         {
-          "id": "phu_the.tu_vi.toi",
-          "title": "Bạn đời có chính kiến",
+          "id": "phu_the.tu_vi-that_sat",
+          "title": "Khó lúc đầu, quý về sau",
           "tone": "toi",
-          "text": "Cả hai đều muốn được nhường nên chuyện nhỏ dễ thành chuyện ai đúng. Người nào xuống giọng trước không thua; với hai bạn, đó là người giữ được nhà.",
+          "text": "Tử Vi muốn được nể, Thất Sát muốn được làm theo ý mình: đoạn đầu nhiều va chạm. Đợi tới khi hai bên đã đủ chín rồi mới gắn bó thì cặp này lại thành một đội rất mạnh.",
           "example": null,
-          "why": "Tử Vi kém sáng: tự trọng, muốn nắm phần quyết định và đã nhận thì gánh tới cùng.",
+          "why": "Tử Vi: tự trọng, muốn nắm phần quyết định và đã nhận thì gánh tới cùng. Thất Sát: dứt khoát, chịu được sức ép và thích tự mình mở đường.",
           "tip": null,
+          "facts": [
+            {
+              "id": "phu_the.sao.tu_vi",
+              "text": "Tử Vi tọa thủ cung Phu Thê, bình hòa"
+            },
+            {
+              "id": "phu_the.sao.that_sat",
+              "text": "Thất Sát tọa thủ cung Phu Thê, vượng địa"
+            }
+          ]
+        },
+        {
+          "id": "phu_the.tu_vi.toi",
+          "title": "Hai cái tôi cùng chờ được nhường",
+          "tone": "toi",
+          "text": "Bạn mong người ấy vừa giỏi vừa hiểu ý mình, và người ấy cũng mong y như vậy. Tình cảm không thiếu, cái thiếu là người chịu mở lời trước.",
+          "example": "Hai người giận nhau từ tối, sáng ra cùng đứng trong bếp, ai cũng đợi người kia nói câu đầu. Nước sôi, cả hai cùng với tay tắt bếp và bật cười.",
+          "why": "Tử Vi ở mức bình hòa vẫn giữ tư thế trên cao mà bớt sự rộng lượng. Ở cung đôi lứa, tư thế ấy dễ thành khoảng cách. Lộ ra sau vài năm, khi những lời lịch sự đã hết. Dịu lại khi có một người khen người kia trước mặt người khác.",
+          "tip": "Giao ước với nhau: ai làm lành trước thì được chọn món cho bữa tối. Biến việc xuống giọng thành phần thưởng.",
           "facts": [
             {
               "id": "phu_the.sao.tu_vi",
@@ -980,16 +1176,65 @@
         },
         {
           "id": "phu_the.that_sat.sang",
-          "title": "Hai người mạnh",
+          "title": "Hai người mạnh, cần hai khoảng trời",
           "tone": "sang",
-          "text": "Bạn hợp người độc lập, quyết đoán, có việc riêng để theo. Hai người bền khi để cho nhau khoảng trống.",
-          "example": null,
-          "why": "Thất Sát sáng: dứt khoát, chịu được sức ép và thích tự mình mở đường.",
-          "tip": null,
+          "text": "Bạn hợp với người có năng lực, nóng, dám làm, và không hợp với người chuyện gì cũng hỏi ý. Hai bạn sát cánh rất tốt khi có việc lớn, và hay đụng nhau khi chẳng có việc gì.",
+          "example": "Ống nước vỡ lúc nửa đêm, hai người không nói câu nào mà người khóa van, người gom khăn, ăn ý như một đội. Sáng ra lại cãi nhau vì cái khăn.",
+          "why": "Thất Sát sáng đem vị tướng vào cung đôi lứa: tài giỏi, danh giá, hay ghen, không chịu lép. Tướng thì cần trận địa riêng. Bền hơn rõ rệt khi mỗi người đã có sự nghiệp riêng trước khi về chung. Căng khi một người phải dựa hẳn vào người kia.",
+          "tip": "Mỗi tuần có một buổi mỗi người một nơi, làm việc mình thích, không cần báo cáo. Xa một chút để về thì mừng.",
           "facts": [
             {
               "id": "phu_the.sao.that_sat",
               "text": "Thất Sát tọa thủ cung Phu Thê, vượng địa"
+            }
+          ]
+        },
+        {
+          "id": "phu_the.da_la.toi",
+          "title": "Chuyện cũ kéo theo chuyện mới",
+          "tone": "toi",
+          "text": "Giữa hai người hay có một việc chưa gỡ xong mà cũng chẳng ai nhắc: một món nợ nghĩa, một chuyện với gia đình, một lời chưa xin lỗi. Nó làm những chuyện sau này nặng hơn đáng có.",
+          "example": "Đang bàn chuyện đi chơi, bỗng thành chuyện ngày cưới ai quên mời bác Hai. Chuyện ấy đã bốn năm.",
+          "why": "Đà La kém sáng là sợi dây rối quấn vào cung đôi lứa: dùng dằng, chậm trễ, khó dứt khó gắn. Rối thì phải gỡ từ đầu dây. Dồn lại vào các dịp lễ, giỗ, họp mặt. Nhẹ đi sau một buổi nói cho hết rồi khép.",
+          "tip": "Chọn một chuyện cũ mỗi tháng, nói cho xong trong một buổi, rồi cùng viết chữ xong lên giấy và cất. Không mở lại.",
+          "facts": [
+            {
+              "id": "phu_the.sao.da_la",
+              "text": "Đà La tọa thủ cung Phu Thê, hãm địa"
+            }
+          ]
+        },
+        {
+          "id": "phu_the.tang_ho.toi",
+          "title": "Nghĩa nặng hơn lời",
+          "tone": "toi",
+          "text": "Hai người gắn với nhau qua những việc nặng: lo cho cha mẹ, qua một quãng khó, gánh chung một trách nhiệm. Vì nghiêm quá nên hai bạn hay quên rằng mình cũng là một đôi.",
+          "example": "Cả tháng chạy ra chạy vào lo cho người lớn trong nhà. Một tối, người ấy chở bạn đi vòng quanh hồ mà không nói gì, chỉ chở thôi.",
+          "why": "Bạch Hổ làm không khí cung này trầm và nhiều lo toan. Nó tôi luyện cái nghĩa, và che mất cái vui. Rõ khi trong nhà có việc. Dịu đi khi có người nhận thay bạn vài hôm để hai người được nghỉ.",
+          "tip": "Dù nhà đang có việc, mỗi tuần vẫn lấy ra hai tiếng chỉ để vui. Không phải vô tâm, đó là giữ sức để lo tiếp.",
+          "facts": [
+            {
+              "id": "phu_the.sao.bach_ho",
+              "text": "Bạch Hổ tọa thủ cung Phu Thê"
+            }
+          ]
+        },
+        {
+          "id": "phu_the.noi.tru-tru",
+          "title": "Tính bạn và người đi cùng",
+          "tone": "sang",
+          "text": "Bạn vững, và bạn chọn người cũng vững: nhà có hai cây cột. Cột thì không tự nghiêng về nhau, nên một cái ôm cũng cần có người nghĩ ra trước.",
+          "example": null,
+          "why": "Mệnh của bạn có nét quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm, còn cung này có nét tự trọng, muốn nắm phần quyết định và đã nhận thì gánh tới cùng.",
+          "tip": null,
+          "facts": [
+            {
+              "id": "thien_di.sao.vu_khuc",
+              "text": "Vũ Khúc tọa thủ cung Thiên Di, miếu địa"
+            },
+            {
+              "id": "phu_the.sao.tu_vi",
+              "text": "Tử Vi tọa thủ cung Phu Thê, bình hòa"
             }
           ]
         }

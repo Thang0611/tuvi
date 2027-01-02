@@ -17,8 +17,11 @@ from typing import Any, Literal
 
 from src.domain.knowledge.facts import Facts, Palace, related, slug
 
-POINTS_VERSION = "luan-diem-1"
-DEEP = ("quan_loc", "tat_ach")
+POINTS_VERSION = "luan-diem-2"
+# The palaces with a file of their own.
+DEEP = ("menh", "phu_the", "tai_bach", "quan_loc", "tat_ach")
+# Palaces where the library itself tells how two major stars share the seat.
+_PAIRS_TOLD = ("phu_the", "tai_bach", "quan_loc")
 BOOK, GENERAL = "sach", "kinh_nghiem"
 
 Tone = Literal["sang", "toi"]
@@ -68,9 +71,28 @@ _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("khoc_hu", ("Thiên Khốc", "Thiên Hư")),
     ("song_hao", ("Đại Hao", "Tiểu Hao")),
     ("quang_quy", ("Ân Quang", "Thiên Quý")),
+    ("thien_rieu", ("Thiên Riêu",)),
+    ("long_phuong", ("Long Trì", "Phượng Các")),
+    ("thai_tue", ("Thái Tuế",)),
+    ("phuc_binh", ("Phục Binh",)),
 )
 # Groups that reach a palace from its trine and the palace across.
 _REACHING = ("ta_huu", "khoi_viet", "xuong_khuc", "loc_ton", "kinh_duong", "khong_kiep")
+# What the palace asks, met by the person that Mệnh tells of.
+_MEETS = {
+    "menh": "Bạn lúc ở nhà và bạn khi ra ngoài",
+    "phu_the": "Tính bạn và người đi cùng",
+    "tai_bach": "Tính bạn và đồng tiền",
+    "quan_loc": "Con người bạn và việc bạn làm",
+    "tat_ach": "Tính bạn và sức chịu của bạn",
+}
+# What Mệnh makes together with its trine and the palace across: every star named here is there.
+_FRAMES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("the_sat_pha_tham", ("Thất Sát", "Phá Quân", "Tham Lang"), ()),
+    ("the_tu_phu_vu_tuong", ("Tử Vi", "Thiên Phủ"), ("Vũ Khúc", "Thiên Tướng")),
+    ("the_co_nguyet_dong_luong", ("Thiên Cơ", "Thái Âm", "Thiên Đồng", "Thiên Lương"), ()),
+    ("the_cu_nhat", ("Cự Môn", "Thái Dương"), ()),
+)
 _STAGES = {"Đế Vượng": "vong_ben", "Tràng Sinh": "vong_ben", "Dưỡng": "vong_dai"}
 
 
@@ -195,7 +217,7 @@ def _leads(facts: Facts, palace: Palace) -> Iterator[Point]:
             "pair",
             pair["loi"],
             (*(_seat(source, star) for star in stars), *more),
-            BOOK if here == "quan_loc" else GENERAL,
+            BOOK if here in _PAIRS_TOLD else GENERAL,
             f"{stars[0]}: {nature(stars[0])}. {stars[1]}: {nature(stars[1])}. {note}".strip(),
         )
     for star in stars:
@@ -290,20 +312,26 @@ def _reaching(facts: Facts, palace: Palace, told: set[str]) -> Iterator[Point]:
 def _link(facts: Facts, palace: Palace) -> Iterator[Point]:
     """How the person, told by Mệnh, meets what this palace asks."""
     here, menh = palace.id, facts.palace("menh")
-    if here not in DEEP:
-        return
-    own = menh if menh.majors else facts.opposite("menh")
-    there = palace if palace.majors else facts.opposite(here)
+    if here == "menh":
+        yield from _whole(facts, palace)
+        there = facts.opposite("menh")
+        if not menh.majors or not there.majors:
+            return  # One of them borrows the other's stars: nothing to compare.
+        own, name = menh, "cung Thiên Di"
+    else:
+        own = menh if menh.majors else facts.opposite("menh")
+        there = palace if palace.majors else facts.opposite(here)
+        name = "cung này"
     mine, theirs = majors(own)[0], majors(there)[0]
     yield Point(
-        f"{here}.menh.{kind(mine)}-{kind(theirs)}",
-        "Con người bạn và việc bạn làm" if here == "quan_loc" else "Tính bạn và sức chịu của bạn",
+        f"{here}.noi.{kind(mine)}-{kind(theirs)}",
+        _MEETS[here],
         "sang",
         "link",
         _book("noi")[here][kind(mine)][kind(theirs)],
         (_seat(own, mine), _seat(there, theirs)),
         GENERAL,
-        f"Mệnh của bạn có nét {nature(mine)}, còn cung này có nét {nature(theirs)}.",
+        f"Mệnh của bạn có nét {nature(mine)}, còn {name} có nét {nature(theirs)}.",
     )
     if here == "tat_ach":
         phuc = facts.palace("phuc_duc")
@@ -319,6 +347,29 @@ def _link(facts: Facts, palace: Palace) -> Iterator[Point]:
                 BOOK,
                 "Phúc Đức là chỗ dựa bên trong. Cung ấy tốt thì chuyện khó ở đây nhẹ đi.",
             )
+
+
+def _whole(facts: Facts, menh: Palace) -> Iterator[Point]:
+    """Mệnh only: where the second half of the person leans, and what the four palaces make."""
+    if facts.body:
+        point = _deep("menh", f"than_{facts.body.id}", "sang", "link", ("than_cu",))
+        if point:
+            yield point
+    around = {
+        star: palace
+        for palace in facts.palaces
+        if any(related(menh.branch, palace.branch, way) for way in ("here", "trine", "opposite"))
+        for star in palace.majors
+    }
+    for key, needed, either in _FRAMES:
+        also = [star for star in either if star in around]
+        if all(star in around for star in needed) and (also or not either):
+            named = [*needed, *also]
+            point = _deep(
+                "menh", key, "sang", "link", tuple(_seat(around[star], star) for star in named)
+            )
+            if point:
+                yield point
 
 
 def read(facts: Facts, here: str) -> Reading:

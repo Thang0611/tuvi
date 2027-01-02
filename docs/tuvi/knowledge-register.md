@@ -156,18 +156,22 @@ Mỗi câu luận giải phải trỏ về một đoạn sách có quyền sử 
 
 ## LD · Lớp luận điểm
 
-Lời do dự án viết ngày 02/01/2027 bằng AI, phiên bản `luan-diem-1`, chưa người am hiểu Tử Vi nào đọc duyệt. `sach` nghĩa là hợp với ít nhất một sách trong thư viện, chưa phải đã kiểm chứng.
+Lời do dự án viết ngày 02/01/2027 bằng AI, phiên bản `luan-diem-2`, chưa người am hiểu Tử Vi nào đọc duyệt. `sach` nghĩa là hợp với ít nhất một sách trong thư viện, chưa phải đã kiểm chứng.
 
 | Mã | Kiến thức đang dùng | Đối chiếu đã có | Cần để kiểm chứng |
 |---|---|---|---|
 | LD01 | 28 ý của 14 chính tinh ở Quan Lộc và 24 cặp sao cùng cung (`quan_loc.toml`, `ghep.toml`) | Hướng nghề và mức thuận của từng sao theo một cuốn, mục Quan Lộc. Cảnh minh họa và lời khuyên là của dự án | Người am hiểu đọc duyệt |
 | LD02 | Tật Ách: sao che chở, Hóa Khoa, Hóa Lộc, Hóa Quyền, Lộc Tồn, Tả Hữu, nhóm Giải, Tuần, Triệt, cung trống, Tràng Sinh, Đế Vượng, Dưỡng, Cô Quả, Hỏa Linh | Một đến hai cuốn, chỉ lấy phần cứu giải và sức chịu | Như LD01 |
 | LD03 | CHƯA CÓ SÁCH ĐỠ. Tật Ách: 23 ý của các chính tinh suy từ tính sao, và các nhóm Kình Dương, Đà La, Không Kiếp, Thiên Hình, Khốc Hư, Thiên Mã, Quang Quý | Không. Sách viết về bệnh và tai nạn, không dùng làm căn cứ | Sách nói về sức chịu và nếp sống ở cung này |
-| LD04 | CHƯA CÓ SÁCH ĐỠ. 280 ý của 14 chính tinh ở mười cung còn lại, suy từ tính sao và nghĩa cung | Chưa đối chiếu từng ý | Đối chiếu từng cung, thuộc đợt C |
-| LD05 | CHƯA CÓ SÁCH ĐỠ. Lớp phủ Tứ Hóa, Tuần, Triệt, cung trống ở mười cung còn lại (`lien.toml`) | Chưa đối chiếu từng ý | Như LD04 |
-| LD06 | CHƯA CÓ SÁCH ĐỠ. Bốn kiểu người ở Mệnh và 32 đường nối sang Quan Lộc, Tật Ách (`noi.toml`) | Cách chia nhóm Tử Phủ Vũ Tướng, Sát Phá Tham, Cơ Nguyệt Đồng Lương, Cự Nhật là phổ biến; lời nối là của dự án | Người am hiểu đọc duyệt |
+| LD04 | CHƯA CÓ SÁCH ĐỠ. 196 ý của 14 chính tinh ở bảy cung còn lại, suy từ tính sao và nghĩa cung | Chưa đối chiếu từng ý | Đối chiếu từng cung, thuộc đợt C |
+| LD05 | CHƯA CÓ SÁCH ĐỠ. Lớp phủ Tứ Hóa, Tuần, Triệt, cung trống ở bảy cung còn lại (`lien.toml`) | Chưa đối chiếu từng ý | Như LD04 |
+| LD06 | CHƯA CÓ SÁCH ĐỠ. Bốn kiểu người ở Mệnh và 80 đường nối sang năm cung đã có tệp riêng (`noi.toml`) | Cách chia nhóm Tử Phủ Vũ Tướng, Sát Phá Tham, Cơ Nguyệt Đồng Lương, Cự Nhật là phổ biến; lời nối là của dự án | Người am hiểu đọc duyệt |
 | LD07 | Sáng là miếu, vượng, đắc; tối là bình hòa và hãm | Cách gộp của dự án | Nguồn nói rõ mức bình hòa |
 | LD08 | Cung trống mượn chính tinh ở cung đối diện | Một cuốn nói ở mục Quan Lộc; dùng cho cả 12 cung là lựa chọn của dự án | Nguồn nói cho từng cung |
+| LD09 | Mệnh: tính nết, chỗ mạnh và chỗ lệch của 14 chính tinh, Tứ Hóa, Tuần, Triệt, cung trống và các nhóm phụ tinh (`menh.toml`) | Hai cuốn, mục Mệnh và mục ý nghĩa tính tình. Bỏ hết câu về tuổi thọ, bệnh, tai nạn. Cặp sao cùng cung ở Mệnh ghép từ tính của từng sao | Người am hiểu đọc duyệt |
+| LD10 | Mệnh: Thân cư sáu cung, và bốn thế Sát Phá Tham, Tử Phủ Vũ Tướng, Cơ Nguyệt Đồng Lương, Cự Nhật | Cách gọi và cách chia là phổ biến; lời tả là của dự án | Nguồn nói rõ khi nào một thế được tính là đủ |
+| LD11 | Phu Thê: kiểu người hợp duyên và chỗ cần nhường, 14 chính tinh, 24 cặp, các nhóm (`phu_the.toml`) | Một cuốn, mục Thê Thiếp, chỉ lấy phần tính tình và mức thuận hòa. Bỏ câu về chia ly, số lần cưới, mất nhau | Người am hiểu đọc duyệt |
+| LD12 | Tài Bạch: lối kiếm, giữ và tiêu, 14 chính tinh, 24 cặp, các nhóm (`tai_bach.toml`) | Một cuốn, mục Tài Bạch. Bỏ câu hứa giàu nghèo. Không có lời khuyên đầu tư | Người am hiểu đọc duyệt |
 
 ## R · Cách máy hiểu câu chữ của sách
 

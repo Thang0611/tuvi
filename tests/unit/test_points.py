@@ -14,6 +14,8 @@ from src.application.chart_map import chart_map
 from src.domain import points
 from src.domain import tuvi_rules as rules
 from src.domain.knowledge.facts import MAJORS, Facts, frame, slug
+from src.domain.knowledge.mentions import find, plain
+from src.domain.knowledge.wording import unfit
 from tests.unit.test_knowledge_evidence import charts
 
 CONTRACTS = Path(__file__).parents[2] / "contracts"
@@ -22,7 +24,7 @@ CHECK = Draft202012Validator(
     {"$ref": "#/components/schemas/ChartMap", "components": SPEC["components"]}
 )
 PALACES = [ident for ident, _ in rules.PALACES]
-FILES = ("cung", "chinh_tinh", "quan_loc", "tat_ach", "ghep", "lien", "noi")
+FILES = ("cung", "chinh_tinh", *points.DEEP, "ghep", "lien", "noi")
 SAMPLE = list(charts(120, 5))
 
 # A disease, a cure, a life span or a death has no place in any point.
@@ -34,7 +36,7 @@ BODY = re.compile(
 )
 # The reader is told what follows from the chart, never which book says so.
 CITED = re.compile(
-    r"(?<!\w)(?:sách (?:nói|viết|dạy|ghi)|theo sách|cổ thư|cổ nhân|người xưa|tác giả|trang \d+|"
+    r"(?<!\w)(?:(?:các )?sách (?:nói|viết|dạy|ghi|khuyên|nhắc|đều)|theo sách|cổ thư|cổ nhân|người xưa|tác giả|trang \d+|"
     r"Tân Biên|Thái Thứ Lang|Hàm Số|Khảo Luận)(?!\w)",
     re.IGNORECASE,
 )
@@ -107,6 +109,25 @@ def test_no_point_says_what_it_may_not(wrong: re.Pattern[str]) -> None:
     assert found == []
 
 
+def test_no_judgment_would_be_refused_in_an_essay() -> None:
+    """The writer leans on these words, so they must not break the rules it is checked by."""
+    found = []
+    for here in points.DEEP:
+        for path, text in texts(points.book(here)):
+            if path.endswith((".nhan", ".vi", ".khi")):
+                names = given_in(text)
+                found += [
+                    (here + path, item.words)
+                    for item in unfit(plain(text), names, {})
+                    if not item.doubt and item.code not in {"misread", "stranger"}
+                ]
+    assert found == []
+
+
+def given_in(text: str) -> frozenset[str]:
+    return frozenset(name for item in find(plain(text)) for name in item.names) | {"Tử Vi"}
+
+
 def test_no_two_points_say_the_same() -> None:
     seen: dict[str, str] = {}
     for path, text in ALL:
@@ -124,8 +145,8 @@ def test_every_palace_of_every_chart_can_be_read() -> None:
             assert len(keys) == len(set(keys))
             for point in reading.points:
                 assert point.facts and all(ident in facts for ident in point.facts)
-        assert len(points.read(facts, "quan_loc").points) >= 3
-        assert len(points.read(facts, "tat_ach").points) >= 3
+        for here in points.DEEP:
+            assert len(points.read(facts, here).points) >= 3, here
 
 
 def test_a_star_is_read_by_its_light() -> None:
@@ -164,6 +185,26 @@ def test_a_palace_without_ground_keeps_its_facts_and_says_what_is_missing() -> N
         assert palace["facts"] and palace["points"]
         assert "không thay cho khám chữa bệnh" in palace["limits"]
         assert ("chưa có căn cứ riêng" in palace["limits"]) == (palace["coverage"] == "partial")
+
+
+def test_menh_tells_where_the_person_leans_and_what_its_palaces_make() -> None:
+    seen = set()
+    for facts in SAMPLE:
+        reading = points.read(facts, "menh")
+        keys = {point.key.split(".")[1]: point for point in reading.points}
+        assert facts.body and keys[f"than_{facts.body.id}"].facts == ("than_cu",)
+        around = {"menh", "tai_bach", "quan_loc", "thien_di"}
+        near = {star for palace in facts.palaces if palace.id in around for star in palace.majors}
+        for key, stars in (
+            ("the_sat_pha_tham", {"Thất Sát", "Phá Quân", "Tham Lang"}),
+            ("the_cu_nhat", {"Cự Môn", "Thái Dương"}),
+            ("the_co_nguyet_dong_luong", {"Thiên Cơ", "Thái Âm", "Thiên Đồng", "Thiên Lương"}),
+        ):
+            assert (key in keys) == (stars <= near), key
+        seen |= {key for key in keys if key.startswith(("the_", "than_"))}
+        empty = not facts.palace("menh").majors or not facts.palace("thien_di").majors
+        assert ("noi" in keys) != empty
+    assert len(seen) == 10
 
 
 def whole(facts: Facts) -> dict[str, Any]:

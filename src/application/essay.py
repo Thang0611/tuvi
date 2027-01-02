@@ -25,6 +25,21 @@ _WEIGHT = {"lead": 0, "pair": 0, "hoa": 1, "marker": 2, "link": 3, "group": 4}
 _BRIGHT = frozenset({"Miếu", "Vượng", "Đắc"})
 # The palaces an essay may look over to, and why an astrologer would.
 _AROUND = {
+    "menh": (
+        ("quan_loc", "công việc, cùng thế tam hợp"),
+        ("tai_bach", "chuyện tiền bạc, cùng thế tam hợp"),
+        ("thien_di", "con người bạn khi ra ngoài, đứng đối diện"),
+    ),
+    "phu_the": (
+        ("menh", "con người của bạn"),
+        ("phuc_duc", "chỗ dựa bên trong, cùng thế tam hợp"),
+        ("quan_loc", "công việc, đứng đối diện"),
+    ),
+    "tai_bach": (
+        ("menh", "con người của bạn, cùng thế tam hợp"),
+        ("quan_loc", "công việc, cùng thế tam hợp"),
+        ("phuc_duc", "chỗ dựa bên trong, đứng đối diện"),
+    ),
     "quan_loc": (
         ("menh", "con người của bạn, cùng thế tam hợp"),
         ("tai_bach", "chuyện tiền bạc, cùng thế tam hợp"),

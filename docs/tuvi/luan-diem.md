@@ -20,7 +20,7 @@ Lớp luận điểm là kiến thức viết sẵn bằng lời của dự án,
 | C1 | A | Thêm `GET /v1/charts/{id}/map` và `GET /v1/profiles/{id}/map`, lỗi mới `MAP_UNAVAILABLE`. Chạy thuần bằng mã, không cần kho sách, không gọi AI | `contracts/openapi.yaml`, `apps/api/chart_map.py`, `apps/api/main.py`, `apps/api/profiles.py`, `ops/nginx-http.conf`, `ops/nginx-routes.conf`, `.dockerignore` |
 | C2 | B | Gói đã lưu có thêm `plan` bản 2. `statements` giữ nguyên để việc rút câu sách vẫn chạy | `src/application/essay.py`, `src/adapters/readings.py` |
 | C3 | B | `article` của API có thêm dạng `version: 2`: tóm tắt, các phần có tiêu đề, đoạn văn, lý do, dữ kiện. Bài bản 1 vẫn mở được | `contracts/openapi.yaml`, `apps/web/lib/readings.ts` |
-| C4 | B | Lời nhắc viết `luan-1` và lời nhắc đọc lại `soat-6`. Chọn ở trang cài đặt AI như các bản trước. Cung ngoài Quan Lộc và Tật Ách vẫn dùng lối cũ | `src/application/reading.py`, `src/application/rereading.py` |
+| C4 | B | Lời nhắc viết `luan-1` và lời nhắc đọc lại `soat-6`. Chọn ở trang cài đặt AI như các bản trước. Cung chưa có tệp luận điểm riêng vẫn dùng lối cũ | `src/application/reading.py`, `src/application/rereading.py` |
 | C5 | B | Bảng bài luận có thêm `coverage` cho từng cung | `apps/api/readings.py` |
 | C6 | B | Bài bản 2 gửi tên sao và độ sáng của cung cho AI. Lời xin đồng ý phải nói rõ, nên `ai_processing` có phiên bản mới và khách được hỏi lại | `src/application/profiles.py`, `apps/web/lib/accounts.ts` |
 | C7 | B | PDF có hai mẫu mới `bao-cao-2` và `song-he-2`: đủ mười hai cung, cung chưa có bài thì in phần giải nghĩa của bản đồ kèm trạng thái. Hai mẫu cũ chỉ còn để mở báo cáo đã làm | `src/application/report.py`, `report_templates.py`, `report_book.py`, `apps/worker/bao-cao-2.typ` |
@@ -62,7 +62,23 @@ API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, te
 
 ### Công tắc
 
-`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, Quan Lộc và Tật Ách theo lối mới; mười cung kia và ba chuyên đề vẫn theo `cung-2`. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
+`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, các cung có tên trong `DEEP` theo lối mới; cung còn lại và ba chuyên đề vẫn theo `cung-2`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
+
+## Đợt C
+
+`luan-diem-2` thêm Mệnh, Phu Thê và Tài Bạch. Mệnh có thêm hai loại ý: Thân cư ở cung nào, và bốn cung Mệnh, Tài Bạch, Quan Lộc, Thiên Di cùng hợp thành thế gì. Không đổi hợp đồng API, không có migration.
+
+Đo trên 40 lá số giả, trung vị mỗi cung:
+
+| Cung | Số ý | Số ký tự |
+|---|---|---|
+| Mệnh | 8 | 4.268 |
+| Phu Thê | 7 | 3.620 |
+| Tài Bạch | 7 | 3.403 |
+| Quan Lộc, để so | 6 | 3.130 |
+| Tật Ách, để so | 7 | 2.746 |
+
+Mỗi cung mới đã có một bài do AI thật viết trên lá số giả, từ 1.092 đến 1.102 chữ, giá 0,0046 đến 0,0070 USD. Cung ngồi vào `DEEP` chỉ khi đã có đủ tệp riêng, 24 cặp sao và 16 đường nối.
 
 ## Ranh giới của Tật Ách
 

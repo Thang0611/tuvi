@@ -9,9 +9,12 @@ from tests.unit.test_profiles_db import AUTH
 from tests.unit.test_readings_db import AI, PALACE, SAMPLE, ReadingCase, checked
 from tests.unit.test_shop_api import PRODUCTS_PATH, SaleCase
 
+# A subject made of several palaces has no points of its own and keeps its article.
+TOPIC = "cong_viec"
+
 
 def places(board: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {item["id"]: item for item in board["palaces"]}
+    return {item["id"]: item for item in (*board["palaces"], *board["topics"])}
 
 
 class EssayTest(ReadingCase):
@@ -25,21 +28,26 @@ class EssayTest(ReadingCase):
         for here in ("quan_loc", "tat_ach"):
             self.assertTrue(found[here]["enough"])
             self.assertIn(found[here]["coverage"], {"ready", "partial"})
-        # A palace without points of this depth keeps its article.
-        self.assertIsNone(found[PALACE]["coverage"])
-        asked = {here: self.ask(client, profile, here) for here in ("tat_ach", "quan_loc", PALACE)}
+        self.assertIsNone(found[TOPIC].get("coverage"))
+        asked = {here: self.ask(client, profile, here) for here in ("tat_ach", "quan_loc")}
         self.assertEqual(asked["tat_ach"]["sources"], [])
         self.assertTrue(asked["tat_ach"]["evidence"]["facts"])
-        self.assertEqual(self.work(), ["ready"] * 3)
-        for here in ("tat_ach", "quan_loc"):
+        self.assertEqual(self.work(), ["ready"] * 2)
+        for here in asked:
             shown = self.read(client, asked[here]["id"])
             self.assertEqual((shown["prompt"], shown["article"]["version"]), (ESSAY, 2))
             self.assertTrue(all(part["facts"] for part in shown["article"]["sections"]))
-        plain = self.read(client, asked[PALACE]["id"])
+        # The switch turned back: a palace gets its article in the way before, essays stay readable.
+        self.set(prompt="cung-2")
+        ident = self.ask(client, profile, PALACE)["id"]
+        self.assertEqual(self.work(), ["ready"])
+        plain = self.read(client, ident)
         self.assertEqual((plain["prompt"], plain["article"]["version"]), ("cung-2", 1))
         names = {call["prompt"] for call in self.calls()}
         self.assertEqual(names, {ESSAY, ESSAY_READER, "cung-2", "soat-5"})
+        self.assertEqual(self.read(client, asked["tat_ach"]["id"])["article"]["version"], 2)
         # The same chart, models and prompt: the same essay.
+        self.set(prompt=ESSAY)
         again = self.ask(client, profile, "tat_ach", 200)
         self.assertEqual(again["id"], asked["tat_ach"]["id"])
 
@@ -54,7 +62,7 @@ class EssayTest(ReadingCase):
         client, profile = self.customer()
         self.admin.execute("UPDATE tuvi.kb_channel SET release_id=NULL")
         found = places(self.desk(client, profile))
-        self.assertTrue(found["tat_ach"]["enough"] and not found[PALACE]["enough"])
+        self.assertTrue(found["tat_ach"]["enough"] and not found[TOPIC]["enough"])
         ident = self.ask(client, profile, "tat_ach")["id"]
         self.assertEqual(self.work(), ["ready"])
         self.assertEqual(self.read(client, ident)["article"]["withdrawn"], 0)

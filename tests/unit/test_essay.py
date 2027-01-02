@@ -129,8 +129,8 @@ def test_the_points_stand_without_a_library() -> None:
         assert bare and bare["statements"] == []
         assert "notes" not in json.loads(message(bare))
         assert passed(bare)
-    assert essay.compose_essay(chart, "menh", None) is None
-    assert essay.coverage(chart, "menh") is None and essay.coverage(chart, "tat_ach")
+    assert essay.compose_essay(chart, "cong_viec", None) is None
+    assert essay.coverage(chart, "cong_viec") is None and essay.coverage(chart, "tat_ach")
 
 
 def test_notes_speak_of_the_palaces_the_essay_looks_at() -> None:

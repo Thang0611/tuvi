@@ -42,3 +42,67 @@ tru = "Bạn bộc trực nên xả được nhanh, và bên dưới có nền v
 dong = "Bạn nói ra, rồi chuyện lại tới nhanh hơn lời. Lúc gấp thì làm trước, kể sau."
 tinh = "Bên ngoài bạn sôi nổi, bên trong có chỗ trầm mà ít người biết. Cho chỗ trầm ấy thời gian riêng, đừng lấp nó bằng những cuộc gặp."
 sang = "Lời nói vừa làm bạn mệt vừa gỡ cho bạn. Bớt tranh luận với người lạ, thêm chuyện trò với người thân."
+
+# Mệnh và Thiên Di: người ở nhà và người ra ngoài.
+[menh.tru]
+tru = "Ở nhà hay ra đường bạn đều là một người: chững, giữ lời, có khuôn. Ai gặp một lần đã đoán đúng được bạn, và bạn ít khi phải đóng vai."
+dong = "Bạn vốn chững mà hoàn cảnh bên ngoài lại hay xáo động, nên đời đẩy bạn vào những chuyến đi bạn không định. Mỗi lần như thế, cái nền trong bạn là thứ giúp người khác bám vào."
+tinh = "Bên trong bạn cứng, ra ngoài người ta lại thấy bạn dịu và dễ nói chuyện. Họ bất ngờ khi chạm tới điều bạn không nhường, nên cho họ biết trước thì hơn."
+sang = "Ở nhà bạn ít nói, ra ngoài bạn lại hay phải đứng lên nói thay. Đó là hai bộ đồ của cùng một người, nhớ cho mình giờ thay đồ."
+[menh.dong]
+tru = "Bạn nóng ruột bên trong mà thế giới bên ngoài lại đón bạn bằng khuôn phép. Người ngoài giúp bạn có nếp, còn bạn đem cho họ chút gió."
+dong = "Trong nhà ngoài ngõ bạn đều chuyển động: bạn đi, đổi, thử, và gặp toàn người cũng như thế. Có một chỗ để về, giữ nguyên qua mọi lần đổi, quý hơn bạn nghĩ."
+tinh = "Bạn gấp, nhưng ra ngoài lại hay gặp người mềm và khéo. Học họ một nửa cái khéo ấy là bạn đi được xa gấp đôi."
+sang = "Lửa bên trong gặp ánh sáng bên ngoài: bước ra là bạn được chú ý. Được chú ý thì dễ bị kéo đi, nên biết mình ra khỏi nhà để làm gì."
+[menh.tinh]
+tru = "Bên trong bạn mềm và hay nghĩ, ra ngoài bạn lại được xem như người vững. Bạn đóng vai ấy tốt, và cần một người biết rằng bạn cũng có lúc không vững."
+dong = "Bạn thích yên mà bên ngoài cứ gọi bạn đi. Bạn không thuộc kiểu xông pha, song hóa ra lại xoay xở rất giỏi khi đã ở giữa đường."
+tinh = "Trong và ngoài đều nhẹ nhàng: bạn để lại ấn tượng dễ chịu và hay bị quên mất phần công. Ở nơi mới, nói tên mình rõ hơn một chút."
+sang = "Một mình thì bạn lặng, gặp người thì bạn sáng lên và nói hay. Về tới nhà bạn thấy rỗng như pin cạn, chuyện đó bình thường, chỉ cần để giờ sạc lại."
+[menh.sang]
+tru = "Bạn cởi mở, còn bên ngoài lại đòi bạn nghiêm. Người ta nhớ bạn qua sự đáng tin hơn qua sự vui vẻ, và nhờ vậy lời bạn nói có trọng lượng."
+dong = "Bạn hướng ra ngoài, và bên ngoài thì đầy biến động: bạn gặp nhiều người, nhiều chuyện, ít khi buồn. Ghi lại điều đáng giữ, vì bạn đi nhanh hơn trí nhớ."
+tinh = "Bạn nói nhiều hơn người bạn gặp, và họ nghe kỹ hơn bạn tưởng. Ở chỗ lạ, hỏi nhiều hơn kể một chút thì cửa mở nhanh."
+sang = "Trong ngoài đều rõ ràng, nghĩ gì là thấy nấy. Người thích bạn thì thích ngay, người không thích cũng cho biết ngay, và bạn đỡ mất giờ đoán."
+# Mệnh và Phu Thê: bạn gặp người ấy.
+[phu_the.tru]
+tru = "Bạn vững, và bạn chọn người cũng vững: nhà có hai cây cột. Cột thì không tự nghiêng về nhau, nên một cái ôm cũng cần có người nghĩ ra trước."
+dong = "Bạn vững vàng, người bạn thương lại nhiều gió. Người ấy làm đời bạn bớt nhàm, bạn làm đời người ấy bớt chao, miễn là bạn đừng biến mình thành người giám hộ."
+tinh = "Bạn cứng, bạn cần người mềm: người ấy đọc được điều bạn không nói. Đổi lại, khi họ bảo không sao thì thường là có sao."
+sang = "Bạn trầm, người ấy nói và cười thay phần bạn. Để họ biết bạn thích điều đó, vì im lặng của bạn từ bên kia trông giống như chán."
+[phu_the.dong]
+tru = "Bạn bay nhảy và lại tìm người giữ đất. Họ không kìm bạn, họ là chỗ để bạn quay về, nên nhớ quay về đúng hẹn."
+dong = "Hai người cùng ưa gió: vui, mạnh, ít ai chịu dọn. Cặp này cần một việc nhàm chán được làm đều, như đi chợ sáng Chủ nhật, để có đất dưới chân."
+tinh = "Bạn đi nhanh, người ấy nghĩ kỹ và thấm lâu. Câu bạn nói xong là quên thì họ còn mang tới tối, vậy nên trước khi ngủ hỏi lại một câu."
+sang = "Bạn làm, người ấy nói: bên nhau thì sôi nổi, và cãi nhau thì hàng xóm đều hay. Hẹn nhau rằng chuyện trong nhà không kể trên bàn tiệc."
+[phu_the.tinh]
+tru = "Bạn nhạy và hay nghĩ, nên bạn thấy yên bên người chững chạc. Họ thương bằng việc làm nhiều hơn lời, và bạn sẽ đỡ tủi nếu tập đọc thứ tiếng ấy."
+dong = "Bạn cần êm mà lòng lại rung vì người nhiều lửa. Người ấy kéo bạn ra khỏi vỏ; bạn có quyền nói hôm nay mình muốn ở nhà."
+tinh = "Hai tâm hồn cùng mỏng: rất hiểu nhau, và cùng buồn một lúc. Khi cả hai cùng chùng, việc tốt nhất là ra khỏi nhà chứ không phải ngồi phân tích."
+sang = "Bạn kín, người ấy sáng và thẳng. Họ nói ra điều bạn giấu, đôi khi hơi sớm, nhưng nhờ thế bạn nhẹ người."
+[phu_the.sang]
+tru = "Bạn nói nhiều, người ấy điềm và ít lời. Thấy họ gật là được rồi, đừng đòi họ phải nói cho bằng mình."
+dong = "Bạn rực, người ấy cháy: đôi này hiếm khi thiếu chuyện. Thiếu là thiếu một buổi tối yên, và hai người phải cùng nhau xếp lịch cho nó."
+tinh = "Bạn hướng ra ngoài, người ấy là khoảng lặng bạn cần. Chừa chỗ cho họ nói, họ cần lâu hơn bạn để bắt đầu một câu."
+sang = "Hai người đều rõ ràng và đều thích được nghe. Chia nhau lượt nói như chia phần ăn, nghe buồn cười mà hiệu nghiệm."
+# Mệnh và Tài Bạch: tính nết gặp đồng tiền.
+[tai_bach.tru]
+tru = "Tính bạn vững và tiền của bạn cũng đi theo lối vững. Cái mất thường không phải tiền, mà là dịp đáng dùng tiền bạn để trôi qua."
+dong = "Bạn cẩn thận nhưng nguồn thu lại nhiều sóng. Chính sự cẩn thận của bạn là cái phao, nên đừng bỏ nó chỉ vì thấy người khác đi nhanh."
+tinh = "Bạn muốn nắm chắc, còn tiền tới theo lối nhẹ và lẻ: từng chút, từng mối. Đếm theo quý thay vì theo tuần, bạn sẽ bớt sốt ruột."
+sang = "Bạn kín chuyện tiền, mà tiền của bạn lại tới nhờ được nhiều người biết. Tập nói về việc mình làm, chỉ việc thôi, không cần nói về mình."
+[tai_bach.dong]
+tru = "Tính bạn ưa mạo hiểm mà đường tiền lại vững: bạn có cái nền hơn nhiều người liều khác. Để một người cẩn thận đứng giữa bạn và cái nền ấy."
+dong = "Bạn quyết nhanh, tiền tới nhanh, và đi cũng nhanh. Với bạn, một thói quen cất đều đặn đáng giá hơn nhiều lần gặp may."
+tinh = "Bạn muốn kết quả ngay, tiền lại tới từ sự chăm chút lâu ngày. Chia việc dài thành mốc ngắn có thưởng nhỏ, bạn mới đủ kiên nhẫn để hái."
+sang = "Bạn dám, và bạn nói được: bán hàng, thuyết phục, mở mối là sân của bạn. Lời hứa lúc hăng thì ghi lại ngay, vì hôm sau người ta sẽ nhắc."
+[tai_bach.tinh]
+tru = "Bạn mềm tính mà ví bạn vững hơn tính. Người ta hay nhờ vả vì thấy bạn hiền, nên cứ đổ cho cái ngân sách: phần ấy mình dùng hết rồi."
+dong = "Bạn cần yên tâm, còn tiền thì lên xuống từng đợt. Một khoản đủ sống vài tháng để riêng sẽ mua cho bạn giấc ngủ, đó là món đáng mua nhất."
+tinh = "Bạn kiếm bằng sự tinh tế và lo bằng chính sự tinh tế ấy. Nhìn con số thật mỗi tuần một lần, rồi thôi nghĩ tới nó cho tới tuần sau."
+sang = "Bạn ngại nói về tiền trong khi tiền của bạn cần được nói ra: báo giá, nhắc nợ, chào việc. Viết sẵn vài câu mẫu và dùng lại, khỏi phải gom can đảm mỗi lần."
+[tai_bach.sang]
+tru = "Bạn hào phóng mà cái kho của bạn lại kín: tiền ở lại nhiều hơn người ta nghĩ khi nhìn cách bạn tiêu. Giữ khoảng cách giữa hai thứ ấy làm bí mật của riêng mình."
+dong = "Bạn rộng tay, tiền lại hay biến động, nên lúc trống lúc đầy đều lộ ra mặt. Ở tháng đầy, sống như tháng vừa; tháng trống sẽ tự nhẹ."
+tinh = "Bạn nghĩ lớn, tiền tới từng khoản nhỏ. Đừng chê khoản nhỏ, với lá số này chúng cộng lại thành phần lớn nhất."
+sang = "Tiếng nói, tên tuổi và thu nhập của bạn đi chung một đường. Việc gì làm hại tiếng tăm thì bao nhiêu tiền cũng là đắt."
