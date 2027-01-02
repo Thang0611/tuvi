@@ -32,7 +32,6 @@ from src.application.reading import (
 )
 from src.application.shop import refusal, shop_key
 from src.application.topics import TOPICS
-from src.domain.points import DEEP
 from src.domain.rulesets import BUILTIN
 
 READINGS = "/v1/readings"
@@ -47,9 +46,9 @@ async def evidence(
     prompt: str | None = None,
 ) -> dict[str, Any]:
     """The pack a reading rests on, from what is served at this moment. prompt: the one for a
-    palace, when it is not the one in the settings. An essay stands on the points of the chart, and
+    palace or a topic, when it is not the one in the settings. An essay stands on the points of the chart, and
     the library adds to it what it has."""
-    essay = palace in DEEP and (prompt or await prompt_set(db)) == ESSAY
+    essay = (prompt or await prompt_set(db)) == ESSAY
     ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
     served = await shelf.serving(db)
     pack: dict[str, Any] | None = None
@@ -86,7 +85,7 @@ async def counted(db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any]) -> d
     if await prompt_set(db) != ESSAY:
         return counts
     return counts | {
-        palace: counts[palace]._replace(coverage=coverage(chart, palace)) for palace in DEEP
+        asked: count._replace(coverage=coverage(chart, asked)) for asked, count in counts.items()
     }
 
 
@@ -147,6 +146,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                             "statements": counts[ident].statements,
                             "own": counts[ident].own,
                             "enough": counts[ident].enough,
+                            "coverage": counts[ident].coverage,
                         }
                         for ident, topic in TOPICS.items()
                     ],

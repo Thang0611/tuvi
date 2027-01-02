@@ -26,6 +26,7 @@ from src.application.reading import (
     units_of,
 )
 from src.application.rereading import faults, questions, reader_of, waiting, without
+from src.application.topics import TOPICS
 from src.domain.chart import build_chart
 from src.domain.knowledge.evidence import Library
 from src.domain.knowledge.facts import BRANCHES
@@ -42,6 +43,7 @@ SPEC = yaml.safe_load(
 ESSAY = Draft202012Validator(
     {"$ref": "#/components/schemas/ReadingEssay", "components": SPEC["components"]}
 )
+ASKED = (*DEEP, *TOPICS)
 EVERYWHERE = {"is": "branch", "in": list(BRANCHES)}
 SAMPLE = [chart_of(facts) for facts in charts(40, 5)]
 NOTE = "Việc đến chậm mà chắc tay, càng làm lâu thì người ta càng tin cậy và hay nhờ tới."
@@ -103,12 +105,13 @@ def codes(verdict: Verdict) -> set[str]:
 # --- The pack
 
 
-@pytest.mark.parametrize("here", DEEP)
+@pytest.mark.parametrize("here", ASKED)
 def test_every_chart_gets_an_essay_from_its_own_facts(here: str) -> None:
     seen = set()
     for pack in packs(here):
         plan = pack["plan"]
-        assert essay.LEAST_POINTS <= len(plan["points"]) <= essay.MOST_POINTS
+        most = essay.MOST_MAIN + 2 * essay.MOST_ALSO if here in TOPICS else essay.MOST_POINTS
+        assert essay.LEAST_POINTS <= len(plan["points"]) <= most
         assert [point["id"] for point in plan["points"]] == [
             f"P{at}" for at in range(1, len(plan["points"]) + 1)
         ]
@@ -124,13 +127,39 @@ def test_every_chart_gets_an_essay_from_its_own_facts(here: str) -> None:
 
 def test_the_points_stand_without_a_library() -> None:
     chart = SAMPLE[0]
-    for here in DEEP:
+    for here in ASKED:
         bare = essay.compose_essay(chart, here, None)
         assert bare and bare["statements"] == []
         assert "notes" not in json.loads(message(bare))
         assert passed(bare)
-    assert essay.compose_essay(chart, "cong_viec", None) is None
-    assert essay.coverage(chart, "cong_viec") is None and essay.coverage(chart, "tat_ach")
+    assert all(essay.coverage(chart, here) for here in ASKED)
+
+
+@pytest.mark.parametrize("here", TOPICS)
+def test_a_topic_is_answered_by_three_palaces_together(here: str) -> None:
+    topic = TOPICS[here]
+    own = [topic.main, *(other for other, _ in topic.also)]
+    beside = [other for other, _ in topic.around]
+    assert len({*own, *beside}) == len(own) + len(beside) and "tat_ach" not in {*own, *beside}
+    for pack in packs(here):
+        plan = pack["plan"]
+        assert (pack["topic"]["id"], pack["palace"]["id"]) == (here, topic.main)
+        assert [one["id"] for one in plan["palaces"]] == own
+        names = [one["name"] for one in plan["palaces"]]
+        # The main palace says most. The essay has to speak of every one of the three.
+        told = [point["palace"] for point in plan["points"]]
+        assert [*dict.fromkeys(told)] == names and told.count(names[0]) >= 2
+        assert {point["palace"] for point in plan["points"] if point["lead"]} == {*names}
+        asked = json.loads(message(pack))
+        assert asked["topic"] == topic.name and "palace" not in asked
+        assert [one["palace"] for one in asked["palaces"]] == names
+        assert [point["palace"] for point in asked["points"]] == told
+        # A palace that only general knowledge speaks for is named as such.
+        loose = [one["name"] for one in plan["palaces"] if not one["graded"]]
+        limits = reader_article(pack, passed(pack), ())["limits"] or ""
+        assert all(name in limits for name in loose) and bool(limits) == (
+            bool(loose) or plan["coverage"] == "partial"
+        )
 
 
 def test_notes_speak_of_the_palaces_the_essay_looks_at() -> None:
@@ -147,7 +176,7 @@ def test_notes_speak_of_the_palaces_the_essay_looks_at() -> None:
         assert set(note) == {"id", "palace", "text"}
 
 
-@pytest.mark.parametrize("here", DEEP)
+@pytest.mark.parametrize("here", ASKED)
 def test_a_model_hears_of_stars_and_never_of_a_birth(here: str) -> None:
     for sample in SAMPLES[:20]:
         chart = {"chart_version_id": IDENT, **build_chart(sample["input"])}
@@ -158,8 +187,8 @@ def test_a_model_hears_of_stars_and_never_of_a_birth(here: str) -> None:
             assert private not in message(pack)
     for pack in packs(here):
         asked = json.loads(message(pack))
-        assert set(asked) - {"notes"} == {
-            "palace",
+        assert set(asked) - {"notes", "palaces"} == {
+            "topic" if here in TOPICS else "palace",
             "question",
             "about",
             "facts",
@@ -181,13 +210,16 @@ def test_only_these_palaces_take_the_new_prompt() -> None:
     for key in ("palace", "question", "about", "facts", "points", "main", "tone", "judgment", "why",
                 "when", "scene", "tip", "around", "notes", "draft", "problems", "summary", "sections",
                 "title", "paragraphs", "point_ids", "note_ids", "follow_ups"):  # fmt: skip
-        assert key in PROMPTS[essay.ESSAY], key
+        assert key in PROMPTS[essay.ESSAY] and key in PROMPTS[essay.TOPIC_ESSAY], key
+    whole = packs("cong_viec")[0]
+    assert prompt_of(whole, PLAIN) == prompt_of(whole, essay.ESSAY) == essay.TOPIC_ESSAY
+    assert all(key in PROMPTS[essay.TOPIC_ESSAY] for key in ("topic", "palaces"))
 
 
 # --- The check
 
 
-@pytest.mark.parametrize("here", DEEP)
+@pytest.mark.parametrize("here", ASKED)
 def test_an_essay_made_of_the_points_passes(here: str) -> None:
     for pack in packs(here):
         assert passed(pack)["version"] == 2
@@ -364,7 +396,7 @@ def strings(value: Any) -> Iterator[str]:
             yield from strings(item)
 
 
-@pytest.mark.parametrize("here", DEEP)
+@pytest.mark.parametrize("here", ASKED)
 def test_a_reader_gets_reasons_and_facts_and_no_source(here: str) -> None:
     for pack in packs(here):
         shown = reader_article(pack, passed(pack), ())
@@ -373,9 +405,10 @@ def test_a_reader_gets_reasons_and_facts_and_no_source(here: str) -> None:
             assert section["facts"]
         said = " ".join(strings(shown))
         assert SOURCE["title"] not in said and NOTE not in said
-        assert (shown["limits"] is not None) == (
-            here == "tat_ach" or shown["coverage"] == "partial"
-        )
+        if here not in TOPICS:
+            assert (shown["limits"] is not None) == (
+                here == "tat_ach" or shown["coverage"] == "partial"
+            )
 
 
 def test_a_part_goes_with_the_note_it_used() -> None:

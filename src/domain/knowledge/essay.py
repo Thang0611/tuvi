@@ -107,7 +107,8 @@ def given(pack: Mapping[str, Any]) -> frozenset[str]:
     texts += [point[part] for point in plan["points"] for part in ("judgment", "why", "when")]
     for other in plan["around"]:
         texts += [f"cung {other['name']}", *other["facts"], other["judgment"]]
-    return _named(tuple(texts)) | {f"cung {pack['palace']['name']}", "cung Mệnh", "Tử Vi"}
+    palaces = {f"cung {one['name']}" for one in (pack["palace"], *plan.get("palaces", ()))}
+    return _named(tuple(texts)) | palaces | {"cung Mệnh", "Tử Vi"}
 
 
 @lru_cache(maxsize=64)

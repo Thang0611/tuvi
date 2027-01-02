@@ -4,12 +4,12 @@ import json
 from typing import Any
 
 from src.adapters.writers import MODELS
-from src.application.essay import ESSAY, ESSAY_READER
+from src.application.essay import ESSAY, ESSAY_READER, TOPIC_ESSAY
 from tests.unit.test_profiles_db import AUTH
 from tests.unit.test_readings_db import AI, PALACE, SAMPLE, ReadingCase, checked
 from tests.unit.test_shop_api import PRODUCTS_PATH, SaleCase
 
-# A subject made of several palaces has no points of its own and keeps its article.
+# A subject that several palaces answer together.
 TOPIC = "cong_viec"
 
 
@@ -25,10 +25,9 @@ class EssayTest(ReadingCase):
     def test_an_essay_is_asked_for_written_and_read(self) -> None:
         client, profile = self.customer()
         found = places(self.desk(client, profile))
-        for here in ("quan_loc", "tat_ach"):
+        for here in ("quan_loc", "tat_ach", TOPIC):
             self.assertTrue(found[here]["enough"])
             self.assertIn(found[here]["coverage"], {"ready", "partial"})
-        self.assertIsNone(found[TOPIC].get("coverage"))
         asked = {here: self.ask(client, profile, here) for here in ("tat_ach", "quan_loc")}
         self.assertEqual(asked["tat_ach"]["sources"], [])
         self.assertTrue(asked["tat_ach"]["evidence"]["facts"])
@@ -62,10 +61,24 @@ class EssayTest(ReadingCase):
         client, profile = self.customer()
         self.admin.execute("UPDATE tuvi.kb_channel SET release_id=NULL")
         found = places(self.desk(client, profile))
-        self.assertTrue(found["tat_ach"]["enough"] and not found[TOPIC]["enough"])
+        self.assertTrue(found["tat_ach"]["enough"] and found[TOPIC]["enough"])
         ident = self.ask(client, profile, "tat_ach")["id"]
         self.assertEqual(self.work(), ["ready"])
         self.assertEqual(self.read(client, ident)["article"]["withdrawn"], 0)
+
+    def test_a_topic_is_an_essay_of_its_own(self) -> None:
+        client, profile = self.customer()
+        ident = self.ask(client, profile, TOPIC)["id"]
+        self.assertEqual(self.work(), ["ready"])
+        shown = self.read(client, ident)
+        self.assertEqual((shown["palace"], shown["palace_name"]), (TOPIC, "Công việc"))
+        self.assertEqual((shown["prompt"], shown["article"]["version"]), (TOPIC_ESSAY, 2))
+        # The facts shown beside it are of the three palaces that answer.
+        facts = " ".join(line["text"] for line in shown["evidence"]["facts"])
+        for name in ("Quan Lộc", "Mệnh", "Thiên Di"):
+            self.assertIn(f"Cung {name} ở", facts)
+        self.set(prompt="cung-2")
+        self.assertFalse(places(self.desk(client, profile))[TOPIC]["coverage"])
 
     def test_an_essay_that_stays_wrong_is_never_shown(self) -> None:
         client, profile = self.customer()

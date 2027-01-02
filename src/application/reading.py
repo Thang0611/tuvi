@@ -189,9 +189,10 @@ PROMPTS = {
     "chu-de-1": _TOPIC + _CLAIMS + _SUMMARY + _RULES,
     "hoi-1": _QUESTION + _CLAIMS + _ANSWER + _RULES,
     essay.ESSAY: essay.PROMPT,
+    essay.TOPIC_ESSAY: essay.TOPIC_PROMPT,
 }
-# The settings choose among the prompts for a palace. The other two follow from what is asked. An
-# essay needs points of its own, so the palaces without them stay with the prompt before it.
+# The settings choose among the prompts for a palace. The others follow from what is asked, and from
+# whether the pack carries the plan of an essay.
 PLAIN = "cung-2"
 PALACE_PROMPTS = (PLAIN, essay.ESSAY)
 TOPIC_PROMPT, QUESTION_PROMPT = "chu-de-1", "hoi-1"
@@ -492,9 +493,11 @@ def prompt_of(pack: Mapping[str, Any], palace: str) -> str:
     """The prompt for this pack. The settings choose the one for a palace."""
     if "question" in pack:
         return QUESTION_PROMPT
+    if "plan" in pack:
+        return essay.TOPIC_ESSAY if "topic" in pack else essay.ESSAY
     if "topic" in pack:
         return TOPIC_PROMPT
-    return essay.ESSAY if "plan" in pack else PLAIN if palace == essay.ESSAY else palace
+    return PLAIN if palace == essay.ESSAY else palace
 
 
 def fingerprint(pack: Mapping[str, Any], writer: Sequence[str], key: str) -> str:

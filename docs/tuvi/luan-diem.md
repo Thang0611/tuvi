@@ -62,7 +62,7 @@ API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, te
 
 ### Công tắc
 
-`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, cả 12 cung theo lối mới; ba chuyên đề vẫn viết theo lời nhắc riêng `chu-de-1`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
+`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, cả 12 cung theo lối mới và ba chuyên đề viết theo `chu-de-2`. Khi chọn `cung-2`, chuyên đề về lại `chu-de-1`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
 
 ## Đợt C
 
@@ -88,6 +88,18 @@ API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, te
 Trước đợt này bảy cung sau có 281 đến 413 ký tự. Nô Bộc và Tử Tức ở mức `partial`: sách chỉ nói Nô Bộc theo nhóm sao và nói Tử Tức theo số con, nên ý của từng chính tinh ở hai cung này dựa vào hiểu biết chung và trang ghi rõ như vậy.
 
 Mệnh, Phu Thê, Tài Bạch, Thiên Di và Tử Tức mỗi cung đã có một bài do AI thật viết trên lá số giả, giá 0,0044 đến 0,0070 USD. Năm cung Phụ Mẫu, Phúc Đức, Điền Trạch, Nô Bộc, Huynh Đệ mới qua máy viết giả lập, mỗi cung 40 lá số. Cung ngồi vào `DEEP` chỉ khi đã có đủ tệp riêng, 24 cặp sao và 16 đường nối.
+
+### Ba chuyên đề
+
+Mỗi chuyên đề lấy luận điểm từ ba cung, cung đầu là cung chính, và nhìn sang ba cung khác. Cách ghép nằm ở `src/application/topics.py` (`also`, `around`) và là lựa chọn của dự án, xem A04.
+
+| Chuyên đề | Ba cung cùng trả lời | Nhìn sang |
+|---|---|---|
+| Công việc | Quan Lộc, Mệnh, Thiên Di | Tài Bạch, Nô Bộc, Phu Thê |
+| Quan hệ | Phu Thê, Nô Bộc, Huynh Đệ | Mệnh, Phúc Đức, Thiên Di |
+| Quản lý tiền | Tài Bạch, Quan Lộc, Điền Trạch | Mệnh, Phúc Đức, Phu Thê |
+
+Gói có tối đa 4 ý của cung chính và 2 ý của mỗi cung kia, thêm `topic` và `plan.palaces` (`graded` là cung có sách đỡ). `limits` gọi tên cung nào mới dựa vào hiểu biết chung. Bảng bài luận có `coverage` cho cả chuyên đề, tính theo cung chính. Bài không cần kho sách và dùng chung bước đọc lại `soat-6`. Mới qua máy viết giả lập trên 40 lá số, chưa có bài do AI thật viết.
 
 ## Ranh giới của Tật Ách
 

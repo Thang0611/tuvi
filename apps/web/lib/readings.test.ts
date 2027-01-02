@@ -63,7 +63,7 @@ test("FR-31 says before a turn is spent that a palace has nothing about this per
   assert.match(ownText({...choice,own:3}),/^Trong 7 căn cứ có 3 điều riêng của bạn: phụ tinh, Tứ Hóa, .*giới tính\.$/);
   // An essay stands on the chart itself, whatever the library holds.
   assert.match(ownText({...choice,coverage:"ready"}),/trên lá số của bạn/);
-  assert.match(ownText({...choice,coverage:"partial"}),/Dữ kiện của cung đã đủ.*tính chung/);
+  assert.match(ownText({...choice,coverage:"partial"}),/Dữ kiện trên lá số đã đủ.*tính chung/);
 });
 
 test("FR-31 says how well an article would be founded",()=>{

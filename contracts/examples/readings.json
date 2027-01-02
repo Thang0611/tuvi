@@ -113,7 +113,8 @@
       "about": "Cách bạn làm việc, chỗ mạnh, chỗ dễ vướng và hoàn cảnh hợp với bạn.",
       "statements": 7,
       "own": 3,
-      "enough": true
+      "enough": true,
+      "coverage": null
     }
   ],
   "items": [

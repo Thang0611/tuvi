@@ -59,9 +59,9 @@ export type Reading=ReadingSummary & {profile_id:string;palace_name:string;simul
   question:string|null};
 export type Turns={per_day:number;left:number;next_at:string|null};
 type Choice<Id>={id:Id;name:string;statements:number;own:number;enough:boolean};
-/** coverage: how far an essay about this palace is founded, or null where none is written yet. */
+/** coverage: how far an essay about this is founded, or null where the way before is still in use. */
 export type PalaceChoice=Choice<PalaceId> & {coverage:Coverage|null};
-export type TopicChoice=Choice<TopicId> & {about:string};
+export type TopicChoice=Choice<TopicId> & {about:string;coverage:Coverage|null};
 /** Whether anything is taken in right now. The switch is only one reason for it. */
 export type Gate="on"|"off"|"budget";
 /** Null where nothing is sold. Otherwise a section has to be open before an article can be asked for. */
@@ -102,7 +102,7 @@ export const isTrade=one<BoardShop["mode"]>("open","paused");
 const isBoard=shape<ReadingBoard>({state:isGate,simulated:flag,consent:flag,turns:isTurns,
   shop:maybe(shape<BoardShop>({mode:isTrade,open:list(isSubject),balance:count})),
   palaces:list(shape<PalaceChoice>({...choice,id:one(...palaces),coverage:maybe(isCoverage)})),
-  topics:list(shape<TopicChoice>({...choice,id:one(...names(topicNames)),about:words})),
+  topics:list(shape<TopicChoice>({...choice,id:one(...names(topicNames)),about:words,coverage:maybe(isCoverage)})),
   items:list(shape<ReadingSummary>(summary))});
 
 /** Every statement an article may rest on: about the palace itself, then about those read along. */
@@ -188,7 +188,7 @@ export const palaceText=(item:PalaceChoice)=>`${item.name} (${amountText(item)})
 /** Said before a turn is spent: some choices have nothing that sets this person apart. */
 export const ownText=({statements,own,coverage}:Pick<PalaceChoice,"statements"|"own"> & {coverage?:Coverage|null})=>
   coverage==="ready"?"Bài dựa vào các sao, Tứ Hóa và những cung liên quan trên lá số của bạn."
-  :coverage?"Dữ kiện của cung đã đủ. Một phần lời giải nghĩa dựa trên tính chung của sao, bài sẽ ghi rõ điều đó."
+  :coverage?"Dữ kiện trên lá số đã đủ. Một phần lời giải nghĩa dựa trên tính chung của sao, bài sẽ ghi rõ điều đó."
   :own?`Trong ${statements} căn cứ có ${own} điều riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
   :"Chưa có căn cứ nào riêng cho bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
 export const isPending=(state:ReadingState)=>state==="queued" || state==="running";

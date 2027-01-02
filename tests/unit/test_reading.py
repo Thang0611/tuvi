@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from src.application.essay import ESSAY
+from src.application.essay import ESSAY, TOPIC_ESSAY
 from src.application.overview import overview
 from src.application.reading import (
     LEAST,
@@ -37,13 +37,14 @@ IDENT = "10000000-0000-4000-8000-000000000001"
 LIBRARY = Library([SOURCE], pack_units())
 KEY = "5" * 64
 # An essay has a pack of its own: see test_essay.py.
-ARTICLES = {name: text for name, text in PROMPTS.items() if name != ESSAY}
+ARTICLES = {name: text for name, text in PROMPTS.items() if name not in (ESSAY, TOPIC_ESSAY)}
 WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-5")
 # A changed prompt is another prompt. Give it a new name and pin that one as well.
 PINNED = {
     "cung-2": "6afd81e7c73365f85d34d4145ce00538fc7ef2ad39fbfe068158cb13fb33bdd0",
     "chu-de-1": "a9dbef53697bd59bc2e823928ea3e917c76aec5b2caddf3c8789efc56529919d",
     "luan-1": "25b3aa9fcb1980ad5fe0522627e0fc134fd22e74898e1e32ad703a959df7103d",
+    "chu-de-2": "7307f325df7874515ba69acdcbf7b19d02d4abf7db00324c7e7eac732365a85a",
     "hoi-1": "0d1d1504a648415bee942b72a9e119845c520f1ff547c22ded774244157f75ec",
 }
 

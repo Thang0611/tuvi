@@ -1,4 +1,5 @@
-"""An essay about one palace: its pack, what the two models are told, and what readers get.
+"""An essay about one palace, or about one subject that several palaces answer together: its pack,
+what the two models are told, and what readers get.
 
 The pack holds the points the chart satisfies, the facts behind them, and notes from the library.
 Both models see stars, palaces and light of this one chart, and neither a name nor a day of birth.
@@ -10,18 +11,22 @@ import json
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Any
 
+from src.application.topics import TOPICS, Topic
 from src.domain.knowledge.facts import Facts, Palace, slug
 from src.domain.knowledge.mentions import find, plain
 from src.domain.knowledge.names import STARS
 from src.domain.knowledge.tone import CUT
 from src.domain.knowledge.verify import Problem
-from src.domain.points import DEEP, POINTS_VERSION, Point, Reading, read
+from src.domain.points import POINTS_VERSION, Point, Reading, read
 
-ESSAY, ESSAY_READER = "luan-1", "soat-6"
+ESSAY, TOPIC_ESSAY, ESSAY_READER = "luan-1", "chu-de-2", "soat-6"
 # Points of one essay, and notes that come along.
 MOST_POINTS, LEAST_POINTS, MOST_NOTES = 7, 3, 8
+# Points of a subject: from its main palace, and from each of the others.
+MOST_MAIN, MOST_ALSO = 4, 2
 # What goes first when there are more points than an essay can carry.
 _WEIGHT = {"lead": 0, "pair": 0, "hoa": 1, "marker": 2, "link": 3, "group": 4}
+_MAIN = frozenset({"lead", "pair"})
 _BRIGHT = frozenset({"Miếu", "Vượng", "Đắc"})
 # The palaces an essay may look over to, and why an astrologer would.
 _AROUND = {
@@ -90,6 +95,8 @@ LIMITS = {
     "general": "Dữ kiện của cung đã đủ. Một phần lời giải nghĩa dựa trên tính chất chung của sao, "
     "chưa có căn cứ riêng cho cung này.",
     "tat_ach": "Cung này nói về sức chịu đựng và nếp sống, không thay cho khám chữa bệnh.",
+    "topic": "Dữ kiện trên lá số đã đủ. Phần lấy từ cung {palaces} dựa trên tính chất chung của sao, "
+    "chưa có căn cứ riêng cho cung ấy.",
 }
 
 
@@ -99,6 +106,14 @@ def limits(palace: str, coverage: str) -> str | None:
         LIMITS["general"] if coverage != "ready" else "",
         LIMITS["tat_ach"] if palace == "tat_ach" else "",
     ]
+    return " ".join(filter(None, told)) or None
+
+
+def _limits(pack: Mapping[str, Any]) -> str | None:
+    plan = pack["plan"]
+    loose = [one["name"] for one in plan.get("palaces", ()) if not one["graded"]]
+    told = [limits(pack["palace"]["id"], plan["coverage"])]
+    told += [LIMITS["topic"].format(palaces=" và ".join(loose))] if loose else []
     return " ".join(filter(None, told)) or None
 
 
@@ -116,8 +131,10 @@ def seats(facts: Facts, palace: Palace) -> list[str]:
 
 
 def coverage(chart: Mapping[str, Any], asked: str) -> str | None:
-    """How far an essay about this palace is covered, or None when there is none to write."""
-    return _covered(read(Facts(chart), asked)) if asked in DEEP else None
+    """How far an essay about this palace or topic is covered, or None when there is none to
+    write. A topic is as well covered as its main palace, and names the others that are less so."""
+    topic = TOPICS.get(asked)
+    return _covered(read(Facts(chart), topic.main if topic else asked))
 
 
 def _covered(reading: Reading) -> str | None:
@@ -127,25 +144,34 @@ def _covered(reading: Reading) -> str | None:
 def compose_essay(
     chart: Mapping[str, Any], asked: str, base: Mapping[str, Any] | None
 ) -> dict[str, Any] | None:
-    """Everything one essay rests on. base: what compose() of reading.py found in the library, which
-    may be nothing: the points stand without it."""
-    if asked not in DEEP:
-        return None
+    """Everything one essay rests on. asked: a palace or a topic. base: what compose() of reading.py
+    found in the library, which may be nothing: the points stand without it."""
+    topic = TOPICS.get(asked)
     facts = Facts(chart)
-    reading = read(facts, asked)
+    reading = read(facts, topic.main if topic else asked)
     covered = _covered(reading)
     if covered is None:
         return None
-    points = _weighed(reading.points)
     here = reading.palace
-    around = [_beside(facts, other, why) for other, why in _AROUND[asked]]
-    named = seats(facts, here)
+    others = [read(facts, other) for other, _ in topic.also] if topic else []
+    main = _weighed(reading.points, MOST_MAIN if topic else MOST_POINTS)
+    beside = [(one.palace, point) for one in others for point in _briefly(one.points)]
+    told_of = [*((here, point) for point in main), *beside]
+    points = [point for _, point in told_of]
+    around = [
+        _beside(facts, other, why) for other, why in (topic.around if topic else _AROUND[asked])
+    ]
+    named = [
+        ident
+        for palace in (here, *(one.palace for one in others))
+        for ident in seats(facts, palace)
+    ]
     told = dict.fromkeys([*named, *(ident for point in points for ident in point.facts)])
     plan = {
         "version": 2,
         "points_version": POINTS_VERSION,
-        "question": reading.question,
-        "about": reading.about,
+        "question": topic.question if topic else reading.question,
+        "about": topic.about if topic else reading.about,
         "coverage": covered,
         "points": [
             {
@@ -153,7 +179,8 @@ def compose_essay(
                 "key": point.key,
                 "title": point.title,
                 "tone": point.tone,
-                "lead": point.role in {"lead", "pair"},
+                # An essay speaks of every one of these. Another palace has at most one.
+                "lead": point.role in _MAIN,
                 "basis": point.basis,
                 "judgment": point.text,
                 "why": point.why,
@@ -162,20 +189,25 @@ def compose_essay(
                 "tip": point.tip,
                 "fact_ids": list(point.facts),
             }
-            for at, point in enumerate(points, 1)
+            | ({"palace": palace.name} if topic else {})
+            for at, (palace, point) in enumerate(told_of, 1)
         ],
         "seat_ids": named,
         "facts": {ident: facts.text(ident) for ident in told},
         "around": around,
     }
+    if topic:
+        plan["palaces"] = _joined(topic, here, others)
     plan["seats"] = _seated(facts, plan)
-    return {
+    places = [here.id, *(one.palace.id for one in others), *(one["id"] for one in around)]
+    about = {"topic": {"id": asked, "name": topic.name}} if topic else {}
+    return about | {
         "palace": {"id": here.id, "name": here.name},
         "chart_version_id": chart["chart_version_id"],
         "rules_version": chart["rules_version"],
         "knowledge_version": base["knowledge_version"] if base else POINTS_VERSION,
         "facts": plan["facts"],
-        "statements": _notes(base, [asked, *(one["id"] for one in around)]),
+        "statements": _notes(base, places),
         "plan": plan,
         "evidence": {
             "facts": [{"text": facts.text(ident), "facts": [ident]} for ident in named],
@@ -188,10 +220,28 @@ def compose_essay(
     }
 
 
-def _weighed(points: Sequence[Point]) -> list[Point]:
+def _weighed(points: Sequence[Point], most: int) -> list[Point]:
     """The weightiest, in the order in which they are read."""
-    kept = sorted(range(len(points)), key=lambda at: (_WEIGHT[points[at].role], at))[:MOST_POINTS]
+    kept = sorted(range(len(points)), key=lambda at: (_WEIGHT[points[at].role], at))[:most]
     return [points[at] for at in sorted(kept)]
+
+
+def _briefly(points: Sequence[Point]) -> list[Point]:
+    """What another palace mainly says, then what weighs most besides."""
+    first = next((point for point in points if point.role in _MAIN), None)
+    others = [point for point in points if point.role not in _MAIN]
+    return [*([first] if first else []), *_weighed(others, MOST_ALSO)][:MOST_ALSO]
+
+
+def _joined(topic: Topic, here: Palace, others: Sequence[Reading]) -> list[dict[str, Any]]:
+    """The palaces that answer together, the main one first, each with its share of the answer."""
+    whys = (topic.part, *(why for _, why in topic.also))
+    palaces = (here, *(one.palace for one in others))
+    graded = (True, *(one.coverage == "ready" for one in others))
+    return [
+        {"id": palace.id, "name": palace.name, "why": why, "graded": good}
+        for palace, why, good in zip(palaces, whys, graded, strict=True)
+    ]
 
 
 def _beside(facts: Facts, other: str, why: str) -> dict[str, Any]:
@@ -239,14 +289,32 @@ def _notes(base: Mapping[str, Any] | None, places: Sequence[str]) -> list[dict[s
 
 # --- What the writer is told. Never changed under its name.
 
-PROMPT = """\
-Bạn là người luận giải Tử Vi giàu kinh nghiệm. Bạn viết một bài luận riêng cho một người, về một cung \
+_WRITER = (
+    "Bạn là người luận giải Tử Vi giàu kinh nghiệm. Bạn viết một bài luận riêng cho một người, về "
+)
+_ABOUT_PALACE = """\
+một cung \
 trong lá số của chính họ. Người đọc không biết Tử Vi. Đọc xong họ phải thấy đúng là mình, hiểu vì sao \
 lại như thế, và biết nên làm gì.
 
 Bạn nhận một đối tượng JSON:
 - palace, question, about: cung đang luận, câu hỏi bài phải trả lời, cung này nói về chuyện gì.
 - facts: dữ kiện của cung trên lá số. Máy đã tính, coi là đúng.
+"""
+_ABOUT_TOPIC = """\
+một chuyện trong \
+đời họ, nhìn từ ba cung trên lá số của chính họ. Người đọc không biết Tử Vi. Đọc xong họ phải thấy đúng \
+là mình, hiểu vì sao lại như thế, và biết nên làm gì.
+
+Bạn nhận một đối tượng JSON:
+- topic, question, about: chuyện đang luận, câu hỏi bài phải trả lời, chuyện ấy gồm những gì.
+- palaces: ba cung cùng trả lời câu hỏi, cung đầu là cung chính, why là phần việc của mỗi cung. Ba cung \
+không phải ba bài: cung chính cho biết chuyện vốn ra sao, hai cung kia làm nó mạnh lên, hụt đi hay rẽ \
+sang hướng khác.
+- facts: dữ kiện của ba cung trên lá số. Máy đã tính, coi là đúng.
+- Mỗi luận điểm trong points có thêm palace là cung sinh ra ý ấy.
+"""
+_GIVEN = """\
 - points: các luận điểm khớp với lá số này. main true là ý chính. tone "sang" là nét thuận, "toi" là \
 nét vướng. judgment là nhận định, why là lý do, when là lúc nào nặng lên hay nhẹ đi, scene là một cảnh \
 minh họa, tip là việc nên làm, facts là dữ kiện sinh ra ý ấy.
@@ -270,9 +338,17 @@ Bài gồm:
 luận của phần. paragraphs có 2 hoặc 3 đoạn, mỗi đoạn 250 đến 650 ký tự. Cả phần đi thành mạch: nhận định, lý do từ sao trên lá số, một cảnh \
 đời cụ thể, khi nào thì khác đi. point_ids là các luận điểm phần ấy dùng. note_ids là các ghi chép đã \
 dùng, không dùng thì để mảng trống.
-- Ý nào có main true cũng phải có mặt trong một phần. Có một phần nối sang ít nhất một cung trong \
+- Ý nào có main true cũng phải có mặt trong một phần. """
+_JOIN_PALACE = """\
+Có một phần nối sang ít nhất một cung trong \
 around: chuyện này kéo theo tiền bạc, người thân hay chỗ dựa bên trong ra sao, hai bên đỡ nhau hay \
-cản nhau ở chỗ nào. Phần cuối nói việc nên làm: hai hay ba việc nhỏ, làm được ngay, mỗi việc gỡ đúng một chỗ vướng đã nêu ở trên.
+cản nhau ở chỗ nào. """
+_JOIN_TOPIC = """\
+Đừng chia bài theo từng cung. Ít nhất hai phần phải đặt ý của hai cung khác nhau cạnh nhau, và nói \
+chúng đỡ nhau hay cản nhau ở chỗ nào trong chuyện đang luận. Cung trong around chỉ nhắc khi nó làm rõ \
+câu trả lời. """
+_HOW = """\
+Phần cuối nói việc nên làm: hai hay ba việc nhỏ, làm được ngay, mỗi việc gỡ đúng một chỗ vướng đã nêu ở trên.
 - follow_ups: 2 hoặc 3 câu hỏi người đọc có thể muốn hỏi tiếp về chính họ, xưng "tôi", kết thúc bằng \
 dấu hỏi.
 
@@ -302,17 +378,28 @@ tay, ly hôn, chết chóc, trắng tay, kể cả để khuyên tránh.
 6. Độ sáng và vị trí của sao nói đúng như facts và around. "Kém sáng", "mờ" chỉ dùng cho sao hãm địa.
 7. Mỗi đoạn là một chuỗi chữ tiếng Việt trên một dòng, không ký hiệu định dạng.
 """
+PROMPT = _WRITER + _ABOUT_PALACE + _GIVEN + _JOIN_PALACE + _HOW
+TOPIC_PROMPT = _WRITER + _ABOUT_TOPIC + _GIVEN + _JOIN_TOPIC + _HOW
 
 
 def message(pack: Mapping[str, Any], draft: str | None, problems: Iterable[Problem]) -> str:
     plan = pack["plan"]
-    asked: dict[str, Any] = {
-        "palace": pack["palace"]["name"],
+    joined = plan.get("palaces")
+    subject = (
+        {
+            "topic": pack["topic"]["name"],
+            "palaces": [{"palace": one["name"], "why": one["why"]} for one in joined],
+        }
+        if joined
+        else {"palace": pack["palace"]["name"]}
+    )
+    asked: dict[str, Any] = subject | {
         "question": plan["question"],
         "about": plan["about"],
         "facts": [plan["facts"][ident] for ident in plan["seat_ids"]],
         "points": [
             {"id": point["id"], "main": point["lead"]}
+            | ({"palace": point["palace"]} if joined else {})
             | {
                 name: point[name]
                 for name in ("tone", "title", "judgment", "why", "when", "scene", "tip")
@@ -329,7 +416,7 @@ def message(pack: Mapping[str, Any], draft: str | None, problems: Iterable[Probl
     }
     if pack["statements"]:
         names = {pack["palace"]["id"]: pack["palace"]["name"]}
-        names |= {one["id"]: one["name"] for one in plan["around"]}
+        names |= {one["id"]: one["name"] for one in (*(joined or ()), *plan["around"])}
         asked["notes"] = [
             {"id": item["id"], "palace": names[item["palace"]], "text": item["quote"]}
             for item in pack["statements"]
@@ -413,8 +500,8 @@ def questions(
         "points": {
             point["id"]: {
                 name: point[name]
-                for name in ("tone", "judgment", "why", "when", "tip")
-                if point[name]
+                for name in ("palace", "tone", "judgment", "why", "when", "tip")
+                if point.get(name)
             }
             for point in plan["points"]
         },
@@ -481,7 +568,7 @@ def reader_essay(
         "sections": kept,
         "follow_ups": article["follow_ups"],
         "coverage": plan["coverage"],
-        "limits": limits(pack["palace"]["id"], plan["coverage"]),
+        "limits": _limits(pack),
         "points_version": plan["points_version"],
         "withdrawn": len(article["sections"]) - len(kept),
     }

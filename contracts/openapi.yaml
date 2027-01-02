@@ -7927,12 +7927,12 @@ components:
               enough:
                 type: boolean
         topics:
-          description: Các chuyên đề mà sách đang dùng dặn cách ghép cung. Trống khi sách không dặn.
+          description: Ba chuyên đề. Ở lối viết cũ, chuyên đề mà sách đang dùng không dặn cách ghép cung thì enough là false.
           type: array
           maxItems: 3
           items:
             type: object
-            required: [id, name, about, statements, own, enough]
+            required: [id, name, about, statements, own, enough, coverage]
             additionalProperties: false
             properties:
               id:
@@ -7949,6 +7949,10 @@ components:
                 minimum: 0
               enough:
                 type: boolean
+              coverage:
+                description: Căn cứ của bài luận bản 2, tính theo cung chính. Null khi chuyên đề viết theo lối cũ.
+                type: [string, 'null']
+                enum: [ready, partial, null]
         items:
           type: array
           maxItems: 50

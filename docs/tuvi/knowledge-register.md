@@ -152,7 +152,7 @@ Mỗi câu luận giải phải trỏ về một đoạn sách có quyền sử 
 | A01 | Sáu tệp PDF hiện có trong thư mục tài liệu là giáo trình Khâm Thiên Tứ Hóa và Đẩu số tinh thành. Chủ dự án quyết định ngày 30/12/2026 không dùng làm nguồn cho bảng luật | Sách thay thế do chủ dự án chọn |
 | A02 | Đã nhập đủ mười hai cung của một cuốn sách, chưa đoạn nào được xác minh chuyên môn. Bài luận và lời đáp đã thử với mô hình thật trên lá số giả. Bộ câu hỏi QA-03 ở `tests/ai/inputs.json` do AI viết, giám khảo cũng là AI | Người am hiểu Tử Vi đọc và chấm một phần các bài |
 | A03 | Tám quan hệ "xem cung này phải xem cả cung kia" đều có lời dặn nguyên văn của sách kèm trang (52, 168, 181, 190, 198, 208, 217, 235). Sách không dặn cho Phụ Mẫu, Phúc Đức, Điền Trạch, Thiên Di, nên bốn cung ấy xem một mình | Nguồn thứ hai có cùng lời dặn |
-| A04 | Ba chuyên đề lấy Quan Lộc, Phu Thê, Tài Bạch làm cung gốc cho công việc, quan hệ, quản lý tiền. Đây là cách hiểu của dự án: sách chỉ dặn xem cung nào cùng cung nào, không gọi tên chuyên đề | Chủ dự án hoặc nguồn chuẩn xác nhận |
+| A04 | Ba chuyên đề lấy Quan Lộc, Phu Thê, Tài Bạch làm cung gốc cho công việc, quan hệ, quản lý tiền. Đây là cách hiểu của dự án: sách chỉ dặn xem cung nào cùng cung nào, không gọi tên chuyên đề. Lối viết `chu-de-2` ghép thêm Mệnh, Thiên Di cho công việc; Nô Bộc, Huynh Đệ cho quan hệ; Quan Lộc, Điền Trạch cho tiền, cũng là lựa chọn của dự án | Chủ dự án hoặc nguồn chuẩn xác nhận |
 
 ## LD · Lớp luận điểm
 

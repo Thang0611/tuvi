@@ -1,8 +1,8 @@
-"""Subjects that no single palace answers, such as work: one main palace, and those the book says to
-weigh together with it.
+"""Subjects that no single palace answers, such as work: one main palace, and those weighed with it.
 
-Which palaces those are is written in the pack, with the page. This file only says what a subject is
-called and which statements of the other palaces speak of it.
+An essay takes its points from `main` and `also`, and looks over to `around`: the project's own
+choice. An article in the way before takes the palaces a book joins, written in its pack with the
+page, and of their statements those that speak of the subject (`words`).
 """
 
 import re
@@ -15,6 +15,13 @@ class Topic(NamedTuple):
     about: str
     main: str
     words: re.Pattern[str]
+    # What an essay has to answer.
+    question: str
+    # Palaces that answer together with the main one, and palaces to look over to, each with what it
+    # has to do with the subject.
+    part: str
+    also: tuple[tuple[str, str], ...]
+    around: tuple[tuple[str, str], ...]
 
     def speaks(self, quote: str) -> bool:
         """Whether a statement is about this subject. The part before the colon names its stars,
@@ -40,6 +47,17 @@ TOPICS = {
             "khéo (?:léo|tay)|tài (?:giỏi|năng|tổ chức)|đảm đang|siêng năng|cần cù|cẩn thận|"
             "quyết đoán|quả quyết"
         ),
+        "Bạn làm việc theo lối nào, mạnh ở đâu, dễ vướng ở đâu, và hợp với hoàn cảnh nào?",
+        "việc làm và cách làm việc",
+        (
+            ("menh", "con người mang vào công việc"),
+            ("thien_di", "khi ra ngoài, gặp người và gặp cơ hội"),
+        ),
+        (
+            ("tai_bach", "đồng tiền việc ấy mang về"),
+            ("no_boc", "đồng nghiệp và người giúp"),
+            ("phu_the", "người đi cùng, đứng đối diện công việc"),
+        ),
     ),
     "quan_he": Topic(
         "Quan hệ",
@@ -52,6 +70,17 @@ TOPICS = {
             "họ hàng|yêu|kính (?:trọng|nể|mến)|nể|ghen(?: tuông)?|nhân (?:hậu|từ|đức)|trung (?:hậu|"
             "thành|tín)|khoan hòa|nóng nảy|hiền (?:lành|hòa|hậu)|ôn hòa|vui vẻ|thẳng thắn|cương trực"
         ),
+        "Bạn gần người khác theo lối nào, hợp với ai, và chỗ nào dễ hiểu lầm nhau?",
+        "chuyện đôi lứa",
+        (
+            ("no_boc", "bạn bè, người cộng tác và người giúp"),
+            ("huynh_de", "người cùng lứa trong nhà, nơi tập chia sẻ và nhường nhau"),
+        ),
+        (
+            ("menh", "con người của bạn"),
+            ("phuc_duc", "chỗ dựa bên trong"),
+            ("thien_di", "con người bạn khi ra ngoài"),
+        ),
     ),
     "quan_ly_tien": Topic(
         "Quản lý tiền",
@@ -63,6 +92,17 @@ TOPICS = {
             "buôn bán|kinh doanh|doanh thương|nhà đất|điền sản|tiêu (?:pha|dùng|xài|tiền)|"
             "hao (?:tán|hụt|tốn)|phá tán|tán tài|tụ (?:tài|tán)|tiết kiệm|cần kiệm|hoang phí|"
             "phú quý|giữ của|keo kiệt|rộng rãi"
+        ),
+        "Tiền đến với bạn bằng lối nào, ở lại được không, và hay đi mất ở chỗ nào?",
+        "cách kiếm và tiêu",
+        (
+            ("quan_loc", "công việc, nơi đồng tiền đi vào"),
+            ("dien_trach", "chỗ ở và nếp nhà, nơi của cải đọng lại"),
+        ),
+        (
+            ("menh", "con người của bạn"),
+            ("phuc_duc", "chỗ dựa bên trong, đứng đối diện chuyện tiền"),
+            ("phu_the", "người cùng tiêu, cùng giữ"),
         ),
     ),
 }
