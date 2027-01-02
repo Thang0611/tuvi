@@ -32,11 +32,53 @@
 .chart-tabs button[aria-pressed=true] { color: var(--jade); box-shadow: inset 0 -3px var(--teal) }
 .chart-tabs button:hover { color: var(--jade) }
 .chart-tabs button:focus-visible { outline-offset: -3px }
-/* On a small screen the parts are a strip to push sideways. The next one always shows a little, so the strip reads as longer. */
+/* A small screen shows four parts side by side. The other three stand in a row under the part they belong to. */
 @media (max-width: 47.99rem) {
-  .chart-tabs { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 48px }
-  .chart-tabs button { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 2px; min-width: 56px; min-height: 60px; padding: 6px 5px; font-size: .86rem }
+  /* Counted in letters, so with very large ones there are two to a row and no word is broken. */
+  .chart-tabs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,4.2rem),1fr)); gap: 0; margin-block: 4px 12px }
+  .chart-tabs button { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 6px 2px; font-size: .9rem; line-height: 1.25; text-align: center }
+  .chart-tabs :is([data-tab=year],[data-tab=pillars],[data-tab=chat]) { display: none }
+  .chart-tabs button[data-holds] { color: var(--jade); box-shadow: inset 0 -3px var(--teal) }
+  .chart-parts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,5rem),1fr)); margin-block: 12px; padding: 3px; border: 1px solid var(--hairline); border-radius: 10px }
+  .chart-parts button { min-height: 44px; padding: 4px; border-radius: 7px; color: var(--teal); font-weight: 600; line-height: 1.25 }
+  .chart-parts button[aria-pressed=true] { background: #e0ece7; color: var(--jade) }
+  /* Who it is for, the way to change that and the way to keep it, in one low row. */
+  .chart-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px }
+  .chart-heading, .chart-heading > :first-child, .chart-top .account-inline, .chart-top .account-inline > .account-actions { display: contents }
+  .chart-heading h1 { flex: 1 0 auto; max-width: 100%; font-size: 1.35rem; line-height: 1.25 }
+  .chart-heading p { order: 1; flex-basis: 100%; font-size: .94rem; line-height: 1.4 }
+  .chart-top .account-actions > p { display: none }
+  .chart-top .account-actions > button { margin: 0; padding: 8px 14px; min-height: 44px }
+  .chart-top .account-inline > :not(.account-actions) { order: 2; flex: 1 1 100%; min-width: 0; margin-top: 8px }
+  [data-chart] { margin-block: 8px 24px }
+  /* The board comes before what there is to say about it. */
+  [data-pane=chart]:not([hidden]) { display: flex; flex-direction: column }
+  [data-pane=chart] > :is(.chart-notice,.chart-help) { order: 1 }
+  [data-pane=chart] > .chart-version { order: 2 }
+  [data-chart] .chart-periods { margin-block: 0 8px; padding: 0; border: 0; background: none }
+  .chart-period-controls { justify-content: space-between; gap: 0 8px }
+  .chart-period-layers:not([data-open]), .chart-period-year button { display: none }
+  .chart-period-layers { flex-basis: 100% }
+  .chart-periods [data-layers] { padding-inline: 0 }
+  [data-period-status]:not([data-busy]) { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+  [data-chart] .chart-tools { margin-block: 0 8px }
+  .chart-tools .modes { flex: 1; gap: 6px }
+  .chart-tools .modes button { flex: 1 1 auto; padding: 4px 6px; line-height: 1.25 }
+  .more-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: 8px; margin-bottom: 20px }
+  .more-links .plain { justify-content: flex-start; min-height: 52px; padding: 8px 12px; border: 1px solid var(--hairline); background: #fffefa; text-align: left }
 }
+/* The tray: as wide as the page, standing on its lower edge. */
+.chart-sheet { width: 100%; max-width: 40rem; max-height: 88vh; max-height: 88dvh; margin: auto auto 0; padding: 0; border-radius: 18px 18px 0 0; overflow: hidden }
+.chart-sheet[open] { display: flex; flex-direction: column }
+html:has(.chart-sheet[open]) { overflow: hidden }
+.sheet-body { flex: 1; min-height: 0; padding: 16px 16px 20px; overflow-y: auto; overscroll-behavior: contain }
+.sheet-body h2 { padding-right: 96px; color: var(--teal) }
+.sheet-body h2:focus { outline: none }
+.sheet-close { position: absolute; top: 8px; right: 8px; z-index: 1; background: #fffefa }
+.sheet-body > [data-chart-detail] { padding: 0; border: 0 }
+.sheet-body > .heaven { margin-top: 16px; border-radius: 10px; font-size: .94rem }
+.sheet-foot { padding: 10px 16px max(10px,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fffefa }
+.chart-sheet .sheet-foot .primary { margin: 0 }
 /* Each part starts under the tabs. The line above it is theirs. */
 [data-pane] > .overview:first-child, [data-pane] > .tool:first-child { margin-top: 0; padding-top: 0; border-top: 0 }
 .chart-actions .plain { max-width: 100% }
@@ -101,6 +143,21 @@
   font-size: .78rem; line-height: 1.35
 }
 [data-zoomed=true] [data-chart-view=grid] { min-width: max(60rem,135%); font-size: 1.02rem }
+/* The whole board in the width there is. Its type grows with the reader's own, up to where a word still fits its palace. */
+.chart-viewport:has([data-chart-view=fit]) { container-type: inline-size; max-width: 34rem; border-radius: 8px }
+[data-chart-view=fit] { grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(4,minmax(auto,1fr)); min-inline-size: 0; font-size: min(.75rem,5.6cqi); line-height: 1.25 }
+.chart-layout:has([data-chart-view=fit]) { gap: 12px }
+[data-chart][data-chart] [data-chart-view=fit] [data-palace] { gap: 1px; min-height: max(6.5em,44px); padding: 4px; line-height: 1.25 }
+.fit-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 3px; color: var(--cell-muted); font-size: .94em; font-weight: 600 }
+.fit-top > :first-child { margin-right: auto }
+.fit-mark { padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; color: var(--cell-bad); font-size: .86em }
+[data-chart-view=fit] strong { font-size: 1.16em; line-height: 1.2 }
+.fit-star { color: var(--cell-ink); font-weight: 600 }
+.fit-middle { grid-area: 2/2/4/4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 8px; background: var(--jade) radial-gradient(circle at 50% 40%,#20706c,transparent 72%); text-align: center }
+.fit-middle p { display: grid; margin: 0; color: #fffefa; font-size: 1.16em; font-weight: 600 }
+.fit-middle b { color: var(--gold); font: bold 1.7em/1.15 var(--serif) }
+.fit-middle button { min-height: 44px; padding: 4px 12px; border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); font-size: 1.16em; font-weight: 600 }
+[data-chart] .fit-note { margin: 0; font-size: .96rem }
 
 .heaven {
   background: var(--jade); color: #fffefa; padding: 24px 20px;
@@ -260,10 +317,9 @@
 }
 @media (max-width: 30rem) {
   .chart-actions { gap: 4px 8px }
-  .chart-tools { margin-block: 16px 8px }
   .chart-heading { gap: 0 }
   .chart-heading .plain:first-child { padding-inline: 0 }
   .heaven { padding-inline: 16px }
-  [data-chart-view=list] .heaven dl { grid-template-columns: minmax(0,1fr) }
-  [data-chart-view=list] .heaven dl.heaven-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  :is([data-chart-view=list],.sheet-body) .heaven dl { grid-template-columns: minmax(0,1fr) }
+  :is([data-chart-view=list],.sheet-body) .heaven dl.heaven-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }

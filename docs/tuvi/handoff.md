@@ -604,3 +604,10 @@ S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so ha
 - Câu hỏi ở trang chủ và liên kết `/?cung=<mã cung>#birth` mở thẳng cung trả lời sau khi lập lá số.
 - Không migration. Quay lại: `cap-nhat.sh lui`.
 - Chưa làm: đo số người đọc tiếp từ mẫu, bài AI cho năm xem. Chưa có người am hiểu đọc các lời mới.
+
+**Giao diện điện thoại M1 đến M4, phiên chính, 02/01/2027:** nhánh `work/mobile` từ `ded70f4`, đúng bản production đang chạy. Chủ dự án giao kế hoạch bốn đợt: M1 form và bàn số, M2 nạp và mua theo đúng điểm vào, M3 QR và quay về đúng bài, M4 đọc đúng cung, năm xem, Bát Tự và PDF. Một người ghi: phiên chính giữ các tệp dưới đây, không chia cho ai khác.
+
+- M1: `birth-form.tsx`, `home.css`, `page.tsx`, `chart-reader.tsx`, `chart-sheet.tsx` mới, `chart-map.tsx`, `chart-map.css`, `chart.css`, `account-panel.tsx`, `account.css`, `lib/chart-board.tsx`, `tests/integration/{chart,preview,period,reading,tickets}-browser.cjs`.
+- M2 và M3: `shop-*.tsx`, `shop.css`, `loaded.tsx`, `lib/shop.ts`, `tests/integration/shop-browser.cjs`.
+- M4: `account-access.tsx`, `account-profiles.tsx`, `reading-teaser.tsx`, `profile-reading.tsx`, `chart-panes.tsx`, `chart-overview.css`, `report-page.tsx`.
+- Không đổi API, không migration. Cần trường mới thì dừng lại chốt OpenAPI trước.

@@ -19,9 +19,9 @@ export type Opened={palace:PalaceId;from:"map"|"chart";turn:number};
  * It loads by itself, so a failure here never touches the chart. The open palace is kept by the page around it, because
  * the chart can open one as well.
  */
-export function ChartMap({chart,profile,opened,open,toChart,toReading,toYear,toPillars,back}:{
+export function ChartMap({chart,profile,opened,open,toChart,toBoard,toReading,toYear,toPillars,back}:{
   chart:Chart;profile:string|null;opened:Opened|null;open:(palace:PalaceId|null)=>void;
-  toChart:(palace:PalaceId)=>void;toReading:()=>void;toYear?:()=>void;toPillars?:()=>void;back:()=>void;
+  toChart:(palace:PalaceId)=>void;toBoard:()=>void;toReading:()=>void;toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const [result,setResult]=useState<MapResult|null>(null);
   const [attempt,setAttempt]=useState(0);
@@ -47,15 +47,17 @@ export function ChartMap({chart,profile,opened,open,toChart,toReading,toYear,toP
       }}>Thử lại bản đồ</button>}
     </div>}
     {result?.status==="ready" && <Drawn chart={chart} map={result.map} opened={opened} open={open} toChart={toChart}
-      toReading={toReading} toYear={toYear} toPillars={toPillars} back={back}/>}
+      toBoard={toBoard} toReading={toReading} toYear={toYear} toPillars={toPillars} back={back}/>}
   </section>;
 }
 
-function Drawn({chart,map,opened,open,toChart,toReading,toYear,toPillars,back}:{
-  chart:Chart;map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toReading:()=>void;
+function Drawn({chart,map,opened,open,toChart,toBoard,toReading,toYear,toPillars,back}:{
+  chart:Chart;map:MapData;opened:Opened|null;open:(palace:PalaceId|null)=>void;toChart:(palace:PalaceId)=>void;toBoard:()=>void;toReading:()=>void;
   toYear?:()=>void;toPillars?:()=>void;back:()=>void;
 }) {
   const title=useRef<HTMLHeadingElement>(null);
+  // A small screen starts with one thing that stands out, and that one cut short.
+  const [all,setAll]=useState(false);
   const turn=opened?.turn;
   useEffect(()=>{
     // Nobody asked for the palace that stands open at first.
@@ -66,21 +68,29 @@ function Drawn({chart,map,opened,open,toChart,toReading,toYear,toPillars,back}:{
   const {can_chi,nap_am,cuc}=chart.heaven;
 
   return <>
-    <ol className="map-highlights" aria-label="Điều nổi bật trong lá số của bạn">
+    <ol className="map-highlights" data-all={all?"":undefined} aria-label="Điều nổi bật trong lá số của bạn">
       {map.highlights.map(item=><li key={item.palace+item.title} data-map-highlight={item.palace}>
         <p className="map-about">{item.name} · {palaceWords[item.palace].about}</p>
-        <h3>{item.title}</h3>
+        <h3 tabIndex={-1}>{item.title}</h3>
         <p>{item.text}</p>
         <button type="button" className="plain" onClick={()=>open(item.palace)}>Đọc cung {item.name}<Icon name="arrow"/></button>
       </li>)}
     </ol>
-    <h3 className="map-heading">Mười hai cung của bạn</h3>
+    {map.highlights.length>1 && !all && <button type="button" className="plain map-more small-only" data-map-more="" onClick={()=>{
+      setAll(true);
+      // The button goes away, so the keyboard goes to the first one that was out of sight.
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>(".map-highlights > :nth-child(2) h3")?.focus());
+    }}>Xem đủ {map.highlights.length} điều nổi bật</button>}
+    <div className="map-index">
+      <h3 className="map-heading">Mười hai cung của bạn</h3>
+      <button type="button" className="plain small-only" data-map-board="" onClick={toBoard}><Icon name="board"/>Xem bàn số 12 cung</button>
+    </div>
     <ul className="map-palaces">
       <li className="map-middle"><strong>{can_chi}</strong><span>{nap_am}</span><span>{cuc}</span></li>
       {map.palaces.map((palace,at)=>{
         const here=opened?.palace===palace.id,next=map.palaces[(at+1)%map.palaces.length]!;
         const [column,row]=placeOf(chart.palaces.find(item=>item.id===palace.id)?.branch??"")??[];
-        return <li key={palace.id} data-map-palace={palace.id}>
+        return <li key={palace.id} data-map-palace={palace.id} data-open={here?"":undefined}>
           <button type="button" aria-expanded={here} aria-controls={here?"map-open":undefined}
             style={{"--column":column,"--row":row} as React.CSSProperties}
             onClick={()=>open(here && !isWide()?null:palace.id)}>

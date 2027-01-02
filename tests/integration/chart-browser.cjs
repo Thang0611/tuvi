@@ -28,7 +28,7 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
       await page.locator('.birth-more summary').press('Enter');
       await page.locator('#nickname').fill('qa-export-private');
     }
-    await button('Lập lá số').click();
+    await button('Kiểm tra ngày giờ sinh').click();
     await title('Xác nhận thông tin');
     await open.waitFor();
     assert.deepEqual(await guestCookies(),['/v1/charts']);
@@ -146,7 +146,11 @@ module.exports = async ({page,phase,origin,snap,button,title,errors}) => {
     await snap('chart-list');
     await reader.locator('[data-close-detail]').press('Enter');
     assert(await palace(body.id).evaluate(el=>document.activeElement===el));
+    await require('./fit-board.cjs')({page,reader,facts,snap});
+    await page.setViewportSize({width:360,height:844});
+    await reader.locator('[data-view="list"]').click();
     if (phase === 'chart-period-reader') {
+      await reader.locator('[data-layers]').click();
       await require('./period-browser.cjs')({page, snap, button, response, facts});
     }
     assert.equal(page.url(),origin+'/');

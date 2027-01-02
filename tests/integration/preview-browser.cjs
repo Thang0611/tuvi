@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 
 module.exports = async function preview({page,phase,origin,snap,button,title,errors}) {
   const field = id => page.locator('#'+id);
-  const submit = button('Lập lá số');
+  const submit = button('Kiểm tra ngày giờ sinh');
   const alert = page.locator('#birth [role=alert]');
   const endpoint = origin+'/v1/charts/preview';
   const edit = async () => {
@@ -18,6 +18,15 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
       if(request.method()!=='GET' && ![endpoint,endpoint+'/delete'].includes(url)) errors.push('unexpected write');
     });
     await page.goto(origin);
+    // On a telephone the whole form, its button with it, stands on the first screen.
+    for (const [width,height] of [[360,800],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await page.locator('#birth button[type=submit]:enabled').waitFor();
+      const box = await submit.boundingBox();
+      assert(box.y > 0 && box.y + box.height <= height,`${width}: ${JSON.stringify(box)}`);
+      assert(box.height >= 44);
+    }
+    await page.setViewportSize({width:1440,height:960});
     await field('calendar').focus();
     await page.keyboard.press('Tab');
     assert(await field('day').evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle!=='none'));
@@ -58,7 +67,8 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     for(const [id,value] of Object.entries({day:'05',month:'02',year:'2000'}))
       await other.locator('#'+id).fill(value);
     await other.locator('#sex').selectOption('male');
-    await other.locator('#kind').selectOption('branch');
+    await other.locator('[data-hour=branch]').click();
+    await other.locator('#branch:focus').waitFor();
     // A late Tý hour is accepted. The entered day is shown unchanged with a notice.
     await other.locator('#branch').selectOption('ty_late');
     await other.locator('#birth button[type=submit]').click();
@@ -77,18 +87,18 @@ module.exports = async function preview({page,phase,origin,snap,button,title,err
     await edit();
     assert.equal(await field('nickname').inputValue(),'qa-private-marker');
     for(const key of ['work','relationship']) await field(key).selectOption('');
-    await field('calendar').selectOption('lunar');
+    await page.getByLabel('Âm lịch',{exact:true}).check({force:true});
     await field('month').fill('2');
     await field('day').fill('1');
     await field('leap').check();
     await field('local').fill('01:00');
-    await field('kind').selectOption('estimated');
+    await field('estimated').check();
     await submit.click();
     await title('Xác nhận thông tin');
     assert.equal(await field('solar-date').innerText(),'22/03/2023');
     assert.match(await field('hour-branch').innerText(),/Sửu/);
     await edit();
-    await field('kind').selectOption('unknown');
+    await page.locator('[data-hour=unknown]').click();
     let release;
     const hold = new Promise(resolve=>{ release=resolve; });
     await page.route(endpoint,async route=>{ await hold; await route.continue(); },{times:1});

@@ -22,7 +22,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
   async function guestChart() {
     await page.goto(origin);
     await button('Điền ví dụ').press('Enter');
-    await button('Lập lá số').press('Enter');
+    await button('Kiểm tra ngày giờ sinh').press('Enter');
     await button('Mở lá số').press('Enter');
     await page.locator('[data-chart]').waitFor();
     assert.equal(await page.locator('[data-chart] [data-palace]').count(),12);

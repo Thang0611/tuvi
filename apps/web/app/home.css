@@ -30,38 +30,68 @@
 #birth .birth-first { margin: 0 0 4px; padding: 10px 14px; border-left: 3px solid #b08a45; background: #f3efe2; color: var(--ink) }
 #birth h2:not(:first-child) { padding-top: 24px; margin-top: 24px; border-top: 1px solid var(--line) }
 #birth p { margin: 8px 0 0 }
-#birth input:not([type=checkbox]), #birth select {
+#birth input:not([type=checkbox],[type=radio]), #birth select {
   display: block; width: 100%; padding: 10px; border: 1px solid #788d8c;
   border-radius: 8px; font: inherit; color: var(--ink); background: white; min-height: 48px
 }
 #birth [aria-invalid=true] { border-color: var(--warn) !important }
 #birth input:focus-visible { outline: 3px solid #985214; outline-offset: 4px }
 #birth .leap { display: flex; align-items: center; gap: 12px; margin: 0; min-height: 48px; cursor: pointer }
-#leap { flex: none; width: 22px; min-height: 22px; accent-color: var(--teal) }
-.birth-date, .birth-pair, #confirmation dl { display: grid; column-gap: 12px }
-.birth-date { grid-template-columns: 1.5fr repeat(3,minmax(0,1fr)) }
-.birth-pair { grid-template-columns: repeat(auto-fit,minmax(min(100%,8.5rem),1fr)) }
+#leap, #estimated { flex: none; width: 22px; min-height: 22px; accent-color: var(--teal) }
+.birth-lunar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px }
+#birth .birth-lunar p { margin: 0; font-size: .95rem }
+.birth-date, .birth-pair { display: grid; column-gap: 12px }
+.birth-date { grid-template-columns: repeat(auto-fit,minmax(min(100%,4.4rem),1fr)) }
+.birth-pair { grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)) }
+/* Two kinds of calendar, one of them always on. */
+.birth-calendar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); min-inline-size: 0; margin: 12px 0 0; padding: 3px; border: 1px solid #a4b5ae; border-radius: 10px }
+.birth-calendar label { position: relative; display: grid; place-items: center; min-height: 44px; margin: 0; padding: 6px; border-radius: 7px; color: var(--muted); text-align: center; cursor: pointer }
+.birth-calendar input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer }
+.birth-calendar label:has(:checked) { background: var(--teal); color: white }
+.birth-calendar label:has(:focus-visible) { outline: 3px solid #985214; outline-offset: 3px }
+/* The ways to give an hour stand right under it. */
+.birth-ways { display: flex; flex-wrap: wrap; gap: 0 20px }
+.birth-ways:focus { outline: none }
+#birth .birth-ways .plain { margin: 0; padding-inline: 2px }
+.birth-nohour b { display: block; margin: 18px 0 7px; font-weight: 600; font-size: .94rem }
+.birth-nohour span { display: block; min-height: 48px; padding: 11px 10px; border: 1px dashed #788d8c; border-radius: 8px; color: var(--muted) }
 #birth .plain { margin-top: 8px }
-.birth-more { margin-top: 18px; border-block: 1px solid var(--line) }
+.birth-more { margin-top: 8px; border-block: 1px solid var(--line) }
 .birth-more[open] { padding-bottom: 16px }
 .birth-more summary { min-height: 44px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }
 #birth .birth-more + .primary { margin-top: 20px }
 .birth-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px }
 .birth-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; min-height: 44px }
 #birth .birth-heading button { margin: 0; padding-inline: 12px; background: #e8efea }
-#confirmation dl { grid-template-columns: repeat(2,minmax(0,1fr)) }
-#confirmation dt, #confirmation dd { margin: 0; padding-block: 12px; border-bottom: 1px solid var(--line) }
-#confirmation dd { font-weight: bold }
+#review { scroll-margin-top: 16px }
+#confirmation dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; margin: 12px 0 0 }
+#confirmation dl > div { padding-block: 8px; border-top: 1px solid var(--line) }
+#confirmation dt { color: var(--muted); font-size: .9rem }
+#confirmation dd { margin: 0; font-weight: bold; line-height: 1.4 }
+.birth-confirm { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 12px; margin-top: 16px }
+.birth-confirm > :only-child { grid-column: 1/-1 }
+#birth .birth-confirm > button { width: 100%; margin: 0; justify-content: center }
+.birth-confirm .plain { border: 1px solid var(--teal); border-radius: 10px }
 @media (max-width: 56rem) {
   .birth-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "intro" "form" "after"; grid-template-rows: none; gap: 20px; padding-block: 24px 28px }
   .birth-sky .sky { left: auto; right: -30%; top: -4%; width: 110%; height: 560px; opacity: .3; mask-image: linear-gradient(#000 40%,transparent) }
 }
-@media (max-width: 30rem) {
-  #birth { padding: 18px 16px 12px; border: 0; border-radius: 14px }
-  .birth-date { grid-template-columns: repeat(3,minmax(0,1fr)) }
-  .birth-date > :first-child { grid-column: 1/-1 }
-  .birth-intro .birth-lead { font-size: 1.05rem; line-height: 1.6 }
-  .birth-heading h2 { font-size: 1.3rem }
+/* A telephone: one line says what there is, and the form with its button fits under it. */
+@media (max-width: 47.99rem) {
+  .birth-layout { gap: 10px; padding-block: 12px 24px }
+  .birth-layout[data-step=confirm] .birth-intro, .birth-intro .birth-lead { display: none }
+  .birth-intro h1 { margin: 0; font-size: 1.6rem }
+  .birth-intro .birth-free { flex-wrap: wrap; gap: 0 8px; max-width: none; min-height: 44px; margin: 0; font-size: .98rem; font-weight: 600 }
+  .public .birth-free a { margin-left: auto; color: #fff6e0; text-decoration: underline; text-underline-offset: 5px }
+  #birth { padding: 10px 16px 12px; border: 0; border-radius: 14px }
+  .birth-intro .birth-free > span { flex: 1 1 8rem }
+  #confirmation dl { grid-template-columns: repeat(auto-fit,minmax(min(100%,7.4rem),1fr)) }
+  .birth-heading { flex-wrap: nowrap; gap: 8px }
+  .birth-heading h2 { font-size: 1.15rem; line-height: 1.25 }
+  .birth-calendar { margin-top: 6px }
+  #birth .birth-date label, #birth .birth-pair label, .birth-nohour b { margin: 10px 0 4px }
+  .birth-more { margin-top: 0 }
+  #birth .birth-more + .primary { margin-top: 14px }
 }
 .home-part { padding-block: clamp(32px,5vw,64px) 0 }
 .home-part > h2 { font-size: clamp(1.6rem,3vw,2.2rem); color: var(--teal); scroll-margin-top: 16px }

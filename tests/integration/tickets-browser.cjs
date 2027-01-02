@@ -21,7 +21,7 @@ module.exports = async function tickets({page,phase,origin,snap,button,title,err
     });
     await page.goto(origin);
     await button('Điền ví dụ').press('Enter');
-    await button('Lập lá số').press('Enter');
+    await button('Kiểm tra ngày giờ sinh').press('Enter');
     await button('Mở lá số').press('Enter');
     await page.locator('[data-chart]').waitFor();
     await button('Thêm').press('Enter');

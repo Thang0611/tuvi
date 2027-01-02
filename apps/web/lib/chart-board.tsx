@@ -185,7 +185,8 @@ function Tiles({items}:{items:{label:string;text:string;note?:string;hoa?:Hoa}[]
   </div>)}</dl>;
 }
 
-function Heaven({chart,year,children}:{chart:Chart;year:BoardLayers["year"];children:React.ReactNode}) {
+/** The full table of the middle part. The tight board opens it in a tray. */
+export function Heaven({chart,year,children}:{chart:Chart;year:BoardLayers["year"];children?:React.ReactNode}) {
   return <section className="heaven" aria-label="Thiên bàn">
     <div className="heaven-head">
       <div>
@@ -232,6 +233,35 @@ function label(p:Palace,selected:boolean,relation?:string) {
     ...(selected?["đang xem"]:[]),
     ...(relation?[relation==="trine"?"tam hợp với cung đang xem":"xung chiếu cung đang xem"]:[]),
   ].join(", ")+". Mở chi tiết.";
+}
+
+/**
+ * The whole board on a telephone: four real columns in the width there is, never a wide board drawn small. A palace
+ * keeps its name, its branch and its main stars. Everything else of a palace opens with a tap.
+ */
+export function FitBoard({chart,selected,onSelect,onInfo,year=null}:{
+  chart:Chart;selected:string|null;onSelect:(id:string)=>void;onInfo:()=>void;year?:BoardLayers["year"];
+}) {
+  const {nap_am,cuc}=chart.heaven;
+  return <div data-chart-view="fit">
+    <section className="fit-middle" aria-label="Thiên bàn">
+      <p><b>{chart.target_year}</b>{year && <span>{year.can_chi}</span>}</p>
+      <p><span>{nap_am}</span><span>{cuc}</span></p>
+      <button type="button" data-chart-info="" onClick={onInfo}>Thông tin lá số</button>
+    </section>
+    {chart.palaces.map((p,i)=>{
+      const [col,row]=palaceSlots[i]!;
+      const major=p.stars.filter(star=>star.kind==="major").slice(0,2);
+      const marks=[...(p.body?["Thân"]:[]),...p.markers.filter(marker=>marker!=="Vô chính diệu")];
+      return <button key={p.id} type="button" data-palace={p.id} style={{gridColumn:col,gridRow:row}}
+        aria-pressed={p.id===selected} aria-label={label(p,p.id===selected)} onClick={()=>onSelect(p.id)}>
+        <span className="fit-top"><span>{p.branch}</span>{marks.map(mark=><span className="fit-mark" key={mark}>{mark}</span>)}</span>
+        <strong>{p.name}</strong>
+        {major.map(star=><span className="fit-star" key={star.name}>{star.name}</span>)}
+        {!major.length && <span className="no-major">Vô chính diệu</span>}
+      </button>;
+    })}
+  </div>;
 }
 
 export function ChartBoard({chart,grid,selected,lines,onSelect,annotations={},transit={},hoa={},year=null,

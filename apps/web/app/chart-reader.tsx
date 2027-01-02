@@ -1,7 +1,7 @@
 "use client";
 
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {ChartBoard,PalaceFacts} from "../lib/chart-board";
+import {ChartBoard,FitBoard,Heaven,PalaceFacts} from "../lib/chart-board";
 import type {Chart} from "../lib/chart";
 import type {PalaceId} from "../lib/chart-map";
 import {notice} from "../lib/chart-facts";
@@ -11,6 +11,7 @@ import {ChartExport} from "./chart-export";
 import {PillarsPane,SavedYear,YearPick,type Source} from "./chart-panes";
 import {ChartMap,isWide,type Opened} from "./chart-map";
 import {goTo} from "./chart-overview";
+import {ChartSheet} from "./chart-sheet";
 import {Icon,type IconName} from "./symbols";
 import {ChartReport} from "./ticket-form";
 import {YearView} from "./year-reading";
@@ -28,15 +29,24 @@ const paneNames={map:"Bản đồ",year:"Năm xem",pillars:"Bát Tự",chart:"L�
 type Pane=keyof typeof paneNames;
 const paneIcons:Record<Pane,IconName>={map:"star",year:"sun",pillars:"pillars",chart:"board",reading:"page",chat:"chat",more:"gift"};
 const paneOrder=Object.keys(paneNames) as Pane[];
+// A telephone has room for four parts. The others belong to one of those and stand in a row of their own under it.
+const family:Partial<Record<Pane,{pane:Pane;name:string}[]>>={
+  map:[{pane:"map",name:"12 cung"},{pane:"year",name:"Năm xem"},{pane:"pillars",name:"Bát Tự"}],
+  reading:[{pane:"reading",name:"Bài luận"},{pane:"chat",name:"Hỏi tiếp"}],
+};
+const headOf=(pane:Pane):Pane=>pane==="year" || pane==="pillars"?"map":pane==="chat"?"reading":pane;
+/** fit is the whole board in the width of a telephone, grid the board with every star, list one palace under another. */
+type View="fit"|"grid"|"list";
 
 /**
  * One part of the page at a time. The others stay in the page out of sight, so nothing that was typed or is on its way is lost.
- * children are more buttons beside the title of a chart of this visit. more comes before what every chart has there.
+ * children are more buttons beside the title of a chart of this visit, another is the one that starts over.
+ * more comes before what every chart has there.
  * profile is the ID of a saved profile, or null for the chart of this visit. source asks for more about the same birth.
  * start is the palace somebody came for.
  */
-export function ChartReader({chart:base,children,claim,reading,chat,more,identity,source,start=null,profile=null}:{
-  chart:Chart;children?:React.ReactNode;claim?:React.ReactNode;reading:React.ReactNode;chat?:React.ReactNode;more?:React.ReactNode;
+export function ChartReader({chart:base,children,another,claim,reading,chat,more,identity,source,start=null,profile=null}:{
+  chart:Chart;children?:React.ReactNode;another?:React.ReactNode;claim?:React.ReactNode;reading:React.ReactNode;chat?:React.ReactNode;more?:React.ReactNode;
   identity?:ExportIdentity;source?:Source;
   start?:PalaceId|null;profile?:string|null;
 }) {
@@ -45,7 +55,10 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
   // The year and Bát Tự are worked out when somebody first opens them, and stay after that.
   const [seen,setSeen]=useState<ReadonlySet<Pane>>(new Set());
   const periodsEnabled=periodsFeature && !saved;
-  const [grid,setGrid]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
+  const [board,setBoard]=useState<View>(()=>window.matchMedia("(min-width: 48rem)").matches?"grid":"fit");
+  const grid=board==="grid",fit=board==="fit";
+  const [info,setInfo]=useState(false);
+  const [options,setOptions]=useState(false);
   const [zoom,setZoom]=useState(false);
   const [lines,setLines]=useState(true);
   const [selected,setSelected]=useState<string|null>(null);
@@ -102,6 +115,8 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     else setSelected(id);
   }
 
+  const cell=(id?:string)=>viewport.current?.querySelector<HTMLButtonElement>(`[data-palace="${id}"]`);
+
   function close() {
     const button=viewport.current?.querySelector<HTMLButtonElement>('[data-palace][aria-pressed="true"]');
     setSelected(null);
@@ -114,6 +129,8 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
 
   function readFromChart(palace:PalaceId) {
     depth.current=window.scrollY;
+    // The tray stays behind. Whoever comes back finds the whole board.
+    if (fit) setSelected(null);
     read(palace,"chart");
     setPane("map");
   }
@@ -123,7 +140,7 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     setPane("chart");
     requestAnimationFrame(()=>{
       window.scrollTo(0,depth.current);
-      reader.current?.focus({preventScroll:true});
+      (reader.current ?? cell(opened?.palace))?.focus({preventScroll:true});
     });
   }
 
@@ -133,8 +150,8 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     requestAnimationFrame(()=>detail.current?.focus());
   }
 
-  function showGrid(next:boolean) {
-    setGrid(next);
+  function show(next:View) {
+    setBoard(next);
     if (viewport.current) viewport.current.scrollLeft=0;
   }
 
@@ -145,26 +162,53 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
   const there:Record<Pane,boolean>={map:true,year:periodsEnabled || (periodsFeature && !!source && "saved" in source),pillars:!!source,
     chart:true,reading:true,chat:!!chat,more:true};
   const of=(name:Pane)=>({"data-pane":name,hidden:pane!==name});
+  const head=headOf(pane);
+  const parts=(family[head]??[]).filter(part=>there[part.pane]);
+  const named=(id?:string)=>base.palaces.find(p=>p.id===id)?.name;
+  const detailHead=active && <h2 tabIndex={-1} ref={detail} id="detail-title">{active.name} · {active.stem} {active.branch}</h2>;
+  const detailRead=active && <button type="button" className="primary" data-read-palace="" ref={reader}
+    onClick={()=>readFromChart(active.id as PalaceId)}>Đọc cung {active.name}</button>;
+  const detailFacts=active && <>
+    <PalaceFacts chart={chart} palace={active} detail
+      transit={view.transit[active.id]} hoa={view.hoa[active.id]}/>
+    {!!annotations[active.id]?.length && <ul data-period-detail="">
+      {annotations[active.id]!.map(label=><li key={label}>{label}</li>)}
+    </ul>}
+    <dl>
+      <dt>Tam hợp</dt>
+      <dd>{active.trine.map(id=>named(id)).join(" và ")}</dd>
+      <dt>Xung chiếu</dt>
+      <dd>{named(active.opposite)}</dd>
+    </dl>
+  </>;
   return <article data-chart="" onKeyDown={event=>{
-    if (event.key==="Escape" && active && pane==="chart") {
+    // The tray closes itself.
+    if (event.key==="Escape" && active && !fit && pane==="chart") {
       event.preventDefault();
       close();
     }
   }}>
+    <div className="chart-top">
     {!saved && <div className="chart-heading">
       <div>
         <h1 tabIndex={-1} ref={heading}>Lá số của bạn</h1>
         {identity && <p>{identity.nickname && `${identity.nickname}, `}{identity.birth}</p>}
       </div>
-      <div className="chart-actions">{children}</div>
+      <div className="chart-actions">{another && <span className="wide-only">{another}</span>}{children}</div>
     </div>}
     {claim}
+    </div>
     <div className="chart-tabs" role="group" aria-label="Các phần của lá số">
       {paneOrder.filter(name=>there[name]).map(name=><button key={name} type="button" data-tab={name}
-        aria-pressed={pane===name} {...{[`data-to-${name}`]:""}} onClick={()=>open(name)}><Icon name={paneIcons[name]}/>{paneNames[name]}</button>)}
+        aria-pressed={pane===name} data-holds={head===name && pane!==name?"":undefined}
+        {...{[`data-to-${name}`]:""}} onClick={()=>open(name)}><Icon name={paneIcons[name]}/>{paneNames[name]}</button>)}
     </div>
+    {parts.length>1 && <div className="chart-parts small-only" role="group" aria-label={`Các phần của ${paneNames[head]}`}>
+      {parts.map(part=><button key={part.pane} type="button" data-part={part.pane} aria-pressed={pane===part.pane}
+        onClick={()=>open(part.pane)}>{part.name}</button>)}
+    </div>}
     <div {...of("map")}><ChartMap chart={base} profile={profile} opened={opened} open={read} toChart={showOnChart} back={backToChart}
-      toReading={()=>goTo(saved?"reading-title":"teaser-title")}
+      toBoard={()=>open("chart")} toReading={()=>goTo(saved?"reading-title":"teaser-title")}
       toYear={there.year?()=>goTo("year-title"):undefined} toPillars={source?()=>goTo("pillars-title"):undefined}/></div>
     {there.year && <div {...of("year")}>{!periodsEnabled?seen.has("year") && source && "saved" in source && <SavedYear source={source} range={range}/>:
       <section className="tool year-pane" aria-labelledby="year-title">
@@ -193,21 +237,24 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
           <button type="button" className="plain" data-period-step="1" aria-label="Năm sau"
             disabled={year>=range.max} onClick={()=>loadYear(year+1)}><span aria-hidden="true">›</span></button>
         </div>}
-        <fieldset className="chart-period-layers">
+        <button type="button" className="plain small-only" data-layers="" aria-expanded={options} aria-controls="chart-layers"
+          onClick={()=>setOptions(!options)}>Lớp hiển thị</button>
+        <fieldset className="chart-period-layers" id="chart-layers" data-open={options?"":undefined}>
           <legend>Lớp hiển thị</legend>
           {periodsEnabled && periodLayers.map(([kind,label])=><label key={kind}>
             <input type="checkbox" data-period-layer={kind} checked={layers[kind]}
               onChange={event=>setLayers({...layers,[kind]:event.currentTarget.checked})}/>
             {label}
           </label>)}
-          {chartLayers.map(([kind,label])=><label key={kind}>
+          {/* The tight board shows no flights and no rings, and the tray always has both. */}
+          {!fit && chartLayers.map(([kind,label])=><label key={kind}>
             <input type="checkbox" data-chart-layer={kind} checked={shown[kind]}
               onChange={event=>setShown({...shown,[kind]:event.currentTarget.checked})}/>
             {label}
           </label>)}
         </fieldset>
       </div>
-      {periodsEnabled && <p data-period-status="" role="status">
+      {periodsEnabled && <p data-period-status="" role="status" data-busy={loading?"":undefined}>
         {loading && <>Đang tải lớp vận năm {year}. </>}
         Đang xem năm {chart.target_year}{view.year && <> ({view.year.can_chi})</>}.
         {" "}Chọn được từ {range.min} đến {range.max}.
@@ -220,8 +267,9 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     </section>
     <div className="chart-tools">
       <div className="modes" role="group" aria-label="Cách xem lá số">
-        <button type="button" data-view="grid" aria-pressed={grid} onClick={()=>showGrid(true)}>Lưới</button>
-        <button type="button" data-view="list" aria-pressed={!grid} onClick={()=>showGrid(false)}>Danh sách</button>
+        <button type="button" className={fit?undefined:"small-only"} data-view="fit" aria-pressed={fit} onClick={()=>show("fit")}>Vừa màn hình</button>
+        <button type="button" data-view="grid" aria-pressed={grid} onClick={()=>show("grid")}><span className="wide-only">Lưới</span><span className="small-only">Chi tiết</span></button>
+        <button type="button" data-view="list" aria-pressed={board==="list"} onClick={()=>show("list")}>Danh sách</button>
       </div>
       {grid && <div className="chart-actions">
         <button type="button" className="plain" data-chart-zoom="" onClick={()=>setZoom(!zoom)}>
@@ -236,31 +284,37 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
       {grid && <span> Nếu cần, cuộn ngang trong lưới để xem đủ bốn cột.</span>}</p>
     <div className="chart-layout">
       <div className="chart-viewport" ref={viewport} data-zoomed={grid && zoom}
-        role="region" tabIndex={grid?0:undefined} aria-label={grid?"Lưới 12 cung":"Danh sách 12 cung"}>
+        role="region" tabIndex={grid?0:undefined} aria-label={fit?"Bàn số 12 cung":grid?"Lưới 12 cung":"Danh sách 12 cung"}>
+        {fit?<FitBoard chart={chart} selected={selected} onSelect={select} onInfo={()=>setInfo(true)} year={view.year}/>:
         <ChartBoard chart={chart} grid={grid} lines={lines} selected={selected} onSelect={select}
           annotations={annotations} transit={view.transit} hoa={view.hoa} year={view.year}
-          rings={shown.rings} flights={shown.flights}/>
+          rings={shown.rings} flights={shown.flights}/>}
       </div>
+      {fit && period && <p className="fit-note" data-fit-year="">Năm {period.year}: đại vận (nền mười năm) ở
+        cung {named(period.major.palace_id)}, tiểu hạn (riêng năm này) ở cung {named(period.minor.palace_id)}.</p>}
+      {fit && active && pane==="chart" && <ChartSheet title="detail-title" closed={close} foot={detailRead}>
+        <section data-chart-detail="" aria-labelledby="detail-title">
+          {detailHead}
+          {active.body && <span className="body-palace">Cung Thân</span>}
+          {detailFacts}
+        </section>
+      </ChartSheet>}
+      {fit && info && <ChartSheet title="info-title" closed={()=>{
+        setInfo(false);
+        viewport.current?.querySelector<HTMLButtonElement>("[data-chart-info]")?.focus({preventScroll:true});
+      }}>
+        <h2 id="info-title" tabIndex={-1}>Thông tin lá số</h2>
+        <Heaven chart={chart} year={view.year}/>
+      </ChartSheet>}
       <div className="chart-notes">
-        {active && <section data-chart-detail="" aria-labelledby="detail-title">
-          <h2 tabIndex={-1} ref={detail} id="detail-title">{active.name} · {active.stem} {active.branch}</h2>
+        {active && !fit && <section data-chart-detail="" aria-labelledby="detail-title">
+          {detailHead}
           <button type="button" className="plain" data-close-detail="" onClick={close}>
             <Icon name="close"/>Đóng chi tiết
           </button>
           {active.body && <span className="body-palace">Cung Thân</span>}
-          <button type="button" className="primary" data-read-palace="" ref={reader}
-            onClick={()=>readFromChart(active.id as PalaceId)}>Đọc cung {active.name}</button>
-          <PalaceFacts chart={chart} palace={active} detail
-            transit={view.transit[active.id]} hoa={view.hoa[active.id]}/>
-          {!!annotations[active.id]?.length && <ul data-period-detail="">
-            {annotations[active.id]!.map(label=><li key={label}>{label}</li>)}
-          </ul>}
-          <dl>
-            <dt>Tam hợp</dt>
-            <dd>{active.trine.map(id=>chart.palaces.find(p=>p.id===id)!.name).join(" và ")}</dd>
-            <dt>Xung chiếu</dt>
-            <dd>{chart.palaces.find(p=>p.id===active.opposite)!.name}</dd>
-          </dl>
+          {detailRead}
+          {detailFacts}
         </section>}
         <section className="chart-key">
           <h2>Chú giải</h2>
@@ -281,6 +335,11 @@ export function ChartReader({chart:base,children,claim,reading,chat,more,identit
     <div {...of("reading")}>{reading}</div>
     {chat && <div {...of("chat")}>{chat}</div>}
     <div {...of("more")}>
+      <div className="more-links small-only" role="group" aria-label="Các phần khác">
+        {(["year","pillars","chat"] as const).filter(name=>there[name]).map(name=>
+          <button key={name} type="button" className="plain" onClick={()=>open(name)}><Icon name={paneIcons[name]}/>{paneNames[name]}</button>)}
+        {another}
+      </div>
       {more}
       <ChartExport chart={chart} locked={exportLocked} identity={identity} layers={exportLayers}/>
       <ChartReport chart={base.chart_version_id}/>

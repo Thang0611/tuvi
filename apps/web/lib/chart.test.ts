@@ -3,7 +3,7 @@ import test from "node:test";
 import {readFileSync} from "node:fs";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {ChartBoard,PalaceFacts} from "./chart-board.tsx";
+import {ChartBoard,FitBoard,PalaceFacts} from "./chart-board.tsx";
 import {chartProblem,chartRequest,readChart,readSavedChart,type Chart,type Palace} from "./chart.ts";
 import {readPeriod,presentPeriod} from "./periods.ts";
 import {readPreview} from "./preview.ts";
@@ -321,6 +321,30 @@ test("FR-13 renders every fact of each palace in both views, with non-color labe
       }
     }
   }
+});
+
+test("FR-13 the board of a telephone holds each palace once, in the place of its branch, with at most two main stars",()=>{
+  const html=renderToStaticMarkup(createElement(FitBoard,{chart:facts,selected:"menh",onSelect(){},onInfo(){},
+    year:{can_chi:"Đinh Mùi",hoa:[]}}));
+  assert.equal(html.match(/data-palace=/g)?.length,12);
+  const cell=cells(html);
+  // Column and row of the twelve branches on a traditional chart.
+  const places:Record<string,[number,number]>={Tỵ:[1,1],Ngọ:[2,1],Mùi:[3,1],Thân:[4,1],Thìn:[1,2],Dậu:[4,2],Mão:[1,3],Tuất:[4,3],
+    Dần:[1,4],Sửu:[2,4],Tý:[3,4],Hợi:[4,4]};
+  for (const p of palaces) {
+    const button=cell(p.id),shown=text(button),[column,row]=places[p.branch]!;
+    assert.ok(button.includes(`grid-column:${column};grid-row:${row}`),p.branch);
+    assert.ok(shown.includes(p.name) && shown.includes(p.branch));
+    const major=p.stars.filter(s=>s.kind==="major").map(s=>s.name);
+    assert.equal(button.match(/class="fit-star"/g)?.length??0,Math.min(2,major.length));
+    assert.equal(shown.includes("Vô chính diệu"),!major.length);
+    // The name for a screen reader keeps every main star, also a third one.
+    for (const name of major) assert.ok(button.includes(name));
+    assert.match(button,new RegExp(`aria-label="Cung ${p.name}, ${p.stem} ${p.branch}`));
+    assert.equal(button.includes('aria-pressed="true"'),p.id==="menh");
+  }
+  const middle=text(html.slice(html.indexOf('class="fit-middle"'),html.indexOf("data-palace=")));
+  for (const value of ["2027","Đinh Mùi",facts.heaven.nap_am,facts.heaven.cuc,"Thông tin lá số"]) assert.ok(middle.includes(value),value);
 });
 
 test("FR-13 puts lucky minor stars left, unlucky right, and the two rings under their own toggle",()=>{
