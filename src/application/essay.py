@@ -8,6 +8,7 @@ Readers see the facts next to every section. Where a judgment comes from stays i
 """
 
 import json
+import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Any
 
@@ -555,6 +556,13 @@ def questions(
 
 # --- What a reader gets
 
+# A model takes now one kind, now the other. Vietnamese readers are used to these.
+_OPENS, _CLOSES = re.compile(r"«\s*"), re.compile(r"\s*»")
+
+
+def _quoted(text: str) -> str:
+    return _CLOSES.sub("”", _OPENS.sub("“", text))
+
 
 def reader_essay(
     pack: Mapping[str, Any], article: Mapping[str, Any], gone: Collection[str]
@@ -565,8 +573,8 @@ def reader_essay(
     units = {item["id"]: item["unit"] for item in pack["statements"]}
     kept = [
         {
-            "title": section["title"],
-            "paragraphs": section["paragraphs"],
+            "title": _quoted(section["title"]),
+            "paragraphs": [_quoted(text) for text in section["paragraphs"]],
             "why": [
                 {"title": point["title"], "text": point["why"]}
                 for point in (points[ident] for ident in section["point_ids"])
@@ -584,9 +592,9 @@ def reader_essay(
     ]
     return {
         "version": 2,
-        "summary": article["summary"],
+        "summary": _quoted(article["summary"]),
         "sections": kept,
-        "follow_ups": article["follow_ups"],
+        "follow_ups": [_quoted(text) for text in article["follow_ups"]],
         "coverage": plan["coverage"],
         "limits": _limits(pack),
         "points_version": plan["points_version"],

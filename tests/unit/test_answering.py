@@ -63,6 +63,25 @@ def test_the_writer_hears_the_question_and_not_what_the_palace_asks() -> None:
     assert prompt_of(pack, "luan-1") == answering.REPLY
 
 
+def test_the_writer_is_told_to_weigh_both_sides_and_to_start_from_the_person() -> None:
+    """The first two real answers left out what spoke against the plan, and who was asking."""
+    prompt = PROMPTS[answering.REPLY]
+    for rule in ("nét đỡ và nét cản", "cung Mệnh", "2 hoặc 3 phần", "chọn hai đến bốn ý"):
+        assert rule in prompt, rule
+    assert "lấy một đến ba ý" not in prompt
+
+
+def test_readers_see_one_kind_of_quotation_marks() -> None:
+    pack = pack_of()
+    article = judged(pack).article
+    assert article
+    part = article["sections"][0]
+    said = part | {"paragraphs": ["Họ nói: «Để tôi xem.» Rồi « thôi »."]}
+    shown = reader_article(pack, article | {"summary": "Câu «tạm được».", "sections": [said]}, ())
+    assert shown["summary"] == "Câu “tạm được”."
+    assert shown["sections"][0]["paragraphs"] == ["Họ nói: “Để tôi xem.” Rồi “thôi”."]
+
+
 def test_an_answer_may_leave_out_a_main_point_and_an_essay_may_not() -> None:
     pack = pack_of()
     one = written(pack)["sections"][:1]

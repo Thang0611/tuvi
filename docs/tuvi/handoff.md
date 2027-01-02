@@ -604,3 +604,5 @@ S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so ha
 - Câu hỏi ở trang chủ và liên kết `/?cung=<mã cung>#birth` mở thẳng cung trả lời sau khi lập lá số.
 - Không migration. Quay lại: `cap-nhat.sh lui`.
 - Chưa làm: đo số người đọc tiếp từ mẫu, bài AI cho năm xem. Chưa có người am hiểu đọc các lời mới.
+
+**AI thật cho chuyên đề và hỏi đáp, cùng phiên, 02/01/2027:** năm bài trên lá số giả, chủ dự án đồng ý trước về số bài và chi phí. Sửa theo kết quả: lời nhắc hỏi đáp thành `hoi-3`, dấu « » thành “ ” lúc hiện bài. Một người ghi: phiên chính giữ `src/application/answering.py`, `src/application/essay.py` và ca kiểm của chúng. Không migration, không đổi API. Quay lại: `cap-nhat.sh lui`. Chưa làm: chạy `hoi-3` bằng AI thật. Còn mở: H01, ô Canh Khoa và Canh Kỵ, vì nó đổi hẳn ý của bài cho người tuổi Canh.

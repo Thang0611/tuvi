@@ -131,7 +131,7 @@ class QuestionTest(ThreadCase):
                          [*SUGGESTED])  # fmt: skip
         for text, about in ((ASKED, "phuc_duc"), ("Công việc của tôi ra sao?", None)):
             asked = self.say(client, thread, text, about)
-            self.assertEqual((asked["state"], asked["prompt"]), ("queued", "hoi-2"))
+            self.assertEqual((asked["state"], asked["prompt"]), ("queued", "hoi-3"))
             self.assertEqual(self.work(), ["ready"])
         first, second = self.chat(client, profile)["messages"]
         self.assertEqual((first["palace"], second["palace"]), ("phuc_duc", "cong_viec"))

@@ -12,7 +12,7 @@ from typing import Any
 from src.application import essay
 from src.domain.knowledge.verify import Problem, questions_of
 
-REPLY, REPLY_READER = "hoi-2", "soat-7"
+REPLY, REPLY_READER = "hoi-3", "soat-7"
 
 PROMPT = (
     """\
@@ -51,15 +51,22 @@ Khi outside khác "khong": sections và follow_ups là danh sách rỗng, summar
 Lời đáp gồm:
 - summary: 2 đến 4 câu, 150 đến 500 ký tự. Câu đầu trả lời thẳng điều được hỏi, kể cả khi nó không vui: \
 bỏ qua nó là giấu người hỏi. Câu sau nói điều gì làm nên như thế.
-- sections: 1 hoặc 2 phần. title dài 4 đến 12 chữ, nói luôn kết luận của phần. paragraphs có 1 hoặc 2 \
+- sections: 2 hoặc 3 phần, cả lời đáp chừng 1500 đến 2800 ký tự. title dài 4 đến 12 chữ, nói luôn kết luận của phần. paragraphs có 1 hoặc 2 \
 đoạn, mỗi đoạn 250 đến 650 ký tự. Cả phần đi thành mạch: lý do từ sao trên lá số, chuyện ấy lộ ra thế \
 nào trong đúng hoàn cảnh được hỏi, khi nào thì khác đi, và một việc nhỏ làm được ngay. point_ids là các \
 luận điểm phần ấy dùng. note_ids là các ghi chép đã dùng, không dùng thì để mảng trống.
 - follow_ups: 1 hoặc 2 câu hỏi người đọc có thể muốn hỏi tiếp, xưng "tôi", kết thúc bằng dấu hỏi.
 
 Cách chọn ý:
-- Đọc hết points và around, lấy một đến ba ý gần điều được hỏi nhất, bỏ các ý còn lại, kể cả ý có main \
+- Đọc hết points và around, chọn hai đến bốn ý gần điều được hỏi nhất, bỏ các ý còn lại, kể cả ý có main \
 true. Không kể lại những gì không được hỏi, không nhắc lại điều đã nói ở earlier.
+- Hỏi về chính mình, như "ở mình", "tôi nên sửa gì", "tôi hợp gì", thì bắt đầu từ con người họ: cung Mệnh, \
+khi points hay around có cung ấy. Nét của người bạn đời, bạn bè hay người nhà thì nói là của người ấy, \
+đừng đem gán cho người hỏi.
+- Hỏi có nên không, hay chọn đường nào, thì nêu cả nét đỡ và nét cản việc ấy trên lá số, mỗi bên ít nhất \
+một ý khi gói có. Với nét cản, nói cách gỡ, hoặc dấu hiệu cho thấy chưa tới lúc.
+- Đặt hai ý cạnh nhau và nói chúng đỡ hay cản nhau ở đâu trong chuyện được hỏi. Lời khuyên nào không cần \
+lá số cũng nói được thì bỏ, hoặc nói rõ vì sao nó hợp với đúng người này.
 - Người hỏi kể hoàn cảnh nào thì trả lời trong hoàn cảnh ấy, như còn độc thân, đã nghỉ hưu, đang ở xa.
 - Câu hỏi có chữ nặng lời, như nói về phản bội, tan vỡ, thì đáp bằng chữ nhẹ hơn, đừng lặp lại chữ ấy.
 
