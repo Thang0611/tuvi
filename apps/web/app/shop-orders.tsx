@@ -3,15 +3,15 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
 import {RefusedError,subjectText} from "../lib/readings";
-import {alongside,buyPath,chartPath,dongText,grantText,needsChart,orderPath,cardText,receiptText,shopApi,stateNames,sumText,xuText,type Grant,
-  type Order,type OrderSummary} from "../lib/shop";
+import {alongside,buyPath,chartPath,dongText,grantText,needsChart,orderPath,cardText,readWish,receiptText,shopApi,stateText,sumText,wishOf,xuText,
+  type Grant,type Order,type OrderSummary} from "../lib/shop";
 import {retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import {AccountPanel} from "./account-panel";
 import {LoadState,Notice,onReturn,useLoaded} from "./loaded";
 import {PublicLink} from "./public-shell";
 import {ReportHint} from "./report-parts";
-import {NothingForSale,PayCode,PayFields} from "./shop-parts";
+import {NothingForSale,PayCode,PayFields,SaveCode} from "./shop-parts";
 
 type SessionLost=()=>void;
 
@@ -44,9 +44,11 @@ function Orders({sessionLost}:{sessionLost:SessionLost}) {
         <p>{[aimText(order),order.product==="tron_la_so"?`${order.sections.length} phần`:
           order.product==="mot_phan"?subjectText(order.sections[0]!.id,order.sections[0]!.name):""].filter(Boolean).join(", ")}</p>
         <p className="shop-small">Đặt lúc {when(order.created_at)}</p>
+        {order.state==="waiting" && <PublicLink href={orderPath(order.id)} data-order-open=""
+          aria-label={`Mở lại đơn ${order.product_name} để chuyển khoản`}>Mở lại đơn để chuyển khoản</PublicLink>}
       </div>
       <p className="shop-price"><strong>{sumText(order)}</strong></p>
-      <p className="shop-badge" data-state={order.state}>{stateNames[order.state]}</p>
+      <p className="shop-badge" data-state={order.state}>{stateText(order)}</p>
     </li>)}</ul>}
     {orders.length>=50 && <p className="shop-small">Trang giữ 50 đơn gần nhất.</p>}
   </section>;
@@ -59,6 +61,8 @@ function OneOrder({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
   const load=useCallback((signal:AbortSignal)=>shopApi.order(id,signal),[id]);
   const {data:order,setData,failure,error,loading,reload,refresh}=useLoaded(load,sessionLost,follow);
   const title=useRef<HTMLHeadingElement>(null);
+  // A top-up in the middle of buying says in its address what it was for. Only a place inside the shop is taken from there.
+  const [wish]=useState(()=>readWish(location.search));
   const state=order?.state;
   // What the keyboard was on may have gone with the last state. Whoever is elsewhere on the page stays there.
   const shown=useRef(state);
@@ -72,49 +76,70 @@ function OneOrder({id,sessionLost}:{id:string;sessionLost:SessionLost}) {
     {failure?.status===404 && <PublicLink href="/don-hang">Xem các đơn của bạn</PublicLink>}
   </>;
   const waits=order.state==="waiting";
+  const {code,payment,received}=order;
   return <article className="shop-order" data-order={order.state}>
-    <h2 tabIndex={-1} ref={title}>{order.product_name}</h2>
-    {aimText(order) && <p>{aimText(order)}</p>}
-    <p role="status" className="shop-badge" data-state={order.state}>{stateNames[order.state]}</p>
+    <div className="shop-order-head">
+      <h2 tabIndex={-1} ref={title}>{order.product_name}</h2>
+      <p role="status" className="shop-badge" data-state={order.state}>{stateText(order)}</p>
+    </div>
+    {(aimText(order) || order.product==="mot_phan") && <p>{[order.product==="mot_phan"?subjectText(order.sections[0]!.id,order.sections[0]!.name):"",
+      aimText(order)].filter(Boolean).join(", ")}</p>}
+    <dl className="shop-order-facts">
+      <div><dt>Số tiền</dt><dd>{sumText(order)}</dd></div>
+      <div><dt>Mã đơn</dt><dd><code data-order-code="">{code??order.id}</code></dd></div>
+    </dl>
     {error && (waits?<p role="status" className="error">{retryText(failure!.status)}</p>:<LoadState ready error={error} reload={reload}/>)}
-    {waits && !order.payment?.pretend && <Waiting order={order}/>}
+    {waits && received.length>0 && <Came order={order}/>}
+    {waits && payment && !payment.pretend && <Waiting order={order}/>}
+    {payment?.pretend && <PretendPay order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
+    {waits && wish && <p data-order-wish="">Tiền về rồi, trang này có nút để bạn {wish.text}.</p>}
     {order.state==="expired" && <p>Đơn này quá hạn chuyển khoản lúc {when(order.expires_at)}. Nếu bạn đã chuyển đúng số tiền và
       đúng nội dung, tiền về muộn vẫn mua được, bạn không cần đặt lại. Nếu chưa chuyển, hãy đặt đơn mới.</p>}
     {order.state==="canceled" && <p>Bạn đã hủy đơn này. Nếu tiền đúng số vẫn về sau đó thì nội dung đã đặt vẫn được mở.</p>}
     {order.state==="quoted" && <p>Đây mới là báo giá, chưa phải đơn hàng. Hãy chọn và xem báo giá lại để đặt mua.</p>}
-    {order.state==="paid" && <Done order={order}/>}
-    {order.payment?.pretend && <PretendPay order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
-    {(waits && !order.payment?.pretend || order.state==="expired") && <CheckAgain order={order} loading={loading} error={error} reload={reload}/>}
-    {["expired","canceled","quoted"].includes(order.state) && <PublicLink href={buyPath({product:order.product,
-      profile:order.profile?.id,section:order.product==="mot_phan"?order.sections[0]?.id:undefined})}>Đặt đơn mới</PublicLink>}
-    {order.received.length>0 && <section aria-labelledby="received-title">
-      <h3 id="received-title">Tiền đã nhận</h3>
-      <ul className="shop-lines">{order.received.map((item,at)=><li key={at} data-received={item.outcome} data-why={item.why??undefined}>
-        <p><strong>{dongText(item.amount_vnd)}</strong>, {when(item.booked_at)}</p>
-        <p>{receiptText(item)}</p>
-      </li>)}</ul>
-      {!["paid","canceled"].includes(order.state) && <p>Đơn này vẫn chờ một khoản đúng {dongText(order.total_vnd)}.</p>}
-      {order.received.some(item=>item.outcome==="converted") && <PublicLink href="/vi-xu">Xem ví xu</PublicLink>}
-    </section>}
+    {order.state==="paid" && <Done order={order} wish={wish}/>}
+    {(waits && !payment?.pretend || order.state==="expired") && <CheckAgain order={order} loading={loading} error={error} reload={reload}/>}
+    {["expired","canceled","quoted"].includes(order.state) && <PublicLink className="shop-outlined" href={buyPath(order.tops_up?
+      {...wishOf(location.search),product:order.product}:
+      {product:order.product,profile:order.profile?.id,section:order.product==="mot_phan"?order.sections[0]?.id:undefined})}>Đặt đơn mới</PublicLink>}
+    {!waits && received.length>0 && <Came order={order}/>}
     {order.grants.length>0 && <Grants order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
     <Bill order={order}/>
-    <p>Có gì không đúng với đơn này? Hãy viết ở trang <PublicLink href="/ho-tro">Hỗ trợ</PublicLink>, kèm mã đơn ở trên. Đừng gửi
-      số thẻ hay mật khẩu.</p>
+    <p>Có gì không đúng với đơn này? Hãy viết ở trang <PublicLink href="/ho-tro">Hỗ trợ</PublicLink>, kèm mã đơn <strong>{code??order.id}</strong>.
+      Đừng gửi số thẻ hay mật khẩu.</p>
     {waits && <Cancel order={order} setOrder={setData} refresh={refresh} sessionLost={sessionLost}/>}
   </article>;
 }
 
+/** What came so far, and what became of it. */
+function Came({order}:{order:Order}) {
+  return <section aria-labelledby="received-title">
+    <h3 id="received-title">Tiền đã nhận</h3>
+    <ul className="shop-lines">{order.received.map((item,at)=><li key={at} data-received={item.outcome} data-why={item.why??undefined}>
+      <p><strong>{dongText(item.amount_vnd)}</strong>, {when(item.booked_at)}</p>
+      <p>{receiptText(item)}</p>
+    </li>)}</ul>
+    {!["paid","canceled"].includes(order.state) && <p>Đơn này vẫn chờ một khoản đúng {dongText(order.total_vnd)}.</p>}
+    {order.received.some(item=>item.outcome==="converted") && <PublicLink href="/vi-xu">Xem ví xu</PublicLink>}
+  </section>;
+}
+
+/** The code comes before the words: who pays from another device needs nothing else. */
 function Waiting({order}:{order:Order}) {
   const payment=order.payment!;
   return <section className="shop-pay" aria-labelledby="pay-title">
-    <div>
-      <h3 id="pay-title">Chuyển khoản {dongText(order.total_vnd)}</h3>
-      <p>Chuyển đúng số tiền và đúng nội dung dưới đây, trước {when(order.expires_at)}. Chuyển đúng mà muộn thì vẫn mua được.</p>
-      <PayFields payment={payment}/>
-    </div>
+    <h3 id="pay-title">Chuyển khoản {dongText(order.total_vnd)}</h3>
     <div className="shop-pay-scan">
       <PayCode payment={payment}/>
-      <p>Hoặc quét mã này bằng ứng dụng ngân hàng. Mã đã có sẵn số tiền và nội dung.</p>
+      <div>
+        <SaveCode payment={payment}/>
+        <p>Quét bằng ứng dụng ngân hàng, mã đã có sẵn số tiền và nội dung. Trả ngay trên máy này thì lưu ảnh rồi chọn quét từ ảnh.</p>
+        <p>Hạn chuyển: {when(order.expires_at)}. Chuyển đúng mà muộn thì vẫn mua được.</p>
+      </div>
+    </div>
+    <div className="shop-pay-hand">
+      <h4>Nếu nhập tay, điền đúng từng dòng</h4>
+      <PayFields payment={payment}/>
     </div>
   </section>;
 }
@@ -146,32 +171,38 @@ function CheckAgain({order,loading,error,reload}:{order:Order;loading:boolean;er
     setTold(error?"":`Đã hỏi lại lúc ${when(new Date().toISOString())}. Đơn này chưa được trả.`);
   },[asked,loading,error]);
   return <div className="shop-check">
-    {order.state==="waiting" && <p>Trang tự hỏi lại máy chủ. Khi tiền về, trang này tự đổi. Bạn cũng có thể rời trang và quay lại sau.</p>}
+    {order.state==="waiting" && <p>Chuyển xong, bạn quay lại trang này: trang tự hỏi máy chủ và tự đổi khi tiền về. Rời trang cũng không mất đơn.</p>}
     {/* Not disabled while it asks: a button that goes dead drops the keyboard. */}
     <button type="button" className="plain shop-outlined" data-order-check="" onClick={()=>{
       if (asked) return;
       setTold("");
       setAsked(true);
       reload();
-    }}>{asked?"Đang hỏi lại…":"Tôi đã chuyển, kiểm tra lại"}</button>
+    }}>{asked?"Đang hỏi lại…":"Kiểm tra lại"}</button>
     <Notice text={told}/>
   </div>;
 }
 
-function Done({order}:{order:Order}) {
+function Done({order,wish}:{order:Order;wish:ReturnType<typeof readWish>}) {
   const {paid_at,pay,profile,product,sections,tops_up,questions,card_days}=order;
   const open=order.grants.filter(item=>item.state==="open" && item.section).length;
+  const single=product==="mot_phan" && open>0?sections[0]:undefined;
   return <div className="shop-done" data-order-done="">
     <p>Đã trả {sumText(order)}, {pay==="xu"?"bằng xu trong ví":"bằng chuyển khoản"}, lúc {when(paid_at!)}.{" "}
       {tops_up>0?`Ví đã nhận ${xuText(tops_up)}.`:
         card_days?profile?order.grants.every(item=>item.state!=="open")?"Thẻ này đã đóng.":`Bạn hỏi được ${cardText(questions,card_days)}.`:"Lá số của đơn này đã bị xóa nên thẻ cũng không còn.":
         needsChart(product)?!profile?"Lá số của đơn này đã bị xóa nên các phần đã mở cũng không còn.":open?`Đang mở ${open} phần.`:`Không còn phần nào đang mở trong ${sections.length} phần đã mua.`:
         `Bạn có thêm ${questions} câu hỏi, dùng cho lá số nào cũng được.`}</p>
-    {tops_up>0?<PublicLink className="primary" href="/vi-xu">Xem ví xu</PublicLink>:
+    {tops_up>0?<div className="shop-actions">
+      {wish && <PublicLink className="primary" data-order-next="" href={wish.path}>Tiếp tục {wish.text}</PublicLink>}
+      <PublicLink className={wish?"shop-outlined":"primary"} href="/vi-xu">Xem ví xu</PublicLink></div>:
+      profile && single?<div className="shop-actions">
+        <PublicLink className="primary" data-order-next="" href={chartPath(profile.id,single.id)}>Đọc {subjectText(single.id,single.name)}</PublicLink>
+        <PublicLink href={chartPath(profile.id)}>Mở lá số {profile.name}</PublicLink></div>:
       profile?<PublicLink className="primary" href={chartPath(profile.id)}>Mở lá số {profile.name}</PublicLink>:
       !needsChart(product) && <PublicLink className="primary" href="/ho-so">Chọn lá số để hỏi</PublicLink>}
-    {needsChart(product) && open>0 && profile && <p className="shop-small">Bài chưa được viết sẵn. Ở phần Bài luận của lá số, bạn chọn
-      một phần đã mở rồi bấm viết bài.</p>}
+    {needsChart(product) && open>0 && profile && <p className="shop-small">Bài được viết khi bạn bấm viết, không viết sẵn.
+      {!single && " Ở phần Bài luận của lá số, bạn chọn một phần đã mở rồi bấm viết bài."}</p>}
     {product==="tron_la_so" && open>0 && profile && <ReportHint profile={profile.id}/>}
   </div>;
 }
@@ -244,7 +275,7 @@ function GiveBack({order,grant,busy,error,keep,give}:{
 
 /** What was ordered, at the price of that moment. */
 function Bill({order}:{order:Order}) {
-  const {id,code,sections,questions,tops_up,unit_xu,pay,created_at,grants}=order;
+  const {sections,questions,tops_up,unit_xu,pay,created_at,grants}=order;
   return <section aria-labelledby="bill-title">
     <h3 id="bill-title">Nội dung đơn</h3>
     <dl className="shop-bill">
@@ -258,7 +289,6 @@ function Bill({order}:{order:Order}) {
       <div><dt>Cách trả</dt><dd>{pay==="xu"?"Xu trong ví":"Chuyển khoản"}</dd></div>
       <div className="shop-sum"><dt>Tổng</dt><dd>{sumText(order)}</dd></div>
       <div><dt>Đặt lúc</dt><dd>{when(created_at)}</dd></div>
-      <div><dt>Mã đơn</dt><dd><code data-order-code="">{code??id}</code></dd></div>
     </dl>
   </section>;
 }

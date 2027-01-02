@@ -5,7 +5,7 @@ const {openDesk} = require('./admin-browser.cjs');
 
 const PASSWORD = 'Mat-khau-QA-2026', CHART = 'Hồ sơ mua hàng';
 const CODE = /^TVA[2-9A-HJ-NP-Z]{8}$/;
-let pay;
+let pay, chart;
 
 module.exports = async function shop({page,phase,origin,snap,button,errors,secrets,browser,options}) {
   const press = (box, name) => box.getByRole('button',{name,exact:true}).press('Enter');
@@ -109,6 +109,7 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     const bill = await page.locator('.shop-bill').innerText();
     assert(bill.includes(CHART) && bill.includes('Cung Quan Lộc'),bill);
     assert.equal(await page.locator('[data-buy-confirm]').count(),0);
+    chart = new URL(page.url()).searchParams.get('ho-so');
     const short = page.locator('[data-quote-short="15"] [data-quote-top-up]');
     await snap('shop-short');
     await short.press('Enter');
@@ -154,6 +155,49 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     assert(pay && fields.includes('0000000001'), 'The page has to show the account and the code');
     await page.locator('[data-pay-code] path').waitFor();
     await snap('shop-pay');
+    // On a telephone the whole code and the button that keeps it are there before anything is scrolled.
+    const big = page.viewportSize();
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(() => scrollTo(0,0));
+    const seen = await page.evaluate(() => ['[data-pay-code]','[data-save-code]','[data-pay-field]'].map(one => {
+      const at = document.querySelector(one).getBoundingClientRect();
+      return {top:at.top,bottom:at.bottom,right:at.right};
+    }));
+    assert(seen[0].bottom <= seen[1].top && seen[1].bottom <= 844 && seen[1].bottom <= seen[2].top,JSON.stringify(seen));
+    assert(seen.every(one => one.right <= 390),JSON.stringify(seen));
+    await snap('shop-pay-small');
+    // The picture that is kept holds the very modules the server sent, and a white border of four around them.
+    const sent = await page.evaluate(async id => (await (await fetch('/v1/orders/'+id)).json()).payment.qr,page.url().split('/').pop());
+    const [kept] = await Promise.all([page.waitForEvent('download'),page.locator('[data-save-code]').press('Enter')]);
+    assert.equal(kept.suggestedFilename(),`ma-qr-${pay}.png`);
+    await page.getByRole('status').filter({hasText:'đang lưu ảnh mã QR'}).waitFor();
+    const lab = await browser.newContext(), sheet = await lab.newPage();
+    const drawn = await sheet.evaluate(async ({data,count}) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,'+data;
+      await image.decode();
+      const canvas = document.createElement('canvas'), size = image.width, step = size/(count+8);
+      canvas.width = canvas.height = size;
+      const pen = canvas.getContext('2d');
+      pen.drawImage(image,0,0);
+      const {data:dots} = pen.getImageData(0,0,size,size);
+      // Every dot of a module has the same colour, so a module is never half one and half the other.
+      return {size,square:image.height === size,rows:Array.from({length:count+8},(_,y) => Array.from({length:count+8},(_,x) => {
+        const found = new Set();
+        for (let j = y*step; j < (y+1)*step; j++) for (let i = x*step; i < (x+1)*step; i++) found.add(dots.slice((j*size+i)*4,(j*size+i)*4+4).join());
+        return found.size !== 1 ? '?' : found.has('0,0,0,255') ? '1' : found.has('255,255,255,255') ? '0' : '?';
+      }).join(''))};
+    },{data:fs.readFileSync(await kept.path()).toString('base64'),count:sent.length});
+    await lab.close();
+    const blank = '0'.repeat(sent.length+8);
+    assert(drawn.square && drawn.size >= 300,String(drawn.size));
+    assert.deepEqual(drawn.rows,[...Array(4).fill(blank),...sent.map(row => '0000'+row+'0000'),...Array(4).fill(blank)]);
+    // Where the browser keeps the clipboard shut, the words are marked and the page says what to do.
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('shut')); });
+    await page.getByRole('button',{name:/^Chép nội dung/i}).press('Enter');
+    await page.getByRole('status').filter({hasText:'Chữ đã được bôi đen'}).waitFor();
+    assert.equal(await page.evaluate(() => String(getSelection()).trim()),pay);
+    await page.setViewportSize(big);
     // Asking again is only asking. The order waits on.
     await page.locator('[data-order-check]').press('Enter');
     await page.getByRole('status').filter({hasText:'Đơn này chưa được trả'}).waitFor();
@@ -162,6 +206,11 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     assert.equal(await page.locator('[data-buy-confirm]').count(),0);
     await page.goForward();
     await order('waiting').waitFor();
+    // Loading the page again finds the same order, and so does the list.
+    await page.goto(origin+'/don-hang');
+    await page.locator('[data-orders="1"] [data-order-open]').press('Enter');
+    await order('waiting').waitFor();
+    assert.equal(await page.locator('[data-order-code]').innerText(),pay);
   } else if (phase === 'shop-paid') {
     // Nobody touches the page. It asks by itself.
     await order('paid').waitFor({timeout:15000});
@@ -184,10 +233,26 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     assert(await page.getByRole('link',{name:'Nạp xu',exact:true}).isVisible());
     await page.locator('[data-packs] [data-pack=nap_vua]').press('Enter');
     await offer();
-    await confirm();
+    // The same top-up, this time in the middle of opening a palace.
+    await page.goto(`${origin}/mua?goi=nap_vua&tiep=mot_phan&ho-so=${chart}&phan=quan_loc`);
+    await offer();
+    // Two taps in one breath are one order. The list counts them later.
+    await page.locator('[data-buy-confirm]').evaluate(one => { one.click(); one.click(); });
     await order('waiting').waitFor();
+    await page.reload();
+    await order('waiting').waitFor();
+    assert.match(await page.locator('[data-order-wish]').innerText(),/mở Cung Quan Lộc/);
+    assert.equal(await page.locator('[data-order-next]').count(),0);
   } else if (phase === 'shop-wallet') {
     await order('paid').waitFor({timeout:15000});
+    await snap('shop-topped-up');
+    // Back to what the money was for. It is open already, so the page leads to reading it and sells nothing twice.
+    await link(page,'Tiếp tục mở Cung Quan Lộc');
+    await refused(page,'đều đã mở cho lá số này');
+    assert.equal(await page.locator('[data-buy-confirm]').count(),0);
+    assert.match(await page.getByRole('link',{name:/^Đọc/}).first().getAttribute('href'),new RegExp(`ho-so=${chart}`));
+    await page.goBack();
+    await order('paid').waitFor();
     await page.locator('[data-order-done]').getByRole('link',{name:'Xem ví xu',exact:true}).press('Enter');
     await page.locator('[data-balance="105"]').waitFor();
     await link(page,'Mua thêm câu hỏi');
@@ -229,6 +294,10 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     assert.equal(await page.locator('[data-balance-after]').innerText(),'79 xu');
     await confirm();
     await order('paid').waitFor();
+    const next = page.locator('[data-order-next]');
+    assert.equal(await next.innerText(),'Đọc Cung Quan Lộc');
+    assert.equal(new URL(await next.getAttribute('href'),origin).search,`?ho-so=${chart}&phan=quan_loc`);
+    await snap('shop-opened');
     // Pressed again from an old address, it is open already and costs nothing.
     await page.goto(origin+'/gio');
     await page.locator('[data-basket=choose] [data-basket-total]').waitFor();

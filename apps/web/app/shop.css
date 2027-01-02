@@ -132,12 +132,15 @@
 .shop-badge { width: fit-content; padding: 4px 12px; border-radius: 20px; background: #edf0f2; color: #3b535b; font-weight: 600; font-size: .94rem }
 .shop-badge[data-state=waiting] { background: #fff0dd; color: var(--warn) }
 .shop-badge[data-state=paid] { background: #e4f1e9; color: #075047 }
-.shop-order > h2 { margin-top: 24px }
-.shop-order > .shop-badge { margin-block: 12px 16px }
+.shop-order-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 24px }
+.shop-order-facts { display: flex; flex-wrap: wrap; gap: 4px 40px; margin: 10px 0 }
+.shop-order-facts dt { color: var(--muted); font-size: .94rem }
+.shop-order-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
+.shop-order > .shop-pay + p { margin-top: 16px }
+.shop-order > .shop-outlined { width: fit-content; margin-top: 12px }
 .shop-pay { display: grid; gap: 24px 48px; padding: clamp(16px,3vw,32px); background: #fffefa; border: 1px solid #a4b5ae; border-radius: 16px }
 .shop .shop-pay { margin-top: 16px }
 .shop .shop-pay h3 { font-size: 1.35rem; color: var(--teal) }
-.shop-pay h3 + p { margin-top: 6px }
 .shop-pay-fields { margin: 16px 0 8px }
 .shop-pay-fields > div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 0 16px; padding-block: 8px; border-top: 1px solid var(--line) }
 .shop-pay-fields dt { grid-column: 1; color: var(--muted); font-size: .92rem }
@@ -146,7 +149,8 @@
 .shop-pay-fields dd:last-child { grid-area: 1 / 2 / span 2 / 2 }
 .shop-pay-fields .plain { padding-inline: 14px; border: 1px solid var(--teal) }
 .shop-pay-scan { max-width: 280px }
-.shop-pay-scan p { margin-top: 10px; font-size: .94rem }
+.shop-pay-scan p { margin-block: 10px; font-size: .94rem }
+.shop-pay-scan [data-save-code] { margin-top: 12px }
 .shop-qr { display: block; width: 100%; max-width: 280px; height: auto; border: 1px solid var(--line); forced-color-adjust: none }
 .shop-check { margin-top: 20px }
 .shop-check .plain { margin-top: 10px }
@@ -201,7 +205,9 @@
 }
 @media (min-width: 48rem) {
   .shop .shop-whole { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
-  .shop-pay { grid-template-columns: minmax(0,1fr) minmax(200px,280px) }
+  .shop-pay { grid-template: auto 1fr / minmax(0,1fr) minmax(200px,280px) }
+  .shop-pay-scan { grid-area: 1/2/3/3 }
+  .shop-pay-hand { grid-column: 1 }
   .shop-locked { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 
@@ -277,5 +283,12 @@
   .shop .shop-chart .shop-choices label { margin: 0 0 6px }
   /* Stays at the lower edge while the list goes by, and leaves room for the bar of the telephone itself. */
   .shop-bar { flex-wrap: nowrap; position: sticky; bottom: 0; z-index: 1; margin-inline: -16px; padding: 10px 16px max(10px,env(safe-area-inset-bottom)); background: #fffefa; box-shadow: 0 -6px 18px #162f371a }
-  .shop-confirm .shop-actions > .primary { flex: 1 1 100% }
+  :is(.shop-confirm,.shop-done) .shop-actions > .primary { flex: 1 1 100% }
+  .shop-order-head { margin-top: 12px }
+  .shop-order-facts { margin-block: 6px }
+  .shop .shop-pay { margin-top: 12px; gap: 14px; padding: 14px 16px }
+  /* The code keeps its white ground and its border. Beside it is no room, so what to do stands under it. */
+  .shop-pay-scan { max-width: none }
+  .shop-pay-scan .shop-qr { max-width: 248px; margin-inline: auto }
+  .shop-pay-scan [data-save-code] { width: 100% }
 }

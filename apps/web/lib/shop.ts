@@ -36,6 +36,8 @@ export const stateNames={
   canceled:"Đã hủy",
 } as const;
 export type OrderState=keyof typeof stateNames;
+/** Only the server moves an order to paid, and for a transfer that means that the money has come. */
+export const stateText=({state,pay}:Pick<OrderSummary,"state"|"pay">)=>state==="paid" && pay==="bank"?"Đã nhận tiền":stateNames[state];
 export type OrderSummary={id:string;state:OrderState;product:ProductId;product_name:string;
   /** Null when the product belongs to no chart, or when the chart was deleted. */
   profile:{id:string;name:string}|null;
@@ -277,10 +279,11 @@ export function goOn({next,profile,section,picked}:Pick<Choice,"next"|"profile"|
 }
 /** wish: what a top-up was for. It stays in the address until the order is paid. */
 export const orderPath=(order:string,wish:Partial<Choice>={}):`/don-hang/${string}`=>`/don-hang/${order}${query(wish)}`;
-export const readWish=(search:string)=>{
+export const wishOf=(search:string):Pick<Choice,"next"|"profile"|"section"|"picked">=>{
   const field=fields(search);
-  return goOn({next:field("tiep",isNext),profile:field("ho-so",id)??"",section:field("phan",isSubject)??"",picked:readPicked(search)});
+  return {next:field("tiep",isNext),profile:field("ho-so",id)??"",section:field("phan",isSubject)??"",picked:readPicked(search)};
 };
+export const readWish=(search:string)=>goOn(wishOf(search));
 /** The library with one chart open, and there the article about one part. */
 export const chartPath=(profile:string,section?:SubjectId|""):`/ho-so?${string}`=>`/ho-so?ho-so=${profile}${section?`&phan=${section}`:""}`;
 export const readChart=(search:string)=>fields(search)("ho-so",id)??"";
@@ -295,6 +298,13 @@ export const packText=({xu,tops_up}:Pick<Product,"xu"|"tops_up">)=>
 export const quiet=4;
 export const qrPath=(rows:string[])=>rows.flatMap((row,y)=>[...row.matchAll(/1+/g)].map(({0:run,index})=>
   `M${index+quiet} ${y+quiet}h${run.length}v1H${index+quiet}z`)).join("");
+/** The same code as a picture of its own: whole pixels for each module, so nothing is blurred, and the white border. */
+export function codePixels(rows:string[],scale=12) {
+  const size=(rows.length+2*quiet)*scale;
+  const dark=rows.flatMap((row,y)=>[...row.matchAll(/1+/g)].map(({0:run,index})=>
+    [(index+quiet)*scale,(y+quiet)*scale,run.length*scale,scale] as const));
+  return {size,dark};
+}
 /** copy is what a banking app takes, shown is what people read. */
 export const payFields=({bank,account_number,account_holder,amount_vnd,content}:Payment)=>[
   {label:"Ngân hàng",shown:bank,copy:bank},

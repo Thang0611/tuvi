@@ -1,7 +1,7 @@
 "use client";
 
 import {useState} from "react";
-import {isTrading,payFields,qrPath,quiet,shopApi,type Payment} from "../lib/shop";
+import {codePixels,isTrading,payFields,qrPath,quiet,shopApi,type Payment} from "../lib/shop";
 import {Notice,useLoaded} from "./loaded";
 import {PublicLink} from "./public-shell";
 import "./shop.css";
@@ -53,6 +53,47 @@ export function PayCode({payment}:{payment:Payment}) {
   </svg>;
 }
 
+const toPick="Trong ứng dụng ngân hàng, chọn quét mã từ ảnh.";
+/** A download on an iPhone goes to Files, and banking apps look in Photos. Its share sheet can put a picture there. */
+const sharesPictures=(files:File[])=>/iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1 &&
+  !!navigator.canShare?.({files});
+
+/** The code as a picture on this telephone, for a banking app on the same one. Nothing is asked of a server. */
+export function SaveCode({payment}:{payment:Payment}) {
+  const [told,setTold]=useState("");
+  async function save() {
+    const {size,dark}=codePixels(payment.qr);
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=size;
+    const pen=canvas.getContext("2d")!;
+    pen.fillStyle="#fff";
+    pen.fillRect(0,0,size,size);
+    pen.fillStyle="#000";
+    for (const box of dark) pen.fillRect(...box);
+    const picture=await new Promise<Blob|null>(done=>canvas.toBlob(done,"image/png"));
+    if (!picture) throw new Error("no picture");
+    const name=`ma-qr-${payment.content}.png`, files=[new File([picture],name,{type:"image/png"})];
+    if (sharesPictures(files)) try {
+      await navigator.share({files});
+      return `Nếu bạn đã chọn lưu hình ảnh thì ảnh nằm trong mục Ảnh. ${toPick}`;
+    } catch (failure) {
+      // Closing the sheet is an answer too. Anything else leaves the ordinary download.
+      if (failure instanceof DOMException && failure.name==="AbortError") return "Chưa lưu ảnh. Bấm lại nếu bạn cần.";
+    }
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(picture);
+    link.download=name;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60_000);
+    return `Trình duyệt đang lưu ảnh mã QR. ${toPick}`;
+  }
+  return <>
+    <button type="button" className="plain shop-outlined" data-save-code="" onClick={()=>void save().then(
+      setTold,()=>setTold("Trình duyệt không lưu được ảnh. Hãy chụp màn hình mã QR, hoặc chép từng dòng dưới đây."))}>Lưu ảnh QR</button>
+    <Notice text={told}/>
+  </>;
+}
+
 /** Every field of the instruction with a button that copies it the way a banking app takes it. */
 export function PayFields({payment}:{payment:Payment}) {
   const [told,setTold]=useState("");
@@ -60,10 +101,14 @@ export function PayFields({payment}:{payment:Payment}) {
     <dl className="shop-pay-fields">{payFields(payment).map(({label,shown,copy})=><div key={label}>
       <dt>{label}</dt>
       <dd data-pay-field={copy}>{shown}</dd>
-      <dd><button type="button" className="plain" aria-label={`Chép ${label.toLowerCase()}`} onClick={()=>{
+      <dd><button type="button" className="plain" aria-label={`Chép ${label.toLowerCase()}`} onClick={event=>{
+        const field=event.currentTarget.closest("div")!.querySelector("[data-pay-field]")!;
         // The clipboard is missing where the page is not served over https.
         void Promise.resolve().then(()=>navigator.clipboard.writeText(copy)).then(()=>setTold(`Đã chép ${label.toLowerCase()}: ${copy}`),
-          ()=>setTold(`Trình duyệt không cho chép. Hãy chép tay ${label.toLowerCase()}.`));
+          ()=>{
+            getSelection()?.selectAllChildren(field);
+            setTold(`Trình duyệt không cho chép. Chữ đã được bôi đen, hãy giữ vào đó để chép ${label.toLowerCase()}.`);
+          });
       }}>Chép</button></dd>
     </div>)}</dl>
     <Notice text={told}/>

@@ -10,8 +10,8 @@ import wanted from "../../../contracts/examples/quote-create.json" with {type:"j
 import waits from "../../../contracts/examples/order-waiting.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
 import {RefusedError,type ReadingBoard} from "./readings.ts";
-import {alongside,basketPath,buyPath,changeText,chartPath,goOn,isComplete,packText,readSection,readWish,topUpFor,entryNames,entryText,cardLeft,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
-  quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,sumText,wholeIsBetter,type Order,type OrderSummary,type ProductList,
+import {alongside,basketPath,buyPath,changeText,chartPath,codePixels,goOn,isComplete,packText,readSection,readWish,topUpFor,entryNames,entryText,cardLeft,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
+  quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,stateText,sumText,wholeIsBetter,wishOf,type Order,type OrderSummary,type ProductList,
   type Quoting,type Wallet} from "./shop.ts";
 
 const shop=prices as unknown as ProductList;
@@ -323,4 +323,28 @@ test("FR-58 says when the whole chart costs no more than its parts",()=>{
   // 15 xu for one part, 9 for each part of the whole.
   assert.deepEqual([[0,11],[6,11],[7,11],[3,5],[2,5],[4,4]].map(([picked,locked])=>wholeIsBetter(shop,picked!,locked!)),
     [false,false,true,true,false,false]);
+});
+
+test("FR-58 draws the picture of a code from whole pixels, with a white border of four modules",()=>{
+  const rows=waiting.payment!.qr,scale=3,{size,dark}=codePixels(rows,scale);
+  assert.equal(size,(rows.length+8)*scale);
+  const grid=Array.from({length:size},()=>Array<string>(size).fill("0"));
+  for (const [x,y,width,height] of dark) for (let j=y;j<y+height;j++) for (let i=x;i<x+width;i++) grid[j]![i]="1";
+  const blank="0".repeat(size);
+  assert.deepEqual(grid.map(row=>row.join("")),[...Array<string>(4*scale).fill(blank),
+    ...rows.flatMap(row=>Array<string>(scale).fill([..."0000"+row+"0000"].map(dot=>dot.repeat(scale)).join(""))),...Array<string>(4*scale).fill(blank)]);
+  // A telephone and a scanner have enough of it.
+  assert(codePixels(rows).size>=300);
+});
+
+test("FR-58 says that money came only where a bank was asked, and keeps what a top-up was for",()=>{
+  assert.equal(stateText({state:"paid",pay:"bank"}),"Đã nhận tiền");
+  assert.equal(stateText({state:"paid",pay:"xu"}),stateNames.paid);
+  assert.equal(stateText({state:"waiting",pay:"bank"}),stateNames.waiting);
+  const wish=`?tiep=mot_phan&ho-so=${profile}&phan=tat_ach`;
+  const again=buyPath({...wishOf(wish),product:"nap_vua"});
+  assert.deepEqual(readWish(again.slice(again.indexOf("?"))),readWish(wish));
+  assert.match(readWish(wish)!.text,/Tật Ách/);
+  for (const foreign of ["?tiep=https://example.test","?tiep=//example.test&ho-so=x","?tiep=mot_phan&ho-so=../../x&phan=tat_ach","?tiep=nap_vua"])
+    assert(!readWish(foreign) || readWish(foreign)!.path.startsWith("/"),foreign);
 });
