@@ -49,6 +49,7 @@ Khoản giả lập mang số tham chiếu bắt đầu bằng `GIALAP-`. **Trư
 dc exec -T api python -m apps.api.desk show
 dc exec -T api python -m apps.api.desk shop open          # off, paused, open
 dc exec -T api python -m apps.api.desk ai MO_HINH MO_HINH_DOC_LAI --cents 500
+dc exec -T api python -m apps.api.desk ai MO_HINH MO_HINH_DOC_LAI --prompt luan-1 --tokens 4000 --seconds 120
 dc exec -T api python -m apps.api.desk ai off
 ```
 
