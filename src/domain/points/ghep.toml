@@ -364,3 +364,507 @@ loi = "Thiên Cơ tính nước đi, Cự Môn nhìn ra chỗ yếu của đối
 [tai_bach.thien_co-thien_luong]
 ten = "Lời khuyên của bạn đáng tiền"
 loi = "Thiên Cơ cho kế, Thiên Lương cho tâm: tư vấn, giảng dạy, quản lý cho người khác là chỗ bạn kiếm êm nhất. Hãy thôi cho không phần quý nhất là thời gian suy nghĩ."
+[thien_di.tu_vi-thien_phu]
+ten = "Ra ngoài như về nhà"
+loi = "Tử Vi cho tư thế, Thiên Phủ cho sự đủ đầy: bạn bước vào chỗ lạ mà vẫn ung dung, người ta vừa nể vừa muốn giữ lại. Cặp này hợp đứng ra làm chủ nhà ở chính nơi mình là khách."
+[thien_di.tu_vi-thien_tuong]
+ten = "Đứng đâu cũng ra người có trách nhiệm"
+loi = "Tử Vi muốn quyết, Thiên Tướng muốn cho phải phép: ra ngoài bạn hay được giao làm người đại diện. Việc cần giữ là đừng để vai ấy đóng kín cả lúc đi chơi."
+[thien_di.tu_vi-that_sat]
+ten = "Xa nhà thì bung sức"
+loi = "Tử Vi có tầm, Thất Sát có gan làm: ở nơi lạ hai nét này hợp lại thành người dám nhận việc lớn một mình. Nhớ để một người ở nhà biết bạn đang ở đâu."
+[thien_di.tu_vi-pha_quan]
+ten = "Đi để dựng cái của mình"
+loi = "Tử Vi muốn đứng đầu, Phá Quân muốn làm khác: bạn rời chỗ cũ không phải để tìm chỗ ngồi, mà để tự đóng cái ghế. Đoạn đầu cô đơn hơn bạn nghĩ."
+[thien_di.tu_vi-tham_lang]
+ten = "Sang mà vẫn vui"
+loi = "Tử Vi giữ phong thái, Tham Lang giữ cuộc vui: bạn vào được cả phòng họp lẫn bàn tiệc. Điều cần chọn là tối nay mình đến với tư cách nào."
+[thien_di.liem_trinh-thien_phu]
+ten = "Nghiêm ở ngoài, rộng ở trong"
+loi = "Liêm Trinh giữ phép, Thiên Phủ giữ của: người ngoài thấy bạn đáng tin về cả lời lẫn tiền. Họ sẽ thân hơn nếu thỉnh thoảng thấy bạn cười trước."
+[thien_di.liem_trinh-thien_tuong]
+ten = "Người giữ luật ở nơi lạ"
+loi = "Liêm Trinh và Thiên Tướng đều trọng phép tắc, nên bạn hợp với nơi có quy củ và hay được nhờ làm trọng tài. Trọng tài thì ít bạn đá bóng, nên cởi áo ra sau giờ."
+[thien_di.liem_trinh-that_sat]
+ten = "Thẳng và nhanh trên đường xa"
+loi = "Liêm Trinh nói thẳng, Thất Sát làm ngay: ra ngoài bạn giải quyết việc khó gọn hơn nhiều người. Chỗ dễ va là giọng nói, chứ không phải việc làm."
+[thien_di.liem_trinh-pha_quan]
+ten = "Đi nhiều, đổi nhiều, cứng cáp dần"
+loi = "Liêm Trinh có nguyên tắc, Phá Quân thích phá lệ: hai nét này giằng nhau mỗi khi bạn tới nơi mới. Đi vài vòng, bạn biết luật nào giữ và luật nào bỏ được."
+[thien_di.liem_trinh-tham_lang]
+ten = "Nhiều lời mời, cần một bộ lọc"
+loi = "Liêm Trinh có lửa, Tham Lang có ham: ra ngoài bạn dễ bị cuốn vào việc của người khác vì thấy hay. Trước khi gật đầu, hỏi xem việc đó có còn hay vào sáng mai không."
+[thien_di.vu_khuc-thien_phu]
+ten = "Làm ăn xa có nền"
+loi = "Vũ Khúc biết kiếm, Thiên Phủ biết giữ: bạn hợp với việc đi lại có tính toán, mối nào cũng giữ được lâu. Chỗ thiếu là sự bất ngờ, nên chừa một phần lịch trống."
+[thien_di.vu_khuc-thien_tuong]
+ten = "Giao thiệp có chữ tín"
+loi = "Vũ Khúc quyết việc, Thiên Tướng giữ lời: người ngoài thích làm với bạn vì xong và vì sạch sẽ giấy tờ. Hãy để họ biết cả phần người của bạn nữa."
+[thien_di.vu_khuc-that_sat]
+ten = "Một mình một ngựa"
+loi = "Vũ Khúc cứng, Thất Sát gấp: đi xa, tự lực, bạn làm được việc mà cả nhóm ngại. Cũng vì thế mà ít ai dám hỏi bạn có mệt không."
+[thien_di.vu_khuc-pha_quan]
+ten = "Ra đi với hai bàn tay"
+loi = "Vũ Khúc muốn có kết quả, Phá Quân không tiếc cái cũ: bạn rời đi nhanh và dựng lại cũng nhanh. Mỗi lần như thế đều tốn, nên mang theo một khoản không đụng tới."
+[thien_di.vu_khuc-tham_lang]
+ten = "Đường xa nhiều mối"
+loi = "Vũ Khúc thực tế, Tham Lang giỏi giao thiệp: bạn biến được người quen thành người cùng làm. Cặp này khá lên rõ về sau, khi đã biết từ chối một nửa số mối."
+[thien_di.thien_dong-thai_am]
+ten = "Người ngoài muốn che cho bạn"
+loi = "Thiên Đồng hiền, Thái Âm dịu: tới đâu bạn cũng gợi cho người ta ý muốn chăm sóc. Nhận thì vui, và cũng nên để họ thấy bạn tự lo được việc gì."
+[thien_di.thien_dong-thien_luong]
+ten = "Đi tới đâu có người tốt tới đó"
+loi = "Thiên Đồng dễ gần, Thiên Lương hay giúp: chuyến đi của bạn hay nhặt được ân tình. Cặp này hợp nơi yên, việc có ích, hơn là chỗ tranh phần."
+[thien_di.thien_dong-cu_mon]
+ten = "Cười đó rồi nghĩ ngợi đó"
+loi = "Thiên Đồng muốn hòa, Cự Môn lại muốn nói cho rõ: ở nơi lạ bạn nhịn, về nhà mới bực. Nói ngay tại chỗ bằng giọng nhẹ thì cả hai nét đều yên."
+[thien_di.thai_duong-cu_mon]
+ten = "Tiếng nói đi xa"
+loi = "Thái Dương tỏa rộng, Cự Môn nói được: bạn có duyên với việc giảng, dẫn, đàm phán ở nơi khác. Người ta nghe bạn nhiều, nên một câu hớ cũng được nghe nhiều như thế."
+[thien_di.thai_duong-thien_luong]
+ten = "Đi để giúp, rồi được giúp"
+loi = "Thái Dương cho đi, Thiên Lương che chở: bạn hợp nơi cần người đứng ra vì việc chung. Danh tiếng của bạn ở ngoài lớn lên từ những việc không lấy công."
+[thien_di.thai_duong-thai_am]
+ten = "Ngoài nắng trong trăng"
+loi = "Thái Dương cởi mở, Thái Âm kín đáo: có ngày ra ngoài bạn rất vui, có ngày chỉ muốn về. Xếp việc gặp người vào ngày nắng trong lòng, việc giấy tờ vào những ngày còn lại."
+[thien_di.thien_co-thai_am]
+ten = "Khách đường xa tinh ý"
+loi = "Thiên Cơ nhanh, Thái Âm nhạy: bạn đọc được một nơi chỉ sau vài buổi, và hợp với việc phải đi, phải quan sát. Đi nhiều quá thì lòng mỏng, nên giữ một nơi để về."
+[thien_di.thien_co-cu_mon]
+ten = "Hỏi tới đâu sáng tới đó"
+loi = "Thiên Cơ tò mò, Cự Môn biết hỏi: ở nơi lạ bạn tìm ra điều người ở đó chưa để ý. Hỏi kèm một lời cảm ơn thì không ai thấy mình bị tra."
+[thien_di.thien_co-thien_luong]
+ten = "Người đi đường có kế và có tâm"
+loi = "Thiên Cơ bày cách, Thiên Lương nghĩ cho người: ra ngoài bạn hay thành người tư vấn không công. Giữ lại vài lời khuyên hay nhất cho chính chuyến đi của mình."
+[no_boc.tu_vi-thien_phu]
+ten = "Bạn bè có tầm, có của"
+loi = "Tử Vi cho người có vị thế, Thiên Phủ cho người có nền: quanh bạn là những người đã đứng vững. Gặp họ thì hãy đem theo một ý hay, vì thứ khác họ có rồi."
+[no_boc.tu_vi-thien_tuong]
+ten = "Cộng sự đàng hoàng, hơi cứng"
+loi = "Tử Vi trọng vị thế, Thiên Tướng trọng lễ: người quanh bạn làm việc có phép và nhớ cả phép của người khác. Nói năng xuề xòa với họ thì mất điểm nhanh hơn làm sai."
+[no_boc.tu_vi-that_sat]
+ten = "Bạn bè là những người mạnh"
+loi = "Tử Vi muốn dẫn, Thất Sát muốn xông lên: nhóm của bạn toàn đầu tàu. Việc của bạn là đặt đường ray, mỗi người một tuyến."
+[no_boc.tu_vi-pha_quan]
+ten = "Người giỏi mà khó giữ"
+loi = "Tử Vi có tài, Phá Quân hay đổi: bạn gặp được người rất khá rồi họ lại đi dựng chỗ riêng. Giữ tình thì được, giữ người thì đừng, vì họ sẽ quay lại với tư cách đối tác."
+[no_boc.tu_vi-tham_lang]
+ten = "Bạn sang, bạn vui"
+loi = "Tử Vi cho người có mặt mũi, Tham Lang cho người có duyên: vòng quen của bạn rộng và nhiều màu. Ít người trong đó biết bạn đang lo gì, nên tự chọn một người để nói."
+[no_boc.liem_trinh-thien_phu]
+ten = "Cộng sự giữ được cả sổ lẫn lời"
+loi = "Liêm Trinh nghiêm, Thiên Phủ kỹ: giao cho họ tiền và giấy tờ thì yên. Họ không thích bất ngờ, nên báo trước mỗi khi bạn đổi ý."
+[no_boc.liem_trinh-thien_tuong]
+ten = "Nhóm có quy củ"
+loi = "Liêm Trinh giữ luật, Thiên Tướng giữ thể diện: đồng nghiệp của bạn đáng tin mà hơi xa cách. Một bữa ăn không nói chuyện việc sẽ làm được điều mà mười cuộc họp không làm được."
+[no_boc.liem_trinh-that_sat]
+ten = "Chiến hữu nhiều hơn bạn chơi"
+loi = "Liêm Trinh thẳng, Thất Sát mạnh: tình bạn của bạn thành hình trong lúc cùng làm việc khó. Hết việc thì cả hai bên đều quên gọi, nên hẹn sẵn việc tiếp theo."
+[no_boc.liem_trinh-pha_quan]
+ten = "Bạn bè cứng đầu, mỗi người một đường"
+loi = "Liêm Trinh có lý riêng, Phá Quân có lối riêng: khó bảo họ làm giống nhau. Chia phần rồi để mỗi người làm theo kiểu của mình, chỉ thống nhất ngày xong."
+[no_boc.liem_trinh-tham_lang]
+ten = "Thân nhanh, cần ranh giới"
+loi = "Liêm Trinh có lửa, Tham Lang có ham: quen nhau là dính lấy nhau, rồi mệt vì nhau. Giữ cho mình một buổi trong tuần không ai được rủ."
+[no_boc.vu_khuc-thien_phu]
+ten = "Bạn bè giỏi tiền bạc"
+loi = "Vũ Khúc biết làm, Thiên Phủ biết giữ: bạn có người để học cách lo cho đời mình. Họ giúp bằng lời khuyên rất thực, và vui khi thấy bạn làm theo."
+[no_boc.vu_khuc-thien_tuong]
+ten = "Người giúp giỏi và trung thành"
+loi = "Vũ Khúc được việc, Thiên Tướng giữ lời: đây là cặp đáng mừng ở cung này. Trả công rõ, khen đúng, họ sẽ ở với bạn qua cả lúc gầy."
+[no_boc.vu_khuc-that_sat]
+ten = "Bạn đường ít lời"
+loi = "Vũ Khúc khô, Thất Sát gấp: họ làm nhiều hơn nói và không biết dỗ ai. Cần lời ấm thì tìm người khác, cần người đứng cạnh lúc khó thì tìm họ."
+[no_boc.vu_khuc-pha_quan]
+ten = "Làm chung thì sổ phải rõ"
+loi = "Vũ Khúc tính tiền, Phá Quân tiêu tiền: hai nét ấy trong một nhóm dễ thành chuyện. Ghi từng khoản ngay hôm đó, đừng để tới cuối tháng mới nhớ."
+[no_boc.vu_khuc-tham_lang]
+ten = "Bạn làm ăn nhiều mối"
+loi = "Vũ Khúc muốn lãi, Tham Lang muốn vui: người quanh bạn vừa buôn vừa chơi. Chọn người từng lỗ cùng bạn mà vẫn còn nói chuyện."
+[no_boc.thien_dong-thai_am]
+ten = "Những người bạn mềm lòng"
+loi = "Thiên Đồng hiền, Thái Âm tinh: bạn được ở giữa những người biết nhìn sắc mặt nhau. Khi có việc gắt thì cả nhóm đều né, nên cần thêm một người dám nói."
+[no_boc.thien_dong-thien_luong]
+ten = "Bạn tốt theo nghĩa đơn giản nhất"
+loi = "Thiên Đồng cho vui, Thiên Lương cho đỡ: gặp lúc khó thì có người, gặp lúc rảnh cũng có người. Giữ họ bằng cách đừng chỉ tới lúc khó."
+[no_boc.thien_dong-cu_mon]
+ten = "Thân rồi dỗi"
+loi = "Thiên Đồng muốn êm, Cự Môn hay nói: nhóm bạn của bạn cứ vui một đoạn lại hờn một đoạn. Người chịu hỏi câu: có gì không vui thì nói mình nghe, thường là bạn."
+[no_boc.thai_duong-cu_mon]
+ten = "Bạn bè giỏi nói, giỏi kéo người"
+loi = "Thái Dương tỏa, Cự Môn nói: họ làm việc của bạn được nhiều người biết. Dặn kỹ điều gì chưa nên nói, vì họ nói hay và nói xa."
+[no_boc.thai_duong-thien_luong]
+ten = "Người tốt có tiếng"
+loi = "Thái Dương rộng lòng, Thiên Lương ngay thẳng: bạn được đứng cạnh những người nhiều người kính. Học ở họ cách giúp mà không để ai thấy mình mắc nợ."
+[no_boc.thai_duong-thai_am]
+ten = "Hai kiểu bạn, hai giờ khác nhau"
+loi = "Thái Dương là người rủ bạn ra ngoài, Thái Âm là người ngồi với bạn trong nhà. Có chuyện gì gọi đúng người, đừng trách người này không giống người kia."
+[no_boc.thien_co-thai_am]
+ten = "Người giúp khéo mà hay đổi"
+loi = "Thiên Cơ lanh, Thái Âm nhạy: họ đoán được ý bạn trước khi bạn nói. Họ cũng đổi chỗ nhanh khi thấy không được trân trọng, nên lời khen đừng để dành."
+[no_boc.thien_co-cu_mon]
+ten = "Hội bàn tròn"
+loi = "Thiên Cơ nhiều ý, Cự Môn nhiều lời: nhóm bạn bàn chuyện gì cũng tới cùng. Hay cho lúc tìm ý, còn lúc làm thì cử một người cầm đồng hồ."
+[no_boc.thien_co-thien_luong]
+ten = "Quân sư có lòng"
+loi = "Thiên Cơ tính, Thiên Lương thương: bạn có người vừa nghĩ giỏi vừa nghĩ cho bạn. Nghe họ trước khi quyết, rồi kể lại kết quả, họ sẽ nhớ cho lần sau."
+[phuc_duc.tu_vi-thien_phu]
+ten = "Nền cao, kho đầy"
+loi = "Tử Vi cho lòng tự trọng, Thiên Phủ cho sự đủ: bên trong bạn là một ngôi nhà vững. Nhà vững quá thì ít mở cửa, nên thỉnh thoảng hãy để ai đó thấy chỗ bừa của bạn."
+[phuc_duc.tu_vi-thien_tuong]
+ten = "Sống cho phải phép"
+loi = "Tử Vi giữ chuẩn, Thiên Tướng giữ lễ: bạn yên khi mình đã cư xử đúng. Có những hôm đúng cũng không làm ai vui, và hôm ấy bạn được phép chỉ cần mệt."
+[phuc_duc.tu_vi-that_sat]
+ten = "Một mình đứng giữa gió"
+loi = "Tử Vi có tầm, Thất Sát có sức: chỗ dựa của bạn là chính bạn. Hay, và hơi cô đơn, nên hãy tập dựa thử vào một người trong lúc chưa cần."
+[phuc_duc.tu_vi-pha_quan]
+ten = "Nếp nhà cũ, lòng người mới"
+loi = "Tử Vi muốn giữ, Phá Quân muốn thay: trong bạn có người con ngoan và người bỏ đi. Chọn rõ nếp nào bạn giữ vì thương, nếp nào chỉ vì quen."
+[phuc_duc.tu_vi-tham_lang]
+ten = "Sang và ham vui cùng một mái"
+loi = "Tử Vi giữ mình, Tham Lang muốn nếm: bạn vui xong hay tự hỏi có nên không. Định trước khoản vui được phép, rồi vui cho trọn."
+[phuc_duc.liem_trinh-thien_phu]
+ten = "Ngay thẳng và no đủ"
+loi = "Liêm Trinh cho cái thước, Thiên Phủ cho cái kho: bạn ngủ yên vì không nợ ai và không thiếu gì. Bạn còn được phép xin, dù bạn chưa quen động từ đó."
+[phuc_duc.liem_trinh-thien_tuong]
+ten = "Nếp nghiêm từ trong nhà"
+loi = "Liêm Trinh giữ luật, Thiên Tướng giữ lời: nhà bạn dạy bạn làm người đàng hoàng trước khi dạy làm người vui. Phần vui bạn học sau, và học được."
+[phuc_duc.liem_trinh-that_sat]
+ten = "Chịu khó là nếp"
+loi = "Liêm Trinh cứng, Thất Sát gan: bạn quen coi khó là bình thường. Khi thấy người khác than, nhớ rằng họ chỉ đang làm điều bạn chưa tập."
+[phuc_duc.liem_trinh-pha_quan]
+ten = "Bên trong vừa giữ vừa phá"
+loi = "Liêm Trinh bám điều mình tin, Phá Quân muốn lật: bạn hay tự tranh luận về cách mình sống. Cuộc tranh luận ấy có ích khi nó kết thúc trước giờ ngủ."
+[phuc_duc.liem_trinh-tham_lang]
+ten = "Lửa nhiều, cần chỗ nguội"
+loi = "Liêm Trinh nóng vì lý, Tham Lang nóng vì ham: lòng bạn ít khi hết củi. Nước, cây, và những người nói chậm là chỗ nghỉ tốt của bạn."
+[phuc_duc.vu_khuc-thien_phu]
+ten = "Yên vì đã lo xong"
+loi = "Vũ Khúc làm, Thiên Phủ cất: bạn thư thái khi mọi khoản có chỗ của nó. Thử yên cả khi còn một việc chưa xong, như tập một động tác mới."
+[phuc_duc.vu_khuc-thien_tuong]
+ten = "Tự lo mà vẫn biết điều"
+loi = "Vũ Khúc tự lực, Thiên Tướng trọng nghĩa: bạn dựa vào sức mình và không quên ơn ai. Nhận ơn dễ dàng hơn một chút thì phúc của bạn sẽ dày hơn."
+[phuc_duc.vu_khuc-that_sat]
+ten = "Cứng từ trong ra"
+loi = "Vũ Khúc lạnh, Thất Sát mạnh: bạn qua được nhiều chuyện mà không kể. Người thương bạn chỉ biết qua việc bạn bỗng ăn ít đi, nên hãy nói trước khi họ phải đoán."
+[phuc_duc.vu_khuc-pha_quan]
+ten = "Hết rồi làm lại"
+loi = "Vũ Khúc muốn có, Phá Quân không sợ mất: lòng bạn quen với lên và xuống. Giữa hai lượt, cho phép mình nghỉ hẳn một đoạn mà chưa cần kế hoạch."
+[phuc_duc.vu_khuc-tham_lang]
+ten = "Làm ra làm, chơi ra chơi"
+loi = "Vũ Khúc nghiêm, Tham Lang ham: bạn hồi sức nhờ đổi hẳn giữa hai bên. Lúc dở nhất là khi vừa làm vừa nghĩ tới chơi."
+[phuc_duc.thien_dong-thai_am]
+ten = "Lòng mềm và biết thương"
+loi = "Thiên Đồng hồn nhiên, Thái Âm dịu: bạn có một nơi rất êm ở bên trong. Nơi ấy cần được che, nên chọn kỹ ai được ngồi vào đó lúc bạn buồn."
+[phuc_duc.thien_dong-thien_luong]
+ten = "Phúc của người hiền"
+loi = "Thiên Đồng biết vui, Thiên Lương biết che: đây là cặp êm nhất ở cung này. Điều duy nhất phải canh là đừng để êm thành ngủ quên."
+[phuc_duc.thien_dong-cu_mon]
+ten = "Cười ngoài, nghĩ trong"
+loi = "Thiên Đồng cho qua, Cự Môn giữ lại: miệng bạn bảo không sao trước khi lòng kịp đồng ý. Hỏi lại mình vào hôm sau, và nếu còn thì nói."
+[phuc_duc.thai_duong-cu_mon]
+ten = "Nói ra thì trời quang"
+loi = "Thái Dương muốn sáng, Cự Môn muốn nói: bạn cần được kể, được giải thích, được nghe. Chọn người nghe giỏi, vì nhầm người thì bạn mệt gấp đôi."
+[phuc_duc.thai_duong-thien_luong]
+ten = "Sống có ích là thấy yên"
+loi = "Thái Dương cho, Thiên Lương che: bạn lấy lại sức từ việc giúp người. Nhớ có tên mình trong danh sách được giúp."
+[phuc_duc.thai_duong-thai_am]
+ten = "Ngày và đêm cùng ở trong lòng"
+loi = "Thái Dương muốn ra, Thái Âm muốn vào: bạn thay đổi giữa cần người và cần yên. Nói rõ đang là giờ nào, người ở cạnh sẽ thôi đoán."
+[phuc_duc.thien_co-thai_am]
+ten = "Đầu nghĩ, lòng nghe"
+loi = "Thiên Cơ xoay, Thái Âm thấm: bên trong bạn tinh và không lúc nào hẳn yên. Viết tay là cách tốt để hai bên ngồi cùng bàn."
+[phuc_duc.thien_co-cu_mon]
+ten = "Hỏi mình tới khi ra lẽ"
+loi = "Thiên Cơ tìm, Cự Môn vặn: bạn không nhận câu trả lời dễ dãi cho đời mình. Có những câu chỉ trả lời được bằng cách sống tiếp vài tháng."
+[phuc_duc.thien_co-thien_luong]
+ten = "Khôn và hiền trong một người"
+loi = "Thiên Cơ thấy lối, Thiên Lương thấy người: bạn tự gỡ được phần lớn nỗi lo của mình. Lời khuyên bạn hay cho người khác, lâu lâu đọc lại cho chính bạn."
+[phu_mau.tu_vi-thien_phu]
+ten = "Người trên vừa có uy vừa có của"
+loi = "Tử Vi cho vị thế, Thiên Phủ cho nền: bạn sinh ra đã có chỗ đứng khá vững. Việc của bạn là tự xây thêm một tầng, để nói được: phần này là của con."
+[phu_mau.tu_vi-thien_tuong]
+ten = "Nhà giữ nếp, giữ tiếng"
+loi = "Tử Vi trọng vị thế, Thiên Tướng trọng lễ: người lớn nhà bạn sống rất phải phép. Muốn làm khác, hãy chứng minh rằng khác mà vẫn đàng hoàng."
+[phu_mau.tu_vi-that_sat]
+ten = "Người trên nghiêm như tướng"
+loi = "Tử Vi ra lệnh, Thất Sát làm gương: bạn được rèn nhiều hơn được dỗ. Khi lớn, bạn có quyền nói rằng mình cũng cần được dỗ."
+[phu_mau.tu_vi-pha_quan]
+ten = "Cha mẹ có đường riêng"
+loi = "Tử Vi muốn đứng đầu, Phá Quân muốn làm khác người: nhà bạn có một chuyện đời đáng kể. Bạn không phải chép lại chuyện ấy, chỉ cần hiểu nó."
+[phu_mau.tu_vi-tham_lang]
+ten = "Nhà sang và vui"
+loi = "Tử Vi giữ thể diện, Tham Lang giữ tiếng cười: khách tới nhà bạn ai cũng mến. Lúc khách về, hãy hỏi cha mẹ hôm nay có mệt không."
+[phu_mau.liem_trinh-thien_phu]
+ten = "Nghiêm về nết, rộng về của"
+loi = "Liêm Trinh dạy thẳng, Thiên Phủ lo đủ: bạn không thiếu thứ gì ngoài một lời khen. Lời ấy họ hay nói với người khác, nên cứ hỏi người khác."
+[phu_mau.liem_trinh-thien_tuong]
+ten = "Gia phong rõ ràng"
+loi = "Liêm Trinh có luật, Thiên Tướng có phép: nhà bạn biết đúng sai từ cách đặt đũa. Cái khung ấy giữ bạn lúc đời chao, dù hồi bé bạn đếm từng ngày để ra khỏi nó."
+[phu_mau.liem_trinh-that_sat]
+ten = "Thương mà như ra trận"
+loi = "Liêm Trinh thẳng, Thất Sát gấp: người trên dạy bạn bằng thử thách. Nói với họ bạn đã qua rồi, để họ thôi thử."
+[phu_mau.liem_trinh-pha_quan]
+ten = "Khác ý nhau từ gốc"
+loi = "Liêm Trinh giữ điều mình tin, Phá Quân phá điều người khác tin: hai đời trong nhà dễ đứng hai bên. Ở hai nhà mà ăn chung một bữa thì vẫn là gần."
+[phu_mau.liem_trinh-tham_lang]
+ten = "Nhà nhiều lửa"
+loi = "Liêm Trinh và Tham Lang cùng nóng theo hai kiểu: thương nhiều, giận nhiều, kể cũng nhiều. Bạn là nước thì nhà êm, bạn cũng là lửa thì nên ở gần cửa sổ."
+[phu_mau.vu_khuc-thien_phu]
+ten = "Nhà biết làm biết giữ"
+loi = "Vũ Khúc kiếm, Thiên Phủ cất: bạn được dạy quý đồng tiền từ sớm. Học thêm cách tiêu cho vui, vì bài ấy nhà mình chưa dạy."
+[phu_mau.vu_khuc-thien_tuong]
+ten = "Người trên vững và công bằng"
+loi = "Vũ Khúc dứt khoát, Thiên Tướng biết điều: ai trong nhà cũng có phần, không ai được hơn. Nếu thấy thiệt thì cứ nói, họ nghe lý lẽ."
+[phu_mau.vu_khuc-that_sat]
+ten = "Cứng mà thương"
+loi = "Vũ Khúc lạnh, Thất Sát mạnh: người trên của bạn ôm vụng lắm. Hãy ôm trước, họ sẽ đứng cứng một giây rồi vỗ lưng bạn ba cái."
+[phu_mau.vu_khuc-pha_quan]
+ten = "Nhà lên xuống vì tiền"
+loi = "Vũ Khúc làm ra, Phá Quân làm lại: bạn từng thấy nhà lúc có lúc không. Nhờ thế bạn không sợ nghèo, nhưng hay sợ bất ngờ."
+[phu_mau.vu_khuc-tham_lang]
+ten = "Người lớn biết buôn, biết chơi"
+loi = "Vũ Khúc tính toán, Tham Lang giao du: bạn học nghề đời ngay ở bàn khách. Để ý cả những lần họ tính sai, vì đó là bài quý nhất."
+[phu_mau.thien_dong-thai_am]
+ten = "Mái nhà êm"
+loi = "Thiên Đồng hiền, Thái Âm dịu: bạn lớn lên trong giọng nói nhẹ. Ra đời gặp giọng to, nhớ rằng to không có nghĩa là ghét."
+[phu_mau.thien_dong-thien_luong]
+ten = "Người trên có đức"
+loi = "Thiên Đồng vui, Thiên Lương che: bạn được thương theo cách ít nhà có. Trả lại bằng cách kể cho họ chuyện buồn nữa, vì họ thích được đỡ bạn."
+[phu_mau.thien_dong-cu_mon]
+ten = "Ngọt rồi lại trách"
+loi = "Thiên Đồng chiều, Cự Môn nói: vừa được cho kẹo đã nghe một bài. Ăn kẹo, nghe nửa bài, rồi ôm họ một cái."
+[phu_mau.thai_duong-cu_mon]
+ten = "Người lớn nói hay, nói nhiều"
+loi = "Thái Dương tỏa, Cự Môn giảng: bạn có một người thầy ngay trong nhà. Muốn được nghe lại, hãy hỏi họ một câu mà chính họ phải nghĩ."
+[phu_mau.thai_duong-thien_luong]
+ten = "Tấm gương sống đẹp"
+loi = "Thái Dương cho đi, Thiên Lương che chở: người trên của bạn được nhiều người nhớ ơn. Đứng cạnh tấm gương ấy, nhớ là bạn không phải lau nó cả đời."
+[phu_mau.thai_duong-thai_am]
+ten = "Cha một kiểu, mẹ một kiểu"
+loi = "Thái Dương là phía cha, Thái Âm là phía mẹ: hai người thương bạn bằng hai giọng khác nhau. Khi họ trái ý nhau, bạn không cần làm trọng tài."
+[phu_mau.thien_co-thai_am]
+ten = "Người trên tinh và hay lo"
+loi = "Thiên Cơ tính xa, Thái Âm nghĩ sâu: họ biết bạn buồn trước khi bạn kể. Nói sớm đi, để họ thôi tưởng tượng ra chuyện to hơn."
+[phu_mau.thien_co-cu_mon]
+ten = "Nhà hay phân tích"
+loi = "Thiên Cơ hỏi vì sao, Cự Môn hỏi tiếp: ở nhà bạn không chuyện gì qua dễ. Có hôm chỉ cần nói: con chưa có câu trả lời, mai con nghĩ tiếp."
+[phu_mau.thien_co-thien_luong]
+ten = "Người trên khôn mà hiền"
+loi = "Thiên Cơ chỉ lối, Thiên Lương che ô: đây là kiểu người lớn đáng hỏi nhất. Đừng đợi tới ngã ba mới hỏi, hỏi lúc đường còn thẳng."
+[dien_trach.tu_vi-thien_phu]
+ten = "Nhà có thế và có của"
+loi = "Tử Vi cho dáng, Thiên Phủ cho kho: nơi ở của bạn dễ thành chỗ cả họ tụ về. Nhận vai ấy thì nhớ xin thêm vài cái ghế và vài người phụ."
+[dien_trach.tu_vi-thien_tuong]
+ten = "Gây dựng đàng hoàng, trước khó sau dễ"
+loi = "Tử Vi muốn chỗ xứng, Thiên Tướng muốn giấy tờ sạch: bạn đi chậm mà không phải làm lại. Khi đã xong thì cho phép mình ở cho sướng."
+[dien_trach.tu_vi-that_sat]
+ten = "Tự dựng cơ ngơi"
+loi = "Tử Vi có tầm, Thất Sát có sức: bạn không đợi ai chia. Nhà bạn to dần theo việc, nên đừng để nó to hơn số giờ bạn ở nhà."
+[dien_trach.tu_vi-pha_quan]
+ten = "Bỏ nhà cũ, xây nhà theo ý"
+loi = "Tử Vi giữ chuẩn, Phá Quân đập tường: nơi ở của bạn là một bản vẽ sửa nhiều lần. Chốt phần khung rồi hãy chơi với phần còn lại."
+[dien_trach.tu_vi-tham_lang]
+ten = "Nhà sang để vui"
+loi = "Tử Vi trọng dáng, Tham Lang trọng hội: bạn mua cái ghế đẹp rồi cho cả bọn ngồi. Khoản nhà cửa nên có trần, vì cả hai sao đều rộng tay."
+[dien_trach.liem_trinh-thien_phu]
+ten = "Giữ nhà bằng kỷ luật"
+loi = "Liêm Trinh gọn, Thiên Phủ kỹ: phần để lại hay phần tự gây đều được giữ nguyên vẹn. Nhà sẽ vui thêm nếu có một chỗ được phép vương vãi."
+[dien_trach.liem_trinh-thien_tuong]
+ten = "Nhà có phép, giấy có dấu"
+loi = "Liêm Trinh và Thiên Tướng cùng trọng quy củ: nơi ở của bạn ít vướng mắc. Người ở cùng thì cần thêm một câu: thôi để đấy cũng được."
+[dien_trach.liem_trinh-that_sat]
+ten = "Chỗ ở do mình giành lấy"
+loi = "Liêm Trinh thẳng, Thất Sát mạnh: trước vất vả, sau có nơi vững bằng chính sức mình. Đừng mang tác phong lúc giành vào lúc ở."
+[dien_trach.liem_trinh-pha_quan]
+ten = "Nhà cũ nhà mới giằng co"
+loi = "Liêm Trinh không muốn bỏ, Phá Quân không muốn giữ: bạn dọn đi mà còn để lại nửa số đồ. Hẹn một ngày quay lại lấy nốt, hoặc tặng nốt."
+[dien_trach.liem_trinh-tham_lang]
+ten = "Nhà lúc nghiêm lúc hội"
+loi = "Liêm Trinh dọn, Tham Lang bày: nơi ở của bạn có hai khuôn mặt. Chia theo phòng thì cả hai cùng sống được."
+[dien_trach.vu_khuc-thien_phu]
+ten = "Của đọng thành nhà"
+loi = "Vũ Khúc kiếm, Thiên Phủ cất: cặp này hợp với việc gây nền, từng viên một. Viên cuối cùng hay bị quên là viên cho chính mình nghỉ."
+[dien_trach.vu_khuc-thien_tuong]
+ten = "Tính đúng, ký đúng"
+loi = "Vũ Khúc rõ tiền, Thiên Tướng rõ giấy: chuyện nhà cửa vào tay bạn thì yên. Người thân sẽ nhờ bạn xem giấy hộ, nên định trước mình giúp tới đâu."
+[dien_trach.vu_khuc-that_sat]
+ten = "Nhà của người ít ở nhà"
+loi = "Vũ Khúc bận, Thất Sát đi: bạn có chỗ tốt mà ở thì ít. Chọn nơi nhỏ, kín, dễ khóa cửa, hơn là nơi cần được chăm."
+[dien_trach.vu_khuc-pha_quan]
+ten = "Sửa nhiều, tốn nhiều"
+loi = "Vũ Khúc tính kỹ, Phá Quân làm quá: sổ chi của nhà bạn là một cuộc thương lượng. Làm xong từng phòng rồi mới mở phòng kế."
+[dien_trach.vu_khuc-tham_lang]
+ten = "Gây dựng nhờ mối quen"
+loi = "Vũ Khúc thực, Tham Lang rộng: tin nhà cửa tới với bạn qua bàn ăn. Nghe thì nghe ở bàn, quyết thì quyết ở nhà."
+[dien_trach.thien_dong-thai_am]
+ten = "Nhà êm, nhà có bóng mẹ"
+loi = "Thiên Đồng cho sự dễ chịu, Thái Âm cho sự vun: ở đây ai cũng ngủ ngon. Cặp này giữ nhà bằng hơi ấm, còn hóa đơn thì cần người khác nhắc."
+[dien_trach.thien_dong-thien_luong]
+ten = "Mái nhà lành"
+loi = "Thiên Đồng vui, Thiên Lương che: bạn ít phải lo chỗ ăn chỗ ở. Có phần thì nhớ chừa một cái giường cho người lỡ đường."
+[dien_trach.thien_dong-cu_mon]
+ten = "Nhà vui mà lắm lời"
+loi = "Thiên Đồng cười, Cự Môn cãi: nhà bạn không có buổi tối nào im. Chuyện chung tường, chung cổng thì nên viết ra giấy, đừng để nó thành giai thoại."
+[dien_trach.thai_duong-cu_mon]
+ten = "Cửa mở, tiếng vang"
+loi = "Thái Dương đón khách, Cự Môn kể chuyện: nhà bạn là nơi tin tức dừng chân. Chuyện riêng của nhà thì nói ở phòng trong."
+[dien_trach.thai_duong-thien_luong]
+ten = "Nhà của người có tiếng tốt"
+loi = "Thái Dương rộng lòng, Thiên Lương hiền: hàng xóm nhờ bạn đứng ra việc chung. Được tin thì vui, và cũng được quyền nói tuần này nhà mình bận."
+[dien_trach.thai_duong-thai_am]
+ten = "Nhà hai khoảng sáng tối"
+loi = "Thái Dương cần phòng khách, Thái Âm cần phòng trong: bạn vừa muốn đông vừa muốn yên. Một cánh cửa giữa hai phòng giải được gần hết."
+[dien_trach.thien_co-thai_am]
+ten = "Khéo vun, hay đổi"
+loi = "Thiên Cơ kê lại, Thái Âm làm mềm: nhà bạn đẹp theo từng quãng. Trước khi dời đi, thử đổi chỗ cái giường, có khi thế là đủ."
+[dien_trach.thien_co-cu_mon]
+ten = "Nhà của những câu hỏi"
+loi = "Thiên Cơ tìm cách, Cự Môn tìm lẽ: bạn ra chỗ tốt vì chịu hỏi. Khi đã dọn vào thì thôi so sánh với chỗ không chọn."
+[dien_trach.thien_co-thien_luong]
+ten = "Nhà có người lo xa"
+loi = "Thiên Cơ tính, Thiên Lương che: mái chưa dột bạn đã có tấm bạt. Bớt lo một bậc, vì tấm bạt ấy vẫn còn đó."
+[tu_tuc.tu_vi-thien_phu]
+ten = "Lớp sau có chí, có nền"
+loi = "Tử Vi cho tầm, Thiên Phủ cho của: bạn trao được cho chúng cả hai. Thứ nên chừa lại để chúng tự tìm là chút thiếu thốn."
+[tu_tuc.tu_vi-thien_tuong]
+ten = "Dạy người trước khi dạy giỏi"
+loi = "Tử Vi đặt chuẩn, Thiên Tướng đặt phép: lớp sau của bạn ra ngoài ai cũng khen. Ở nhà, cho chúng một giờ không phải đáng khen."
+[tu_tuc.tu_vi-that_sat]
+ten = "Đầu đàn nhỏ"
+loi = "Tử Vi muốn dẫn, Thất Sát muốn xông: đứa trẻ bên bạn có dáng thủ lĩnh. Dạy nó nghe người yếu nhất nhóm, phần còn lại nó có rồi."
+[tu_tuc.tu_vi-pha_quan]
+ten = "Chúng không chịu nối nghiệp, và hay vì thế"
+loi = "Tử Vi tự trọng, Phá Quân phá lệ: lớp sau của bạn sẽ dựng thứ riêng. Đưa cho chúng nền, đừng đưa bản vẽ."
+[tu_tuc.tu_vi-tham_lang]
+ten = "Sáng và ham vui"
+loi = "Tử Vi muốn hơn người, Tham Lang muốn nếm đủ: chúng giỏi nhiều thứ ở mức vừa. Giúp chúng chọn một thứ để giỏi thật."
+[tu_tuc.liem_trinh-thien_phu]
+ten = "Nuôi có nếp, có của"
+loi = "Liêm Trinh giữ luật, Thiên Phủ giữ phần: lớp sau của bạn lớn trong một khung vững. Khung nào cũng cần cửa sổ, hãy để chúng tự mở."
+[tu_tuc.liem_trinh-thien_tuong]
+ten = "Ngoan và thẳng"
+loi = "Liêm Trinh dạy ngay, Thiên Tướng dạy lễ: chúng biết điều từ nhỏ. Hỏi chúng có điều gì chúng ghét mà không dám nói."
+[tu_tuc.liem_trinh-that_sat]
+ten = "Rèn trong gió"
+loi = "Liêm Trinh nghiêm, Thất Sát mạnh: bạn dạy bằng thử thách và chúng chịu được. Kèm theo một chỗ để ngã mà không bị chấm điểm."
+[tu_tuc.liem_trinh-pha_quan]
+ten = "Đứa trẻ hỏi vì sao phải thế"
+loi = "Liêm Trinh có lý, Phá Quân có gan: chúng cãi luật và cãi đúng. Luật nào bạn không giải thích nổi thì bỏ."
+[tu_tuc.liem_trinh-tham_lang]
+ten = "Nhiều năng lượng, nhiều ham"
+loi = "Liêm Trinh nóng, Tham Lang thích: chúng sống rất đậm. Cho chúng sân chơi có rào thấp và trông từ xa."
+[tu_tuc.vu_khuc-thien_phu]
+ten = "Dạy chúng biết lo"
+loi = "Vũ Khúc dạy làm, Thiên Phủ dạy giữ: lớp sau của bạn biết quý công sức. Thỉnh thoảng tiêu một khoản thật vô ích cùng chúng."
+[tu_tuc.vu_khuc-thien_tuong]
+ten = "Việc ra việc, người ra người"
+loi = "Vũ Khúc được việc, Thiên Tướng biết điều: học trò của bạn đi làm là được tin. Nhắc chúng về chơi khi không có việc."
+[tu_tuc.vu_khuc-that_sat]
+ten = "Cứng cáp từ nhỏ"
+loi = "Vũ Khúc tự lực, Thất Sát can trường: chúng ít khóc trước mặt bạn. Hãy để bạn khóc trước một lần, chúng sẽ biết là được."
+[tu_tuc.vu_khuc-pha_quan]
+ten = "Vun rồi làm lại"
+loi = "Vũ Khúc bỏ công, Phá Quân đổi hướng: việc nuôi dạy của bạn có vài khúc rẽ. Mỗi khúc giữ lại một bài học, và bỏ hết lời trách."
+[tu_tuc.vu_khuc-tham_lang]
+ten = "Khéo tay, khéo miệng"
+loi = "Vũ Khúc thực tế, Tham Lang hoạt bát: lớp sau của bạn sớm biết xoay. Dạy chúng rằng có thứ cho đi thì vui hơn bán."
+[tu_tuc.thien_dong-thai_am]
+ten = "Đứa trẻ mềm lòng"
+loi = "Thiên Đồng vui, Thái Âm nhạy: chúng khóc vì con kiến bị ướt. Giữ cho chúng cái mềm ấy, và dạy thêm cách mang ô."
+[tu_tuc.thien_dong-thien_luong]
+ten = "Mái ấm cho trẻ nhỏ"
+loi = "Thiên Đồng chơi, Thiên Lương che: trẻ con nhận ra bạn từ xa. Bạn cũng cần một chỗ để được trẻ con."
+[tu_tuc.thien_dong-cu_mon]
+ten = "Cười nhiều, hờn nhiều"
+loi = "Thiên Đồng dễ vui, Cự Môn dễ nói: bữa cơm nhà bạn có đủ hai món ấy. Đợi hết hờn rồi hãy dạy, lúc hờn thì chỉ ngồi cạnh."
+[tu_tuc.thai_duong-cu_mon]
+ten = "Nhà có diễn giả nhỏ"
+loi = "Thái Dương rạng rỡ, Cự Môn nói: lớp sau của bạn thích đứng trước đám đông. Dạy chúng phần khó hơn, là nghe người khác nói hết."
+[tu_tuc.thai_duong-thien_luong]
+ten = "Truyền lại lòng tốt"
+loi = "Thái Dương làm gương, Thiên Lương dìu: học trò của bạn nhớ bạn sống thế nào hơn bạn dạy gì. Vậy nên sống cho vui một chút."
+[tu_tuc.thai_duong-thai_am]
+ten = "Đứa nắng đứa trăng"
+loi = "Thái Dương và Thái Âm cùng ở đây: lớp sau có đứa ồn, có đứa lặng. Khen mỗi đứa bằng giọng của nó."
+[tu_tuc.thien_co-thai_am]
+ten = "Tinh và dễ nghĩ ngợi"
+loi = "Thiên Cơ nhanh, Thái Âm sâu: chúng hiểu chuyện người lớn sớm hơn bạn muốn. Nói thật với chúng bằng lời vừa tuổi."
+[tu_tuc.thien_co-cu_mon]
+ten = "Một trăm câu hỏi vì sao"
+loi = "Thiên Cơ tò mò, Cự Môn không tha: bạn sẽ phải học lại nhiều thứ. Câu không biết thì cùng tra, và để chúng tìm ra trước."
+[tu_tuc.thien_co-thien_luong]
+ten = "Khéo dạy, khéo thương"
+loi = "Thiên Cơ có cách, Thiên Lương có lòng: người ta nhờ bạn dạy hộ. Nhận ít thôi, để mỗi đứa vẫn có đủ phần bạn."
+[huynh_de.tu_vi-thien_phu]
+ten = "Nhà đông người khá"
+loi = "Tử Vi có vị thế, Thiên Phủ có nền: anh chị em bạn đứng vững cả. Gặp nhau thì nói chuyện dở cũng được, vì chuyện hay ai cũng biết rồi."
+[huynh_de.tu_vi-thien_tuong]
+ten = "Anh em như một ban điều hành"
+loi = "Tử Vi quyết, Thiên Tướng giữ phép: việc nhà bạn chạy rất trơn. Thêm một mục vào chương trình: kể chuyện cười."
+[huynh_de.tu_vi-that_sat]
+ten = "Mỗi người một tướng"
+loi = "Tử Vi muốn dẫn, Thất Sát muốn xông: nhà bạn không thiếu người mạnh. Thiếu người chịu đứng sau, và ai nhận vai ấy thì người ấy giữ nhà."
+[huynh_de.tu_vi-pha_quan]
+ten = "Trưởng giữ nhà, thứ ra đi"
+loi = "Tử Vi ở lại, Phá Quân lên đường: giữa anh chị em có hai lối sống. Người ở và người đi đều nghĩ người kia sướng hơn."
+[huynh_de.tu_vi-tham_lang]
+ten = "Anh em sang và vui"
+loi = "Tử Vi lịch lãm, Tham Lang hoạt bát: ra ngoài cùng nhau thì rất có mặt. Về nhà, để ý xem ai đang cười theo."
+[huynh_de.liem_trinh-thien_phu]
+ten = "Rõ ràng mà rộng rãi"
+loi = "Liêm Trinh sòng phẳng, Thiên Phủ dư dả: tiền nong giữa anh em không thành chuyện. Chuyện cần nói hơn là hồi bé ai đã buồn."
+[huynh_de.liem_trinh-thien_tuong]
+ten = "Công bằng như chia bánh bằng thước"
+loi = "Liêm Trinh và Thiên Tướng đều trọng phải phép: ai cũng được phần đúng. Thỉnh thoảng cho ai đó phần hơn, không vì lý do gì."
+[huynh_de.liem_trinh-that_sat]
+ten = "Anh em thép"
+loi = "Liêm Trinh thẳng, Thất Sát mạnh: các bạn nói với nhau như trong đội cứu hộ. Hết ca thì nhớ đổi giọng."
+[huynh_de.liem_trinh-pha_quan]
+ten = "Ai giữ lý người nấy"
+loi = "Liêm Trinh bám lẽ của mình, Phá Quân bám đường của mình: ít khi cả nhà cùng một ý. Cùng một mâm là đủ."
+[huynh_de.liem_trinh-tham_lang]
+ten = "Thương nồng, giận nồng"
+loi = "Liêm Trinh có lửa, Tham Lang có ham: anh chị em bạn sống với nhau bằng cả hai tay. Đừng bỏ bạn bè vào giữa lúc đang giận."
+[huynh_de.vu_khuc-thien_phu]
+ten = "Anh em chung tay gây dựng"
+loi = "Vũ Khúc làm, Thiên Phủ giữ: cùng nhau thì nhà lên. Viết ra tỷ lệ của mỗi người khi việc còn nhỏ, lúc ai cũng dễ tính."
+[huynh_de.vu_khuc-thien_tuong]
+ten = "Người đáng tin trong nhà"
+loi = "Vũ Khúc được việc, Thiên Tướng giữ lời: giao gì cho anh chị em cũng yên. Họ thích được nhờ hơn được khen."
+[huynh_de.vu_khuc-that_sat]
+ten = "Thân mà khô"
+loi = "Vũ Khúc ít lời, Thất Sát ít ngồi: ở với nhau chẳng mấy khi nói câu mềm. Cái vỗ vai của họ dịch ra là cả một bài dài."
+[huynh_de.vu_khuc-pha_quan]
+ten = "Chuyện tiền giữa anh em"
+loi = "Vũ Khúc tính, Phá Quân tiêu: chung tiền thì nên có người thứ ba giữ sổ. Chung việc, chung vui thì cứ thoải mái."
+[huynh_de.vu_khuc-tham_lang]
+ten = "Anh em buôn có bạn"
+loi = "Vũ Khúc biết lời, Tham Lang biết người: cùng bán một thứ thì hợp. Hẹn trước ngày nghỉ bán để còn làm anh em."
+[huynh_de.thien_dong-thai_am]
+ten = "Êm như nhà có nhiều chị gái"
+loi = "Thiên Đồng hiền, Thái Âm dịu: bạn được ở giữa những người dễ thương. Chuyện khó cũng nên được mời vào nhà, đừng để nó đứng ngoài cửa."
+[huynh_de.thien_dong-thien_luong]
+ten = "Anh em lành"
+loi = "Thiên Đồng vui, Thiên Lương đỡ: gặp chuyện, nhà bạn quây lại chứ không tản ra. Cứ kể, vì họ đã xắn tay từ trước."
+[huynh_de.thien_dong-cu_mon]
+ten = "Đùa quá hóa thật"
+loi = "Thiên Đồng thích đùa, Cự Môn nói trúng: câu vui dễ chạm vào chỗ đau. Thấy ai im sau câu đùa thì xin lỗi luôn."
+[huynh_de.thai_duong-cu_mon]
+ten = "Nhà hay nói, hay giúp"
+loi = "Thái Dương rộng lòng, Cự Môn rộng lời: chuyện của bạn, cả họ biết và cả họ lo. Muốn kín thì nói với đúng một người, và dặn."
+[huynh_de.thai_duong-thien_luong]
+ten = "Anh chị em đáng nể"
+loi = "Thái Dương rộng lòng, Thiên Lương ngay: lứa bạn trong nhà có tiếng sống tốt. Bạn không cần bằng ai trong số họ để được thương."
+[huynh_de.thai_duong-thai_am]
+ten = "Anh một vẻ, em một vẻ"
+loi = "Thái Dương ồn, Thái Âm lặng: hai kiểu người lớn lên cùng bếp. Người lặng cần được hỏi, người ồn cần được nghe tới hết."
+[huynh_de.thien_co-thai_am]
+ten = "Khéo và tinh"
+loi = "Thiên Cơ lanh, Thái Âm nhạy: anh chị em bạn đoán được nhau qua một tiếng thở. Đoán giỏi thì cũng có lúc đoán quá."
+[huynh_de.thien_co-cu_mon]
+ten = "Bàn tròn không hồi kết"
+loi = "Thiên Cơ thêm ý, Cự Môn thêm lời: cuộc họp nhà bạn hay hơn nhiều chương trình. Cử người nhỏ nhất giữ đồng hồ."
+[huynh_de.thien_co-thien_luong]
+ten = "Nhà có quân sư"
+loi = "Thiên Cơ tính, Thiên Lương thương: có anh chị em như thế thì ít đi lạc. Nghe xong vẫn được tự chọn, họ hiểu."

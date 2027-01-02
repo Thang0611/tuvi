@@ -20,7 +20,7 @@ Lớp luận điểm là kiến thức viết sẵn bằng lời của dự án,
 | C1 | A | Thêm `GET /v1/charts/{id}/map` và `GET /v1/profiles/{id}/map`, lỗi mới `MAP_UNAVAILABLE`. Chạy thuần bằng mã, không cần kho sách, không gọi AI | `contracts/openapi.yaml`, `apps/api/chart_map.py`, `apps/api/main.py`, `apps/api/profiles.py`, `ops/nginx-http.conf`, `ops/nginx-routes.conf`, `.dockerignore` |
 | C2 | B | Gói đã lưu có thêm `plan` bản 2. `statements` giữ nguyên để việc rút câu sách vẫn chạy | `src/application/essay.py`, `src/adapters/readings.py` |
 | C3 | B | `article` của API có thêm dạng `version: 2`: tóm tắt, các phần có tiêu đề, đoạn văn, lý do, dữ kiện. Bài bản 1 vẫn mở được | `contracts/openapi.yaml`, `apps/web/lib/readings.ts` |
-| C4 | B | Lời nhắc viết `luan-1` và lời nhắc đọc lại `soat-6`. Chọn ở trang cài đặt AI như các bản trước. Cung chưa có tệp luận điểm riêng vẫn dùng lối cũ | `src/application/reading.py`, `src/application/rereading.py` |
+| C4 | B | Lời nhắc viết `luan-1` và lời nhắc đọc lại `soat-6`. Chọn ở trang cài đặt AI như các bản trước. Từ `luan-diem-3` cả 12 cung theo lối mới; `cung-2` còn lại làm đường quay về | `src/application/reading.py`, `src/application/rereading.py` |
 | C5 | B | Bảng bài luận có thêm `coverage` cho từng cung | `apps/api/readings.py` |
 | C6 | B | Bài bản 2 gửi tên sao và độ sáng của cung cho AI. Lời xin đồng ý phải nói rõ, nên `ai_processing` có phiên bản mới và khách được hỏi lại | `src/application/profiles.py`, `apps/web/lib/accounts.ts` |
 | C7 | B | PDF có hai mẫu mới `bao-cao-2` và `song-he-2`: đủ mười hai cung, cung chưa có bài thì in phần giải nghĩa của bản đồ kèm trạng thái. Hai mẫu cũ chỉ còn để mở báo cáo đã làm | `src/application/report.py`, `report_templates.py`, `report_book.py`, `apps/worker/bao-cao-2.typ` |
@@ -42,7 +42,7 @@ palaces: đủ 12 mục, theo thứ tự cung trên lá số kể từ Mệnh
   points: [{id, title, tone: sang | toi, text, example, why, tip, facts: [{id, text}]}]
 ```
 
-`ready` khi ý chính của cung có sách đỡ. `partial` khi có ý đọc được nhưng ý chính mới dựa vào hiểu biết chung, hoặc cung mới có lớp đầu. `insufficient` khi chưa có ý nào; trang vẫn hiện dữ kiện.
+`ready` khi ý chính của cung có sách đỡ. `partial` khi có ý đọc được nhưng ý chính mới dựa vào hiểu biết chung. `insufficient` khi chưa có ý nào; trang vẫn hiện dữ kiện.
 
 ### `plan` trong gói bản 2
 
@@ -62,11 +62,11 @@ API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, te
 
 ### Công tắc
 
-`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, các cung có tên trong `DEEP` theo lối mới; cung còn lại và ba chuyên đề vẫn theo `cung-2`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
+`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, cả 12 cung theo lối mới; ba chuyên đề vẫn viết theo lời nhắc riêng `chu-de-1`. Production bật `luan-1` từ ngày 02/01/2027. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
 
 ## Đợt C
 
-`luan-diem-2` thêm Mệnh, Phu Thê và Tài Bạch. Mệnh có thêm hai loại ý: Thân cư ở cung nào, và bốn cung Mệnh, Tài Bạch, Quan Lộc, Thiên Di cùng hợp thành thế gì. Không đổi hợp đồng API, không có migration.
+`luan-diem-2` thêm Mệnh, Phu Thê và Tài Bạch. `luan-diem-3` thêm bảy cung còn lại, nên `DEEP` là cả 12 cung và lớp ý chung `lien.toml` không còn. Mệnh có thêm hai loại ý: Thân cư ở cung nào, và bốn cung Mệnh, Tài Bạch, Quan Lộc, Thiên Di cùng hợp thành thế gì. Không đổi hợp đồng API, không có migration.
 
 Đo trên 40 lá số giả, trung vị mỗi cung:
 
@@ -75,10 +75,19 @@ API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, te
 | Mệnh | 8 | 4.268 |
 | Phu Thê | 7 | 3.620 |
 | Tài Bạch | 7 | 3.403 |
+| Phụ Mẫu | 7 | 2.975 |
+| Phúc Đức | 7 | 2.819 |
+| Điền Trạch | 6 | 2.440 |
+| Nô Bộc | 7 | 2.865 |
+| Thiên Di | 6 | 2.643 |
+| Tử Tức | 7 | 2.613 |
+| Huynh Đệ | 7 | 2.702 |
 | Quan Lộc, để so | 6 | 3.130 |
-| Tật Ách, để so | 7 | 2.746 |
+| Tật Ách, để so | 7 | 3.019 |
 
-Mỗi cung mới đã có một bài do AI thật viết trên lá số giả, từ 1.092 đến 1.102 chữ, giá 0,0046 đến 0,0070 USD. Cung ngồi vào `DEEP` chỉ khi đã có đủ tệp riêng, 24 cặp sao và 16 đường nối.
+Trước đợt này bảy cung sau có 281 đến 413 ký tự. Nô Bộc và Tử Tức ở mức `partial`: sách chỉ nói Nô Bộc theo nhóm sao và nói Tử Tức theo số con, nên ý của từng chính tinh ở hai cung này dựa vào hiểu biết chung và trang ghi rõ như vậy.
+
+Mệnh, Phu Thê, Tài Bạch, Thiên Di và Tử Tức mỗi cung đã có một bài do AI thật viết trên lá số giả, giá 0,0044 đến 0,0070 USD. Năm cung Phụ Mẫu, Phúc Đức, Điền Trạch, Nô Bộc, Huynh Đệ mới qua máy viết giả lập, mỗi cung 40 lá số. Cung ngồi vào `DEEP` chỉ khi đã có đủ tệp riêng, 24 cặp sao và 16 đường nối.
 
 ## Ranh giới của Tật Ách
 

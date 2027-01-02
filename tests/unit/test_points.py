@@ -24,7 +24,7 @@ CHECK = Draft202012Validator(
     {"$ref": "#/components/schemas/ChartMap", "components": SPEC["components"]}
 )
 PALACES = [ident for ident, _ in rules.PALACES]
-FILES = ("cung", "chinh_tinh", *points.DEEP, "ghep", "lien", "noi")
+FILES = ("cung", "chinh_tinh", *points.DEEP, "ghep", "noi")
 SAMPLE = list(charts(120, 5))
 
 # A disease, a cure, a life span or a death has no place in any point.
@@ -61,11 +61,7 @@ ALL = [(f"{name}{path}", text) for name in FILES for path, text in texts(points.
 def test_every_star_speaks_in_every_palace() -> None:
     told = points.book("chinh_tinh")
     assert {slug(star) for star in MAJORS} == set(told)
-    for star, rows in told.items():
-        assert set(rows) == {"net", *PALACES} - set(points.DEEP), star
-        assert all(
-            set(row) == {"ten", "sang", "toi"} for name, row in rows.items() if name != "net"
-        )
+    assert list(points.DEEP) == PALACES
     for here in points.DEEP:
         for star in told:
             assert set(points.book(here)[star]) == {"sang", "toi"}, (here, star)
@@ -92,10 +88,11 @@ def test_two_stars_together_are_told_for_every_pair_that_occurs() -> None:
 
 
 def test_overlays_and_links_are_complete() -> None:
-    rest = set(PALACES) - set(points.DEEP)
-    for key, row in points.book("lien").items():
-        assert set(row) == {"ten", *rest}, key
     for here in points.DEEP:
+        found = points.book(here)
+        for key in ("hoa_loc", "hoa_quyen", "hoa_khoa", "hoa_ky", "tuan", "triet"):
+            assert found[key], (here, key)
+        assert len(found["vo_chinh_dieu"]) == 1
         table = points.book("noi")[here]
         assert set(table) == {"tru", "dong", "tinh", "sang"}
         assert all(set(row) == set(table) for row in table.values())
@@ -141,12 +138,11 @@ def test_every_palace_of_every_chart_can_be_read() -> None:
             reading = points.read(facts, here)
             assert reading.points, here
             assert reading.coverage in {"ready", "partial"}
+            assert len(reading.points) >= 3, here
             keys = [point.key for point in reading.points]
             assert len(keys) == len(set(keys))
             for point in reading.points:
                 assert point.facts and all(ident in facts for ident in point.facts)
-        for here in points.DEEP:
-            assert len(points.read(facts, here).points) >= 3, here
 
 
 def test_a_star_is_read_by_its_light() -> None:

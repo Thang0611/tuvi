@@ -106,3 +106,143 @@ tru = "Bạn hào phóng mà cái kho của bạn lại kín: tiền ở lại n
 dong = "Bạn rộng tay, tiền lại hay biến động, nên lúc trống lúc đầy đều lộ ra mặt. Ở tháng đầy, sống như tháng vừa; tháng trống sẽ tự nhẹ."
 tinh = "Bạn nghĩ lớn, tiền tới từng khoản nhỏ. Đừng chê khoản nhỏ, với lá số này chúng cộng lại thành phần lớn nhất."
 sang = "Tiếng nói, tên tuổi và thu nhập của bạn đi chung một đường. Việc gì làm hại tiếng tăm thì bao nhiêu tiền cũng là đắt."
+[thien_di.tru]
+tru = "Trong nhà bạn đã vững, ra ngoài bạn cũng vững, nên người quen và người lạ tả bạn gần như nhau. Chỗ cần thêm là một chút mềm, để người ta dám rủ bạn đi chơi chứ không chỉ mời họp."
+dong = "Bên trong bạn chắc nhịp, ra ngoài lại gặp toàn chuyện gấp và người mạnh. Bạn không cần chạy theo nhịp đó, chỉ cần quyết trước việc nào mình chịu để nhanh."
+tinh = "Bạn cứng cáp mà chốn bạn tới lại chuộng sự nhẹ nhàng. Nói chậm hơn một chút, hỏi nhiều hơn một câu, và cái uy của bạn sẽ thành chỗ dựa thay vì bức tường."
+sang = "Bạn kiệm lời, còn bên ngoài lại kéo bạn ra chỗ nói, chỗ có người nhìn. Chuẩn bị trước ba câu cho mỗi dịp, bạn sẽ thấy mình nói hay hơn mình tưởng."
+[thien_di.dong]
+tru = "Trong lòng bạn nhiều gió mà người ngoài lại thấy một người đàng hoàng, đáng giao việc. Cái vỏ ấy có ích, miễn là bạn có một nơi để chạy nhảy thật."
+dong = "Bạn động, và đường bạn đi cũng động: đổi nơi, đổi người, đổi việc đều nhanh. Cần một cái mốc không đổi, như một người luôn được gọi khi bạn tới nơi."
+tinh = "Bạn bước mạnh vào những chỗ ưa nói khẽ. Lần đầu tới đâu, nhìn xem người ở đó ngồi thế nào rồi hãy kéo ghế."
+sang = "Bạn làm nhanh và ra ngoài lại được nghe, được thấy. Đó là một cặp có sức kéo người, nên việc gì đã nói trước đám đông thì hãy chọn việc mình làm tới cùng."
+[thien_di.tinh]
+tru = "Bạn nghĩ nhiều, cảm nhiều, mà ra ngoài lại mang dáng chững chạc. Người ta sẽ giao cho bạn việc nặng hơn bạn muốn, và bạn được quyền nói mình cần thêm thời gian."
+dong = "Bạn ưa êm mà cửa ngoài lại nhiều sóng. Đừng ép mình thành người ồn ào: đi sớm hơn, về đúng giờ, và để một khoảng trống sau mỗi cuộc gặp đông."
+tinh = "Trong và ngoài bạn cùng một giọng nhỏ nhẹ. Bạn hợp với những nơi người ta nghe nhau, và nên bỏ qua không tiếc những chỗ phải hét mới được nghe."
+sang = "Bạn kín mà đời lại hay đẩy bạn ra chỗ sáng. Xem đó như một bộ áo đi làm: mặc vào lúc cần, cởi ra khi về, đừng bắt mình mặc cả ngày."
+[thien_di.sang]
+tru = "Bạn nói cười dễ dàng, còn bên ngoài lại tặng bạn vẻ đáng tin. Nói ít đi một câu ở chỗ trang trọng thì người ta nghe kỹ hơn những câu còn lại."
+dong = "Bạn sáng, chốn bạn tới lại nhanh và nhiều cạnh tranh. Tiếng nói của bạn mở cửa, nhưng giữ được chỗ là nhờ việc làm xong, nên đừng hứa quá tay."
+tinh = "Bạn mở, còn người bạn gặp bên ngoài lại kín. Hãy để những khoảng im lặng có mặt, vì trong khoảng ấy họ mới nói điều họ nghĩ thật."
+sang = "Bạn sáng từ trong ra ngoài, đi đâu cũng có tiếng. Điều dễ quên là nghỉ: đèn bật suốt thì không ai để ý lúc nó bắt đầu mờ."
+[no_boc.tru]
+tru = "Bạn vững, người quanh bạn cũng vững: đó là một hội đồng hơn là một đám bạn. Việc lớn thì yên, còn chuyện cười thì phải có người chịu nói trước câu ngớ ngẩn."
+dong = "Bạn giữ nhịp, bạn bè phá nhịp. Họ kéo bạn đi những chỗ bạn không tự đi, còn bạn là lý do họ về được tới nhà."
+tinh = "Bạn cứng, người quanh bạn mềm và hay để bụng. Nói xong một câu quyết định, nhìn lại nét mặt từng người, vì họ sẽ không nói."
+sang = "Bạn ít lời mà bạn bè lại là người nói hộ, mở đường hộ. Cho họ biết điều gì được nói và điều gì không, rồi cứ để họ tỏa sáng."
+[no_boc.dong]
+tru = "Bạn nhiều gió, còn bạn bè là những người ngồi rất yên. Họ là bờ: đừng bắt bờ chạy theo thuyền, và nhớ ghé vào."
+dong = "Cả hội đều là người thích chạy. Vui lắm và mau hết pin, nên phải có một người nhớ đặt đồ ăn."
+tinh = "Bạn bè lo cho bạn nhiều hơn bạn biết, vì bạn đi nhanh và ít báo. Một tin nhắn: mình tới rồi, đáng giá cả buổi tối yên lòng của họ."
+sang = "Bạn làm, bạn bè kể lại cho mọi người biết bạn làm gì. Đó là cái loa tốt, nên thỉnh thoảng cho họ nghe cả chuyện chưa xong."
+[no_boc.tinh]
+tru = "Bạn hay nghĩ, hay ngại, và bạn có những người đứng rất vững ở bên. Nhờ họ là giúp họ được làm điều họ giỏi, không phải làm phiền."
+dong = "Bạn êm mà bạn bè thì ồn và gấp. Họ tưởng bạn đồng ý vì bạn không nói, nên tập một câu ngắn: lần này mình không đi."
+tinh = "Bạn và người quanh bạn đều tinh và đều kín. Ngồi im với nhau vẫn thấy gần, nhưng đôi khi cả hai cùng đoán sai ý nhau."
+sang = "Bạn bè kéo bạn ra nắng. Có hôm bạn cần họ kéo, có hôm bạn cần họ để yên, và chỉ bạn mới nói được hôm nay là hôm nào."
+[no_boc.sang]
+tru = "Bạn sôi nổi, họ trầm và chắc tay. Lời hứa của bạn trong nhóm hay do họ làm cho thành thật, nên nhớ nói tên họ khi nhận lời khen."
+dong = "Bạn nói một câu là bạn bè đã chạy đi làm. Vì vậy hãy nghĩ kỹ hơn một chút trước khi nói: hay là mình thử."
+tinh = "Bạn tỏa, họ lắng. Khi bạn kể xong, hỏi lại một câu về họ rồi chờ đủ lâu, vì câu trả lời của họ cần thời gian."
+sang = "Ai trong nhóm cũng sáng và cũng thích nói. Thử một buổi mà mỗi người chỉ được hỏi, bạn sẽ biết thêm nhiều điều về người mình tưởng đã quen."
+[phuc_duc.tru]
+tru = "Ngoài vững, trong cũng vững, nên ai cũng tựa vào bạn. Chỗ bạn tựa thì phải tự tìm, và nên tìm trước khi cần."
+dong = "Ngoài bạn điềm mà trong lại có gió mạnh. Người quanh không biết, trừ khi bạn nói: hôm nay mình đang nhiều sóng."
+tinh = "Ngoài cứng cáp, trong mềm và hay nghĩ. Phần mềm ấy là nguồn sức thật, nên đừng giấu nó với tất cả mọi người."
+sang = "Bạn giữ ý ở ngoài, còn bên trong lại muốn nói, muốn cho. Tìm một việc thiện, một chỗ dạy, một cuốn sổ để phần ấy có tiếng."
+[phuc_duc.dong]
+tru = "Ngoài bạn chạy, trong có một cái nền yên. Mệt thì quay về nền ấy: nhà cũ, người cũ, món cũ đều được."
+dong = "Trong ngoài đều động, bạn ít khi biết thế nào là nghỉ. Nghỉ của bạn là đổi kiểu động, từ đầu sang chân, từ lo sang chơi."
+tinh = "Bạn mạnh tay ở ngoài mà lòng lại mỏng hơn người ta tưởng. Sau mỗi việc căng, cho mình một giờ không ai hỏi gì."
+sang = "Bạn làm nhiều, và lòng chỉ đầy khi việc ấy có ích cho ai. Nếu thấy rỗng, xem lại việc đang làm giúp được người nào."
+[phuc_duc.tinh]
+tru = "Bạn hay lo ở mặt ngoài, còn bên dưới có một cái nền rất vững. Lúc rối, nhớ rằng bạn đã có nó, chỉ là chưa đặt chân xuống."
+dong = "Ngoài bạn nhẹ nhàng mà trong có chỗ muốn phá. Cho nó một việc lạ mỗi tháng, để nó khỏi chọn lúc giúp bạn."
+tinh = "Trong ngoài một màu êm, và một màu nghĩ ngợi. Bạn cần người rủ ra ngoài hơn là cần thêm thời gian để suy nghĩ."
+sang = "Ngoài kín, trong lại ấm và muốn được thấy. Để vài người biết điều tốt bạn đang làm, như mở hé một cánh cửa sổ."
+[phuc_duc.sang]
+tru = "Bạn cởi mở ở ngoài, và bên trong có nếp giữ bạn lại đúng lúc. Nghe cái giọng trầm ấy trước khi hứa với cả phòng."
+dong = "Ngoài nói cười, trong thì có việc muốn bùng. Kể bớt dự định, làm bớt một nửa, lòng bạn sẽ đỡ chạy."
+tinh = "Ngoài bạn sáng, trong lại là một căn phòng nhiều bóng râm. Đừng thấy mình giả, vì cả hai đều thật, chỉ là hai giờ khác nhau."
+sang = "Trong ngoài đều sáng, bạn vui khi cho và khi được nghe. Tập tắt đèn sớm một tối mỗi tuần, vì bấc cũng cần nghỉ."
+[phu_mau.tru]
+tru = "Bạn vững và người trên cũng vững, nên hai bên nể nhau nhiều hơn kể cho nhau. Một câu: con cũng có lúc không biết làm sao, mở được cánh cửa mà lý lẽ không mở được."
+dong = "Bạn điềm, còn người lớn lại hay đổi, hay gấp. Đôi khi bạn là người lớn của họ, và bạn được quyền mệt vì điều đó."
+tinh = "Bạn cứng, người trên mềm và hay lo. Câu trả lời ngắn của bạn làm họ nghĩ cả đêm, nên thêm vào một chữ: con ổn, thật đấy."
+sang = "Bạn ít nói mà người trên lại thích nói về bạn. Cứ để họ khoe, và dặn trước điều nào là của riêng mình."
+[phu_mau.dong]
+tru = "Bạn muốn bay, người trên muốn bạn đứng. Báo cho họ biết điểm bay và giờ về, họ sẽ nới dây dần dần."
+dong = "Bạn giống họ hơn bạn muốn nhận: cùng nóng, cùng nhanh, cùng không chịu lùi. Lần tới sắp cãi, nhìn xem mình đang cãi với ai."
+tinh = "Bạn đi nhanh, họ đứng ở cửa nhìn theo. Quay lại vẫy một cái thôi, họ sẽ ngủ ngon."
+sang = "Bạn làm liều, người trên thì ở chỗ sáng và hay được hỏi về bạn. Cho họ nghe tin từ bạn trước, đừng để họ nghe từ người khác."
+[phu_mau.tinh]
+tru = "Bạn nhạy, họ nghiêm, nên một lời bình thường của họ vào tới bạn thành lời nặng. Hỏi lại ý họ trước khi buồn, nhiều lần bạn sẽ thấy mình buồn nhầm."
+dong = "Bạn cần giọng nhẹ mà người trên lại nói to. Hẹn với họ một chuyện: khi con buồn thì nói nhỏ thôi, và nhắc bằng cử chỉ."
+tinh = "Hai bên cùng nhạy, cùng giấu lo cho nhau. Cả nhà đều biết và đều giả vờ, nên ai nói trước thì người đó làm cả nhà nhẹ."
+sang = "Bạn kín, họ cởi mở và muốn kéo bạn ra. Xin họ kéo chậm, và thỉnh thoảng tự bước ra một bước để họ vui."
+[phu_mau.sang]
+tru = "Bạn hay kể, họ hay im. Im không phải là không nghe, vì tuần sau họ hỏi lại đúng chi tiết bạn đã quên."
+dong = "Bạn nói, họ làm, hai bên thương nhau theo hai lối. Khi họ bỗng dưng sửa xe cho bạn, đó là câu trả lời cho điều bạn kể hôm trước."
+tinh = "Bạn sáng và vui, họ lặng và lo. Chia cho họ cả chuyện khó của bạn, để họ thấy mình vẫn còn có ích."
+sang = "Cả hai đời đều thích nói và thích được nghe. Chia phiên: bữa này họ kể, bữa sau bạn kể, và không ai được cắt lời."
+[dien_trach.tru]
+tru = "Bạn vững và muốn nhà cũng vững, nên chọn lâu, giữ lâu. Để ý xem người ở cùng có được đổi gì trong căn nhà ấy không."
+dong = "Bạn cần yên mà chuyện nhà lại hay xáo. Đừng đợi hết xáo mới sống, hãy giữ một bàn ăn cố định giữa những thùng đồ."
+tinh = "Bạn nghiêm ở ngoài, và nơi ở mềm mại là chỗ bạn tháo giáp. Giữ nó mềm, đừng đem bảng việc về treo ở đó."
+sang = "Bạn ít nói, nhà bạn lại nhiều khách và nhiều chuyện. Chừa cho mình một phòng có cửa, rồi cứ để ngoài kia rộn."
+[dien_trach.dong]
+tru = "Bạn hay đi, và căn nhà đứng yên là cái neo tốt. Sắm một thứ nặng, như cái bàn gỗ thật, để biết mình có chỗ về."
+dong = "Bạn động, nhà cũng động: dọn nhanh, sửa nhanh, bỏ nhanh. Giữ một cái hộp không thay đổi qua mọi lần dọn."
+tinh = "Bạn đem gió về căn nhà vốn thích lặng. Đặt giày xuống nhẹ một chút, và để nhà dạy bạn đi chậm."
+sang = "Bạn làm, nhà thì rộn người tới. Cẩn thận kẻo nhà thành trạm trung chuyển, và bạn là người trực trạm."
+[dien_trach.tinh]
+tru = "Bạn hay nghĩ, nên một nơi ở chắc nịch giúp bạn bớt nghĩ. Chọn tường dày trước khi chọn cửa sổ đẹp."
+dong = "Bạn cần êm mà chỗ ở cứ hay đổi. Mang theo ba thứ làm nên cái êm ấy, như tấm khăn, cái đèn, ấm trà, rồi ở đâu cũng bày ra trước."
+tinh = "Bạn và nhà cùng một giọng khẽ. Ở đó bạn hồi lại nhanh, chỉ cần nhớ mở cửa cho gió và cho người."
+sang = "Bạn kín mà nhà lại sáng và đông. Xem đó là cách người ta tới với bạn mà bạn không phải ra ngoài, và định giờ tiễn khách."
+[dien_trach.sang]
+tru = "Bạn rộn ở ngoài, nhà giữ cho bạn một góc trầm. Để điện thoại ở cửa vào, cho căn nhà làm việc của nó."
+dong = "Bạn nói chuyện dọn đi là dọn đi thật. Kể ý định ấy với người ở cùng trước khi kể với bạn bè."
+tinh = "Ngoài bạn là nắng, nhà là bóng râm. Hai thứ cần nhau, nên đừng biến phòng ngủ thành phòng khách thứ hai."
+sang = "Bạn sáng, nhà cũng sáng: cửa mở, đèn bật, chuyện không dứt. Mỗi tuần cho căn nhà một đêm tắt đèn sớm."
+[tu_tuc.tru]
+tru = "Bạn vững, và bạn nuôi ra những người cũng muốn vững theo ý mình. Một nhà có hai ngai thì cần một cái bàn tròn."
+dong = "Bạn giữ nếp, còn lớp sau nhiều gió. Dựng hàng rào thật rộng, rồi đứng ở cổng với hai cốc nước."
+tinh = "Bạn cứng mà chúng nhạy, nên tiếng bạn tới tai chúng to gấp đôi. Nói nhỏ đi một nửa, chúng nghe rõ hơn."
+sang = "Bạn ít lời, chúng lại nói suốt. Nghe thôi cũng là dạy, miễn là bạn nhìn chúng khi nghe."
+[tu_tuc.dong]
+tru = "Bạn hay đi hay đổi, mà lớp sau lại cần đều đặn. Cho chúng một giờ không dời, và giữ nó như giữ chuyến bay."
+dong = "Bạn và chúng cùng chạy, cùng cười to, cùng làm vỡ đồ. Nhà cần một người nhớ giờ ngủ, và người đó phải là bạn."
+tinh = "Bạn nhanh, chúng chậm và sâu. Khi sốt ruột, đếm bước chân của chúng chứ đừng đếm phút."
+sang = "Bạn làm, chúng kể lại cho cả lớp nghe. Việc bạn làm hôm nay sẽ thành chuyện kể, nên chọn việc đáng kể."
+[tu_tuc.tinh]
+tru = "Bạn lo nhiều, mà lớp sau lại đứng khá vững. Nhìn kỹ xem chúng đang cần bạn lo, hay bạn đang cần được lo."
+dong = "Bạn ưa êm, chúng là một cơn lốc nhỏ. Cho bạn nghỉ đều, vì người dịu chỉ dịu được khi còn sức."
+tinh = "Bạn và chúng hiểu nhau qua ánh mắt. Vẫn nên nói ra thành lời, vì ra đời người khác không đọc mắt chúng giỏi như bạn."
+sang = "Bạn kín đáo, chúng thích đứng giữa sân khấu. Ngồi hàng đầu, vỗ tay, thế là bạn đã làm xong phần khó."
+[tu_tuc.sang]
+tru = "Bạn hay nói, chúng trầm và có ý riêng. Hỏi một câu rồi im lặng lâu hơn mức bạn thấy dễ chịu."
+dong = "Bạn cổ vũ, chúng lao đi. Thêm vào lời cổ vũ một câu: nhìn đường nhé."
+tinh = "Bạn rực rỡ, chúng lặng lẽ. Để chúng biết lặng lẽ cũng làm bạn tự hào, và đừng giới thiệu chúng hộ."
+sang = "Bạn sáng, chúng cũng sáng, nhà như có hai cái loa. Chơi trò mỗi tối một người chỉ được nghe, và bắt đầu từ bạn."
+[huynh_de.tru]
+tru = "Bạn vững, người cùng lứa trong nhà cũng vững. Hai cây cột đứng cạnh nhau thì cần một mái chung, như bữa cơm tháng chẳng hạn."
+dong = "Bạn là người ở yên, anh chị em là người đi. Bạn giữ chìa khóa nhà, họ giữ chuyện để kể, đừng ai ghen với ai."
+tinh = "Bạn quyết nhanh, họ để bụng lâu. Trước khi chốt việc chung, hỏi: có ai thấy khó nói không?"
+sang = "Bạn ít lời, họ nói hộ cả phần bạn. Lâu lâu đính chính một câu, kẻo cả họ biết một bạn khác."
+[huynh_de.dong]
+tru = "Bạn chạy, họ đứng, và bạn biết chỗ để gọi khi mỏi. Nhớ gọi cả lúc đang khỏe."
+dong = "Anh chị em nhà bạn là một bầy gió. Gặp được nhau đã là thành tích, nên chụp ảnh ngay."
+tinh = "Bạn quên rất nhanh, họ thì nhớ rất lâu. Câu bạn nói hôm nào có khi vẫn còn ở nhà họ."
+sang = "Bạn lao đi, họ kể cho cả họ nghe bạn đã lao ra sao. Cho họ bản đúng, họ kể hay hơn bạn."
+[huynh_de.tinh]
+tru = "Bạn nghĩ nhiều, họ vững vàng và ít hỏi. Nói thẳng: em đang cần anh chị nghe, họ sẽ kéo ghế ngồi ngay."
+dong = "Bạn cần êm, họ tới là rộn cả nhà. Thương họ thì mở cửa, thương mình thì hẹn giờ."
+tinh = "Các bạn nhìn nhau là biết có chuyện. Biết rồi thì nói ra, đừng cùng im để cùng lo."
+sang = "Bạn kín, họ thay bạn kể mọi thứ với cha mẹ. Dặn trước chuyện nào là của riêng hai người."
+[huynh_de.sang]
+tru = "Bạn rộn, họ trầm và hay làm thay phần sau. Kể thành tích chung thì kể tên họ trước."
+dong = "Bạn khơi chuyện, họ làm tới. Khơi chuyện gì mà bạn cũng chịu làm cùng ấy."
+tinh = "Bạn được chú ý, họ lặng lẽ đứng bên. Hỏi họ trước mặt mọi người: ý chị, ý em thế nào, rồi đợi."
+sang = "Nhà bạn đông người thích nói, ai cũng hay. Chuyền tay một cái thìa: ai cầm thìa thì người ấy được nói."

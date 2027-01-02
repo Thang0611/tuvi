@@ -30,30 +30,63 @@ _AROUND = {
         ("tai_bach", "chuyện tiền bạc, cùng thế tam hợp"),
         ("thien_di", "con người bạn khi ra ngoài, đứng đối diện"),
     ),
-    "phu_the": (
+    "phu_mau": (
         ("menh", "con người của bạn"),
-        ("phuc_duc", "chỗ dựa bên trong, cùng thế tam hợp"),
-        ("quan_loc", "công việc, đứng đối diện"),
+        ("no_boc", "bạn bè và người giúp, cùng thế tam hợp"),
+        ("tat_ach", "sức chịu của bạn, đứng đối diện"),
     ),
-    "tai_bach": (
-        ("menh", "con người của bạn, cùng thế tam hợp"),
-        ("quan_loc", "công việc, cùng thế tam hợp"),
-        ("phuc_duc", "chỗ dựa bên trong, đứng đối diện"),
+    "phuc_duc": (
+        ("menh", "con người của bạn"),
+        ("phu_the", "chuyện đôi lứa, cùng thế tam hợp"),
+        ("tai_bach", "chuyện tiền bạc, đứng đối diện"),
+    ),
+    "dien_trach": (
+        ("menh", "con người của bạn"),
+        ("huynh_de", "anh chị em, cùng thế tam hợp"),
+        ("tu_tuc", "con cái và lớp sau, đứng đối diện"),
     ),
     "quan_loc": (
         ("menh", "con người của bạn, cùng thế tam hợp"),
         ("tai_bach", "chuyện tiền bạc, cùng thế tam hợp"),
         ("phu_the", "chuyện đôi lứa, đứng đối diện"),
     ),
+    "no_boc": (
+        ("menh", "con người của bạn"),
+        ("phu_mau", "cha mẹ và người trên, cùng thế tam hợp"),
+        ("huynh_de", "anh chị em, đứng đối diện"),
+    ),
+    "thien_di": (
+        ("menh", "con người của bạn, đứng đối diện"),
+        ("phu_the", "chuyện đôi lứa, cùng thế tam hợp"),
+        ("phuc_duc", "chỗ dựa bên trong, cùng thế tam hợp"),
+    ),
     "tat_ach": (
         ("menh", "con người của bạn"),
         ("phuc_duc", "chỗ dựa bên trong"),
         ("phu_mau", "cha mẹ và người trên, đứng đối diện"),
     ),
+    "tai_bach": (
+        ("menh", "con người của bạn, cùng thế tam hợp"),
+        ("quan_loc", "công việc, cùng thế tam hợp"),
+        ("phuc_duc", "chỗ dựa bên trong, đứng đối diện"),
+    ),
+    "tu_tuc": (
+        ("menh", "con người của bạn"),
+        ("phuc_duc", "chỗ dựa bên trong"),
+        ("dien_trach", "nơi ở và nếp nhà, đứng đối diện"),
+    ),
+    "phu_the": (
+        ("menh", "con người của bạn"),
+        ("phuc_duc", "chỗ dựa bên trong, cùng thế tam hợp"),
+        ("quan_loc", "công việc, đứng đối diện"),
+    ),
+    "huynh_de": (
+        ("menh", "con người của bạn"),
+        ("dien_trach", "nơi ở và nếp nhà, cùng thế tam hợp"),
+        ("no_boc", "bạn bè và người giúp, đứng đối diện"),
+    ),
 }
 LIMITS = {
-    "first": "Cung này mới được đọc ở lớp đầu: chính tinh, Tứ Hóa, Tuần và Triệt. "
-    "Các sao nhỏ trong cung chưa được tính vào.",
     "general": "Dữ kiện của cung đã đủ. Một phần lời giải nghĩa dựa trên tính chất chung của sao, "
     "chưa có căn cứ riêng cho cung này.",
     "tat_ach": "Cung này nói về sức chịu đựng và nếp sống, không thay cho khám chữa bệnh.",
@@ -63,8 +96,7 @@ LIMITS = {
 def limits(palace: str, coverage: str) -> str | None:
     """What a reader has to know about how far this palace is read."""
     told = [
-        LIMITS["first"] if palace not in DEEP else "",
-        LIMITS["general"] if palace in DEEP and coverage != "ready" else "",
+        LIMITS["general"] if coverage != "ready" else "",
         LIMITS["tat_ach"] if palace == "tat_ach" else "",
     ]
     return " ".join(filter(None, told)) or None
