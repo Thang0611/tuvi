@@ -153,7 +153,7 @@ export function AccountPanel({draft,children}:{draft?:Draft;children?:(sessionLo
     </div>}
     {account && <div key={account.id} ref={privateArea} data-account-private="">
       <div className="account-actions account-session">
-        <p>Đang đăng nhập với {account.email}</p>
+        <p><span className="wide-only">Đang đăng nhập với </span>{account.email}</p>
         <button className="plain" type="button" onClick={()=>void logout()}>Đăng xuất</button>
       </div>
       {children?children(sessionLost):<AccountConsents sessionLost={sessionLost} quiet={draft!==undefined}>{agreement=>draft?

@@ -3,14 +3,14 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {accountApi,AccountRequestError,aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {readingApi,RefusedError,subjectText,type SubjectId} from "../lib/readings";
-import {buyPath,cardText,isTrading,orderPath,price,productOf,readChart,shelf,shopApi,topUps,wholeIsBetter,xuText,type Order,
-  type ProductList,type Quoting,type Wallet} from "../lib/shop";
+import {isSubject,readingApi,RefusedError,subjectText,type SubjectId} from "../lib/readings";
+import {basketPath,buyPath,cardText,chartPath,dongText,isTrading,orderPath,packText,price,productOf,readChoice,shelf,shopApi,topUpFor,wholeIsBetter,
+  xuText,type BasketItem,type Order,type ProductList,type Quoting,type Wallet} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {AccountPanel} from "./account-panel";
 import {LoadState,Notice,onReturn,useLoaded} from "./loaded";
 import {PublicLink} from "./public-shell";
-import {ChartPicker} from "./shop-buy";
+import {Arrive,ChartPicker} from "./shop-buy";
 import {NothingForSale,Paused} from "./shop-parts";
 
 type SessionLost=()=>void;
@@ -18,6 +18,10 @@ type Picked={sections:SubjectId[];card:boolean;pack:boolean};
 /** made: the order, once it is paid. failed: why it was not. */
 type Line={quote:Order;name:string;made?:Order;failed?:string};
 const nothing:Picked={sections:[],card:false,pack:false};
+/** The address keeps what was ticked, through signing in and through a top-up. */
+const toAddress=({sections,card,pack}:Picked):BasketItem[]=>[...sections,...(card?["the_30_ngay" as const]:[]),...(pack?["cau_hoi" as const]:[])];
+const fromAddress=(items:BasketItem[]):Picked=>({sections:items.filter(item=>isSubject(item)),card:items.includes("the_30_ngay"),
+  pack:items.includes("cau_hoi")});
 
 const load=async(signal:AbortSignal)=>{
   const [shop,wallet]=await Promise.all([shopApi.products(signal),shopApi.wallet(signal)]);
@@ -31,8 +35,10 @@ export function BasketPanel() {
 /** Several things for one chart, paid from the purse one after the other. Each stays an order of its own, so each can go back. */
 function Basket({sessionLost}:{sessionLost:SessionLost}) {
   const {data,error,reload,refresh}=useLoaded(load,sessionLost,onReturn);
-  const [profile,setProfile]=useState(()=>readChart(location.search));
-  const [picked,setPicked]=useState(nothing);
+  const [profile,setProfile]=useState(()=>readChoice(location.search).profile);
+  const [picked,setPicked]=useState(()=>fromAddress(readChoice(location.search).picked));
+  // Back from a top-up, the offer is what somebody came for.
+  const [arriving,setArriving]=useState(()=>readChoice(location.search).pay!==null && profile!=="" && toAddress(picked).length>0);
   const [lines,setLines]=useState<Line[]|null>(null);
   const [consent,setConsent]=useState<"given"|"needed"|null>(null);
   const operation=useAccountOperation(sessionLost);
@@ -42,11 +48,14 @@ function Basket({sessionLost}:{sessionLost:SessionLost}) {
   if (!isTrading(shop) || !wallet || wallet.mode==="off") return <NothingForSale/>;
   if (shop.mode==="paused") return <Paused/>;
 
+  const tick=(next:Picked,of=profile)=>{
+    setPicked(next);
+    history.replaceState(null,"",basketPath({profile:of,picked:toAddress(next)}));
+  };
   const pick=(next:string)=>{
     setProfile(next);
-    setPicked(nothing);
     operation.clearError();
-    history.replaceState(null,"",`/gio?ho-so=${next}`);
+    tick(nothing,next);
   };
   const quote=()=>void operation.run(async signal=>{
     const wanted:Quoting[]=[
@@ -57,6 +66,7 @@ function Basket({sessionLost}:{sessionLost:SessionLost}) {
     const made:Line[]=[];
     for (const one of wanted) {
       const order=await shopApi.quote(one,signal).catch(failure=>{
+        setArriving(false);
         if (failure instanceof RefusedError && failure.code==="CONSENT_REQUIRED") setConsent("needed");
         if (failure instanceof RefusedError && ["SHOP_CLOSED","ALREADY_OPEN"].includes(failure.code)) refresh();
         throw failure;
@@ -65,14 +75,18 @@ function Basket({sessionLost}:{sessionLost:SessionLost}) {
       made.push({quote:order,name:section?subjectText(section.id,section.name):order.product_name});
     }
     return made;
-  },setLines);
+  },made=>{
+    setArriving(false);
+    setLines(made);
+  });
 
-  if (lines) return <Checkout lines={lines} setLines={setLines} shop={shop} operation={operation} back={()=>{
+  if (lines) return <Checkout lines={lines} setLines={setLines} shop={shop} picked={toAddress(picked)} operation={operation} back={bought=>{
     setLines(null);
-    setPicked(nothing);
+    if (bought) tick(nothing);
     operation.clearError();
     refresh();
   }}/>;
+  if (arriving) return <Arrive begin={quote}/>;
   return <form method="post" className="shop-form" data-basket="choose" onSubmit={event=>{
     event.preventDefault();
     quote();
@@ -80,8 +94,8 @@ function Basket({sessionLost}:{sessionLost:SessionLost}) {
     <h2>Chọn lá số rồi đánh dấu những gì muốn mua</h2>
     <p>Trả một lần bằng xu trong ví. Ví đang có {xuText(wallet.balance)}.</p>
     <ChartPicker profile={profile} pick={pick} sessionLost={sessionLost}>{chosen=>
-      <Goods key={chosen} profile={chosen} shop={shop} wallet={wallet} picked={picked} setPicked={setPicked}
-        sessionLost={sessionLost}/>}</ChartPicker>
+      <Goods key={chosen} profile={chosen} shop={shop} wallet={wallet} picked={picked} setPicked={tick}
+        busy={operation.busy} sessionLost={sessionLost}>
     <AccountError message={operation.error}/>
     {consent==="needed" && <div className="shop-consent" data-buy-consent="">
       <h3>Quyền xử lý bằng AI</h3>
@@ -91,15 +105,15 @@ function Basket({sessionLost}:{sessionLost:SessionLost}) {
         Đồng ý cho xử lý bằng AI</button>
     </div>}
     <Notice text={consent==="given"?"Đã lưu lựa chọn. Bây giờ bạn xem báo giá được.":""}/>
-    <button type="submit" className="primary" disabled={operation.busy || !profile ||
-      !(picked.sections.length || picked.card || picked.pack)}>Xem báo giá</button>
     {operation.busy && <p role="status">Đang gửi yêu cầu…</p>}
+      </Goods>}</ChartPicker>
     <p className="shop-small">Xem báo giá chưa phải là đặt mua. Bạn xác nhận ở bước sau.</p>
   </form>;
 }
 
-function Goods({profile,shop,wallet,picked,setPicked,sessionLost}:{
-  profile:string;shop:ProductList;wallet:Wallet;picked:Picked;setPicked:(picked:Picked)=>void;sessionLost:SessionLost;
+function Goods({profile,shop,wallet,picked,setPicked,busy,sessionLost,children}:{
+  profile:string;shop:ProductList;wallet:Wallet;picked:Picked;setPicked:(picked:Picked)=>void;busy:boolean;sessionLost:SessionLost;
+  children:React.ReactNode;
 }) {
   const load=useCallback((signal:AbortSignal)=>readingApi.board(profile,signal),[profile]);
   const {data:board,error,reload}=useLoaded(load,sessionLost,onReturn);
@@ -110,6 +124,7 @@ function Goods({profile,shop,wallet,picked,setPicked,sessionLost}:{
   // What was opened in another tab since is not for sale any more.
   const sections=picked.sections.filter(id=>locked.some(item=>item.id===id));
   const running=wallet.cards.some(item=>item.profile.id===profile);
+  const count=sections.length+Number(picked.card)+Number(picked.pack);
   const total=sections.length*part!.xu+(picked.card?card!.xu:0)+(picked.pack?pack!.xu:0);
   const tick=(name:string,checked:boolean,change:()=>void,cost:number,text?:string)=><label key={name}>
     <input type="checkbox" checked={checked} onChange={change}/>
@@ -130,13 +145,19 @@ function Goods({profile,shop,wallet,picked,setPicked,sessionLost}:{
     {wholeIsBetter(shop,sections.length,locked.length) && <p className="shop-state" role="status" data-basket-hint="">
       Mở cả {locked.length} phần chỉ hết {xuText(locked.length*whole!.xu)}, không đắt hơn {sections.length} phần mua lẻ.{" "}
       <PublicLink href={buyPath({product:"tron_la_so",profile})}>Xem báo giá trọn lá số</PublicLink></p>}
-    <p role="status" data-basket-total={total}>{total?<>Tạm tính: <strong>{price(total)}</strong></>:"Chưa chọn gì."}</p>
+    {children}
+    {/* In sight on a telephone however long the list is. */}
+    <div className="shop-bar">
+      <p role="status" data-basket-total={total}>{total?<>{count} món: <strong>{price(total)}</strong></>:"Chưa chọn gì."}</p>
+      <button type="submit" className="primary" disabled={busy || !total}>Xem báo giá</button>
+    </div>
   </>;
 }
 
 /** The sum of what the server offered, and then what became of each. */
-function Checkout({lines,setLines,shop,operation,back}:{
-  lines:Line[];setLines:(lines:Line[])=>void;shop:ProductList;operation:ReturnType<typeof useAccountOperation>;back:()=>void;
+function Checkout({lines,setLines,shop,picked,operation,back}:{
+  lines:Line[];setLines:(lines:Line[])=>void;shop:ProductList;picked:BasketItem[];operation:ReturnType<typeof useAccountOperation>;
+  back:(bought:boolean)=>void;
 }) {
   const title=useRef<HTMLHeadingElement>(null);
   const tried=lines.some(({made,failed})=>made || failed);
@@ -144,7 +165,8 @@ function Checkout({lines,setLines,shop,operation,back}:{
   const total=lines.reduce((sum,{quote})=>sum+quote.total_xu,0);
   const {balance,expires_at}=lines.at(-1)!.quote;
   const missing=Math.max(0,total-balance);
-  const topUp=topUps.find(item=>productOf(shop,item).tops_up>=missing)??"nap_lon";
+  const topUp=productOf(shop,topUpFor(shop,missing));
+  const chart=lines.find(({quote})=>quote.profile)?.quote.profile;
   const paid=lines.flatMap(({made})=>made??[]);
 
   const pay=()=>void operation.run(async signal=>{
@@ -174,17 +196,18 @@ function Checkout({lines,setLines,shop,operation,back}:{
       {paid.length>0 && <div><dt>Ví còn</dt><dd>{xuText(paid.at(-1)!.balance)}</dd></div>}
     </dl>
     {!tried && missing>0 && <div className="shop-state" data-quote-short={missing}>
-      <p>Ví có {xuText(balance)}, còn thiếu {xuText(missing)}.</p>
-      <PublicLink className="shop-outlined" href={buyPath({product:topUp})}>{productOf(shop,topUp).name}</PublicLink>
+      <p>Ví có {xuText(balance)}, còn thiếu {xuText(missing)}. Nạp xong bạn quay lại đúng những món này.</p>
+      <PublicLink className="primary" data-quote-top-up="" href={buyPath({product:topUp.id,profile:chart?.id,next:chart?"gio":null,picked})}>
+        Nạp {dongText(topUp.xu*1000)}, {packText(topUp)}</PublicLink>
     </div>}
     {!tried && <p>Báo giá giữ đến {when(expires_at)}.</p>}
     <AccountError message={operation.error}/>
     <div className="shop-actions">
       {!tried && !missing && <button type="button" className="primary" data-basket-pay="" disabled={operation.busy} onClick={pay}>
         Trả {xuText(total)}</button>}
-      {tried && lines[0]!.quote.profile && <PublicLink className="primary" href={`/ho-so?ho-so=${lines[0]!.quote.profile.id}`}>
-        Mở lá số {lines[0]!.quote.profile.name}</PublicLink>}
-      <button type="button" className="plain" disabled={operation.busy} onClick={back}>{tried?"Mua thêm":"Quay lại chọn"}</button>
+      {tried && chart && <PublicLink className="primary" href={chartPath(chart.id,paid.flatMap(({sections})=>sections)[0]?.id)}>
+        Mở lá số {chart.name}</PublicLink>}
+      <button type="button" className="plain" disabled={operation.busy} onClick={()=>back(tried)}>{tried?"Mua thêm":"Đổi lựa chọn"}</button>
     </div>
     {operation.busy && <p role="status">Đang gửi yêu cầu…</p>}
   </section>;

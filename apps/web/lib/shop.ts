@@ -1,9 +1,10 @@
 /** What is sold: prices, quotes, orders and the purse of xu. Every sum comes from the server, the page only says it. */
 import {accountRequests,AccountRequestError} from "./accounts.ts";
 import {number,when} from "./format.ts";
+import {palaceWords} from "./chart-map.ts";
 import {count,flag,id,list,maybe,names,one,shape,text,type Guard} from "./guards.ts";
 import {some,words} from "./overview.ts";
-import {isSubject,path,refusing,type PalaceChoice,type ReadingBoard,type SubjectId,type TopicChoice} from "./readings.ts";
+import {isSubject,isTopic,path,refusing,subjectText,topicNames,type PalaceChoice,type ReadingBoard,type SubjectId,type TopicChoice} from "./readings.ts";
 
 export const productIds=["tron_la_so","mot_phan","cau_hoi","the_30_ngay","nap_nho","nap_vua","nap_lon"] as const;
 export type ProductId=typeof productIds[number];
@@ -219,8 +220,19 @@ export const wholeIsBetter=(shop:ProductList,picked:number,locked:number)=>picke
   locked*productOf(shop,"tron_la_so").xu<=picked*productOf(shop,"mot_phan").xu;
 
 /** What the address of the order page may say. IDs only: never a name or a date of birth. */
-export type Choice={product:ProductId|null;profile:string;section:SubjectId|""};
+export type Choice={product:ProductId|null;profile:string;section:SubjectId|"";pay:PayWith|null;
+  /** Of a top-up: what somebody was about to open when the purse was short. profile, section and picked are about that. */
+  next:Next|null;
+  /** What was ticked in the basket. */
+  picked:BasketItem[]};
+export type Next=Exclude<ProductId,typeof topUps[number]>|"gio";
+export type BasketItem=SubjectId|"the_30_ngay"|"cau_hoi";
 export const isProductId=one(...productIds);
+export const isTopUp=one<ProductId>(...topUps);
+const isNext=one<Next>("tron_la_so","mot_phan","cau_hoi","the_30_ngay","gio");
+const isBasketItem=(value:unknown):value is BasketItem=>isSubject(value) || value==="the_30_ngay" || value==="cau_hoi";
+/** The name of a part where no server has said it yet. */
+export const sectionName=(section:SubjectId)=>subjectText(section,isTopic(section)?topicNames[section]:palaceWords[section].name);
 const fields=(search:string)=>{
   const given=new URLSearchParams(search);
   return <T extends string>(name:string,guard:Guard<T>)=>{
@@ -231,19 +243,53 @@ const fields=(search:string)=>{
 export function readChoice(search:string):Choice {
   const field=fields(search);
   const section=field("phan",isSubject);
-  return {product:field("goi",isProductId) ?? (section?"mot_phan":null),profile:field("ho-so",id)??"",section:section??""};
+  const product=field("goi",isProductId) ?? (section?"mot_phan":null);
+  return {product,profile:field("ho-so",id)??"",section:section??"",pay:field("tra",isPay),
+    next:isTopUp(product)?field("tiep",isNext):null,picked:readPicked(search)};
 }
-export function buyPath({product,profile,section}:Partial<Choice>):`/mua${string}` {
-  const query=new URLSearchParams();
-  if (product) query.set("goi",product);
-  if (profile) query.set("ho-so",profile);
-  if (section) query.set("phan",section);
-  return query.size?`/mua?${query}`:"/mua";
+const readPicked=(search:string)=>[...new Set((new URLSearchParams(search).get("chon")??"").split(".").filter(isBasketItem))];
+function query({product,profile,section,pay,next,picked}:Partial<Choice>) {
+  const said=new URLSearchParams();
+  if (product) said.set("goi",product);
+  if (profile) said.set("ho-so",profile);
+  if (section) said.set("phan",section);
+  if (pay) said.set("tra",pay);
+  if (next) said.set("tiep",next);
+  if (picked?.length) said.set("chon",picked.join("."));
+  return said.size?`?${said}`:"";
 }
-export const orderPath=(order:string):`/don-hang/${string}`=>`/don-hang/${order}`;
-/** The library with one chart open. */
-export const chartPath=(profile:string):`/ho-so?${string}`=>`/ho-so?ho-so=${profile}`;
+export const buyPath=(choice:Partial<Choice>):`/mua${string}`=>`/mua${query(choice)}`;
+/** pay says that the offer is wanted at once. */
+export const basketPath=({profile,picked,pay}:Partial<Choice>):`/gio${string}`=>`/gio${query({profile,pay,picked})}`;
+/** Nothing is missing, so the offer can be asked for at once. */
+export const isComplete=({product,profile,section}:Choice)=>product!==null &&
+  (!needsChart(product) || profile!=="" && (product!=="mot_phan" || section!==""));
+/** What a top-up was for, to go on with at the price and the rights of that moment. Null when it was for nothing else,
+ *  or when the address does not say all of it. */
+export function goOn({next,profile,section,picked}:Pick<Choice,"next"|"profile"|"section"|"picked">):{
+  path:`/mua${string}`|`/gio${string}`;text:string}|null {
+  if (!next) return null;
+  if (next==="gio") return profile && picked.length?{path:basketPath({profile,picked,pay:"xu"}),text:`mua ${picked.length} món đã chọn`}:null;
+  const wanted:Choice={product:next,profile,section,pay:"xu",next:null,picked:[]};
+  if (!isComplete(wanted)) return null;
+  return {path:buyPath(wanted),text:next==="mot_phan"?`mở ${sectionName(section as SubjectId)}`:
+    {tron_la_so:"mở Trọn lá số",cau_hoi:"mua câu hỏi",the_30_ngay:"mua Thẻ 30 ngày"}[next]};
+}
+/** wish: what a top-up was for. It stays in the address until the order is paid. */
+export const orderPath=(order:string,wish:Partial<Choice>={}):`/don-hang/${string}`=>`/don-hang/${order}${query(wish)}`;
+export const readWish=(search:string)=>{
+  const field=fields(search);
+  return goOn({next:field("tiep",isNext),profile:field("ho-so",id)??"",section:field("phan",isSubject)??"",picked:readPicked(search)});
+};
+/** The library with one chart open, and there the article about one part. */
+export const chartPath=(profile:string,section?:SubjectId|""):`/ho-so?${string}`=>`/ho-so?ho-so=${profile}${section?`&phan=${section}`:""}`;
 export const readChart=(search:string)=>fields(search)("ho-so",id)??"";
+export const readSection=(search:string)=>fields(search)("phan",isSubject);
+/** The smallest top-up that covers what is missing, or the largest there is. */
+export const topUpFor=(shop:ProductList,missing:number)=>topUps.find(item=>productOf(shop,item).tops_up>=missing)??"nap_lon";
+/** What is paid, what comes into the purse and how much of that is a present. */
+export const packText=({xu,tops_up}:Pick<Product,"xu"|"tops_up">)=>
+  `nhận ${xuText(tops_up)}${tops_up>xu?`, tặng ${xuText(tops_up-xu)}`:""}`;
 
 /** The dark modules as one path, a run at a time. Scanners need four empty modules around the code. */
 export const quiet=4;

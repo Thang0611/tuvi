@@ -221,3 +221,61 @@
 .shop-gift input {
   display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 10px 12px; text-transform: uppercase;
   color: var(--ink); background: white; border: 1px solid #788d8c; border-radius: 8px }
+
+
+/* The packs: what is paid on the left, what comes of it on the right, and the whole row takes the tap. */
+.shop .shop-packs { display: grid; gap: 8px; margin-top: 8px; padding: 0; max-width: 46rem }
+.shop .shop-packs li { display: block; padding: 0; border: 0 }
+.shop .shop-packs :is(a,button) {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; width: 100%; min-height: 56px; padding: 14px 16px;
+  text-align: left; text-decoration: none; background: #fffefa; border: 1px solid #a4b5ae; border-radius: 10px; color: var(--ink)
+}
+.shop .shop-packs :is(a,button):hover { border-color: var(--teal); background: #e8f1ed }
+.shop .shop-packs [aria-current] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal) }
+.shop-packs strong { font: bold 1.2rem/1.3 var(--serif); font-variant-numeric: tabular-nums }
+.shop-packs span { color: var(--teal); font-weight: 600 }
+#goi-nap:focus { outline: none }
+:is(#goi-nap,#mo-bai,#tron-la-so,#nap-xu) { scroll-margin-top: 12px }
+/* How to pay, on the offer itself */
+.shop-ways { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: 8px; max-width: 46rem; margin-bottom: 16px }
+.shop-ways button { display: grid; gap: 2px; min-height: 56px; padding: 8px 14px; border: 1px solid #a4b5ae; border-radius: 10px; background: #fffefa; color: var(--ink); font-weight: 600; text-align: left }
+.shop-ways button span { color: var(--muted); font-weight: 400; font-size: .94rem }
+.shop-ways button[aria-pressed=true] { background: #e8f1ed; border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal) }
+.shop-more { margin-top: 20px; border-block: 1px solid var(--line) }
+.shop-more + .shop-actions { margin-top: 12px }
+.shop-more > summary, .shop-example > summary { min-height: 44px; padding-block: 10px; color: var(--teal); font-weight: 600; cursor: pointer }
+.shop .shop-more > section { margin: 0; padding-bottom: 16px }
+.shop .shop-example > summary { padding-block: 0; min-height: 0; font: bold 1.15rem/1.4 var(--serif); color: var(--ink) }
+.shop-jump { display: none }
+.shop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-top: 20px; padding-block: 12px; border-top: 1px solid var(--line) }
+.shop .shop-bar .primary { margin: 0 }
+.shop-bar p { margin: 0; line-height: 1.35 }
+.shop-bar .primary { flex: none }
+.shop-purse .primary { margin-top: 4px }
+
+@media (max-width: 47.99rem) {
+  .shop > .page-head { margin-bottom: 4px; padding-block: 14px }
+  .shop .page-head h1 { font-size: 1.5rem }
+  .shop section { margin-top: 28px }
+  .shop-links.shop-links { gap: 0 16px }
+  .shop-links [data-minor] { display: none }
+  .shop-test { margin-block: 10px; padding: 6px 12px; font-size: .94rem; line-height: 1.4 }
+  .shop .shop-lead { margin-top: 12px; font-size: 1.05rem; line-height: 1.55 }
+  .shop-jump { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,5.6rem),1fr)); gap: 8px; margin-top: 12px }
+  .public .shop-jump a { justify-content: center; padding: 4px 8px; border: 1px solid var(--teal); border-radius: 10px; text-align: center }
+  .shop .shop-whole { margin-top: 16px; padding: 16px; gap: 16px }
+  .shop-whole .shop-price { margin-block: 2px 0 }
+  .shop-whole .primary { margin-block: 12px 14px }
+  .shop-example { padding: 12px 14px }
+  .shop .shop-purse { margin-top: 8px; padding: 14px 16px; border-radius: 14px; background: #e8efea; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 16px }
+  .shop-purse dl { gap: 4px 28px; margin: 0 }
+  .shop-purse dd { font-size: 1.5rem }
+  .shop-purse dt { font-size: .94rem }
+  .shop .shop-orders li, .shop .shop-rows li { padding-block: 10px }
+  .shop .shop-form { margin-top: 8px }
+  .shop .shop-choices label { padding: 10px 12px }
+  .shop .shop-chart .shop-choices label { margin: 0 0 6px }
+  /* Stays at the lower edge while the list goes by, and leaves room for the bar of the telephone itself. */
+  .shop-bar { flex-wrap: nowrap; position: sticky; bottom: 0; z-index: 1; margin-inline: -16px; padding: 10px 16px max(10px,env(safe-area-inset-bottom)); background: #fffefa; box-shadow: 0 -6px 18px #162f371a }
+  .shop-confirm .shop-actions > .primary { flex: 1 1 100% }
+}

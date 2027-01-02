@@ -15,7 +15,8 @@ const places={"/bang-gia":"Bảng giá","/mua":"Đặt mua","/gio":"Mua nhiều 
 export type ShopPlace=keyof typeof places;
 export function ShopLinks({here,only}:{here?:ShopPlace;only?:ShopPlace[]}) {
   return <nav className="shop-links" aria-label="Mua hàng">{(only??Object.keys(places) as ShopPlace[]).map(place=>
-    <PublicLink key={place} href={place} aria-current={place===here?"page":undefined}>{places[place]}</PublicLink>)}</nav>;
+    <PublicLink key={place} href={place} aria-current={place===here?"page":undefined}
+      data-minor={place!==here && (place==="/mua" || place==="/gio")?"":undefined}>{places[place]}</PublicLink>)}</nav>;
 }
 
 const nobody=()=>{};

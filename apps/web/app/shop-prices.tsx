@@ -1,8 +1,9 @@
 "use client";
 
+import {useState} from "react";
 import {day} from "../lib/format";
 import {palaces} from "../lib/readings";
-import {buyPath,dongText,example,isTrading,price,productOf,topUps,xuText,type ProductList} from "../lib/shop";
+import {buyPath,dongText,example,isTrading,packText,price,productOf,topUps,xuText,type ProductList} from "../lib/shop";
 import {LoadState,onReturn,useLoaded} from "./loaded";
 import {PublicLink} from "./public-shell";
 import {loadShop,NothingForSale,Paused,ShopLinks,TestNote} from "./shop-parts";
@@ -25,37 +26,40 @@ function PriceList({shop}:{shop:ProductList}) {
   const card=productOf(shop,"the_30_ngay");
   const middle=example(shop);
   const open=shop.mode==="open";
+  // On a telephone the worked example waits behind its title, so every price is a short way down.
+  const [roomy]=useState(()=>window.matchMedia("(min-width: 48rem)").matches);
   return <div data-shop={shop.mode} className="shop-prices">
     <ShopLinks here="/bang-gia"/>
     <TestNote/>
     {!open && <Paused/>}
+    <nav className="shop-jump" aria-label="Nhóm giá"><a href="#mo-bai">Mở bài</a><a href="#tron-la-so">Trọn lá số</a><a href="#nap-xu">Nạp xu</a></nav>
     <p className="shop-lead">Một xu là {dongText(shop.xu_vnd)}. Lập lá số và đọc Bản đồ mười hai cung là miễn phí. Bạn chỉ trả tiền cho
       bài luận và câu hỏi.</p>
 
-    <section className="shop-whole" aria-labelledby="whole-title">
+    <section className="shop-whole" id="tron-la-so" aria-labelledby="whole-title">
       <div>
         <h2 id="whole-title">{whole.name}</h2>
         <p className="shop-price"><strong>{dongText(whole.xu*shop.xu_vnd)}</strong> mỗi phần, tức {xuText(whole.xu)}</p>
+        {open && <PublicLink className="primary" href={buyPath({product:"tron_la_so"})}>Chọn lá số để mở</PublicLink>}
         <p>{whole.summary}</p>
         {shop.gifts.length>0 && <p data-gifts="">Tặng kèm phần {shop.gifts.map(item=>item.name).join(", ")}, không tính tiền.</p>}
         <p>Trước khi trả, bạn thấy đúng danh sách các phần sẽ mở. Phần đã mở thì mở mãi cho lá số đó, và bài được viết khi bạn
           bấm xin. Trả bằng chuyển khoản hoặc bằng xu.</p>
-        {open && <PublicLink className="primary" href={buyPath({product:"tron_la_so"})}>Chọn lá số để mở</PublicLink>}
       </div>
-      <div className="shop-example">
-        <h3>Ví dụ: một lá số mở được {middle.sections} phần</h3>
+      <details className="shop-example" open={roomy}>
+        <summary>Ví dụ: một lá số mở được {middle.sections} phần</summary>
         <dl>
           <div><dt>{middle.sections} phần × {dongText(whole.xu*shop.xu_vnd)}</dt><dd>{dongText(middle.xu*shop.xu_vnd)}</dd></div>
           {middle.questions>0 && <div><dt>Câu hỏi kèm theo</dt><dd>{middle.questions} câu</dd></div>}
           <div className="shop-sum"><dt>Tổng khi chuyển khoản</dt><dd>{dongText(middle.xu*shop.xu_vnd)}</dd></div>
         </dl>
         <p>{middle.sections} là số phần của lá số ở mức giữa trong 120 lá số mẫu. Lá số của bạn có thể ít hoặc nhiều hơn.</p>
-      </div>
+      </details>
     </section>
 
     <div className="shop-pair">
-      <section aria-labelledby="single-title">
-        <h2 id="single-title">Mua lẻ</h2>
+      <section id="mo-bai" aria-labelledby="single-title">
+        <h2 id="single-title">Mở từng bài, hỏi thêm</h2>
         <ul className="shop-rows">{[part,questions,card].map(item=><li key={item.id}>
           <div><h3>{item.name}</h3><p>{item.summary}</p></div>
           <p className="shop-price"><strong>{dongText(item.xu*shop.xu_vnd)}</strong> {xuText(item.xu)}</p>
@@ -63,12 +67,11 @@ function PriceList({shop}:{shop:ProductList}) {
         </li>)}</ul>
       </section>
 
-      <section aria-labelledby="top-title">
+      <section id="nap-xu" aria-labelledby="top-title">
         <h2 id="top-title">Nạp xu bằng chuyển khoản</h2>
         <ul className="shop-rows">{topUps.map(id=>productOf(shop,id)).map(item=><li key={item.id}>
           <div><h3>{dongText(item.xu*shop.xu_vnd)}</h3></div>
-          <p className="shop-price"><strong>{xuText(item.tops_up)}</strong>{" "}
-            {item.tops_up>item.xu?`gồm ${xuText(item.tops_up-item.xu)} tặng`:"vào ví"}</p>
+          <p className="shop-price">{packText(item)}</p>
           {open && <PublicLink href={buyPath({product:item.id})} aria-label={`Nạp ${dongText(item.xu*shop.xu_vnd)}`}>Nạp</PublicLink>}
         </li>)}</ul>
       </section>

@@ -10,7 +10,7 @@ import wanted from "../../../contracts/examples/quote-create.json" with {type:"j
 import waits from "../../../contracts/examples/order-waiting.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
 import {RefusedError,type ReadingBoard} from "./readings.ts";
-import {alongside,buyPath,changeText,chartPath,entryNames,entryText,cardLeft,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
+import {alongside,basketPath,buyPath,changeText,chartPath,goOn,isComplete,packText,readSection,readWish,topUpFor,entryNames,entryText,cardLeft,example,grantText,isTrading,orderPath,payFields,price,productOf,qrPath,
   quoteEnd,readChart,readChoice,receiptText,shelf,shopClient,stateNames,sumText,wholeIsBetter,type Order,type OrderSummary,type ProductList,
   type Quoting,type Wallet} from "./shop.ts";
 
@@ -153,18 +153,53 @@ test("FR-57 writes every price with its unit",()=>{
 });
 
 test("FR-58 reads the choice from the address and trusts none of it",()=>{
-  const none={product:null,profile:"",section:""};
-  assert.deepEqual(readChoice(`?goi=mot_phan&ho-so=${profile}&phan=menh`),{product:"mot_phan",profile,section:"menh"});
+  const rest={pay:null,next:null,picked:[]};
+  const none={product:null,profile:"",section:"",...rest};
+  assert.deepEqual(readChoice(`?goi=mot_phan&ho-so=${profile}&phan=menh`),{product:"mot_phan",profile,section:"menh",...rest});
   // A section alone is a choice of product too.
-  assert.deepEqual(readChoice(`?phan=quan_loc`),{product:"mot_phan",profile:"",section:"quan_loc"});
+  assert.deepEqual(readChoice(`?phan=quan_loc`),{product:"mot_phan",profile:"",section:"quan_loc",...rest});
   for (const wrong of ["","?goi=pdf&ho-so=1&phan=than","?goi=__proto__","?ho-so=../me"]) assert.deepEqual(readChoice(wrong),none,wrong);
-  const choice={product:"mot_phan",profile,section:"cong_viec"} as const;
+  const choice={product:"mot_phan",profile,section:"cong_viec",...rest} as const;
   assert.deepEqual(readChoice(buyPath(choice).slice("/mua".length)),choice);
   assert.equal(buyPath({}),"/mua");
   assert.equal(buyPath({product:"cau_hoi"}),"/mua?goi=cau_hoi");
   assert.equal(orderPath(quote.id),`/don-hang/${quote.id}`);
   assert.equal(readChart(chartPath(profile).slice("/ho-so".length)),profile);
   assert.equal(readChart("?ho-so=x"),"");
+});
+
+test("FR-58 a top-up keeps what it was for, and only what it was for",()=>{
+  const short={product:"nap_vua",next:"mot_phan",profile,section:"tai_bach"} as const;
+  const back=readChoice(buyPath(short).slice("/mua".length));
+  assert.deepEqual(goOn(back),{path:`/mua?goi=mot_phan&ho-so=${profile}&phan=tai_bach&tra=xu`,text:"mở Cung Tài Bạch"});
+  // The page of the order has it from its own address.
+  const order=orderPath(quote.id,{profile,section:"tai_bach",next:"mot_phan"});
+  assert.deepEqual(readWish(order.slice(order.indexOf("?"))),goOn(back));
+  assert.equal(goOn({...back,next:"tron_la_so",section:""})?.text,"mở Trọn lá số");
+  assert.equal(goOn({...back,next:"cau_hoi",profile:"",section:""})?.path,"/mua?goi=cau_hoi&tra=xu");
+  // The basket comes back with everything that was ticked, and nothing else.
+  const basket=basketPath({profile,picked:["quan_loc","tai_bach","the_30_ngay"]});
+  assert.deepEqual(readChoice(basket.slice("/gio".length)).picked,["quan_loc","tai_bach","the_30_ngay"]);
+  assert.deepEqual(readWish(`?tiep=gio&ho-so=${profile}&chon=quan_loc.quan_loc.http://x.nap_lon`),
+    {path:`/gio?ho-so=${profile}&tra=xu&chon=quan_loc`,text:"mua 1 món đã chọn"});
+  // Half an address, a foreign one or a top-up after a top-up leads nowhere.
+  for (const wrong of ["","?tiep=mot_phan&phan=menh",`?tiep=mot_phan&ho-so=${profile}`,`?tiep=nap_lon&ho-so=${profile}`,`?tiep=gio&ho-so=${profile}`,
+    "?tiep=https://example.test","?tiep=tron_la_so&ho-so=../me"]) assert.equal(readWish(wrong),null,wrong);
+  // Only a top-up carries a wish.
+  assert.equal(readChoice(`?goi=cau_hoi&tiep=mot_phan`).next,null);
+});
+
+test("FR-58 asks for the offer at once when the address leaves nothing open",()=>{
+  for (const [search,whole] of [[`?phan=menh&ho-so=${profile}`,true],["?phan=menh",false],[`?goi=tron_la_so&ho-so=${profile}`,true],
+    ["?goi=tron_la_so",false],["?goi=nap_lon",true],["?goi=cau_hoi",true],["",false],[`?goi=mot_phan&ho-so=${profile}`,false]] as const)
+    assert.equal(isComplete(readChoice(search)),whole,search);
+  assert.equal(readSection(chartPath(profile,"tat_ach").slice("/ho-so".length)),"tat_ach");
+  assert.equal(readSection("?phan=than"),null);
+  assert.equal(topUpFor(shop,6),"nap_nho");
+  assert.equal(topUpFor(shop,productOf(shop,"nap_nho").tops_up+1),"nap_vua");
+  assert.equal(topUpFor(shop,9999),"nap_lon");
+  assert.equal(packText({xu:100,tops_up:105}),"nhận 105 xu, tặng 5 xu");
+  assert.equal(packText({xu:50,tops_up:50}),"nhận 50 xu");
 });
 
 test("FR-58 draws the code it was given, dark on light, with four empty modules around it",()=>{

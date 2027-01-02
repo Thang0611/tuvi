@@ -221,6 +221,11 @@ def exercise_shop(
     # Without the section that went back, and with the palace that is never sold.
     assert len(opened) == len(sections) and {"menh", "tat_ach"} <= {*opened}
 
+    # The same section once more, alone this time and from the purse.
+    phase("shop-again")
+    assert guest.request("GET", WALLET, 200)["balance"] == 79
+    assert "quan_loc" in guest.request("GET", desk, 200)["shop"]["open"]
+
     astray(bank, guest, finance, sql, phase, private, directory)
 
     # The database goes away. The gateway hears that it has to come again, the page says so too.

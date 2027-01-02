@@ -4,8 +4,8 @@ import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {accountApi,AccountRequestError,aiNotice,type Profile} from "../lib/accounts";
 import {when} from "../lib/format";
 import {amountText,readingApi,RefusedError,subjectText} from "../lib/readings";
-import {buyPath,changeText,dongText,isTrading,cardText,needsChart,opensParts,orderPath,payNames,price,productIds,productOf,quoteEnd,readChoice,shelf,
-  shopApi,sumText,topUps,xuText,type Choice,type Order,type PayWith,type Product,type ProductId,type ProductList,
+import {buyPath,changeText,chartPath,dongText,goOn,isComplete,isTopUp,isTrading,cardText,needsChart,opensParts,orderPath,packText,payNames,price,
+  productIds,productOf,quoteEnd,readChoice,sectionName,shelf,shopApi,sumText,topUpFor,topUps,xuText,type Choice,type Order,type Product,type ProductId,type ProductList,
   type Quoting} from "../lib/shop";
 import {AccountError,useAccountOperation} from "./account-access";
 import {AccountPanel} from "./account-panel";
@@ -26,14 +26,17 @@ export function BuyPanel() {
   return <AccountPanel>{sessionLost=><Buying sessionLost={sessionLost}/>}</AccountPanel>;
 }
 
-/** Two steps: choose, then confirm exactly what the server offers. Nothing is ordered before the second. */
+/** Two steps: choose, then confirm exactly what the server offers. Nothing is ordered before the second.
+ *  An address that already says everything goes to the second, and the first is one button away. */
 function Buying({sessionLost}:{sessionLost:SessionLost}) {
   const {data,error,reload,refresh}=useLoaded(load,sessionLost,onReturn);
   // Only what is signed in gets here, so there is a window. The address keeps the choice through signing in again.
   const [choice,setChoice]=useState(()=>readChoice(location.search));
-  const [pay,setPay]=useState<PayWith|null>(null);
+  const [arriving,setArriving]=useState(()=>isComplete(choice));
+  const [refused,setRefused]=useState("");
   const [quote,setQuote]=useState<Quote|null>(null);
   const [consent,setConsent]=useState<"given"|"needed"|null>(null);
+  const agreeing=useAccountOperation(sessionLost);
   /** The title that takes the keyboard when the step changes. */
   const [moved,setMoved]=useState(0);
   const operation=useAccountOperation(sessionLost);
@@ -46,56 +49,92 @@ function Buying({sessionLost}:{sessionLost:SessionLost}) {
   const change=(next:Choice)=>{
     setChoice(next);
     setConsent(null);
+    setRefused("");
     operation.clearError();
     history.replaceState(null,"",buyPath(next));
   };
-  const ask=(asked:Quoting,before?:Order)=>void operation.run(signal=>shopApi.quote(asked,signal).catch(failure=>{
-    if (failure instanceof RefusedError && failure.code==="CONSENT_REQUIRED") setConsent("needed");
-    // The price list may say by now why there is no quote.
-    if (failure instanceof RefusedError && failure.code==="SHOP_CLOSED") refresh();
-    throw failure;
-  }),order=>setQuote({order,asked,came:Date.now(),change:before?changeText(before,order):""}));
+  const ask=(asked:Quoting,before?:Order)=>{
+    setRefused("");
+    void operation.run(signal=>shopApi.quote(asked,signal).catch(failure=>{
+      setArriving(false);
+      if (failure instanceof RefusedError) {
+        setRefused(failure.code);
+        if (failure.code==="CONSENT_REQUIRED") setConsent("needed");
+        // The price list may say by now why there is no quote.
+        if (failure.code==="SHOP_CLOSED") refresh();
+      }
+      throw failure;
+    }),order=>{
+      setArriving(false);
+      setQuote({order,asked,came:Date.now(),change:before?changeText(before,order):""});
+    });
+  };
+  /** What the choice comes to as a question. An affordable single thing is paid from the purse unless the address says otherwise. */
+  const asking=(wanted:Choice):Quoting=>{
+    const {xu,pay:ways,per_section}=productOf(shop,wanted.product!);
+    return {product:wanted.product!,profile_id:needsChart(wanted.product)?wanted.profile:null,
+      section:wanted.product==="mot_phan"?wanted.section as Quoting["section"]:null,
+      pay:ways.find(item=>item===wanted.pay) ?? (ways.includes("xu") && (!per_section || wanted.product==="mot_phan") && wallet.balance>=xu?"xu":ways[0]!)};
+  };
 
-  if (quote) return <Confirm key={quote.order.id} quote={quote} shop={shop} operation={operation} again={ask} closed={refresh}
+  if (quote) return <Confirm key={quote.order.id} quote={quote} shop={shop} choice={choice} operation={operation} again={ask} closed={refresh}
     back={()=>{
       operation.clearError();
       setQuote(null);
       setMoved(moved+1);
     }}/>;
-  return <Choose shop={shop} balance={wallet.balance} choice={choice} change={change} pay={pay} setPay={setPay} moved={moved}
-    agreed={consent==="given"} operation={operation} ask={ask} sessionLost={sessionLost}>
+  if (arriving) return <Arrive begin={()=>ask(asking(choice))}/>;
+  return <Choose shop={shop} balance={wallet.balance} choice={choice} change={change} moved={moved}
+    operation={operation} ask={wanted=>ask(asking(wanted))} sessionLost={sessionLost}>
+    {refused==="ALREADY_OPEN" && choice.profile && opensParts(choice.product) && <p>
+      <PublicLink className="primary" href={chartPath(choice.profile,choice.section)}>
+        {choice.section?`Đọc ${sectionName(choice.section)}`:"Mở lá số này"}</PublicLink></p>}
     {consent==="needed" && <div className="shop-consent" data-buy-consent="">
       <h3>Quyền xử lý bằng AI</h3>
       <p>{aiNotice}</p>
-      <button type="button" className="primary" disabled={operation.busy} onClick={()=>
-        void operation.run(signal=>accountApi.saveConsent("ai_processing",true,signal),()=>setConsent("given"))}>
-        Đồng ý cho xử lý bằng AI</button>
+      <AccountError message={agreeing.error}/>
+      <button type="button" className="primary" disabled={operation.busy || agreeing.busy} onClick={()=>
+        void agreeing.run(signal=>accountApi.saveConsent("ai_processing",true,signal),()=>{
+          // The offer was all that was waited for.
+          setConsent("given");
+          operation.clearError();
+          ask(asking(choice));
+        })}>Đồng ý và xem báo giá</button>
     </div>}
     <Notice text={consent==="given"?"Đã lưu lựa chọn. Bây giờ bạn xem báo giá được.":""}/>
   </Choose>;
 }
 
-type Operation=ReturnType<typeof useAccountOperation>;
+/** Asks once for the offer the address names. */
+export function Arrive({begin}:{begin:()=>void}) {
+  const first=useRef(begin);
+  useEffect(()=>first.current(),[]);
+  return <p role="status" data-buy="arriving">Đang lấy báo giá…</p>;
+}
 
-function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,ask,sessionLost,children}:{
-  shop:ProductList;balance:number;choice:Choice;change:(choice:Choice)=>void;pay:PayWith|null;setPay:(pay:PayWith)=>void;
-  moved:number;agreed:boolean;operation:Operation;ask:(asked:Quoting)=>void;sessionLost:SessionLost;children:React.ReactNode;
+type Operation=ReturnType<typeof useAccountOperation>;
+const groups:{name:string;products:readonly ProductId[]}[]=[
+  {name:"Mở phần của một lá số",products:productIds.filter(opensParts)},
+  {name:"Mua thêm câu hỏi",products:["cau_hoi","the_30_ngay"]},
+  {name:"Nạp xu vào ví",products:topUps},
+];
+
+function Choose({shop,balance,choice,change,moved,operation,ask,sessionLost,children}:{
+  shop:ProductList;balance:number;choice:Choice;change:(choice:Choice)=>void;
+  moved:number;operation:Operation;ask:(wanted:Choice)=>void;sessionLost:SessionLost;children:React.ReactNode;
 }) {
+  // Who came for one kind of thing sees that kind. The rest is one button away.
+  const [only,setOnly]=useState(()=>groups.find(({products})=>products.some(id=>id===choice.product)));
   const title=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
     if (moved) title.current?.focus();
   },[moved]);
-  const next=useRef<HTMLButtonElement>(null);
-  // The button that was pressed to agree is gone, so the keyboard goes to the step that is free now.
-  useEffect(()=>{
-    if (agreed) next.current?.focus();
-  },[agreed]);
   const hint=useId();
   /** What the chosen chart still has for sale. Null until it is known. */
   const [stock,setStock]=useState<Stock|null>(null);
   const chosen=choice.product?productOf(shop,choice.product):null;
   const ways=chosen?.pay??[];
-  const way=ways.find(item=>item===pay) ?? ways[0];
+  const way=ways.find(item=>item===choice.pay) ?? ways[0];
   const inChart=needsChart(choice.product);
   // The stock of another chart says nothing about this one.
   const here=stock?.profile===choice.profile?stock:null;
@@ -107,22 +146,39 @@ function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,as
     const item=productOf(shop,id);
     return <label key={id}>
       <input type="radio" name="product" value={id} required checked={choice.product===id}
-        onChange={()=>change({...choice,product:id,section:id==="mot_phan"?choice.section:""})}/>
+        onChange={()=>change({...choice,product:id,section:id==="mot_phan"?choice.section:"",next:null,picked:[]})}/>
       <span><strong>{item.name}</strong> <span className="shop-option-price">{optionPrice(item)}</span>
         <span>{item.summary}</span></span>
     </label>;
   };
+  const more=only && <button type="button" className="plain" data-buy-all="" onClick={()=>{
+    setOnly(undefined);
+    title.current?.focus();
+  }}>Xem mọi thứ có bán</button>;
+  if (only?.products===topUps) return <section className="shop-form" data-buy="choose" data-buy-top-up="">
+    <h2 tabIndex={-1} ref={title}>Nạp xu vào ví</h2>
+    <p>Ví đang có {xuText(balance)}. Chọn một gói để xem lại số tiền trước khi đặt.
+      {goOn(choice) && ` Nạp xong bạn quay lại ${goOn(choice)!.text}.`}</p>
+    <ul className="shop-packs">{topUps.map(id=>productOf(shop,id)).map(item=><li key={item.id}>
+      <button type="button" data-pack={item.id} aria-current={choice.product===item.id?"true":undefined} disabled={operation.busy} onClick={()=>{
+        const wanted={...choice,product:item.id};
+        change(wanted);
+        ask(wanted);
+      }}><Pack item={item}/></button></li>)}</ul>
+    <AccountError message={operation.error}/>
+    {children}
+    {operation.busy && <p role="status">Đang lấy báo giá…</p>}
+    <p>{more}</p>
+  </section>;
   return <form method="post" className="shop-form" data-buy="choose" onSubmit={event=>{
     event.preventDefault();
-    if (ready) ask({product:chosen.id,profile_id:inChart?choice.profile:null,
-      section:choice.product==="mot_phan"?part!.id:null,pay:way});
+    if (ready) ask({...choice,section:choice.product==="mot_phan"?part!.id:"",pay:way});
   }}>
     <h2 tabIndex={-1} ref={title}>Chọn nội dung</h2>
-    <fieldset className="shop-choices"><legend>Mở phần của một lá số</legend>{productIds.filter(opensParts).map(option)}</fieldset>
-    <fieldset className="shop-choices"><legend>Mua thêm câu hỏi</legend>{option("cau_hoi")}{option("the_30_ngay")}</fieldset>
-    <fieldset className="shop-choices"><legend>Nạp xu vào ví</legend>{topUps.map(option)}</fieldset>
+    {(only?[only]:groups).map(({name,products})=><fieldset key={name} className="shop-choices"><legend>{name}</legend>{products.map(option)}</fieldset>)}
+    {more}
 
-    {inChart && <ChartPicker profile={choice.profile} pick={profile=>change({...choice,profile})} sessionLost={sessionLost}>
+    {inChart && <ChartPicker profile={choice.profile} pick={profile=>change({...choice,profile,section:""})} sessionLost={sessionLost}>
       {profile=>opensParts(choice.product) && <Parts key={profile} profile={profile} choice={choice} change={change}
         product={choice.product!} shop={shop} stock={here} setStock={setStock} hint={hint} sessionLost={sessionLost}/>}
     </ChartPicker>}
@@ -130,7 +186,7 @@ function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,as
     {chosen && ways.length>1 && <fieldset className="shop-choices shop-pay-with">
       <legend>Cách trả</legend>
       {ways.map(item=><label key={item}>
-        <input type="radio" name="pay" value={item} checked={item===way} onChange={()=>setPay(item)}/>
+        <input type="radio" name="pay" value={item} checked={item===way} onChange={()=>change({...choice,pay:item})}/>
         <span><strong>{payNames[item]}</strong>{item==="xu" && <span>Ví đang có {xuText(balance)}.</span>}</span>
       </label>)}
     </fieldset>}
@@ -138,10 +194,14 @@ function Choose({shop,balance,choice,change,pay,setPay,moved,agreed,operation,as
 
     <AccountError message={operation.error}/>
     {children}
-    <button type="submit" className="primary" ref={next} disabled={operation.busy || (chosen!==null && !ready)}>Xem báo giá</button>
+    <button type="submit" className="primary" disabled={operation.busy || (chosen!==null && !ready)}>Xem báo giá</button>
     {operation.busy && <p role="status">Đang gửi yêu cầu…</p>}
     <p className="shop-small">Xem báo giá chưa phải là đặt mua. Bạn xác nhận ở bước sau.</p>
   </form>;
+}
+/** What is paid and what comes of it, side by side. */
+export function Pack({item}:{item:Product}) {
+  return <><strong>{dongText(item.xu*1000)}</strong><span>{packText(item)}</span></>;
 }
 const optionPrice=({per_section,xu,tops_up}:Product)=>tops_up?dongText(xu*1000):`${price(xu)}${per_section?" mỗi phần":""}`;
 
@@ -167,6 +227,13 @@ export function ChartPicker({profile,pick,sessionLost,children}:{
     return {items,more:lists.at(-1)!.has_more};
   },[pages,named]);
   const {data,error,loading,reload}=useLoaded(load,sessionLost,onReturn);
+  // With one chart there is nothing to choose.
+  const single=data && !data.more && data.items.length===1?data.items[0]!.id:"";
+  const first=useRef(pick);
+  useEffect(()=>{first.current=pick;});
+  useEffect(()=>{
+    if (single && !profile) first.current(single);
+  },[single,profile]);
   if (!data) return <LoadState ready={false} error={error} reload={reload}/>;
   const {items,more}=data;
   if (!items.length) return <p className="shop-state" data-buy-charts="none">Bạn chưa lưu lá số nào.{" "}
@@ -219,8 +286,8 @@ function Parts({profile,choice,change,product,shop,stock,setStock,hint,sessionLo
 }
 
 /** What the server offers, word for word. Anything that could have changed means another quote, never another price. */
-function Confirm({quote:{order,asked,came,change},shop,operation,again,closed,back}:{
-  quote:Quote;shop:ProductList;operation:Operation;again:(asked:Quoting,before:Order)=>void;closed:()=>void;back:()=>void;
+function Confirm({quote:{order,asked,came,change},shop,choice,operation,again,closed,back}:{
+  quote:Quote;shop:ProductList;choice:Choice;operation:Operation;again:(asked:Quoting,before:Order)=>void;closed:()=>void;back:()=>void;
 }) {
   const title=useRef<HTMLHeadingElement>(null);
   const [over,setOver]=useState(false);
@@ -235,8 +302,11 @@ function Confirm({quote:{order,asked,came,change},shop,operation,again,closed,ba
 
   const {id,product_name,profile,sections,card_days,questions,tops_up,unit_xu,total_xu,total_vnd,pay,balance,expires_at}=order;
   const missing=pay==="xu"?Math.max(0,total_xu-balance):0;
-  const topUp=topUps.find(item=>productOf(shop,item).tops_up>=missing)??"nap_lon";
-  const other=productOf(shop,order.product).pay.find(item=>item!==pay);
+  const topUp=productOf(shop,topUpFor(shop,missing));
+  const ways=productOf(shop,order.product).pay;
+  const filling=isTopUp(order.product);
+  const after=filling?goOn(choice):null;
+  const {profile:chart,section,next,picked}=choice;
 
   function confirm() {
     // A tab that slept may not have heard the timer yet.
@@ -256,38 +326,42 @@ function Confirm({quote:{order,asked,came,change},shop,operation,again,closed,ba
     }),made=>{
       setPlaced(true);
       // This page leaves the history, so going back never stands on a button that orders.
-      location.replace(orderPath(made.id));
+      location.replace(orderPath(made.id,after?{profile:chart,section,next,picked}:{}));
     });
   }
 
   return <section className="shop-confirm" aria-labelledby="confirm-title" data-buy="confirm" data-quote={over?"over":"live"}>
-    <h2 id="confirm-title" tabIndex={-1} ref={title}>Xác nhận đặt mua</h2>
+    <h2 id="confirm-title" tabIndex={-1} ref={title}>{filling?"Xác nhận nạp xu":"Xác nhận đặt mua"}</h2>
     {change && <p role="status" className="shop-changed" data-quote-change="">{change}</p>}
     <dl className="shop-bill">
-      <div><dt>Sản phẩm</dt><dd>{product_name}</dd></div>
+      <div><dt>{filling?"Gói nạp":"Sản phẩm"}</dt><dd>{product_name}</dd></div>
       {profile && <div><dt>Lá số</dt><dd data-quote-chart="">{profile.name}</dd></div>}
       {sections.length>0 && <div className="shop-bill-list"><dt>{sections.length} phần sẽ mở</dt>
         <dd><ul>{sections.map(item=><li key={item.id} data-section={item.id}>{subjectText(item.id,item.name)}</li>)}</ul></dd></div>}
       {sections.length>1 && <div><dt>Giá mỗi phần</dt><dd>{price(unit_xu)}</dd></div>}
       {questions>0 && <div><dt>{sections.length?"Câu hỏi kèm theo":"Câu hỏi"}</dt>
         <dd>{card_days?cardText(questions,card_days):`${questions} câu${sections.length?" cho lá số này":", dùng cho lá số nào cũng được"}`}</dd></div>}
-      {tops_up>0 && <div><dt>Ví nhận</dt><dd>{xuText(tops_up)}</dd></div>}
-      <div><dt>Cách trả</dt><dd>{payNames[pay]}</dd></div>
+      {tops_up>0 && <div><dt>Ví nhận</dt><dd>{xuText(tops_up)}{tops_up>total_xu && `, gồm ${xuText(tops_up-total_xu)} tặng`}</dd></div>}
+      {ways.length===1 && <div><dt>Cách trả</dt><dd>{payNames[pay]}</dd></div>}
       <div className="shop-sum"><dt>Tổng</dt><dd>{pay==="xu"?xuText(total_xu):dongText(total_vnd)}
-        <span>{pay==="xu"?dongText(total_vnd):xuText(total_xu)}</span></dd></div>
+        {!filling && <span>{pay==="xu"?dongText(total_vnd):xuText(total_xu)}</span>}</dd></div>
       {pay==="xu" && !missing && <>
         <div><dt>Ví trước khi trả</dt><dd data-balance-before="">{xuText(balance)}</dd></div>
         <div><dt>Ví sau khi trả</dt><dd data-balance-after="">{xuText(balance-total_xu)}</dd></div>
       </>}
     </dl>
+    {ways.length>1 && <div className="shop-ways" role="group" aria-label="Cách trả">{ways.map(item=><button key={item} type="button"
+      data-pay-with={item} aria-pressed={item===pay} disabled={operation.busy || placed}
+      onClick={()=>{if (item!==pay) again({...asked,pay:item},order);}}>{payNames[item]}<span>{item==="xu"?`đang có ${xuText(balance)}`:"quét mã QR"}</span></button>)}</div>}
     {missing>0 && <div className="shop-state" data-quote-short={missing}>
-      <p>Ví có {xuText(balance)}, còn thiếu {xuText(missing)}.</p>
+      <p>Ví có {xuText(balance)}, còn thiếu {xuText(missing)}. Nạp thêm rồi quay lại đúng báo giá này{ways.length>1 && ", hoặc trả bằng chuyển khoản"}.</p>
       <div className="shop-actions">
-        <PublicLink className="shop-outlined" href={buyPath({product:topUp})}>{productOf(shop,topUp).name}</PublicLink>
-        {other && <button type="button" className="plain shop-outlined" disabled={operation.busy} onClick={()=>again({...asked,pay:other},order)}>
-          Xem báo giá trả bằng {payNames[other].toLowerCase()}</button>}
+        <PublicLink className="primary" data-quote-top-up="" href={buyPath({product:topUp.id,profile:asked.profile_id??"",section:asked.section??"",
+          next:asked.product as Choice["next"]})}>Nạp {dongText(topUp.xu*1000)}, {packText(topUp)}</PublicLink>
       </div>
     </div>}
+    {filling && <p data-quote-next="">Khoản này chỉ cộng xu vào ví. {after?`Nạp xong bạn quay lại ${after.text} và xác nhận riêng ở bước đó.`:
+      "Bạn dùng xu để mở bài hoặc mua câu hỏi lúc nào cũng được."}</p>}
     <p role="status">{over?"Báo giá này không còn dùng được. Hãy xem báo giá mới, giá và danh sách phần có thể đã khác.":
       `Báo giá giữ đến ${when(expires_at)}.`}</p>
     <AccountError message={operation.error}/>
@@ -295,10 +369,10 @@ function Confirm({quote:{order,asked,came,change},shop,operation,again,closed,ba
     <div className="shop-actions">
       {/* One button for both, so the keyboard stays where it is when the quote runs out. */}
       {(!missing || over) && <button type="button" className="primary" data-buy-confirm="" disabled={operation.busy || placed} onClick={confirm}>
-        {over?"Xem báo giá mới":pay==="xu"?`Trả ${xuText(total_xu)}`:`Đặt mua ${sumText(order)}`}</button>}
-      <button type="button" className="plain" disabled={operation.busy || placed} onClick={back}>Quay lại chọn</button>
+        {over?"Xem báo giá mới":pay==="xu"?`Trả ${xuText(total_xu)}`:filling?`Nạp ${dongText(total_vnd)}`:`Đặt mua ${sumText(order)}`}</button>}
+      <button type="button" className="plain" disabled={operation.busy || placed} data-buy-back="" onClick={back}>Đổi lựa chọn</button>
     </div>
-    {!over && !missing && pay==="bank" && <p className="shop-small">Bấm đặt mua để nhận thông tin chuyển khoản. Bạn chưa mất tiền ở bước này.</p>}
+    {!over && !missing && pay==="bank" && <p className="shop-small">Bấm nút trên để nhận mã QR và thông tin chuyển khoản. Bạn chưa mất tiền ở bước này.</p>}
     {(operation.busy || placed) && <p role="status">{placed?"Đã có đơn, đang mở trang đơn hàng…":"Đang gửi yêu cầu…"}</p>}
   </section>;
 }

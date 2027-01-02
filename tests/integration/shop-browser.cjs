@@ -18,9 +18,8 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
   };
 
   const link = (box, name) => box.getByRole('link',{name,exact:true}).press('Enter');
-  /** From the choice to what the server offers. Nothing is ordered yet. */
+  /** What the server offers. An address that leaves nothing open leads straight here. Nothing is ordered yet. */
   const offer = async () => {
-    await button('Xem báo giá').press('Enter');
     await page.locator('#confirm-title:focus').waitFor();
     await page.locator('[data-quote=live]').waitFor();
   };
@@ -104,8 +103,38 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await shelf.locator('[data-locked=menh]').waitFor();
     await page.locator('[data-reading-locked]').waitFor();
     await snap('shop-shelf');
+    // One palace, with an empty purse: the offer names the palace and the chart, what is missing and the way to fill it.
+    await shelf.locator('[data-locked=quan_loc] a').press('Enter');
+    await offer();
+    const bill = await page.locator('.shop-bill').innerText();
+    assert(bill.includes(CHART) && bill.includes('Cung Quan Lộc'),bill);
+    assert.equal(await page.locator('[data-buy-confirm]').count(),0);
+    const short = page.locator('[data-quote-short="15"] [data-quote-top-up]');
+    await snap('shop-short');
+    await short.press('Enter');
+    await offer();
+    assert.match(await page.locator('[data-quote-next]').innerText(),/chỉ cộng xu vào ví.*mở Cung Quan Lộc/);
+    await page.locator('[data-buy-back]').press('Enter');
+    // Who came to fill the purse sees the packs and nothing else.
+    await page.locator('[data-buy-top-up] h2:focus').waitFor();
+    assert.deepEqual(await page.locator('[data-pack]').evaluateAll(all => all.map(one => one.dataset.pack)),['nap_nho','nap_vua','nap_lon']);
+    assert.equal(await page.locator('input[name=product]').count(),0);
+    await snap('shop-packs');
+    await page.locator('[data-pack=nap_vua]').press('Enter');
+    await offer();
+    assert.match(new URL(page.url()).search,/goi=nap_vua.*phan=quan_loc.*tiep=mot_phan/);
+    // The way back leads over the palace to the chart, and no order was made on the way.
+    await page.goBack();
+    await page.locator('[data-quote-short="15"]').waitFor();
+    // Another chart knows nothing of the palace somebody chose for this one.
+    await page.locator('[data-buy-back]').press('Enter');
+    await page.locator('[data-buy=choose] select[name=section]').waitFor();
+    assert.equal(await page.locator('select[name=section]').inputValue(),'quan_loc');
+    await page.goto(origin+'/mua?goi=mot_phan&phan=quan_loc&ho-so=11111111-2222-4333-8444-555555555555');
+    await refused(page,'Không còn thấy lá số này');
+    await page.goto(origin+'/ho-so');
+    await button('Mở hồ sơ '+CHART).press('Enter');
     await link(shelf,'Mở trọn lá số');
-    await page.locator('[data-buy=choose] [data-buy-parts]').waitFor();
     await offer();
     assert.equal(await page.locator('[data-quote-chart]').innerText(),CHART);
     await snap('shop-quote');
@@ -152,8 +181,8 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
   } else if (phase === 'shop-top-up') {
     await page.goto(origin+'/vi-xu');
     await page.locator('[data-balance="0"]').waitFor();
-    await link(page,'Nạp xu');
-    await page.locator('input[name=product][value=nap_vua]').press('Space');
+    assert(await page.getByRole('link',{name:'Nạp xu',exact:true}).isVisible());
+    await page.locator('[data-packs] [data-pack=nap_vua]').press('Enter');
     await offer();
     await confirm();
     await order('waiting').waitFor();
@@ -162,7 +191,6 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await page.locator('[data-order-done]').getByRole('link',{name:'Xem ví xu',exact:true}).press('Enter');
     await page.locator('[data-balance="105"]').waitFor();
     await link(page,'Mua thêm câu hỏi');
-    await page.locator('[data-buy=choose]').waitFor();
     await offer();
     assert.equal(await page.locator('[data-balance-after]').innerText(),'85 xu');
     await confirm();
@@ -191,9 +219,22 @@ module.exports = async function shop({page,phase,origin,snap,button,errors,secre
     await grants.locator('#grants-title:focus').waitFor();
     await grants.getByRole('status').filter({hasText:'hiện có 94 xu'}).waitFor();
     await grants.locator('[data-grant=returned]').first().waitFor();
+  } else if (phase === 'shop-again') {
+    // What went back can be bought again from its palace: one tap to the offer, one to pay from the purse.
+    await page.goto(origin+'/ho-so');
+    await button('Mở hồ sơ '+CHART).press('Enter');
+    await page.locator('[data-locked=quan_loc] a').press('Enter');
+    await offer();
+    assert.equal(await page.locator('[data-balance-before]').innerText(),'94 xu');
+    assert.equal(await page.locator('[data-balance-after]').innerText(),'79 xu');
+    await confirm();
+    await order('paid').waitFor();
+    // Pressed again from an old address, it is open already and costs nothing.
+    await page.goto(origin+'/gio');
+    await page.locator('[data-basket=choose] [data-basket-total]').waitFor();
+    assert.equal(await page.locator('[data-basket-total]').getAttribute('data-basket-total'),'0');
   } else if (phase === 'shop-ready') {
     await page.goto(origin+'/mua?goi=nap_nho');
-    await page.locator('[data-buy=choose]').waitFor();
     await offer();
   } else if (phase === 'shop-lost') {
     await confirm();
