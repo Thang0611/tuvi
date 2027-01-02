@@ -122,8 +122,8 @@ function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:b
       </select>
     </label>
     <p id="reading-own" role="status" className="overview-small">{picked && ownText(picked)}</p>
-    {palaces.some(item=>!item.enough) && <p className="overview-small">Cung chưa đủ căn cứ để viết bài vẫn có lời giải nghĩa ở{" "}
-      <button type="button" className="plain" data-to-map="" onClick={()=>goTo("map-title")}>Bản đồ</button>.</p>}
+    {palaces.some(item=>!item.enough) && <p className="overview-small">Cung chưa đủ căn cứ để viết bài vẫn có lời giải nghĩa.{" "}
+      <button type="button" className="plain" data-to-map="" onClick={()=>goTo("map-title")}>Mở Bản đồ</button></p>}
     {shop?limit && <p data-reading-limit="">{limit}</p>:<p data-reading-turns={board.turns.left}>{turnsText(board.turns)}</p>}
     {[...topics,...palaces].some(locked) && <p><button type="button" className="plain" onClick={()=>goTo("shelf-title")}>
       Xem các phần chưa mở</button></p>}

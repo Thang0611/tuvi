@@ -158,7 +158,7 @@ export function contentGroups(sections:Listed[]) {
   return [
     group("written","Đã có bài",item=>item.kind==="article" && item.written!==false),
     group("unwritten","Chưa viết, sẽ được viết khi làm báo cáo",item=>item.kind==="article" && item.written===false),
-    group("thin","Sách chưa nói đủ nên không luận",item=>item.kind==="thin"),
+    group("thin","Chưa đủ căn cứ để viết bài",item=>item.kind==="thin"),
     group("silent","Trang không luận vì nói về bệnh",item=>item.kind==="silent"),
     group("closed","Chưa mở",item=>item.kind==="closed"),
   ].filter(({items})=>items.length>0);

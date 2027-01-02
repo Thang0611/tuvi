@@ -45,6 +45,7 @@
 .reading-view dd + dd { margin-top: 10px }
 .overview .reading-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; border-top: 1px solid var(--line) }
 .reading-list span { color: var(--muted) }
+.reading-list .plain { justify-content: start; text-align: start }
 .reading-view .reading-question { margin-block: 20px; font: 1.15rem/1.5 var(--serif); color: var(--teal) }
 /* The staff sheet styles every input of a card, so these name the kind of input too. */
 .overview .reading-choices { min-inline-size: 0; margin: 0 0 16px; padding: 0; border: 0 }

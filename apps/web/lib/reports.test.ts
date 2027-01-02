@@ -136,7 +136,7 @@ test("FR-65 says before the button what would be written and why it cannot be",(
 
 test("FR-65 sorts the contents by what each section will be, and loses none",()=>{
   const groups=contentGroups(board.sections);
-  assert.deepEqual(groups.map(group=>[group.label,group.items.length]),[["Đã có bài",3],["Sách chưa nói đủ nên không luận",10],
+  assert.deepEqual(groups.map(group=>[group.label,group.items.length]),[["Đã có bài",3],["Chưa đủ căn cứ để viết bài",10],
     ["Trang không luận vì nói về bệnh",1],["Chưa mở",1]]);
   const some=board.sections.map(item=>item.id==="menh"?{...item,written:false}:item);
   assert.deepEqual(contentGroups(some)[1]!.items.map(sectionName),["Cung Mệnh"]);

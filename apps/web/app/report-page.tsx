@@ -111,7 +111,7 @@ function Ready({report,setReport,refresh,sessionLost,file}:Change & {file:Report
       <Notice text={told}/>
       <p>{sizeText(file.bytes)}, {file.pages} trang. Trang giữ tệp tới {day(file.expires_at)}, trước đó tải bao nhiêu lần cũng được.
         Hết hạn thì bạn dựng lại được, không tính tiền.</p>
-      <p>Bài luận trong tệp do AI viết, máy kiểm câu dẫn và từ ngữ. Chưa có người có chuyên môn đọc lại.</p>
+      <p>Bài luận trong tệp do AI viết, máy kiểm căn cứ và từ ngữ. Chưa có người có chuyên môn đọc lại.</p>
     </div>
     {report.mail && <Mail report={report} mail={report.mail} setReport={setReport} refresh={refresh} sessionLost={sessionLost}/>}
   </>;
