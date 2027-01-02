@@ -35,7 +35,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
   async function ask(palace) {
     const form = page.locator('[data-reading-ask]');
     await form.locator('select').selectOption(palace);
-    await form.locator('button').press('Enter');
+    await form.locator('button[type=submit]').press('Enter');
     // The answer appears further down. The keyboard goes with it.
     await focused('#reading-heading');
   }
@@ -184,7 +184,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     for (const {id,statements,own} of palaces.filter(item => item.enough)) {
       await page.locator('[data-reading-ask] select').selectOption(id);
       await page.locator('#reading-own[role=status]')
-        .getByText(own?`Trong ${statements} câu có ${own} câu dựa vào nét riêng`:'chỉ nói điều chung').waitFor();
+        .getByText(own?`Trong ${statements} căn cứ có ${own} điều riêng của bạn`:'chỉ nói điều chung').waitFor();
     }
     await ask('menh');
     await article('queued').getByText('Bài đang chờ tới lượt').waitFor();

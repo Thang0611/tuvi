@@ -195,7 +195,7 @@ def exercise_shop(
     bought = shown(guest, order)
     assert (bought["state"], len(bought["received"]), bought["balance"]) == ("paid", 1, 0)
     assert len(bought["grants"]) == len(sections) + 1
-    assert guest.request("GET", desk, 200)["shop"]["open"] == sorted(sections)
+    assert guest.request("GET", desk, 200)["shop"]["open"] == sorted([*sections, "tat_ach"])
     phase("shop-paid")
     written = f"SELECT count(*) FROM tuvi.readings WHERE profile_id='{profile}' AND state='ready'"
     assert sql(written) == "1"
@@ -218,7 +218,8 @@ def exercise_shop(
     phase("shop-return")
     assert guest.request("GET", WALLET, 200)["balance"] == 94
     opened = guest.request("GET", desk, 200)["shop"]["open"]
-    assert len(opened) == len(sections) - 1 and "menh" in opened
+    # Without the section that went back, and with the palace that is never sold.
+    assert len(opened) == len(sections) and {"menh", "tat_ach"} <= {*opened}
 
     astray(bank, guest, finance, sql, phase, private, directory)
 

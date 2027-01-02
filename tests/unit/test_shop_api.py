@@ -168,7 +168,9 @@ class BuyingTest(SaleCase):
         self.assertEqual(
             [one["section"] and one["section"]["id"] for one in paid["grants"]], [*enough, None]
         )
-        self.assertEqual(self.desk(client, profile)["shop"]["open"], sorted(enough))
+        # One palace is never sold and comes along with the whole chart.
+        opened = self.desk(client, profile)["shop"]["open"]
+        self.assertEqual(opened, sorted([*enough, "tat_ach"]))
         ident = self.ask(client, profile)["id"]
         self.work()
         self.assertEqual(self.read(client, ident)["state"], "ready")
