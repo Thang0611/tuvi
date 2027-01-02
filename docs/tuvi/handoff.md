@@ -611,3 +611,13 @@ S15 và S17 dùng chung một mô hình: một vòng có 2 đến 5 chỗ, so ha
 - M2 và M3: `shop-*.tsx`, `shop.css`, `loaded.tsx`, `lib/shop.ts`, `tests/integration/shop-browser.cjs`.
 - M4: `account-access.tsx`, `account-profiles.tsx`, `reading-teaser.tsx`, `profile-reading.tsx`, `chart-panes.tsx`, `chart-overview.css`, `report-page.tsx`.
 - Không đổi API, không migration. Cần trường mới thì dừng lại chốt OpenAPI trước.
+
+Kết quả, cùng ngày. Bốn đợt là bốn commit cùng tên trên `work/mobile`, thêm một commit sửa khay cung của M1. API, schema và hợp đồng giữ nguyên.
+
+- Bàn số của điện thoại là một chế độ riêng, `fit` trong `chart-reader.tsx`, vẽ bằng `FitBoard` với `placeOf` như lưới lớn. Chạm một cung mở `ChartSheet`, một `<dialog>` thật.
+- Địa chỉ giữ việc đang làm bằng ID và mã phần: `/mua?goi&ho-so&phan&tra&tiep&chon`, `/don-hang/ID?tiep&ho-so&phan`, `/ho-so?ho-so&phan`. Không có tên, ngày sinh, email hay mã chuyển khoản. Giá trị lạ bị bỏ qua, quyền do máy chủ quyết. Khi thêm trường, sửa `readChoice`, `wishOf` và `query` trong `lib/shop.ts` cùng nhau.
+- `/ho-so?ho-so=ID&phan=...` mở thẳng bài của phần đó, hoặc nói bước tiếp theo: viết, chờ, mở, hay chưa đủ căn cứ. Quy tắc nằm ở `stepFor` trong `lib/readings.ts`. Tải lại trang hoặc đăng nhập lại vẫn ở phần đang đọc. Đăng xuất thì xóa địa chỉ.
+- Tật Ách không bán riêng, nên mọi lối mở cung này đi sang Trọn lá số và nhớ cung để quay về.
+- "Đã nhận tiền" chỉ hiện khi máy chủ báo đơn đã trả bằng chuyển khoản. "Kiểm tra lại" chỉ đọc. Ảnh mã QR vẽ từ dữ liệu máy chủ, không gọi dịch vụ ngoài.
+- Chưa kiểm trên máy thật: lưu ảnh QR bằng bảng chia sẻ của iPhone, Safari, bàn phím ảo. Chưa có nút mở ứng dụng ngân hàng vì chưa có tích hợp nào được kiểm.
+- Nhánh `work/doc-la-so` (`hoi-3`) chưa nằm trong nhánh này. Khi ghép, chỉ tệp này có khả năng xung đột.
