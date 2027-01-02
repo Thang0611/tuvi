@@ -292,7 +292,7 @@ export function ChartReader({chart:base,children,another,claim,reading,chat,more
       </div>
       {fit && period && <p className="fit-note" data-fit-year="">Năm {period.year}: đại vận (nền mười năm) ở
         cung {named(period.major.palace_id)}, tiểu hạn (riêng năm này) ở cung {named(period.minor.palace_id)}.</p>}
-      {fit && active && pane==="chart" && <ChartSheet title="detail-title" closed={close} foot={detailRead}>
+      {fit && active && pane==="chart" && <ChartSheet key={active.id} title="detail-title" closed={close} foot={detailRead}>
         <section data-chart-detail="" aria-labelledby="detail-title">
           {detailHead}
           {active.body && <span className="body-palace">Cung Thân</span>}

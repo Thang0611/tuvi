@@ -54,6 +54,19 @@ module.exports = async ({page,reader,facts,snap}) => {
     await sheet.waitFor({state:'detached'});
     await focused(palace.id);
   }
+  // Another palace pressed before the browser has said that the last tray is closed.
+  await cell('menh').click();
+  await sheet.waitFor();
+  await page.evaluate(() => {
+    document.querySelector('dialog[open]').close();
+    document.querySelector('[data-chart-view=fit] [data-palace=phuc_duc]').click();
+  });
+  await sheet.locator('#detail-title:focus').filter({hasText:'Phúc Đức'}).waitFor();
+  await page.waitForTimeout(100);
+  assert.equal(await sheet.count(),1);
+  await page.keyboard.press('Escape');
+  await focused('phuc_duc');
+  await page.locator('dialog').waitFor({state:'detached'});
   // From a palace to what it means, and back to the whole board.
   await cell('tat_ach').press('Enter');
   await sheet.locator('[data-read-palace]').press('Enter');

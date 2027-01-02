@@ -19,7 +19,10 @@ export function ChartSheet({title,closed,foot,children}:{
     return ()=>sheet.close();
   },[]);
   // The page behind is out of reach until the tray has closed, so closed comes after that and may move the focus.
-  return <dialog ref={box} className="chart-sheet" aria-labelledby={title} onClose={()=>{if (!box.current?.open) closed();}}
+  return <dialog ref={box} className="chart-sheet" aria-labelledby={title} onClose={event=>{
+    // The browser says so a moment later. By then another tray may stand in this one's place.
+    if (event.currentTarget.isConnected && !event.currentTarget.open) closed();
+  }}
     onClick={event=>{if (event.target===box.current) box.current.close();}}>
     <div className="sheet-body">
       <button type="button" className="plain sheet-close" data-close-detail="" onClick={()=>box.current?.close()}>
