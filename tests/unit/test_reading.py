@@ -8,11 +8,13 @@ from typing import Any
 
 import pytest
 
+from src.application.essay import ESSAY
 from src.application.overview import overview
 from src.application.reading import (
     LEAST,
     MOST,
     PROMPTS,
+    Count,
     compose,
     evidence_view,
     fingerprint,
@@ -34,11 +36,14 @@ from tests.unit.test_knowledge_evidence import SOURCE, charts, pack_units, star,
 IDENT = "10000000-0000-4000-8000-000000000001"
 LIBRARY = Library([SOURCE], pack_units())
 KEY = "5" * 64
+# An essay has a pack of its own: see test_essay.py.
+ARTICLES = {name: text for name, text in PROMPTS.items() if name != ESSAY}
 WRITER = ("gia-lap", "gia-lap", "cung-2", "soat-5")
 # A changed prompt is another prompt. Give it a new name and pin that one as well.
 PINNED = {
     "cung-2": "6afd81e7c73365f85d34d4145ce00538fc7ef2ad39fbfe068158cb13fb33bdd0",
     "chu-de-1": "a9dbef53697bd59bc2e823928ea3e917c76aec5b2caddf3c8789efc56529919d",
+    "luan-1": "25b3aa9fcb1980ad5fe0522627e0fc134fd22e74898e1e32ad703a959df7103d",
     "hoi-1": "0d1d1504a648415bee942b72a9e119845c520f1ff547c22ded774244157f75ec",
 }
 
@@ -288,7 +293,7 @@ def test_nothing_of_the_palace_of_illness_is_handed_over() -> None:
     chart = chart_of(next(iter(charts(1, seed=3))))
     library = Library([joined(palace="menh", **{"with": ["tat_ach"]})], units)
     assert compose(chart, "tat_ach", "thu-1", library) is None
-    assert quotable(chart, library)["tat_ach"] == (0, 0)
+    assert quotable(chart, library)["tat_ach"] == Count()
     pack = compose(chart, "menh", "thu-1", library)
     assert pack is not None and pack["evidence"]["related"] == []
 
@@ -322,23 +327,23 @@ def test_the_count_of_a_palace_is_what_its_pack_would_hold() -> None:
                 assert counts[palace].statements < LEAST
                 continue
             layers = [item["layer"] for item in pack["statements"] if item["palace"] == palace]
-            assert counts[palace] == (len(layers), layers.count("rieng"))
+            assert counts[palace] == Count(len(layers), layers.count("rieng"))
 
 
 def test_a_palace_with_nothing_about_this_person_says_so_beforehand() -> None:
     """Everybody with the same major star in the same place would read the same article."""
     facts, common = two(unit("mot", star("Tử Vi")), unit("hai", star("Tử Vi")))
-    assert quotable(chart_of(facts), common)["menh"] == (2, 0)
+    assert quotable(chart_of(facts), common)["menh"] == Count(2, 0)
     of_them = {"all": [star("Tử Vi"), {"is": "sex", "sex": facts.sex}]}
     closer = Library([SOURCE], [*common.units.values(), unit("ba", of_them)])
-    assert quotable(chart_of(facts), closer)["menh"] == (3, 1)
+    assert quotable(chart_of(facts), closer)["menh"] == Count(3, 1)
 
 
 def test_no_library_and_every_palace_counted() -> None:
     facts = charts(1)[0]
     counts = quotable(chart_of(facts), None)
     assert list(counts) == [*(ident for ident, _ in rules.PALACES), *TOPICS]
-    assert set(counts.values()) == {(0, 0)}
+    assert set(counts.values()) == {Count()}
 
 
 def test_a_long_list_is_cut_but_a_disagreement_stays_whole() -> None:
@@ -398,12 +403,12 @@ def test_a_prompt_keeps_its_words_under_its_name() -> None:
     assert {name: sha256(text.encode()).hexdigest() for name, text in PROMPTS.items()} == PINNED
 
 
-@pytest.mark.parametrize("text", PROMPTS.values(), ids=PROMPTS)
+@pytest.mark.parametrize("text", ARTICLES.values(), ids=ARTICLES)
 def test_a_prompt_says_what_the_mark_of_a_cut_means(text: str) -> None:
     assert f'"{CUT}"' in text
 
 
-@pytest.mark.parametrize("text", PROMPTS.values(), ids=PROMPTS)
+@pytest.mark.parametrize("text", ARTICLES.values(), ids=ARTICLES)
 def test_a_prompt_names_every_key_it_talks_about(text: str) -> None:
     for key in (
         "palace", "statements", "related", "quote", "opposed", "general", "layer", "draft",

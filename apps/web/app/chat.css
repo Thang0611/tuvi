@@ -8,7 +8,7 @@
 }
 .chat-turns > li > p { margin-top: 10px }
 .chat-answer > .chat-summary { margin-top: 14px; color: var(--ink); font-size: 1.1rem; line-height: 1.7 }
-.chat-answer > .reading-claims { margin-top: 14px }
+.chat-answer .reading-part { margin-top: 14px }
 .chat-answer > .overview-status { margin-top: 12px; font-size: .94rem }
 .chat-answer > details { margin-top: 12px; border-top: 1px solid var(--line) }
 .chat-answer > details + details { margin-top: 0 }

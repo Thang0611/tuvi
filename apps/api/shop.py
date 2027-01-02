@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from apps.api import preview
 from apps.api.observability import failure
 from apps.api.profiles import Owner, ProfileRoute, chart_of, json_body, object_id
-from apps.api.readings import consent, counted
+from apps.api.readings import consent, counted, prompt_set
 from apps.api.settings import Settings
 from src.adapters.accounts import attempt
 from src.adapters.database import Database
@@ -23,6 +23,7 @@ from src.adapters.readings import Readings
 from src.adapters.sepay import Refused, received
 from src.adapters.shop import Shop
 from src.adapters.writers import available
+from src.application.essay import ESSAY
 from src.application.profiles import ProfileError, invalid
 from src.application.reading import SILENT, ReadingError, reading_key
 from src.application.report import PRODUCT
@@ -190,6 +191,7 @@ def router(
         async with asyncio.timeout(settings.timeout), db.sessions() as session:
             shop = Shop(session, key)
             prices, mode = await shop.prices(), (await shop.settings()).mode
+            essays = await prompt_set(session) == ESSAY
         return JSONResponse(
             {
                 "mode": mode,
@@ -214,6 +216,8 @@ def router(
                     for ident, product in PRODUCTS.items()
                 ],
                 "sections": named([one for one in SECTIONS if one not in SILENT]),
+                # Comes along with a whole chart once an essay can be written about it.
+                "gifts": named(SILENT if essays else ()),
             }
         )
 

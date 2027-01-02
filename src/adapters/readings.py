@@ -34,12 +34,13 @@ from src.application.reading import (
     units_of,
 )
 from src.application.rereading import (
-    READER,
     answer_to,
     cleared,
     faults,
     of_claims,
+    parts_of,
     questions,
+    reader_of,
     waiting,
 )
 from src.application.shop import PAID_PER_DAY, refusal
@@ -94,6 +95,7 @@ class Readings:
     async def state(self, config: Row[Any], kind: str = "reading") -> str:
         if not self._ready(config, kind):
             return "off"
+        # An essay may cost more or less than an article. Either is asked for under this setting.
         asked = (QUESTION_PROMPT, ANSWER) if kind == "question" else (config.prompt, SHAPE)
         smallest = Call(PROMPTS[asked[0]], "", config.max_tokens, 0, asked[1])
         whole = worst_reading(self.models[config.model], self.models[config.reader], smallest)
@@ -319,7 +321,7 @@ class Readings:
         return ident
 
     def _mark(self, pack: Mapping[str, Any], model: str, reader: str, prompt: str) -> str:
-        return fingerprint(pack, (model, prompt, reader, READER), self.key)
+        return fingerprint(pack, (model, prompt, reader, reader_of(pack).name), self.key)
 
     async def _given_up(self, profile: UUID, palace: str, mark: str) -> UUID | None:
         """The last of two articles that failed today on the same evidence.
@@ -616,13 +618,13 @@ def _problems(draft: str, pack: str, review: str | None) -> tuple[Problem, ...]:
     verdict = verify(draft, facts)
     if verdict.article is None:
         return verdict.problems
-    claims, doubts = len(verdict.article["claims"]), verdict.doubts
-    answer = answer_to(review, questions(verdict.article, facts, doubts))
-    found = None if answer is None else faults(answer, claims, doubts)
+    reader, claims, doubts = reader_of(facts), parts_of(verdict.article), verdict.doubts
+    answer = answer_to(review, questions(verdict.article, facts, doubts), reader.name)
+    found = None if answer is None else faults(answer, claims, doubts, reader.faults)
     if answer is not None and found is not None:
         return found + cleared(answer, doubts)
     # Nobody judged these doubts. What an older answer says of the claims still holds.
-    return of_claims(review, claims) + waiting(doubts)
+    return of_claims(review, claims, reader.faults) + waiting(doubts)
 
 
 def _article(row: Row[Any], pack: Mapping[str, Any], gone: set[str]) -> dict[str, Any] | None:

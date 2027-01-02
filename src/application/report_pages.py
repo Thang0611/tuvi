@@ -14,7 +14,7 @@ from unicodedata import normalize
 from src.application.reading import evidence_view, reader_article, subject, units_of
 from src.application.report import Content
 from src.application.report_bat_tu import bat_tu_pages, compare_pages
-from src.application.report_templates import BOTH
+from src.application.report_templates import BOTH_FIRST
 from src.application.topics import TOPICS
 from src.domain.knowledge.tone import CUT
 
@@ -137,7 +137,7 @@ def pages(whole: Content, code: str, found: Sequence[Written], gone: Collection[
     data["cut"] = _any_cut(told, read)
     chapters = ["la_so", "tong_quan", *(one.section for one in found)]
     chapters += [*(["khong_luan"] if unread else []), "nam_xem", "gioi_han"]
-    if whole.template == BOTH:
+    if whole.template == BOTH_FIRST:
         if whole.bat_tu is None:
             raise Misfit("bat_tu")
         data["bat_tu"], data["compare"] = bat_tu_pages(whole), compare_pages(whole)
@@ -421,7 +421,7 @@ def _notes(
 
 
 def _article(one: Written, gone: Collection[str]) -> dict[str, Any]:
-    told = reader_article(one.pack, one.article, gone)
+    told = _as_claims(reader_article(one.pack, one.article, gone))
     evidence = evidence_view(one.pack, gone)
     rows = {
         row["id"]: row for part in (evidence, *evidence["related"]) for row in part["statements"]
@@ -456,6 +456,29 @@ def _article(one: Written, gone: Collection[str]) -> dict[str, Any]:
         "question": told["next_question"],
         "units": used | set(summary["statements"] if summary else ()),
         "sources": {rows[ident]["source"] for ident in used},
+    }
+
+
+def _as_claims(told: dict[str, Any]) -> dict[str, Any]:
+    """An essay in the shape the first templates print: one of them may get it when it is made again."""
+    if told["version"] == 1:
+        return told
+    return {
+        "claims": [
+            {
+                "title": part["title"],
+                "interpretation": " ".join(part["paragraphs"]),
+                "insight": "",
+                "advice": "",
+                "facts": part["facts"],
+                "statements": [],
+            }
+            for part in told["sections"]
+        ],
+        "summary": {"text": told["summary"], "statements": []},
+        "limitations": [told["limits"]] if told["limits"] else [],
+        "next_question": told["follow_ups"][0] if told["follow_ups"] else "",
+        "withdrawn": told["withdrawn"],
     }
 
 

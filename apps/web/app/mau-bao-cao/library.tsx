@@ -40,7 +40,7 @@ function Card({item}:{item:ReportTemplate}) {
     <details>
       <summary>Xem mẫu giả lập: {item.name}</summary>
       <p className="shop-small">Toàn bộ là dữ liệu bịa, chỉ để thấy cách trình bày. Không phải lá số của ai.</p>
-      {samples[item.id].map(page=><section key={page.title} className="template-page">
+      {(samples[item.id]??[]).map(page=><section key={page.title} className="template-page">
         <h3>{page.title}</h3>
         {page.lines.map(line=><p key={line}>{line}</p>)}
       </section>)}

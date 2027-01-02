@@ -31,9 +31,10 @@ const reasons={
 } as const satisfies Record<string,ReportState>;
 type Reason=keyof typeof reasons;
 /** The templates this site knows how to name. The API says what each of them holds. */
-export const templateNames={"bao-cao-1":"Trọn lá số","song-he-1":"Tử Vi và Bát Tự"} as const;
+export const templateNames={"bao-cao-2":"Trọn lá số","song-he-2":"Tử Vi và Bát Tự","bao-cao-1":"Trọn lá số, bản trước",
+  "song-he-1":"Tử Vi và Bát Tự, bản trước"} as const;
 export type TemplateId=keyof typeof templateNames;
-export const firstTemplate:TemplateId="bao-cao-1";
+export const firstTemplate:TemplateId="bao-cao-2";
 export const systemNames={tu_vi:"Tử Vi",bat_tu:"Bát Tự"} as const;
 export type ReportTemplate={id:TemplateId;version:number;name:string;summary:string;contents:string[];charts:number;
   systems:(keyof typeof systemNames)[];conditions:string};
@@ -93,7 +94,7 @@ const refusals:Record<string,string>={
   AI_OFF:"Còn phần chưa có bài mà phần viết bài đang tạm tắt, nên lúc này chưa làm được báo cáo.",
   AI_BUDGET_REACHED:"Còn phần chưa có bài mà đã chạm mức chi cho AI của tháng này, nên lúc này chưa làm được báo cáo.",
   NO_TURNS_LEFT:"Bạn đã xin nhiều bài trong 24 giờ qua nên trang tạm chưa nhận thêm. Hãy thử lại sau.",
-  NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về lá số này để viết phần còn thiếu, nên chưa làm được báo cáo.",
+  NOT_ENOUGH_EVIDENCE:"Chưa đủ căn cứ về lá số này để viết phần còn thiếu, nên chưa làm được báo cáo.",
   TOO_MANY_REPORTS:"Bạn đã làm nhiều báo cáo trong 24 giờ qua. Hãy thử lại sau. Báo cáo đã làm vẫn tải được.",
   REPORT_GONE:"Báo cáo này không làm tiếp được nữa. Hãy mở lá số và làm báo cáo mới, không tính thêm tiền.",
   REPORT_NOT_READY:"Tệp này lúc này chưa tải được. Hãy xem trạng thái mới nhất trên trang này.",
@@ -187,7 +188,7 @@ const needs:Record<Reason,string>={
     "có thể trả phần đó lấy lại xu ở trang Đơn hàng, rồi làm báo cáo mới từ các phần còn lại.",
   build:"Các bài đã đủ nhưng máy chưa dựng được tệp. Bấm nút dưới đây để dựng lại, không phải viết lại bài nào.",
   damaged:"Tệp đã làm bị hỏng nên trang không cho tải. Bấm nút dưới đây để dựng lại từ đúng nội dung cũ.",
-  source_revoked:"Có câu sách in trong tệp không còn được dùng nữa nên trang đã gỡ tệp. Bạn dựng lại được.",
+  source_revoked:"Một phần căn cứ của tệp không còn được dùng nữa nên trang đã gỡ tệp. Bạn dựng lại được.",
   consent:"Quyền xử lý dữ liệu bằng AI đã bị tắt nên báo cáo này dừng lại. Muốn có báo cáo, hãy mở lá số, bật lại quyền đó rồi "+
     "làm báo cáo mới.",
   returned:"Có phần trong báo cáo này đã được trả lại nên trang không giao báo cáo nữa. Nếu lá số vẫn đủ điều kiện, bạn "+

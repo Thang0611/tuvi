@@ -14,7 +14,7 @@ from typing import Any, NamedTuple, Self
 from uuid import UUID
 
 from src.application.profiles import ProfileError
-from src.application.reading import LEAST, PLACES, Count
+from src.application.reading import PLACES, SILENT, Count
 from src.application.topics import TOPICS
 
 XU_VND = 1000
@@ -62,7 +62,7 @@ class Product(NamedTuple):
 PRODUCTS = {
     "tron_la_so": Product(
         "Trọn lá số",
-        "Mở mọi phần có đủ câu sách của một lá số, tính tiền theo số phần mở được. Mỗi phần kèm 2"
+        "Mở mọi phần đọc được của một lá số, tính tiền theo số phần mở được. Mỗi phần kèm 2"
         " câu hỏi.",
         ("bank", "xu"),
         per_section=True,
@@ -119,7 +119,8 @@ class Wish(NamedTuple):
         """The sections to open. Never one the books say too little about, nor one that is open."""
         if self.section in opened:
             raise refusal("ALREADY_OPEN")
-        enough = [ident for ident in SECTIONS if counts[ident].statements >= LEAST]
+        # Tật Ách comes along with a whole chart and has no price: see _OPEN in adapters/shop.py.
+        enough = [ident for ident in SECTIONS if counts[ident].enough and ident not in SILENT]
         wanted = [self.section] if self.section else enough
         found = [ident for ident in wanted if ident in enough and ident not in opened]
         if not found:

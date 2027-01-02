@@ -42,6 +42,7 @@
       "rules_version": "tamhop-vn-0.1-dev",
       "chart_version_id": "00000000-0000-4000-8000-000000000003",
       "article": {
+        "version": 1,
         "claims": [
           {
             "title": "Lời viết thử của máy giả lập",

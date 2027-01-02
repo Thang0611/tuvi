@@ -6,7 +6,7 @@ export const sample={
     {id:"quan_loc.thien_phu.sang",title:"Người giữ cho cả bộ máy đứng vững",
       text:"Bạn hợp vai giữ và phát triển cái đã có: quản trị, tài chính, kho vận, vận hành lâu dài. Nơi nào có bạn, nơi đó bớt hỏng vặt, và người ta chỉ nhận ra điều ấy khi bạn vắng mặt.",
       example:"Trưởng nhóm nghỉ đột ngột, ai cũng hoảng. Bạn mở danh sách việc đã ghi sẵn từ trước, chia lại cho từng người, hai ngày sau mọi thứ chạy như cũ.",
-      why:"Thiên Phủ sáng là cái kho có người coi: điềm, chắc, biết phân phần. Sao này làm lớn bằng sự bền, ít khi bằng cú nhảy. Mạnh nhất ở tổ chức có nền. Ở nơi mọi thứ đổi mỗi tuần, bạn tốn sức để giữ hơn là để làm.",
+      why:"Thiên Phủ sáng là cái kho có người coi: điềm, vững, biết phân phần. Sao này làm lớn bằng sự bền, ít khi bằng cú nhảy. Mạnh nhất ở tổ chức có nền. Ở nơi mọi thứ đổi mỗi tuần, bạn tốn sức để giữ hơn là để làm.",
       tip:"Mỗi năm chủ động nhận một việc mình chưa từng làm. Bạn có đủ nền để sai một chút mà không sao."},
     {id:"quan_loc.tuan.toi",title:"Bị bọc lại một lớp",
       text:"Khả năng nghề của bạn bị che một lớp: làm được mà chưa ai biết, hoặc phải qua nhiều vòng mới tới phần mình giỏi. Lớp bọc này mỏng dần khi bạn tích đủ thời gian và bằng chứng.",

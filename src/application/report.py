@@ -12,12 +12,13 @@ from hashlib import sha256
 from typing import Any, Literal, NamedTuple, TypedDict
 
 from src.application.profiles import ProfileError
-from src.application.reading import LEAST, SILENT, Count
+from src.application.reading import SILENT, Count
 from src.application.shop import SECTIONS
 
 # What a report looks like and how its parts follow each other. A report keeps the one it began
-# with, so a template that has made a file is never changed, only followed by another.
-TEMPLATE = "bao-cao-1"
+# with, so a template that has made a file is never changed, only followed by another. TEMPLATE is
+# the one that is made when nobody names another; FIRST made the reports before it.
+TEMPLATE, FIRST = "bao-cao-2", "bao-cao-1"
 # The product that reports come along with.
 PRODUCT = "tron_la_so"
 LATE_SECONDS = 1800
@@ -65,13 +66,13 @@ class Content(NamedTuple):
     sections: list[Section]
     # bat_tu(...) of the saved birth, for a template that shows it.
     bat_tu: Mapping[str, Any] | None = None
+    # chart_map(chart): the points of the twelve palaces, for a template that tells them.
+    map: Mapping[str, Any] | None = None
 
     def _frozen(self) -> dict[str, Any]:
         """Without what a template does not use, so that its reports keep their bytes and marks."""
-        whole = self._asdict()
-        if whole["bat_tu"] is None:
-            del whole["bat_tu"]
-        return whole
+        unused = {name for name in ("bat_tu", "map") if getattr(self, name) is None}
+        return {name: value for name, value in self._asdict().items() if name not in unused}
 
     def sealed(self) -> str:
         whole = json.dumps(self._frozen(), ensure_ascii=False)
@@ -113,11 +114,12 @@ def contents(
     """Every section there is, and why one has no article. written: those that have one already."""
 
     def kind(ident: str) -> Kind:
-        if ident in SILENT:
-            return "silent"
         if ident in opened and ident in written:
             return "article"
-        if counts[ident].statements < LEAST:
+        # Nobody pays for this one, so a report takes its essay along and never orders one.
+        if ident in SILENT:
+            return "silent"
+        if not counts[ident].enough:
             return "thin"
         return "article" if ident in opened else "closed"
 
@@ -141,6 +143,7 @@ def content(
     today: date,
     template: str = TEMPLATE,
     bat_tu: Mapping[str, Any] | None = None,
+    map: Mapping[str, Any] | None = None,
 ) -> Content:
     """values: of a saved profile that has a chart."""
     return Content(
@@ -154,4 +157,5 @@ def content(
         overview,
         sections,
         bat_tu,
+        map,
     )

@@ -18,7 +18,7 @@ from src.adapters.threads import Threads
 from src.adapters.writers import available
 from src.application.chat import SUGGESTED, asked, past, sent_away, tidy, unsorted
 from src.application.profiles import invalid
-from src.application.reading import ANSWERABLE, PLACES, ReadingError, reading_key
+from src.application.reading import ANSWERABLE, PLACES, PLAIN, ReadingError, reading_key
 from src.application.shop import shop_key
 from src.application.topics import TOPICS
 
@@ -45,7 +45,7 @@ async def _packs(
     packs = {}
     for one in wanted:
         try:
-            packs[one] = await evidence(db, shelf, chart, one, ANSWERABLE)
+            packs[one] = await evidence(db, shelf, chart, one, ANSWERABLE, PLAIN)
         except ReadingError:
             continue
     if not packs:

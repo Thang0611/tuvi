@@ -42,7 +42,7 @@ Không có cookie quảng cáo.
 
 Nếu bạn không có tài khoản thì không có dữ liệu nào của bạn được gửi cho AI.
 
-Bài luận và hỏi đáp đang thử với một số người được mời. Trang hỏi ý kiến bạn riêng trước khi gửi, và bạn có thể từ chối mà vẫn dùng được phần miễn phí. Phần gửi đi gồm tên cung, các đoạn sách khớp với lá số và câu bạn hỏi, không có tên hồ sơ, email hay ngày giờ sinh. Đừng viết tên người hay số điện thoại vào câu hỏi. Tuy vậy, từ nội dung đó vẫn có thể dò ngược ra gần đúng ngày giờ sinh, nên chúng tôi coi đó là dữ liệu cá nhân. Bên nhận là nhà cung cấp mô hình ngôn ngữ và dịch vụ trung gian kết nối tới mô hình, ở ngoài Việt Nam. Dịch vụ trung gian không phải hãng làm ra mô hình, và có thể giữ lại nội dung.
+Bài luận và hỏi đáp đang thử với một số người được mời. Trang hỏi ý kiến bạn riêng trước khi gửi, và bạn có thể từ chối mà vẫn dùng được phần miễn phí. Phần gửi đi gồm tên cung, vị trí và độ sáng của các sao liên quan, lời giải nghĩa khớp với lá số và câu bạn hỏi, không có tên hồ sơ, email hay ngày giờ sinh. Đừng viết tên người hay số điện thoại vào câu hỏi. Tuy vậy, từ nội dung đó vẫn có thể dò ngược ra gần đúng ngày giờ sinh, nên chúng tôi coi đó là dữ liệu cá nhân. Bên nhận là nhà cung cấp mô hình ngôn ngữ và dịch vụ trung gian kết nối tới mô hình, ở ngoài Việt Nam. Dịch vụ trung gian không phải hãng làm ra mô hình, và có thể giữ lại nội dung.
 
 ## Bảo vệ dữ liệu
 

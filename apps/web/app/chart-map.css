@@ -11,7 +11,7 @@
 }
 .map-palaces > li > button > b { font: bold 1.12rem/1.4 var(--serif); color: var(--jade) }
 .map-palaces > li > button > span { grid-column: 1/-1; color: var(--muted) }
-.map-palaces small { margin: 0; align-self: center; color: var(--muted); font-size: .86rem }
+.map-palaces small { grid-area: 1/2; margin: 0; align-self: center; color: var(--muted); font-size: .86rem }
 .map-palaces small[data-coverage=ready] { color: var(--teal); font-weight: 600 }
 .map-palaces small[data-coverage=insufficient] { color: var(--warn) }
 .map-palaces > li > button:hover { background: #e8f1ed }
@@ -23,7 +23,6 @@
 .overview .map-point h5 { margin: 0 0 6px; font: 600 1.18rem/1.4 var(--serif) }
 .map-point > p { color: var(--ink); font-size: 1.06rem; line-height: 1.7 }
 .map-point > p + p { margin-top: 10px }
-.map-point > .map-example { color: var(--muted) }
 .map-point > details p { margin-bottom: 8px; color: var(--ink) }
 .overview .map-facts li { padding-block: 5px; border-top: 1px solid var(--line); color: var(--muted) }
 #map-open .overview-note { margin-top: 18px }

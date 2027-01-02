@@ -112,6 +112,11 @@ Ngày 29/12/2026, nguyenhuuthang duyệt thủ công D01 và D02 trong phiên l�
 
 - **Quyết định 30/12/2026 · Bản thử giữ ở tên miền con.** Trang đang chạy ở tên miền gốc của dự án khác không bị thay. Tên miền cụ thể ghi ngoài Git.
 - **Quyết định 02/01/2027 · Bài luận cụ thể theo lá số, không ghi trích dẫn sách.** Nguyên lời: "Yêu cầu luận giải cụ thể của lá số của chính người xem, không ghi trích dẫn từ sách gì vì hiểu đó là kiến thức kinh nghiệm của chuyên gia. nó cụ thể vào vấn đề không nói chung chung." Chủ dự án cho dùng cả kiến thức trong sách lẫn hiểu biết của AI. Cách làm ở [luan-diem.md](luan-diem.md): một lớp luận điểm viết bằng lời của dự án, gắn với điều kiện trên lá số. Nguồn vẫn lưu nội bộ để rút và sửa. Nhãn vẫn nói rõ bài do AI viết từ dữ kiện lá số.
+- **Lựa chọn của phiên chính 02/01/2027 cho bài bản 2 · Chờ chủ dự án xem.**
+  1. Tật Ách không bán riêng và không cộng vào giá. Ai mở Trọn lá số thì được viết kèm. Người mua lẻ từng phần chưa có quyền này.
+  2. Lời xin đồng ý dùng AI có bản mới `ai-2027-01-02`, vì giờ máy gửi tên sao, độ sáng và vị trí. Mọi khách được hỏi lại trước khi viết bài tiếp theo.
+  3. Trang bài luận, hỏi đáp và PDF không hiện câu sách, tên sách hay số trang nữa. Nguồn vẫn lưu trong gói của từng bài và trong trang quản trị.
+  4. PDF mới in đủ mười hai cung. Báo cáo đã làm giữ nguyên mẫu cũ.
 - **Thay đổi 02/01/2027 · Cung Tật Ách có đường đọc.** Thay lựa chọn số 7 ngày 31/12/2026 theo kế hoạch trải nghiệm do chủ dự án giao. Cung này chỉ nói về sức chịu đựng, cách hồi lại và nếp sinh hoạt, không nói bệnh, không nói tuổi thọ. Chat vẫn không nhận câu hỏi về bệnh. Phiên chính chọn tạm: chưa bán và chưa tính Tật Ách vào giá gói, chờ chủ dự án quyết.
 - **Thay đổi 02/01/2027 · Bài bản 2 gửi dữ kiện cung cho AI.** Lựa chọn số 4 ngày 31/12/2026 là không gửi dữ kiện lá số. Bài cụ thể theo lá số cần tên sao và độ sáng của cung đang đọc, nên lời xin đồng ý được viết lại và khách được hỏi lại. Vẫn không gửi tên, ngày giờ sinh, giới tính hay thư điện tử.
 

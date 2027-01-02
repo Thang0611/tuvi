@@ -1,0 +1,181 @@
+{
+  "id": "00000000-0000-4000-8000-000000000011",
+  "palace": "tat_ach",
+  "state": "ready",
+  "reason": null,
+  "created_at": "2026-12-31T05:00:00Z",
+  "finished_at": "2026-12-31T05:00:01Z",
+  "profile_id": "00000000-0000-4000-8000-000000000002",
+  "palace_name": "Tật Ách",
+  "question": null,
+  "simulated": false,
+  "model": "mo-hinh-viet",
+  "reader": "mo-hinh-doc",
+  "prompt": "luan-1",
+  "knowledge_version": "luan-diem-1",
+  "rules_version": "tamhop-vn-0.1-dev",
+  "chart_version_id": "00000000-0000-4000-8000-000000000003",
+  "sources": [],
+  "evidence": {
+    "facts": [
+      {
+        "text": "Cung Tật Ách ở Mùi",
+        "facts": [
+          "tat_ach.chi"
+        ]
+      },
+      {
+        "text": "Chính tinh ở cung Tật Ách: Thiên Tướng",
+        "facts": [
+          "tat_ach.chinh_tinh"
+        ]
+      },
+      {
+        "text": "Thiên Tướng tọa thủ cung Tật Ách, đắc địa",
+        "facts": [
+          "tat_ach.sao.thien_tuong"
+        ]
+      },
+      {
+        "text": "Cung Tật Ách có Triệt án ngữ",
+        "facts": [
+          "tat_ach.triet"
+        ]
+      }
+    ],
+    "links": [],
+    "statements": [],
+    "hidden": 0,
+    "related": []
+  },
+  "article": {
+    "version": 2,
+    "summary": "Bạn thường căng trước vì phải giữ hòa khí, nhất là khi hai người thân kéo bạn vào giữa. Bạn vẫn khá điềm đạm, xoay xở dai và dễ được đỡ khi nói rõ mình cần gì, nhưng cũng vì thế mà hay gánh lâu hơn cần thiết. Khi việc đã có điểm dừng rõ, bạn dịu khá nhanh; nếu vẫn phải chờ tin hay chuyển lời, bạn hồi chậm hơn.",
+    "sections": [
+      {
+        "title": "Bất hòa làm bạn căng trước",
+        "paragraphs": [
+          "Khi bị dồn sức, điều làm bạn căng trước thường không phải số việc, mà là phải giữ cho hai người không làm khó nhau. Thiên Tướng ở cung Tật Ách đắc địa, tức là nét điềm đạm và công bằng của sao này dễ phát huy khi có áp lực. Bạn còn nghe được chỗ có lý của mỗi bên ngay cả khi họ đã thôi nghe nhau. Nhờ vậy, người khác dễ tin bạn và cũng dễ nhận lời đỡ bạn khi bạn nói rõ mình cần gì.",
+          "Hãy hình dung ở bàn ăn, hai anh em bất đồng về việc ai đón người nhà. Một người quay sang bảo: “Em nói hộ anh là anh không đổi ca được.” Người kia cũng chờ bạn phân xử. Bạn có thể đề nghị họ mở lịch ngay tại bàn và tự chốt với nhau, thay vì nhận hai cuộc gọi riêng sau đó. Cùng là giúp một việc, nhưng ở lại đến khi họ nói được với nhau nhẹ hơn nhiều so với phải nhớ từng lời rồi lựa cách chuyển đi. Với người thân, bạn dễ nán lại lâu hơn vì sợ ai đó nghĩ mình thiên vị."
+        ],
+        "why": [
+          {
+            "title": "Giữ được bình tĩnh và có người giúp",
+            "text": "Thiên Tướng sáng là sự cân bằng. Cửa vào của áp lực là bất hòa: hai người bạn quý mà giận nhau thì bạn trằn trọc trước họ."
+          }
+        ],
+        "facts": [
+          {
+            "id": "tat_ach.sao.thien_tuong",
+            "text": "Thiên Tướng tọa thủ cung Tật Ách, đắc địa"
+          }
+        ]
+      },
+      {
+        "title": "Việc dừng rồi mới dễ hồi",
+        "paragraphs": [
+          "Nhịp hồi của bạn thường có hai đoạn: lúc việc mới xộc tới dễ chao, nhưng khi sức ép thật sự dừng thì có thể dịu khá nhanh. Triệt án ngữ cung Tật Ách, nghĩa là có một lực chặn khiến chuyện khó không dễ chạy hết đà. Lực chặn ấy cũng có thể ngắt bớt cái thuận của Thiên Tướng: bạn giữ được bình tĩnh, song sự phối hợp hay lời giúp chưa chắc đến đúng lúc. Vì vậy, việc bớt căng và việc lấy lại nhịp sinh hoạt không hẳn diễn ra cùng lúc.",
+          "Chẳng hạn, ở phòng làm việc, một đồng nghiệp báo rằng nhóm chỉ cần sửa một mục chứ không phải làm lại cả bản bàn giao. Tin ấy đủ để bạn nhẹ đi, nhưng nếu chưa ai nói bản nào là bản cuối, tối về bạn vẫn dễ nghĩ xem mình còn sót việc gì. Khi đã gửi đúng bản, ghi rõ ai nhận phần tiếp theo và cất những bản nháp đi, bạn có điểm dừng để nghỉ. Nếu người khác vẫn có thể quay lại hỏi bất cứ lúc nào, nhịp hồi thường chậm hơn dù việc thực tế đã nhẹ đi nhiều."
+        ],
+        "why": [
+          {
+            "title": "Giữ được bình tĩnh và có người giúp",
+            "text": "Thiên Tướng sáng là sự cân bằng. Cửa vào của áp lực là bất hòa: hai người bạn quý mà giận nhau thì bạn trằn trọc trước họ."
+          },
+          {
+            "title": "Chuyện khó bị cắt ngang",
+            "text": "Triệt chặn ngang cung này là điều tốt: nó cắt đà của những sao khó."
+          }
+        ],
+        "facts": [
+          {
+            "id": "tat_ach.sao.thien_tuong",
+            "text": "Thiên Tướng tọa thủ cung Tật Ách, đắc địa"
+          },
+          {
+            "id": "tat_ach.triet",
+            "text": "Cung Tật Ách có Triệt án ngữ"
+          }
+        ]
+      },
+      {
+        "title": "Xoay xở giỏi nên dễ gánh lâu",
+        "paragraphs": [
+          "Thiên Cơ ở cung Mệnh đắc địa, tức là sở trường nhìn trước vài nước và xoay cách làm khá dễ phát huy. Nối với Thiên Tướng ở Tật Ách, cái nhanh của Thiên Cơ giúp bạn tìm ra phương án mà đôi bên đều có thể chấp nhận. Nhưng hai nét ấy cũng có thể kéo bạn ở lại quá lâu: đã nhìn thấy thêm một cách gỡ, bạn dễ thử nốt cách đó cho người khác, kể cả khi họ có thể tự lo phần còn lại. Nghĩ được nhiều đường là lợi thế; thấy mình phải đi hết những đường ấy mới là chỗ hao sức.",
+          "Đà La đắc địa ở Tật Ách thêm sức bền: bước đầu có thể chậm, nhưng bạn vẫn đi tiếp được khi việc kéo dài. Hình dung ở chỗ làm, lịch trực đổi liên tiếp và đồng nghiệp bảo: “Cứ gửi bạn xếp, bạn xếp khéo hơn.” Lần đầu, bạn tìm được một cách đổi ca hợp lý; tới lần sau, sức bền ấy dễ biến việc giúp tạm thành việc mặc nhiên của mình. Nếu cả nhóm tự cập nhật lịch và chỉ nhờ bạn ở chỗ còn vướng, bạn vẫn dùng được cái giỏi sắp xếp mà không phải theo cả việc đến cuối."
+        ],
+        "why": [
+          {
+            "title": "Dai sức",
+            "text": "Đà La đắc địa cho sức bền và sự lầm lì cần thiết ở đoạn khó."
+          },
+          {
+            "title": "Tính bạn và sức chịu của bạn",
+            "text": "Mệnh của bạn có nét nghĩ nhanh, tính trước nhiều đường và khó ngồi yên với một cách làm, còn cung này có nét chỉn chu, công bằng, thích giúp và để ý cách mọi thứ được trình bày."
+          },
+          {
+            "title": "Giữ được bình tĩnh và có người giúp",
+            "text": "Thiên Tướng sáng là sự cân bằng. Cửa vào của áp lực là bất hòa: hai người bạn quý mà giận nhau thì bạn trằn trọc trước họ."
+          }
+        ],
+        "facts": [
+          {
+            "id": "tat_ach.sao.da_la",
+            "text": "Đà La tọa thủ cung Tật Ách, đắc địa"
+          },
+          {
+            "id": "menh.sao.thien_co",
+            "text": "Thiên Cơ tọa thủ cung Mệnh, đắc địa"
+          },
+          {
+            "id": "tat_ach.sao.thien_tuong",
+            "text": "Thiên Tướng tọa thủ cung Tật Ách, đắc địa"
+          }
+        ]
+      },
+      {
+        "title": "Trả đúng phần và giữ giờ nghỉ",
+        "paragraphs": [
+          "Với Thiên Tướng đắc địa, giữ nếp không có nghĩa là bắt mọi việc đâu vào đấy rồi mới cho mình nghỉ; trước hết là làm rõ phần nào thuộc về mình. Ngay khi có người nhờ chuyển lời, bạn có thể nói: “Mình ngồi cùng lúc hai người nói, còn điều này bạn nói trực tiếp nhé.” Nếu chuyện khó vừa dừng, hãy dành vài phút ghi lại một dòng: việc gì đã xong, việc còn lại ai giữ. Hai động tác ấy giúp bạn bớt phải đứng giữa và có một mốc cụ thể để thôi rà lại chuyện cũ.",
+          "Vì Triệt có thể làm sức ép ngắt đột ngột mà nhịp thường ngày chưa kịp trở lại, hãy giữ một khoảng nghỉ quen vào cuối ngày, kể cả hôm công việc còn dang dở. Chẳng hạn, sau khi dọn bàn, bạn đặt điện thoại sang một bên và đi dạo một vòng ngắn thay vì mở lại cuộc trao đổi để xem hai bên đã yên chưa. Khoảng nghỉ ấy đáng giữ nhất vào những hôm bạn còn đủ sức làm thêm: đó là lúc sức bền dễ khiến bạn nhận nốt một phần việc vốn đã có người khác lo."
+        ],
+        "why": [
+          {
+            "title": "Giữ được bình tĩnh và có người giúp",
+            "text": "Thiên Tướng sáng là sự cân bằng. Cửa vào của áp lực là bất hòa: hai người bạn quý mà giận nhau thì bạn trằn trọc trước họ."
+          },
+          {
+            "title": "Chuyện khó bị cắt ngang",
+            "text": "Triệt chặn ngang cung này là điều tốt: nó cắt đà của những sao khó."
+          },
+          {
+            "title": "Dai sức",
+            "text": "Đà La đắc địa cho sức bền và sự lầm lì cần thiết ở đoạn khó."
+          }
+        ],
+        "facts": [
+          {
+            "id": "tat_ach.sao.thien_tuong",
+            "text": "Thiên Tướng tọa thủ cung Tật Ách, đắc địa"
+          },
+          {
+            "id": "tat_ach.triet",
+            "text": "Cung Tật Ách có Triệt án ngữ"
+          },
+          {
+            "id": "tat_ach.sao.da_la",
+            "text": "Đà La tọa thủ cung Tật Ách, đắc địa"
+          }
+        ]
+      }
+    ],
+    "follow_ups": [
+      "Làm sao tôi biết mình đang giúp hai bên nói chuyện hay đã nhận phần dàn xếp thay họ?",
+      "Khi chưa thể khép lại một việc, tôi nên giữ nếp nào để hồi sức mà không phải chờ mọi chuyện yên?"
+    ],
+    "coverage": "partial",
+    "limits": "Dữ kiện của cung đã đủ. Một phần lời giải nghĩa dựa trên tính chất chung của sao, chưa có căn cứ riêng cho cung này. Cung này nói về sức chịu đựng và nếp sống, không thay cho khám chữa bệnh.",
+    "points_version": "luan-diem-1",
+    "withdrawn": 0
+  }
+}

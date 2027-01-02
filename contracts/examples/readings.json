@@ -14,84 +14,96 @@
       "name": "Mệnh",
       "statements": 2,
       "own": 1,
-      "enough": true
+      "enough": true,
+      "coverage": null
     },
     {
       "id": "phu_mau",
       "name": "Phụ Mẫu",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "phuc_duc",
       "name": "Phúc Đức",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "dien_trach",
       "name": "Điền Trạch",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "quan_loc",
       "name": "Quan Lộc",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": true,
+      "coverage": "ready"
     },
     {
       "id": "no_boc",
       "name": "Nô Bộc",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "thien_di",
       "name": "Thiên Di",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "tat_ach",
       "name": "Tật Ách",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": true,
+      "coverage": "partial"
     },
     {
       "id": "tai_bach",
       "name": "Tài Bạch",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "tu_tuc",
       "name": "Tử Tức",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "phu_the",
       "name": "Phu Thê",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     },
     {
       "id": "huynh_de",
       "name": "Huynh Đệ",
       "statements": 0,
       "own": 0,
-      "enough": false
+      "enough": false,
+      "coverage": null
     }
   ],
   "topics": [

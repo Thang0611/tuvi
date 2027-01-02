@@ -119,7 +119,7 @@ test("FR-58 gives every refusal a sentence of its own",async()=>{
     return error.message;
   };
   const asked:[string,number,RegExp][]=[["SHOP_CLOSED",409,/tạm dừng/],["ALREADY_OPEN",409,/đã mở/],
-    ["NOT_ENOUGH_EVIDENCE",409,/câu sách/],["CONSENT_REQUIRED",403,/đồng ý/],["AI_OFF",503,/tạm tắt/],
+    ["NOT_ENOUGH_EVIDENCE",409,/căn cứ/],["CONSENT_REQUIRED",403,/đồng ý/],["AI_OFF",503,/tạm tắt/],
     ["AI_BUDGET_REACHED",503,/mức chi/],["NOT_FOUND",404,/lá số/]];
   const confirmed:[string,number,RegExp][]=[["QUOTE_EXPIRED",410,/hết hạn.*chưa được tạo/],["XU_SHORT",409,/chưa trừ xu/],
     ["ALREADY_OPEN",409,/báo giá mới/],["TOO_MANY_ORDERS",429,/10 đơn/],["NOT_FOUND",404,/Đơn hàng/]];
@@ -247,10 +247,13 @@ test("FR-60 sorts the parts of a chart into open, for sale and not for sale",()=
   const sold={...desk,shop:{mode:"open" as const,open:["menh" as const],balance:0}};
   const ids=(items:{id:string}[])=>items.map(item=>item.id);
   const view=shelf(sold)!;
-  assert.deepEqual([ids(view.open),ids(view.locked),view.missing.length],[["menh"],["cong_viec"],11]);
+  // Tật Ách can be written about, and nobody can buy it alone.
+  assert.deepEqual([ids(view.open),ids(view.locked),view.missing.length,view.gift?.id],
+    [["menh"],["cong_viec","quan_loc"],9,"tat_ach"]);
+  assert.equal(shelf({...sold,shop:{...sold.shop,open:["menh","tat_ach"]}})!.gift,null);
   // An old article keeps its section open, also when the books of today have too little to write another.
   const old=shelf({...sold,shop:{...sold.shop,open:["menh","quan_loc"]}})!;
-  assert.deepEqual([ids(old.open),old.missing.length],[["menh","quan_loc"],10]);
+  assert.deepEqual([ids(old.open),old.missing.length],[["menh","quan_loc"],9]);
 });
 
 test("FR-31 FR-60 reads cards and gifts, and shows neither when half of it is there",async()=>{

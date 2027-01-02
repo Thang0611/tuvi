@@ -23,7 +23,9 @@ export type Product={id:ProductId;version:number;name:string;summary:string;
   card_days:number|null;pay:PayWith[];since:string};
 export type Section={id:SubjectId;name:string};
 /** test is true as long as no money is real. Every page with a price has to say so. */
-export type ProductList={mode:ShopMode;test:true;xu_vnd:1000;typical_sections:number;products:Product[];sections:Section[]};
+export type ProductList={mode:ShopMode;test:true;xu_vnd:1000;typical_sections:number;products:Product[];sections:Section[];
+  /** Not for sale. They open with a chart that is bought whole. */
+  gifts:Section[]};
 export type Quoting={product:ProductId;profile_id:string|null;section:SubjectId|null;pay:PayWith};
 export const stateNames={
   quoted:"Chưa xác nhận",
@@ -78,7 +80,7 @@ const isProduct=shape<Product>({id:one(...productIds),version:some1,name:words,s
 const isListShape=shape<ProductList>({mode:isMode,
   test:(value):value is true=>value===true,
   xu_vnd:(value):value is 1000=>value===1000,
-  typical_sections:some1,products:list(isProduct),sections:isSections});
+  typical_sections:some1,products:list(isProduct),sections:isSections,gifts:isSections});
 const isProducts=(value:unknown):value is ProductList=>isListShape(value) && value.products.length===productIds.length &&
   productIds.every(wanted=>value.products.some(item=>item.id===wanted));
 
@@ -129,7 +131,7 @@ const refusals:Record<string,string>={
 const ofQuotes={...refusals,
   NOT_FOUND:"Không còn thấy lá số này trong tài khoản của bạn. Hãy chọn lá số khác.",
   ALREADY_OPEN:"Những gì bạn chọn đều đã mở cho lá số này, hoặc thẻ của lá số này chưa hết hạn, nên không cần mua nữa.",
-  NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách để mở lựa chọn này ở lá số của bạn nên trang không bán. Hãy chọn phần khác.",
+  NOT_ENOUGH_EVIDENCE:"Chưa đủ căn cứ để mở lựa chọn này ở lá số của bạn nên trang không bán. Hãy chọn phần khác.",
   CONSENT_REQUIRED:"Bài luận và lời đáp do AI viết, nên bạn cần đồng ý cho xử lý dữ liệu bằng AI trước khi mua.",
   AI_OFF:"Phần viết bài đang tạm tắt. Mua lúc này thì chưa đọc được, nên trang chưa nhận.",
   AI_BUDGET_REACHED:"Đã chạm mức chi cho AI của tháng này. Mua lúc này thì chưa đọc được, nên trang chưa nhận.",
@@ -301,9 +303,12 @@ export function shelf({shop,topics,palaces}:Pick<ReadingBoard,"shop"|"topics"|"p
   if (!shop) return null;
   const parts:Part[]=[...topics,...palaces];
   const isOpen=(part:Part)=>shop.open.includes(part.id);
+  const isGift=(part:Part)=>part.id==="tat_ach";
   return {
     open:parts.filter(isOpen),
-    locked:parts.filter(part=>!isOpen(part) && part.enough),
+    locked:parts.filter(part=>!isOpen(part) && part.enough && !isGift(part)),
     missing:parts.filter(part=>!isOpen(part) && !part.enough),
+    /** Tật Ách is never sold. It opens with the whole chart, once an essay can be written about it. */
+    gift:parts.find(part=>isGift(part) && !isOpen(part) && part.enough)??null,
   };
 }

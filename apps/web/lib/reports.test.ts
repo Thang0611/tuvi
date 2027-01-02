@@ -106,7 +106,7 @@ test("FR-66 gives every refusal a sentence of its own",async()=>{
   const seen=new Set<string>();
   for (const [code,number,words] of [["PAYMENT_REQUIRED",402,/mua trọn.*đủ mọi phần/],["CONSENT_REQUIRED",403,/đồng ý/],
     ["YEAR_OUT_OF_RANGE",422,/năm/],["AI_OFF",503,/tạm tắt/],["AI_BUDGET_REACHED",503,/mức chi/],
-    ["NO_TURNS_LEFT",429,/24 giờ/],["NOT_ENOUGH_EVIDENCE",409,/câu sách/],["TOO_MANY_REPORTS",429,/báo cáo.*24 giờ/],
+    ["NO_TURNS_LEFT",429,/24 giờ/],["NOT_ENOUGH_EVIDENCE",409,/căn cứ/],["TOO_MANY_REPORTS",429,/báo cáo.*24 giờ/],
     ["REPORT_GONE",409,/báo cáo mới/],["REPORT_NOT_READY",409,/chưa tải được/],["TOO_MANY_MAILS",429,/gửi lại/],
     ["NOT_FOUND",404,/Không tìm thấy báo cáo/]] as const) {
     const text=await told(client({code},number).resume(ready.id),code);
@@ -202,9 +202,9 @@ test("FR-71 reads the templates, and asks for the first one as before",async()=>
     sent.push(JSON.parse(String(options!.body)));
     return Response.json(writing);
   });
-  await api.create(profile,year,undefined,"bao-cao-1");
-  await api.create(profile,year,undefined,"song-he-1");
-  assert.deepEqual(sent,[wanted,{...wanted,template:"song-he-1"}]);
+  await api.create(profile,year,undefined,"bao-cao-2");
+  await api.create(profile,year,undefined,"song-he-2");
+  assert.deepEqual(sent,[wanted,{...wanted,template:"song-he-2"}]);
 });
 
 test("FR-52 says why the report of both systems is refused, and what still works",async()=>{

@@ -3,6 +3,7 @@
 import {accountRequests,AccountRequestError,hasId,object} from "./accounts.ts";
 import {when} from "./format.ts";
 import {count,flag,id,list,maybe,names,one,shape,text,type Guard} from "./guards.ts";
+import {coverageNames} from "./chart-map.ts";
 import {isBooks,isFacts,isLines,isStatements,some,words,type Book,type Fact,type Line,type Statement} from "./overview.ts";
 
 export const palaces=["menh","phu_mau","phuc_duc","dien_trach","quan_loc","no_boc","thien_di","tat_ach","tai_bach",
@@ -25,19 +26,26 @@ const stops={
   off:"Phần này bị tắt trong lúc đang chờ.",
   overdue:"Chờ quá nửa giờ mà chưa tới lượt nên máy dừng lại.",
   consent:"Quyền xử lý bằng AI bị tắt trong lúc đang chờ.",
-  source_revoked:"Sách làm căn cứ bị thu hồi trong lúc đang chờ.",
+  source_revoked:"Một phần căn cứ bị thu hồi trong lúc đang chờ.",
   // The rest belong to questions only.
-  not_in_books:"Các cuốn sách đang dùng không nói tới điều này ở lá số của bạn, nên máy không đoán thêm.",
+  not_in_books:"Trang chưa có đủ căn cứ về điều này ở lá số của bạn, nên máy không đoán thêm.",
   not_told:"Câu này chạm tới điều chúng tôi không luận, như bệnh tật, thai nghén, sống chết, kiện tụng, đầu tư, vay mượn hay cờ bạc.",
   not_about_chart:"Câu này không hỏi về lá số của bạn. Trang không luận cho người khác, và không chọn giúp màu sắc, con số hay ngày giờ.",
   need_help:"Có người sẵn sàng nghe bạn.",
 } as const;
 export type StopReason=keyof typeof stops;
 
-/** What the book says, what the writer concludes from it and what to do. The last two are empty in the oldest articles. */
+/** What the sources say, what the writer concludes from it and what to do. The last two are empty in the oldest articles. */
 export type Claim={title:string;interpretation:string;insight:string;advice:string;facts:Fact[];statements:string[]};
 export type Summary={text:string;facts:Fact[];statements:string[]};
-export type Article={claims:Claim[];summary:Summary|null;limitations:string[];next_question:string;withdrawn:number};
+/** An answer, or an article from before there were essays. */
+export type Article={version:1;claims:Claim[];summary:Summary|null;limitations:string[];next_question:string;withdrawn:number};
+/** One part of an essay. why and facts are what it rests on, for those who ask. */
+export type EssaySection={title:string;paragraphs:string[];why:{title:string;text:string}[];facts:Fact[]};
+export type Coverage="ready"|"partial";
+/** An article written as one piece of prose from the points that fit the chart. */
+export type Essay={version:2;summary:string;sections:EssaySection[];follow_ups:string[];coverage:Coverage;limits:string|null;
+  points_version:string;withdrawn:number};
 /** A palace the book itself says to read along, with the words and the page where it says so. */
 export type Related={palace:{id:string;name:string};basis:{source:string;page:number;quote:string};statements:Statement[]};
 export type Evidence={facts:Line[];links:Line[];statements:Statement[];hidden:number;related:Related[]};
@@ -46,12 +54,13 @@ export type ReadingSummary={id:string;palace:SubjectId;state:ReadingState;reason
 export type Reading=ReadingSummary & {profile_id:string;palace_name:string;simulated:boolean;model:string;
   reader:string|null;prompt:string;
   knowledge_version:string;rules_version:string;chart_version_id:string;sources:Book[];evidence:Evidence;
-  article:Article|null;
+  article:Article|Essay|null;
   /** What was asked, or null for an article. */
   question:string|null};
 export type Turns={per_day:number;left:number;next_at:string|null};
 type Choice<Id>={id:Id;name:string;statements:number;own:number;enough:boolean};
-export type PalaceChoice=Choice<PalaceId>;
+/** coverage: how far an essay about this palace is founded, or null where none is written yet. */
+export type PalaceChoice=Choice<PalaceId> & {coverage:Coverage|null};
 export type TopicChoice=Choice<TopicId> & {about:string};
 /** Whether anything is taken in right now. The switch is only one reason for it. */
 export type Gate="on"|"off"|"budget";
@@ -72,30 +81,37 @@ export const isEvidence=shape<Evidence>({facts:isLines,links:isLines,statements:
     statements:isStatements,
   }))});
 const grounds={facts:isFacts,statements:some(words)};
-export const isArticle=shape<Article>({
+const version=<N extends number>(wanted:N):Guard<N>=>(value):value is N=>value===wanted;
+const isCoverage=one<Coverage>("ready","partial");
+export const isArticle=shape<Article>({version:version(1),
   claims:list(shape<Claim>({title:text,interpretation:words,insight:text,advice:text,...grounds})),
   summary:maybe(shape<Summary>({text:words,...grounds})),
   limitations:list(text),next_question:text,withdrawn:count,
 });
+const isEssay=shape<Essay>({version:version(2),summary:words,
+  sections:list(shape<EssaySection>({title:words,paragraphs:some(words),
+    why:list(shape<EssaySection["why"][number]>({title:words,text:words})),facts:isFacts})),
+  follow_ups:list(words),coverage:isCoverage,limits:maybe(words),points_version:text,withdrawn:count});
+export const isWriting:Guard<Article|Essay>=(value):value is Article|Essay=>isArticle(value) || isEssay(value);
 /** What an article and an answer have in common. */
 export const written={...summary,profile_id:id,palace_name:words,simulated:flag,model:text,reader:maybe(text),
-  prompt:text,knowledge_version:text,rules_version:text,chart_version_id:text,article:maybe(isArticle)};
-const isShape=shape<Reading>({...written,sources:isBooks,evidence:isEvidence,question:maybe(words)});
+  prompt:text,knowledge_version:text,rules_version:text,chart_version_id:text};
+const isShape=shape<Reading>({...written,article:maybe(isWriting),sources:isBooks,evidence:isEvidence,question:maybe(words)});
 const choice={name:words,statements:count,own:count,enough:flag};
 export const isTrade=one<BoardShop["mode"]>("open","paused");
 const isBoard=shape<ReadingBoard>({state:isGate,simulated:flag,consent:flag,turns:isTurns,
   shop:maybe(shape<BoardShop>({mode:isTrade,open:list(isSubject),balance:count})),
-  palaces:list(shape<PalaceChoice>({...choice,id:one(...palaces)})),
+  palaces:list(shape<PalaceChoice>({...choice,id:one(...palaces),coverage:maybe(isCoverage)})),
   topics:list(shape<TopicChoice>({...choice,id:one(...names(topicNames)),about:words})),
   items:list(shape<ReadingSummary>(summary))});
 
 /** Every statement an article may rest on: about the palace itself, then about those read along. */
 export const allStatements=({statements,related}:Evidence)=>[...statements,...related.flatMap(item=>item.statements)];
-/** An article is shown with its ground or not at all. */
-export function hasGround({state,evidence,article}:{state:ReadingState;evidence:Evidence;article:Article|null}) {
+/** An article is shown with its ground or not at all. Each part of an essay brings its own. */
+export function hasGround({state,evidence,article}:{state:ReadingState;evidence:Evidence;article:Article|Essay|null}) {
   if ((article!==null)!==(state==="ready")) return false;
   const shown=new Set(allStatements(evidence).map(item=>item.id));
-  return !article || [...article.claims,...article.summary?[article.summary]:[]]
+  return !article || article.version===2 || [...article.claims,...article.summary?[article.summary]:[]]
     .every(part=>part.statements.every(item=>shown.has(item)));
 }
 const isReading:Guard<Reading>=(value):value is Reading=>{
@@ -110,7 +126,7 @@ const refusals:Record<string,string>={
   NO_TURNS_LEFT:"Trang tạm ngừng nhận bài mới của bạn, vì bạn đã hết lượt của 24 giờ hoặc đã xin rất nhiều lần. "+
     "Bài đã viết vẫn đọc được.",
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
-  NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về phần này nên máy không viết bài. Hãy chọn phần khác.",
+  NOT_ENOUGH_EVIDENCE:"Chưa đủ căn cứ về phần này nên máy không viết bài. Cung nào cũng đọc được ở mục Bản đồ.",
   PAYMENT_REQUIRED:"Phần này chưa mở cho lá số này nên chưa đọc hay xin bài được.",
 };
 /** The same where sections are bought: there are no free turns to speak of. */
@@ -165,29 +181,29 @@ export function askKey(make:()=>string=()=>crypto.randomUUID()) {
 }
 
 /** How much there is to write from. */
-export const amountText=({id,statements,enough}:Choice<SubjectId>)=>
-  enough?`${statements} câu sách`:id==="tat_ach"?"không viết về bệnh":"chưa đủ câu sách";
+export const amountText=({statements,enough,coverage}:Choice<SubjectId> & {coverage?:Coverage|null})=>
+  coverage?coverageNames[coverage].toLowerCase():enough?`${statements} căn cứ`:"chưa đủ căn cứ";
 /** How a palace reads in the list of choices. */
 export const palaceText=(item:PalaceChoice)=>`${item.name} (${amountText(item)})`;
 /** Said before a turn is spent: some choices have nothing that sets this person apart. */
-export const ownText=({statements,own}:Pick<PalaceChoice,"statements"|"own">)=>own
-  ?`Trong ${statements} câu có ${own} câu dựa vào nét riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
-  :"Không câu nào dựa vào nét riêng của bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
-/** Why the list of statements may be longer than what an article was written from. */
-export const keptText="Câu chỉ nói về tuổi, giới tính hay Mệnh và Cục, câu chỉ xét thuận nghịch, câu còn nhắc tới điều máy "+
-  "chưa đối chiếu, câu về sức khỏe và câu về đầu tư, vay mượn, cờ bạc thì chỉ hiện ở đây cho bạn đọc, máy không gửi cho AI.";
+export const ownText=({statements,own,coverage}:Pick<PalaceChoice,"statements"|"own"> & {coverage?:Coverage|null})=>
+  coverage==="ready"?"Bài dựa vào các sao, Tứ Hóa và những cung liên quan trên lá số của bạn."
+  :coverage?"Dữ kiện của cung đã đủ. Một phần lời giải nghĩa dựa trên tính chung của sao, bài sẽ ghi rõ điều đó."
+  :own?`Trong ${statements} căn cứ có ${own} điều riêng của bạn: phụ tinh, Tứ Hóa, Tuần, Triệt, tuổi hoặc giới tính.`
+  :"Chưa có căn cứ nào riêng cho bạn, nên bài chỉ nói điều chung cho những người có cùng chính tinh ở cùng vị trí cung.";
 export const isPending=(state:ReadingState)=>state==="queued" || state==="running";
 export const progressText=(state:ReadingState)=>state==="queued"?"Bài đang chờ tới lượt…":
-  "Mô hình đang viết. Máy kiểm câu dẫn và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
-/** Code checks IDs, quotation marks and words. A second model reads for sense, and it is no expert. */
-export const checkedText="Máy kiểm được ý nào cũng dẫn câu sách có thật, chữ trích đúng nguyên văn và không có lời cấm. "+
-  "Một AI thứ hai đọc lại từng ý và bỏ ý nó thấy trái hoặc thêm vào lời sách. Cả hai đều có thể sót và không thay được "+
-  "người có chuyên môn, nên bạn hãy đọc cả câu sách in cạnh mỗi ý.";
+  "Mô hình đang viết. Máy kiểm căn cứ và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
+/** Code checks IDs, names and words. A second model reads for sense, and it is no expert. */
+export const checkedText="Máy kiểm phần nào của bài cũng dựa vào dữ kiện có thật trên lá số và không có lời cấm. "+
+  "Một AI thứ hai đọc lại từng phần và bỏ chỗ nó thấy trái căn cứ. Cả hai đều có thể sót và không thay được "+
+  "người có chuyên môn. Mục “Vì sao luận như vậy?” cho bạn xem lý do và dữ kiện của từng phần.";
 /** Who has been over a finished article or answer. */
 export const readText=({simulated,reader}:Pick<Reading,"simulated"|"reader">,what="Bài")=>simulated?
   `${what} do mô hình giả lập viết để thử. Nội dung không có giá trị luận giải.`:
-  reader?`${what} do AI viết, máy kiểm câu dẫn và từ ngữ, một AI khác đọc lại. Chưa có người có chuyên môn đọc lại.`:
-  `${what} do AI viết. Máy chỉ kiểm được câu dẫn và từ ngữ, không kiểm được lời giải có sát ý sách. Chưa có người có `+
+  reader?`${what} do AI viết từ dữ kiện lá số của bạn, máy kiểm căn cứ và từ ngữ, một AI khác đọc lại. Chưa có người có `+
+    "chuyên môn đọc lại.":
+  `${what} do AI viết. Máy chỉ kiểm được căn cứ và từ ngữ, không kiểm được lời giải có đúng ý. Chưa có người có `+
     "chuyên môn đọc lại.";
 /** Whether an article has waited longer than usual. The server ends the wait by itself after half an hour. */
 export const isLate=(created_at:string,now=Date.now())=>now-Date.parse(created_at)>5*60*1000;
@@ -219,18 +235,5 @@ export const limitText=({left,next_at}:Turns)=>left?null:
 export function unavailableText({state,palaces,topics}:ReadingBoard) {
   if (state==="off") return refusals.AI_OFF!;
   if (state==="budget") return "Đã chạm mức chi cho AI của tháng này nên tạm ngừng nhận bài mới. Bài đã viết vẫn đọc được.";
-  return [...topics,...palaces].some(item=>item.enough)?null:"Chưa phần nào có đủ câu sách để viết bài.";
-}
-
-/** What the chart has for a claim, on one line. The article itself never names a star. */
-export function basisText(facts:Fact[]) {
-  const shown=facts.slice(0,3).map(fact=>fact.text).join("; ");
-  return `Lá số có: ${shown}${facts.length>3?` và ${facts.length-3} dữ kiện khác`:""}.`;
-}
-
-/** The statements a claim rests on, each with the title of its book. */
-export function claimQuotes({evidence,sources}:Pick<Reading,"evidence"|"sources">,claim:Pick<Claim,"statements">) {
-  const titles=new Map(sources.map(book=>[book.id,book.title]));
-  return allStatements(evidence).filter(item=>claim.statements.includes(item.id))
-    .map(item=>({...item,title:titles.get(item.source)??""}));
+  return [...topics,...palaces].some(item=>item.enough)?null:"Chưa phần nào có đủ căn cứ để viết bài. Cung nào cũng đọc được ở mục Bản đồ.";
 }

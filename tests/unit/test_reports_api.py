@@ -214,7 +214,7 @@ class ReportTest(ReportCase):
         with TestClient(create_app()) as client:
             reply = client.get("/v1/report-templates")
             listed = checked(reply, "/v1/report-templates", "get")["templates"]
-            self.assertEqual([one["id"] for one in listed], ["bao-cao-1", "song-he-1"])
+            self.assertEqual([one["id"] for one in listed], ["bao-cao-2", "song-he-2"])
             self.assertEqual(client.get("/v1/report-templates?x=1").status_code, 422)
         with patch.dict(os.environ, {"REPORTS_ENABLED": "0", "MAIL_ENABLED": "0"}):
             with TestClient(create_app()) as client:
@@ -229,22 +229,22 @@ class ReportTest(ReportCase):
     def test_another_template_is_another_report(self) -> None:
         client, profile = self.customer()
         self.topped_up(client)
-        self.assertEqual(self.asked(client, profile, "song-he-1", 402)["code"], "PAYMENT_REQUIRED")
+        self.assertEqual(self.asked(client, profile, "song-he-2", 402)["code"], "PAYMENT_REQUIRED")
         self.buy(client, profile=profile, pay="xu")
-        for wrong in ("song-he-2", "", None, 1, ["bao-cao-1"]):
+        for wrong in ("bao-cao-1", "song-he-1", "bao-cao-3", "", None, 1, ["bao-cao-2"]):
             with self.subTest(wrong):
                 got = self.asked(client, profile, wrong, 422)
                 self.assertEqual(got["code"], "VALIDATION_ERROR")
         money = self.wallet(client)["balance"]
         first = self.make(client, profile)
         self.assertEqual(
-            (first["template"], first["versions"]["template"]), ("bao-cao-1", "bao-cao-1")
+            (first["template"], first["versions"]["template"]), ("bao-cao-2", "bao-cao-2")
         )
-        self.assertEqual(self.asked(client, profile, "bao-cao-1", 200)["id"], first["id"])
-        second = self.asked(client, profile, "song-he-1")
-        self.assertEqual(second["template"], "song-he-1")
+        self.assertEqual(self.asked(client, profile, "bao-cao-2", 200)["id"], first["id"])
+        second = self.asked(client, profile, "song-he-2")
+        self.assertEqual(second["template"], "song-he-2")
         self.assertNotEqual(second["id"], first["id"])
-        self.assertEqual(self.asked(client, profile, "song-he-1", 200)["id"], second["id"])
+        self.assertEqual(self.asked(client, profile, "song-he-2", 200)["id"], second["id"])
         # The unfinished report of the other template is left alone, and nothing is paid twice.
         self.assertEqual(self.look(client, first["id"])["state"], "waiting")
         self.assertEqual(self.wallet(client)["balance"], money)
@@ -257,7 +257,11 @@ class ReportTest(ReportCase):
                 (self.key,),
             ).fetchall()
         ]
-        self.assertEqual([one.template for one in frozen], ["bao-cao-1", "song-he-1"])
+        self.assertEqual([one.template for one in frozen], ["bao-cao-2", "song-he-2"])
+        # The points of the map are frozen with it: what a report says does not move with the code.
+        for one in frozen:
+            assert one.map
+            self.assertEqual(len(one.map["palaces"]), 12)
         self.assertIsNone(frozen[0].bat_tu)
         assert frozen[1].bat_tu
         self.assertEqual(frozen[1].bat_tu["annual"]["year"], 2027)
@@ -266,7 +270,7 @@ class ReportTest(ReportCase):
         client, profile = self.owner()
         refusal = ReportError("TERM_BOUNDARY")
         with patch("apps.api.reports.four_pillars", side_effect=refusal):
-            self.assertEqual(self.asked(client, profile, "song-he-1", 409)["code"], "TERM_BOUNDARY")
+            self.assertEqual(self.asked(client, profile, "song-he-2", 409)["code"], "TERM_BOUNDARY")
         self.assertEqual(self.count("reports"), 0)
         self.assertEqual(self.count("readings"), 0)
         self.make(client, profile)

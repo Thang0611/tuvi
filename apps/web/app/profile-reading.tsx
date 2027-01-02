@@ -3,14 +3,14 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {aiNotice} from "../lib/accounts";
 import {when} from "../lib/format";
-import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,isTopic,kept,keptText,limitText,ownText,
-  palaceText,progressText,readText,readingApi,reworded,soldRefusals,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,
-  type Claim,type Reading,type ReadingBoard,type Related,type SubjectId} from "../lib/readings";
-import {pageText} from "../lib/sources";
+import {amountText,askKey,checkedText,isLate,isPending,isTopic,kept,limitText,ownText,palaceText,progressText,readText,readingApi,
+  reworded,soldRefusals,stateNames,stopText,subjectText,topicNames,turnsText,unavailableText,type Article,type Claim,type Essay,
+  type Reading,type ReadingBoard,type SubjectId} from "../lib/readings";
+import type {Fact} from "../lib/overview";
 import {isFinal,retryText} from "../lib/waiting";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,CutNote,goTo,Lines,Quotations,Quote} from "./chart-overview";
+import {goTo,Lines} from "./chart-overview";
 import {LoadState,useLoaded} from "./loaded";
 import {Shelf} from "./shop-shelf";
 import {ReadingFeedback} from "./ticket-form";
@@ -43,8 +43,8 @@ export function ProfileReading({profile,agreement,sessionLost}:{
 
   return <section className="overview" aria-labelledby="reading-title" data-readings={board?.state??"loading"}>
     <h2 id="reading-title" tabIndex={-1}>Bài luận</h2>
-    <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các câu sách khớp với lá số của bạn ở đó rồi viết thành bài cho riêng
-      bạn, mỗi ý kèm câu sách. Bài có thể sót.</p>
+    <p>Bạn chọn một chuyên đề hoặc một cung. AI đọc các sao và dữ kiện trên lá số của bạn ở đó rồi viết thành một bài cho
+      riêng bạn. Bài có thể sót.</p>
     <details><summary>Bài được kiểm thế nào</summary><p>{checkedText}</p></details>
     <LoadState ready={board!==null} error={error} reload={reload}/>
     {board && allowed===false && <div data-reading-consent="">
@@ -122,6 +122,8 @@ function Ask({board,busy,refused,ask}:{board:ReadingBoard;busy:boolean;refused:b
       </select>
     </label>
     <p id="reading-own" role="status" className="overview-small">{picked && ownText(picked)}</p>
+    {palaces.some(item=>!item.enough) && <p className="overview-small">Cung chưa đủ căn cứ để viết bài vẫn có lời giải nghĩa ở{" "}
+      <button type="button" className="plain" data-to-map="" onClick={()=>goTo("map-title")}>Bản đồ</button>.</p>}
     {shop?limit && <p data-reading-limit="">{limit}</p>:<p data-reading-turns={board.turns.left}>{turnsText(board.turns)}</p>}
     {[...topics,...palaces].some(locked) && <p><button type="button" className="plain" onClick={()=>goTo("shelf-title")}>
       Xem các phần chưa mở</button></p>}
@@ -134,7 +136,7 @@ function ReadingView({initial,sold,settled,sessionLost}:{initial:Reading;sold:bo
   const load=useCallback((signal:AbortSignal)=>readingApi.read(initial.id,signal),[initial.id]);
   const {data,failure}=useLoaded(load,sessionLost,followReading,initial);
   const reading=data??initial;
-  const {state,reason,evidence,article,sources}=reading;
+  const {state,reason,evidence,article}=reading;
   const waiting=isPending(state);
   const waited=isPending(initial.state) && !waiting;
   const title=useRef<HTMLHeadingElement>(null);
@@ -152,55 +154,31 @@ function ReadingView({initial,sold,settled,sessionLost}:{initial:Reading;sold:bo
       <p role="alert">{failure.message}</p>
     </section>;
   }
-  const titles=new Map(sources.map(book=>[book.id,book.title]));
-  const here=isTopic(reading.palace)?"chuyên đề này":"cung này";
-  const cutNote=<CutNote items={[...allStatements(evidence),...evidence.related.map(item=>item.basis)]}/>;
   return <section className="overview-section reading-view" aria-labelledby="reading-heading" data-reading={state}>
     {heading}
     <div className="reading-state">
-      <p role="status">{waiting?progressText(state):reason?stopText(reason,sold?kept.section:kept.turn):"Bài đã xong."}
+      <p role="status" className={article?"sr":undefined}>{waiting?progressText(state):
+        reason?stopText(reason,sold?kept.section:kept.turn):"Bài đã xong."}
         {waiting && failure && ` ${retryText(failure.status)}`}</p>
       {waiting && <p>Bạn có thể rời trang. Bài xong sẽ nằm trong danh sách của hồ sơ này.
         {isLate(reading.created_at) && ` Bài đang chờ lâu hơn thường lệ. Quá nửa giờ mà chưa tới lượt thì máy dừng lại và ${
           sold?"phần này vẫn mở":"bạn không mất lượt"}.`}</p>}
-      {article && <p className="overview-status">{readText(reading)}</p>}
       {article?.summary && <p className="reading-summary" data-reading-summary="">
-        <strong>Tóm lại: </strong>{article.summary.text}</p>}
+        {article.version===2?article.summary:article.summary.text}</p>}
+      {article && <p className="overview-status">{readText(reading)}</p>}
     </div>
     <div className="overview-facts">
       <h4>Lá số có gì</h4>
       <Lines items={evidence.facts}/>
       {evidence.links.length>0 && <Lines items={evidence.links}/>}
     </div>
-    <div className="overview-quotes">
-      {article && <>
-        <h4>Có thể hiểu thế nào</h4>
+    <div className="reading-body">
+      {article?<>
         {article.withdrawn>0 && <p className="overview-note" data-reading-withdrawn={article.withdrawn}>
-          {article.withdrawn} ý đã được gỡ vì câu sách làm căn cứ không còn được dùng.</p>}
-        {cutNote}
-        <ol className="reading-claims">{article.claims.map((claim,index)=>
-          <ClaimView key={index} reading={reading} claim={claim}/>)}</ol>
-        {article.limitations.length>0 && <>
-          <h4>Giới hạn của bài</h4>
-          <ul>{article.limitations.map(line=><li key={line}><p>{line}</p></li>)}</ul>
-        </>}
-        <p className="reading-question">{article.next_question}</p>
-      </>}
-      {article?<details>
-        <summary>Mọi câu sách khớp với {here}: {evidence.statements.length}</summary>
-        <p className="overview-small">{keptText}</p>
-        <Quotations statements={evidence.statements} titles={titles}/>
-        <Along items={evidence.related} titles={titles}/>
-      </details>:<>
-        <h4>Sách nói gì</h4>
-        <p>Các câu sách khớp với {here}, do máy ghép, không dùng AI. {keptText}</p>
-        {cutNote}
-        <Quotations statements={evidence.statements} titles={titles}/>
-        <Along items={evidence.related} titles={titles}/>
-      </>}
-      {evidence.hidden>0 && <p className="overview-small">Còn {evidence.hidden} câu khớp với lá số nhưng không hiện và không
-        đưa cho AI, vì lời nặng nề.</p>}
-      <Books items={sources}/>
+          {article.withdrawn} phần đã được gỡ vì căn cứ của nó không còn được dùng.</p>}
+        {article.version===2?<EssayText essay={article}/>:<ArticleText article={article}/>}
+      </>:!waiting && <p>{isTopic(reading.palace)?"Các cung liên quan vẫn":"Cung này vẫn"} có lời giải nghĩa ở Bản đồ.{" "}
+        <button type="button" className="plain" onClick={()=>goTo("map-title")}>Mở Bản đồ</button></p>}
       <WrittenWith reading={reading}/>
     </div>
     {article && <ReadingFeedback reading={reading.id}/>}
@@ -215,42 +193,47 @@ export function WrittenWith({reading}:{
     {reading.finished_at && `, xong lúc ${when(reading.finished_at)}`}.</p>;
 }
 
-/** Palaces the book says to read along, each with the page that says so. */
-function Along({items,titles}:{items:Related[];titles:Map<string,string>}) {
-  return items.map(({palace,basis,statements})=><div key={palace.id} data-reading-related={palace.id}>
-    <h5>Sách dặn xem cùng cung {palace.name}</h5>
-    <Quote text={basis.quote}/>
-    <p className="overview-small">{titles.get(basis.source)}, {pageText([basis.page,basis.page])}</p>
-    <Quotations statements={statements} titles={titles}/>
-  </div>);
-}
-
-/** The words of one point, in an article and in an answer. What the book says and what the writer adds stand apart. */
-export function ClaimText({claim}:{claim:Claim}) {
+/** One piece of prose. What each part rests on waits behind a line, so that reading is never broken off. */
+function EssayText({essay}:{essay:Essay}) {
   return <>
-    {claim.title && <h5>{claim.title}</h5>}
-    <p>{claim.insight && <strong>Sách nói: </strong>}{claim.interpretation}</p>
-    {claim.insight && <p data-insight=""><strong>AI suy ra: </strong>{claim.insight}</p>}
-    {claim.advice && <p><strong>Bạn có thể thử: </strong>{claim.advice}</p>}
-    <p className="overview-small">{basisText(claim.facts)}</p>
+    {essay.sections.map((section,index)=><section key={index} className="reading-part" data-essay-part="">
+      <h4>{section.title}</h4>
+      {section.paragraphs.map(text=><p key={text}>{text}</p>)}
+      <Why reasons={section.why} facts={section.facts}/>
+    </section>)}
+    {essay.limits && <p className="overview-note" data-essay-limits={essay.coverage}>{essay.limits}</p>}
+    {essay.follow_ups.length>0 && <div className="reading-next">
+      <h4>Câu hỏi bạn có thể nghĩ tiếp</h4>
+      <ul>{essay.follow_ups.map(text=><li key={text}>{text}</li>)}</ul>
+    </div>}
   </>;
 }
 
-function ClaimView({reading,claim}:{reading:Reading;claim:Claim}) {
-  const quotes=claimQuotes(reading,claim);
-  return <li data-claim="">
-    <ClaimText claim={claim}/>
-    <details>
-      <summary>Căn cứ: {claim.facts.length} dữ kiện, {quotes.length} câu sách</summary>
-      <dl>
-        <dt>Lá số có</dt>
-        <dd><ul>{claim.facts.map(fact=><li key={fact.id} data-fact={fact.id}>{fact.text}</li>)}</ul></dd>
-        <dt>Sách viết</dt>
-        {quotes.map(quote=><dd key={quote.id} data-quote={quote.id}>
-          <Quote text={quote.quote}/>
-          <p className="overview-small">{quote.title}, {pageText(quote.pages)}</p>
-        </dd>)}
-      </dl>
-    </details>
-  </li>;
+function ArticleText({article}:{article:Article}) {
+  return <>
+    {article.claims.map((claim,index)=><section key={index} className="reading-part" data-claim="">
+      <ClaimText claim={claim}/></section>)}
+    {article.limitations.map(line=><p key={line} className="overview-small">{line}</p>)}
+    <p className="reading-question">{article.next_question}</p>
+  </>;
+}
+
+/** The words of one point, in an article and in an answer. */
+export function ClaimText({claim}:{claim:Claim}) {
+  return <>
+    {claim.title && <h4>{claim.title}</h4>}
+    <p>{claim.interpretation} {claim.insight}</p>
+    {claim.advice && <p>{claim.advice}</p>}
+    <Why facts={claim.facts}/>
+  </>;
+}
+
+/** Why a part says what it says: reasons in plain words where there are some, then what stands in the chart. */
+function Why({reasons=[],facts}:{reasons?:Essay["sections"][number]["why"];facts:Fact[]}) {
+  return <details data-why="">
+    <summary>Vì sao luận như vậy?</summary>
+    {reasons.map(({title,text})=><p key={title}><strong>{title}.</strong> {text}</p>)}
+    <p className="overview-small">Dữ kiện trên lá số:</p>
+    <ul className="map-facts">{facts.map(fact=><li key={fact.id} data-fact={fact.id}>{fact.text}</li>)}</ul>
+  </details>;
 }

@@ -119,8 +119,8 @@ function Goods({profile,shop,wallet,picked,setPicked,sessionLost}:{
     <fieldset className="shop-choices"><legend>Phần của lá số</legend>
       {locked.map(item=>tick(subjectText(item.id,item.name),sections.includes(item.id),()=>setPicked({...picked,
         sections:sections.includes(item.id)?sections.filter(id=>id!==item.id):[...sections,item.id]}),part!.xu))}
-      {!locked.length && <p>Mọi phần có đủ câu sách của lá số này đều đã mở.</p>}
-      {missing.length>0 && <p className="shop-small">{missing.length} phần chưa đủ câu sách nên không bán.</p>}
+      {!locked.length && <p>Mọi phần đọc được của lá số này đều đã mở.</p>}
+      {missing.length>0 && <p className="shop-small">{missing.length} phần chưa đủ căn cứ nên không bán.</p>}
     </fieldset>
     <fieldset className="shop-choices"><legend>Câu hỏi</legend>
       {running?<p>Lá số này đang có thẻ chưa hết hạn.</p>:tick(card!.name,picked.card,()=>setPicked({...picked,sections,card:!picked.card}),

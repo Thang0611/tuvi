@@ -25,7 +25,7 @@ from src.adapters.writers import MODELS
 from src.application.reading import compose, reading_key, sealed
 from src.application.report import report_key
 from src.application.report_bat_tu import four_pillars
-from src.application.report_templates import BOTH
+from src.application.report_templates import BOTH_FIRST as BOTH
 from tests.unit.test_report_pages import LIBRARY, NAME, frozen, written
 from tests.unit.test_reports_db import ReportCase
 

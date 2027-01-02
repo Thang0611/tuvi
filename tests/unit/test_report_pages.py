@@ -23,7 +23,7 @@ from src.application.reading import (
     quotable,
     units_of,
 )
-from src.application.report import Content, Section, content, contents
+from src.application.report import FIRST, Content, Section, content, contents
 from src.application.report_pages import Misfit, Pages, Written, named_in, pages, quoted
 from src.application.shop import SECTIONS
 from src.domain import tuvi_rules as rules
@@ -123,6 +123,7 @@ def frozen(
         overview(facts, "thu-1", LIBRARY),
         contents(counts or quotable(facts, LIBRARY), opened, ()),
         date(2027, 1, 2),
+        FIRST,
     )
 
 

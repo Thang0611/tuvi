@@ -259,7 +259,7 @@ sang = "Anh chị em bạn khéo tính và giúp nhau bằng ý kiến. Việc c
 toi = "Anh chị em mỗi người một cách nghĩ, bàn lâu mà chưa quyết. Đặt hạn chốt ngay khi bắt đầu bàn."
 
 [thien_phu]
-net = "điềm, biết giữ, chắc chắn và ngại liều"
+net = "điềm, biết giữ, vững tay và ngại liều"
 [thien_phu.menh]
 ten = "Chắc chân rồi mới bước"
 sang = "Bạn điềm tĩnh, biết giữ và lo được phần nền cho người khác đứng. Ai ở gần cũng thấy yên, và bạn tiến đều hơn là tiến nhanh."
@@ -474,7 +474,7 @@ sang = "Anh chị em đỡ đần nhau có trước có sau, ít để mất lò
 toi = "Bạn đứng giữa nên nghe hết phần mệt. Nối hai người nói thẳng với nhau rồi lui ra."
 
 [thien_luong]
-net = "che chở, thích chỉ bảo, lấy lẽ phải và kinh nghiệm làm gốc"
+net = "che chở, thích chỉ bảo, coi lẽ phải và kinh nghiệm làm gốc"
 [thien_luong.menh]
 ten = "Già dặn trước tuổi"
 sang = "Bạn điềm đạm, hay nghĩ cho người yếu hơn và nói điều có lý. Lúc rối, người ta tìm bạn để hỏi nên làm gì."

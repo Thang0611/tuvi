@@ -139,22 +139,20 @@ def shown(code: str) -> str:
 
 
 def excerpt(article: Mapping[str, Any]) -> str:
-    """The article in the words and the order of the page, without the quotations behind it."""
+    """The article in the words and the order of the page, without what it rests on."""
+    if article["version"] == 2:
+        parts = ["\n".join([one["title"], *one["paragraphs"]]) for one in article["sections"]]
+        after = [*([article["limits"]] if article["limits"] else []), *article["follow_ups"]]
+        return "\n\n".join([article["summary"], *parts, *after])
 
     def claim(item: Mapping[str, str]) -> str:
-        source = "Sách nói: " if item["insight"] else ""
-        lines = (
-            item["title"],
-            source + item["interpretation"],
-            item["insight"] and f"AI suy ra: {item['insight']}",
-            item["advice"] and f"Bạn có thể thử: {item['advice']}",
-        )
-        return "\n".join(filter(None, lines))
+        said = " ".join(filter(None, (item["interpretation"], item["insight"])))
+        return "\n".join(filter(None, (item["title"], said, item["advice"])))
 
     summary = article["summary"]
     return "\n\n".join(
         [
-            *([f"Tóm lại: {summary['text']}"] if summary else []),
+            *([summary["text"]] if summary else []),
             *(claim(item) for item in article["claims"]),
             *article["limitations"],
             article["next_question"],

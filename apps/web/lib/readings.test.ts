@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import board from "../../../contracts/examples/readings.json" with {type:"json"};
 import sample from "../../../contracts/examples/reading.json" with {type:"json"};
+import essaySample from "../../../contracts/examples/essay.json" with {type:"json"};
 import {AccountRequestError} from "./accounts.ts";
-import {allStatements,amountText,askKey,basisText,checkedText,claimQuotes,isLate,isPending,kept,keptText,limitText,ownText,palaceText,
-  progressText,readText,readingClient,RefusedError,reworded,soldRefusals,stopText,subjectText,turnsText,unavailableText,type Reading,
+import {amountText,askKey,checkedText,isLate,isPending,kept,limitText,ownText,palaceText,progressText,readText,readingClient,
+  RefusedError,reworded,soldRefusals,stopText,subjectText,turnsText,unavailableText,type Article,type Essay,type Reading,
   type ReadingBoard} from "./readings.ts";
 
-const reading=sample as unknown as Reading;
+const reading=sample as unknown as Reading & {article:Article};
+const written=essaySample as unknown as Reading & {article:Essay};
 const desk=board as unknown as ReadingBoard;
 const profile="65318b4c-9354-43ab-9b32-93c196c39a25";
 const reasons=["failed_check","refused","cut","unavailable","budget","off","overdue","consent","source_revoked",
@@ -57,39 +59,59 @@ test("FR-31 reads the board and one reading from their own paths and no other",a
 
 test("FR-31 says before a turn is spent that a palace has nothing about this person",()=>{
   const choice={id:"menh" as const,name:"Mệnh",statements:7,own:0,enough:true};
-  assert.match(ownText(choice),/^Không câu nào dựa vào nét riêng của bạn.*cùng chính tinh ở cùng vị trí cung\.$/);
-  assert.match(ownText({...choice,own:3}),/^Trong 7 câu có 3 câu dựa vào nét riêng của bạn: phụ tinh, Tứ Hóa, .*giới tính\.$/);
+  assert.match(ownText(choice),/^Chưa có căn cứ nào riêng cho bạn.*cùng chính tinh ở cùng vị trí cung\.$/);
+  assert.match(ownText({...choice,own:3}),/^Trong 7 căn cứ có 3 điều riêng của bạn: phụ tinh, Tứ Hóa, .*giới tính\.$/);
+  // An essay stands on the chart itself, whatever the library holds.
+  assert.match(ownText({...choice,coverage:"ready"}),/trên lá số của bạn/);
+  assert.match(ownText({...choice,coverage:"partial"}),/Dữ kiện của cung đã đủ.*tính chung/);
 });
 
-test("FR-31 says how many statements are written from, and why the list below may be longer",()=>{
-  const choice=(statements:number,own:number,enough:boolean)=>({id:"menh" as const,name:"Mệnh",statements,own,enough});
+test("FR-31 says how well an article would be founded",()=>{
+  const choice=(statements:number,own:number,enough:boolean)=>({id:"menh" as const,name:"Mệnh",statements,own,enough,coverage:null});
   // A phone shows about thirty letters of the line that was chosen.
-  assert.equal(palaceText(choice(7,3,true)),"Mệnh (7 câu sách)");
-  assert.equal(palaceText(choice(1,1,false)),"Mệnh (chưa đủ câu sách)");
-  // More books would not open this one: no article may speak of illness.
-  assert.equal(palaceText({...choice(0,0,false),id:"tat_ach",name:"Tật Ách"}),"Tật Ách (không viết về bệnh)");
-  for (const kept of [/tuổi/,/giới tính/,/Mệnh và Cục/,/đầu tư, vay mượn, cờ bạc/,/máy chưa đối chiếu/,/không gửi cho AI/]) assert.match(keptText,kept);
+  assert.equal(palaceText(choice(7,3,true)),"Mệnh (7 căn cứ)");
+  assert.equal(palaceText(choice(1,1,false)),"Mệnh (chưa đủ căn cứ)");
+  // The map calls the same thing by the same name.
+  const palace=(id:string)=>desk.palaces.find(item=>item.id===id)!;
+  assert.equal(palaceText(palace("quan_loc")),"Quan Lộc (sẵn sàng)");
+  assert.equal(palaceText(palace("tat_ach")),"Tật Ách (đọc được một phần)");
+});
+
+test("FR-31 opens an essay with the reasons and facts of each part",async()=>{
+  assert.deepEqual(await answer(written).read(written.id),written);
+  const essay=written.article,part=essay.sections[0]!;
+  const withPart=(patch:object)=>({...written,article:{...essay,sections:[{...part,...patch}]}});
+  for (const wrong of [withPart({facts:[]}),withPart({paragraphs:[]}),withPart({paragraphs:[" "]}),withPart({why:[{title:"x"}]}),
+    withPart({title:""}),{...written,article:{...essay,summary:null}},{...written,article:{...essay,coverage:"insufficient"}},
+    {...written,article:{...essay,version:3}},{...written,article:{...essay,follow_ups:undefined}},{...written,state:"running"}])
+    await assert.rejects(answer(wrong).read(written.id),(error:AccountRequestError)=>error.status===502);
+});
+
+test("FR-31 names no book and no source to a reader",()=>{
+  const told=[checkedText,readText({simulated:false,reader:"x"}),progressText("running"),ownText(desk.palaces[0]!),
+    ...reasons.map(reason=>stopText(reason)),...desk.palaces.map(palaceText)];
+  for (const text of told) assert.doesNotMatch(text,/sách|trích/i);
 });
 
 test("FR-28 asks for a topic like for a palace, and never calls it one",async()=>{
   const [topic]=desk.topics;
   assert.equal(subjectText(topic!.id,topic!.name),"Chuyên đề Công việc");
   assert.equal(subjectText("quan_loc","Quan Lộc"),"Cung Quan Lộc");
-  assert.equal(amountText(topic!),"7 câu sách");
-  assert.equal(amountText({...topic!,enough:false}),"chưa đủ câu sách");
-  assert.match(ownText(topic!),/^Trong 7 câu có 3 câu/);
+  assert.equal(amountText(topic!),"7 căn cứ");
+  assert.equal(amountText({...topic!,enough:false}),"chưa đủ căn cứ");
+  assert.match(ownText(topic!),/^Trong 7 căn cứ có 3 điều/);
   const sent:unknown[]=[];
-  const written={...reading,palace:topic!.id,palace_name:topic!.name};
+  const about={...reading,palace:topic!.id,palace_name:topic!.name};
   const api=readingClient(async(_,options)=>{
     sent.push(JSON.parse(String(options?.body)));
-    return Response.json(written,{status:202});
+    return Response.json(about,{status:202});
   });
-  assert.deepEqual(await api.ask(profile,topic!.id,"key-1"),written);
+  assert.deepEqual(await api.ask(profile,topic!.id,"key-1"),about);
   assert.deepEqual(sent,[{profile_id:profile,palace:"cong_viec"}]);
 });
 
 test("FR-31 refuses an article whose ground is missing",async()=>{
-  const article=reading.article!;
+  const {article}=reading;
   const claim=article.claims[0]!;
   const summary=article.summary!;
   const {related}=reading.evidence;
@@ -118,41 +140,15 @@ test("FR-31 refuses an article whose ground is missing",async()=>{
     await assert.rejects(answer(wrong).board(profile),(error:AccountRequestError)=>error.status===502);
 });
 
-test("FR-31 finds the quotations of a claim with their books",()=>{
-  const claim=reading.article!.claims[0]!;
-  const quotes=claimQuotes(reading,claim);
-  assert.equal(quotes.length,claim.statements.length);
-  assert.ok(quotes[0]!.quote.length>10);
-  assert.equal(quotes[0]!.title,reading.sources[0]!.title);
-});
-
-test("FR-31 quotes a palace that is read along like the palace itself",()=>{
-  const [first]=reading.evidence.related;
-  const {id}=first!.statements[0]!;
-  assert.ok(!reading.evidence.statements.some(item=>item.id===id));
-  assert.deepEqual(claimQuotes(reading,{statements:[id]}).map(item=>item.id),[id]);
-  assert.equal(allStatements(reading.evidence).length,reading.evidence.statements.length+first!.statements.length);
-});
-
 test("FR-31 still opens an article of the first prompt, which nobody read again",async()=>{
-  const article=reading.article!;
-  const old={...reading,reader:null,prompt:"cung-1",evidence:{...reading.evidence,related:[]},
-    article:{...article,summary:null,claims:article.claims.filter(claim=>claimQuotes({...reading,
-      evidence:{...reading.evidence,related:[]}},claim).length===claim.statements.length)
-      .map(claim=>({...claim,title:"",insight:"",advice:""}))}};
+  const {article}=reading;
+  const old={...reading,reader:null,prompt:"cung-1",
+    article:{...article,summary:null,claims:article.claims.map(claim=>({...claim,title:"",insight:"",advice:""}))}};
   assert.deepEqual(await answer(old).read(reading.id),old);
   assert.match(readText({simulated:false,reader:null}),/không kiểm được/);
   assert.doesNotMatch(readText({simulated:false,reader:null}),/AI khác/);
-  assert.match(readText({simulated:false,reader:"x"}),/một AI khác đọc lại.*Chưa có người có chuyên môn/);
+  assert.match(readText({simulated:false,reader:"x"}),/AI viết từ dữ kiện lá số.*một AI khác đọc lại.*Chưa có người có chuyên môn/);
   assert.match(readText({simulated:true,reader:"x"}),/không có giá trị luận giải/);
-});
-
-test("FR-31 names the facts of a claim on one line, since the article never does",()=>{
-  const facts=["Thiên Phủ tọa thủ cung Mệnh, miếu địa","Tuổi Canh","Hỏa lục cục","Bản mệnh thuộc Hỏa","Cung Mệnh ở Mão"]
-    .map((text,at)=>({id:String(at),text}));
-  assert.equal(basisText(facts.slice(0,1)),"Lá số có: Thiên Phủ tọa thủ cung Mệnh, miếu địa.");
-  assert.equal(basisText(facts.slice(0,3)),"Lá số có: Thiên Phủ tọa thủ cung Mệnh, miếu địa; Tuổi Canh; Hỏa lục cục.");
-  assert.equal(basisText(facts),"Lá số có: Thiên Phủ tọa thủ cung Mệnh, miếu địa; Tuổi Canh; Hỏa lục cục và 2 dữ kiện khác.");
 });
 
 test("FR-75 says why a request was refused, and that nothing was lost",async()=>{
@@ -169,7 +165,7 @@ test("FR-75 says why a request was refused, and that nothing was lost",async()=>
   assert.match((await failure(503,"AI_BUDGET_REACHED"))[1],/mức chi.*không mất lượt/);
   assert.match((await failure(429,"NO_TURNS_LEFT"))[1],/hết lượt.*hoặc/);
   assert.match((await failure(403,"CONSENT_REQUIRED"))[1],/đồng ý/);
-  assert.match((await failure(409,"NOT_ENOUGH_EVIDENCE"))[1],/câu sách/);
+  assert.match((await failure(409,"NOT_ENOUGH_EVIDENCE"))[1],/căn cứ.*Bản đồ/);
   // An unknown code falls back on the status. The reply never chooses the words.
   assert.equal((await failure(503,"<b>x</b>"))[1],new AccountRequestError(503).message);
   assert.equal((await failure(401,"UNAUTHORIZED"))[0],401);
@@ -198,7 +194,7 @@ test("FR-75 counts turns and says when the next one comes",()=>{
   const shut=<T,>(items:T[])=>items.map(item=>({...item,enough:false}));
   // A topic can be open where no palace is.
   assert.equal(unavailableText({...desk,palaces:shut(desk.palaces)}),null);
-  assert.match(unavailableText({...desk,palaces:shut(desk.palaces),topics:shut(desk.topics)})!,/Chưa phần nào/);
+  assert.match(unavailableText({...desk,palaces:shut(desk.palaces),topics:shut(desk.topics)})!,/Chưa phần nào.*Bản đồ/);
 });
 
 test("FR-31 promises no more checking than the code does",()=>{

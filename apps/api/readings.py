@@ -7,6 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.profiles import PROFILES, Owner, chart_of, json_body, object_id
@@ -17,8 +18,10 @@ from src.adapters.profiles import Profiles
 from src.adapters.readings import Readings
 from src.adapters.shop import selling
 from src.adapters.writers import available
+from src.application.essay import ESSAY, compose_essay, coverage
 from src.application.profiles import invalid
 from src.application.reading import (
+    ANSWERABLE,
     LEAST,
     PLACES,
     Count,
@@ -29,32 +32,62 @@ from src.application.reading import (
 )
 from src.application.shop import refusal, shop_key
 from src.application.topics import TOPICS
+from src.domain.points import DEEP
 from src.domain.rulesets import BUILTIN
 
 READINGS = "/v1/readings"
 
 
 async def evidence(
-    db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any], palace: str, least: int = LEAST
+    db: AsyncSession,
+    shelf: Shelf,
+    chart: Mapping[str, Any],
+    palace: str,
+    least: int = LEAST,
+    prompt: str | None = None,
 ) -> dict[str, Any]:
-    """The pack a reading rests on, from what is served at this moment."""
+    """The pack a reading rests on, from what is served at this moment. prompt: the one for a
+    palace, when it is not the one in the settings. An essay stands on the points of the chart, and
+    the library adds to it what it has."""
+    essay = palace in DEEP and (prompt or await prompt_set(db)) == ESSAY
     ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
     served = await shelf.serving(db)
+    pack: dict[str, Any] | None = None
     # A question about nothing in particular needs one of these for every subject. Nobody else waits.
     if served:
         pack = await asyncio.to_thread(
-            compose, chart, palace, served.version, served.library, served.reviews, ruleset, least
+            compose,
+            chart,
+            palace,
+            served.version,
+            served.library,
+            served.reviews,
+            ruleset,
+            ANSWERABLE if essay else least,
         )
-        if pack:
-            return pack
+    if essay:
+        pack = await asyncio.to_thread(compose_essay, chart, palace, pack)
+    if pack:
+        return pack
     raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")
 
 
+async def prompt_set(db: AsyncSession) -> str:
+    """The prompt the settings choose for a palace."""
+    return str(await db.scalar(text("SELECT prompt FROM tuvi.ai_settings")))
+
+
 async def counted(db: AsyncSession, shelf: Shelf, chart: Mapping[str, Any]) -> dict[str, Count]:
-    """How many statements an article about each palace and each topic could rest on."""
+    """How many statements an article about each palace and each topic could rest on, and how far an
+    essay is covered where the settings ask for one."""
     ruleset = await releases.load(db, chart["rules_version"]) or BUILTIN
     served = await shelf.serving(db)
-    return quotable(chart, served.library if served else None, ruleset)
+    counts = quotable(chart, served.library if served else None, ruleset)
+    if await prompt_set(db) != ESSAY:
+        return counts
+    return counts | {
+        palace: counts[palace]._replace(coverage=coverage(chart, palace)) for palace in DEEP
+    }
 
 
 def place(value: object) -> str:
@@ -101,7 +134,8 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                             "name": name,
                             "statements": counts[palace].statements,
                             "own": counts[palace].own,
-                            "enough": counts[palace].statements >= LEAST,
+                            "enough": counts[palace].enough,
+                            "coverage": counts[palace].coverage,
                         }
                         for palace, name in PLACES.items()
                     ],
@@ -112,7 +146,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                             "about": topic.about,
                             "statements": counts[ident].statements,
                             "own": counts[ident].own,
-                            "enough": counts[ident].statements >= LEAST,
+                            "enough": counts[ident].enough,
                         }
                         for ident, topic in TOPICS.items()
                     ],

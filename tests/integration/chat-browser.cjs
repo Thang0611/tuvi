@@ -77,7 +77,6 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     const article = page.locator('[data-reading=ready]');
     await article.waitFor({timeout:45000});
     assert(await article.locator('[data-claim]').count()>0);
-    assert.equal(await article.locator('[data-reading-related=menh]').count(),1);
     await page.locator('[data-reading-list]').getByText('Chuyên đề Công việc').waitFor();
     await snap('topic');
   } else if (phase === 'chat-staff') {
@@ -132,12 +131,12 @@ module.exports = async function chat({page,phase,origin,snap,button,errors,secre
     await turn('ready').locator('[data-chat-summary]').waitFor({timeout:45000});
     const claims = turn('ready').locator('[data-claim]');
     assert(await claims.count()>0);
-    assert.equal(await turn('ready').locator('[data-insight]').count(),await claims.count());
     await turn('ready').getByText('Lời đáp do mô hình giả lập viết để thử.').waitFor();
-    // The quotations are asked for when somebody wants to see them.
-    assert.equal(await turn('ready').locator('[data-statement]').count(),0);
-    await turn('ready').locator('[data-chat-grounds] > summary').press('Enter');
-    await turn('ready').locator('[data-statement]').first().waitFor();
+    // The reasons are there for whoever asks why.
+    assert(!await claims.first().locator('[data-fact]').first().isVisible());
+    await claims.first().locator('[data-why] > summary').press('Enter');
+    await claims.first().locator('[data-fact]').first().waitFor();
+    assert.doesNotMatch(await turn('ready').innerText(),/trang \d/);
     await snap('chat');
     // Nothing is offered in place of words that somebody typed.
     const offer = area.locator('[data-chat-suggested]');

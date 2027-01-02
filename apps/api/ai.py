@@ -82,7 +82,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         }
         async with member(request, "ai:manage") as (db, person):
             readings = Readings(db, key, models)
-            pack = await evidence(db, shelf, chart, palace) | {"sample": sample}
+            pack = await evidence(db, shelf, chart, palace, prompt=prompt) | {"sample": sample}
             await readings.trial(person.id, uuid4(), pack, model, reader, prompt)
             target = f"{model} {reader} {prompt} sample={sample} {palace}"
             await record(db, request, person, "ai.trial", target, "")

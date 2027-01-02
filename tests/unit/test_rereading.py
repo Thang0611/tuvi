@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 
 from src.application.rereading import (
-    READER,
     READER_PROMPT,
+    READERS,
     VERDICTS,
     answer_to,
     cleared,
@@ -27,7 +27,7 @@ from src.domain.knowledge.verify import CODES, PARTS, Problem, verify
 from tests.unit.test_verify import GOOD, PACK
 
 DRAFT = json.dumps(GOOD, ensure_ascii=False)
-PINNED = {"soat-5": "8a3d8dd463dc3b04"}
+PINNED = {"soat-5": "8a3d8dd463dc3b04", "soat-6": "785b4d70e444480a"}
 
 
 def said(*found: tuple[int, str, str], last: int = 3) -> str:
@@ -40,7 +40,8 @@ def said(*found: tuple[int, str, str], last: int = 3) -> str:
 
 
 def test_a_reader_prompt_never_changes_under_its_name() -> None:
-    assert {READER: sha256(READER_PROMPT.encode()).hexdigest()[:16]} == PINNED
+    found = {one.name: sha256(one.prompt.encode()).hexdigest()[:16] for one in READERS}
+    assert found == PINNED
 
 
 def test_a_reader_gets_the_claims_and_the_passages_they_cite() -> None:

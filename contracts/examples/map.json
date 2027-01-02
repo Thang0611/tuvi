@@ -14,13 +14,13 @@
       "palace": "phuc_duc",
       "name": "Phúc Đức",
       "title": "Chỗ thuận tay",
-      "text": "Hóa Lộc ở Phúc Đức: bạn biết hưởng những điều nhỏ và ít khi bị dồn tới cùng đường. Đó là phần phúc đáng giữ."
+      "text": "Bạn biết hưởng những điều nhỏ và ít khi bị dồn tới cùng đường. Đó là phần phúc đáng giữ."
     },
     {
       "palace": "thien_di",
       "name": "Thiên Di",
       "title": "Chỗ dễ bận lòng",
-      "text": "Hóa Kỵ ở Thiên Di: ra ngoài hay gặp hiểu lầm nhỏ, lời nói bị hiểu lệch. Nói chậm lại và xác nhận bằng chữ."
+      "text": "Ra ngoài hay gặp hiểu lầm nhỏ, lời nói bị hiểu lệch. Nói chậm lại và xác nhận bằng chữ."
     }
   ],
   "palaces": [
@@ -103,7 +103,7 @@
           "id": "menh.triet",
           "title": "Một khúc đứt",
           "tone": "toi",
-          "text": "Triệt ở Mệnh: bạn có quãng phải bắt đầu lại từ chính mình. Sau khúc đó bạn rõ mình muốn gì hơn hẳn.",
+          "text": "Bạn có quãng phải bắt đầu lại từ chính mình. Sau khúc đó bạn rõ mình muốn gì hơn hẳn.",
           "example": null,
           "why": null,
           "tip": null,
@@ -253,7 +253,7 @@
           "id": "phuc_duc.hoa_loc",
           "title": "Chỗ thuận tay",
           "tone": "sang",
-          "text": "Hóa Lộc ở Phúc Đức: bạn biết hưởng những điều nhỏ và ít khi bị dồn tới cùng đường. Đó là phần phúc đáng giữ.",
+          "text": "Bạn biết hưởng những điều nhỏ và ít khi bị dồn tới cùng đường. Đó là phần phúc đáng giữ.",
           "example": null,
           "why": null,
           "tip": null,
@@ -332,7 +332,7 @@
           "tone": "sang",
           "text": "Bạn hợp nơi ở yên, có cây, có dấu vết cũ, và có thể được hưởng hoặc gìn giữ phần của gia đình. Ở càng lâu càng hợp.",
           "example": null,
-          "why": "Thiên Lương sáng: che chở, thích chỉ bảo, lấy lẽ phải và kinh nghiệm làm gốc. Cung này không có chính tinh nên đọc theo sao ở cung Tử Tức chiếu sang.",
+          "why": "Thiên Lương sáng: che chở, thích chỉ bảo, coi lẽ phải và kinh nghiệm làm gốc. Cung này không có chính tinh nên đọc theo sao ở cung Tử Tức chiếu sang.",
           "tip": null,
           "facts": [
             {
@@ -349,7 +349,7 @@
           "id": "dien_trach.tuan",
           "title": "Một lớp che phủ",
           "tone": "toi",
-          "text": "Tuần ở Điền Trạch: chuyện nhà cửa đến từ từ, qua nhiều vòng mới ổn.",
+          "text": "Chuyện nhà cửa đến từ từ, qua nhiều vòng mới ổn.",
           "example": null,
           "why": null,
           "tip": null,
@@ -394,7 +394,7 @@
           "tone": "sang",
           "text": "Bạn hợp vai giữ và phát triển cái đã có: quản trị, tài chính, kho vận, vận hành lâu dài. Nơi nào có bạn, nơi đó bớt hỏng vặt, và người ta chỉ nhận ra điều ấy khi bạn vắng mặt.",
           "example": "Trưởng nhóm nghỉ đột ngột, ai cũng hoảng. Bạn mở danh sách việc đã ghi sẵn từ trước, chia lại cho từng người, hai ngày sau mọi thứ chạy như cũ.",
-          "why": "Thiên Phủ sáng là cái kho có người coi: điềm, chắc, biết phân phần. Sao này làm lớn bằng sự bền, ít khi bằng cú nhảy. Mạnh nhất ở tổ chức có nền. Ở nơi mọi thứ đổi mỗi tuần, bạn tốn sức để giữ hơn là để làm.",
+          "why": "Thiên Phủ sáng là cái kho có người coi: điềm, vững, biết phân phần. Sao này làm lớn bằng sự bền, ít khi bằng cú nhảy. Mạnh nhất ở tổ chức có nền. Ở nơi mọi thứ đổi mỗi tuần, bạn tốn sức để giữ hơn là để làm.",
           "tip": "Mỗi năm chủ động nhận một việc mình chưa từng làm. Bạn có đủ nền để sai một chút mà không sao.",
           "facts": [
             {
@@ -424,7 +424,7 @@
           "tone": "sang",
           "text": "Bạn hay được người đi trước nâng lên, giao việc lớn sớm hơn tuổi nghề. Bạn cũng có dáng của người đứng đầu nhóm.",
           "example": "Một người lớn tuổi chỉ gặp bạn hai lần đã giới thiệu bạn cho chỗ tốt. Bạn hỏi vì sao, họ bảo vì hôm đó em ở lại dọn ghế.",
-          "why": "Thiên Khôi, Thiên Việt là người dẫn cửa: người ta thấy tiềm năng ở bạn trước khi bạn tự thấy. Cơ hội kiểu này đến kèm kỳ vọng. Nhận rồi làm cho đáng thì cửa tiếp theo mở, làm hời hợt thì cửa ấy đóng.",
+          "why": "Thiên Việt là người dẫn cửa: người ta thấy tiềm năng ở bạn trước khi bạn tự thấy. Cơ hội kiểu này đến kèm kỳ vọng. Nhận rồi làm cho đáng thì cửa tiếp theo mở, làm hời hợt thì cửa ấy đóng.",
           "tip": "Giữ liên lạc với người từng dìu mình, báo cho họ biết kết quả. Người nâng đỡ muốn thấy mình đúng.",
           "facts": [
             {
@@ -439,7 +439,7 @@
           "tone": "sang",
           "text": "Khả năng viết, trình bày và học hỏi nâng bạn lên trong bất cứ nghề nào. Cùng một việc, bản của bạn rõ hơn nên được chọn.",
           "example": "Ba người nộp cùng một ý tưởng. Bản của bạn có một sơ đồ và ba gạch đầu dòng, và bản đó được đem đi họp.",
-          "why": "Văn Xương và Văn Khúc cho sự sáng rõ và cái duyên của câu chữ, hợp việc có giấy tờ, thi cử, nội dung, thiết kế. Mạnh nhất khi bạn hoàn thành. Trau chuốt mãi mà không đưa ra thì phần đẹp ấy không ai hưởng.",
+          "why": "Văn Khúc cho sự sáng rõ và cái duyên của câu chữ, hợp việc có giấy tờ, thi cử, nội dung, thiết kế. Mạnh nhất khi bạn hoàn thành. Trau chuốt mãi mà không đưa ra thì phần đẹp ấy không ai hưởng.",
           "tip": "Nhận phần viết biên bản, viết đề xuất mà người khác ngại. Người viết ra là người định hình câu chuyện.",
           "facts": [
             {
@@ -469,7 +469,7 @@
           "tone": "toi",
           "text": "Bạn cho ra việc tốt nhất khi được yên một mình, và hay bị nghĩ là khó gần. Nghề chuyên sâu, việc tự quản thời gian hợp với bạn hơn việc phải có mặt ở mọi cuộc họp.",
           "example": "Bạn đeo tai nghe làm một mạch tới chiều, ngẩng lên thì cả nhóm đã thống nhất xong một việc có liên quan đến bạn.",
-          "why": "Cô Thần, Quả Tú dựng một khoảng cách quanh người. Khoảng ấy giữ sự tập trung và cũng giữ luôn người muốn giúp ở bên ngoài. Thiệt nhất khi cần người lên tiếng thay cho mình mà không ai biết bạn đang cần.",
+          "why": "Cô Thần dựng một khoảng cách quanh người. Khoảng ấy giữ sự tập trung và cũng giữ luôn người muốn giúp ở bên ngoài. Thiệt nhất khi cần người lên tiếng thay cho mình mà không ai biết bạn đang cần.",
           "tip": "Giữ đúng một cuộc hẹn ngắn mỗi tuần với người làm cùng. Một thôi, nhưng đều.",
           "facts": [
             {
@@ -484,7 +484,7 @@
           "tone": "toi",
           "text": "Việc của bạn hay kèm trách nhiệm nặng và chuyện không vui của người khác: giải quyết khiếu nại, xử lý hậu quả, nhận chỗ người ta vừa bỏ đi. Bạn chịu được, và vì chịu được nên hay bị giao.",
           "example": "Phòng có chuyện khó nói với nhân viên, mọi người cùng nhìn sang bạn. Bạn nói được, họ nghe được, chỉ có bạn mang câu chuyện ấy về nhà.",
-          "why": "Tang Môn, Bạch Hổ mang chất nghiêm và nặng. Ở cung công việc, chúng cho uy khi có chuyện và lấy đi sự nhẹ nhõm thường ngày. Mệt nhất khi không có ranh giới giữa việc và nhà.",
+          "why": "Tang Môn mang chất nghiêm và nặng. Ở cung công việc, nét này cho uy khi có chuyện và lấy đi sự nhẹ nhõm thường ngày. Mệt nhất khi không có ranh giới giữa việc và nhà.",
           "tip": "Sau một việc nặng, làm một việc tay chân ngắn trước khi bước vào nhà: rửa xe, đi bộ một vòng. Đó là cái cửa ngăn hai bên.",
           "facts": [
             {
@@ -499,7 +499,7 @@
           "tone": "sang",
           "text": "Con người bạn và công việc cùng một chất: vững, có trách nhiệm, thích nền nếp. Bạn lên đều, và phải tự tạo ra thử thách nếu không muốn đứng yên.",
           "example": null,
-          "why": "Mệnh của bạn có nét quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm, còn cung này có nét điềm, biết giữ, chắc chắn và ngại liều.",
+          "why": "Mệnh của bạn có nét quyết đoán, tự lập, tính bằng kết quả và ít nói lời mềm, còn cung này có nét điềm, biết giữ, vững tay và ngại liều.",
           "tip": null,
           "facts": [
             {
@@ -578,7 +578,7 @@
           "id": "no_boc.hoa_khoa",
           "title": "Chỗ được tiếng tốt",
           "tone": "sang",
-          "text": "Hóa Khoa ở Nô Bộc: bạn có người bạn hiểu biết, quen họ làm bạn khá lên.",
+          "text": "Bạn có người bạn hiểu biết, quen họ làm bạn khá lên.",
           "example": null,
           "why": null,
           "tip": null,
@@ -659,7 +659,7 @@
           "id": "thien_di.hoa_ky",
           "title": "Chỗ dễ bận lòng",
           "tone": "toi",
-          "text": "Hóa Kỵ ở Thiên Di: ra ngoài hay gặp hiểu lầm nhỏ, lời nói bị hiểu lệch. Nói chậm lại và xác nhận bằng chữ.",
+          "text": "Ra ngoài hay gặp hiểu lầm nhỏ, lời nói bị hiểu lệch. Nói chậm lại và xác nhận bằng chữ.",
           "example": null,
           "why": null,
           "tip": null,
@@ -780,7 +780,7 @@
           "tone": "sang",
           "text": "Những rắc rối của bạn hay tan theo cách không ngờ: một bên rút lời, một thủ tục được bỏ, một hiểu lầm tự sáng ra. Kiên nhẫn đúng chỗ là một chiến lược thật với bạn.",
           "example": "Bạn soạn sẵn ba trang giải trình. Sáng ra người ta gọi bảo thôi, bên kia nhầm.",
-          "why": "Thiên Giải, Địa Giải, Giải Thần là nhóm sao tháo gỡ, làm nhẹ cả điều khó lẫn sự nặng nề quanh nó. Đừng lẫn kiên nhẫn với bỏ mặc. Việc có hạn chót thì vẫn phải làm đúng hạn.",
+          "why": "Thiên Giải là sao tháo gỡ, làm nhẹ cả điều khó lẫn sự nặng nề quanh nó. Đừng lẫn kiên nhẫn với bỏ mặc. Việc có hạn chót thì vẫn phải làm đúng hạn.",
           "tip": "Trước khi phản ứng mạnh, chờ qua một đêm. Một phần kha khá chuyện của bạn sẽ không còn cần phản ứng nữa.",
           "facts": [
             {
@@ -795,7 +795,7 @@
           "tone": "sang",
           "text": "Bạn được giúp vì từng tử tế với người khác, có khi từ rất lâu. Người giúp bạn lúc khó thường không đòi gì.",
           "example": "Cô giáo cũ gọi hỏi thăm đúng hôm bạn tệ nhất. Cô nói cô chẳng có việc gì, chỉ tự nhiên nhớ.",
-          "why": "Ân Quang, Thiên Quý là ơn nghĩa. Ở cung này chúng đưa người tốt tới gần khi bạn cần. Dày lên khi bạn giữ lời và nhớ ơn, mỏng đi khi coi đó là chuyện đương nhiên.",
+          "why": "Ân Quang là ơn nghĩa. Ở cung này nét ấy đưa người tốt tới gần khi bạn cần. Dày lên khi bạn giữ lời và nhớ ơn, mỏng đi khi coi đó là chuyện đương nhiên.",
           "tip": "Mỗi tháng cảm ơn một người đã giúp mình từ lâu. Bạn đang chăm đúng cái lưới sẽ đỡ bạn.",
           "facts": [
             {
@@ -926,7 +926,7 @@
           "tone": "sang",
           "text": "Bạn có duyên dạy dỗ: kiên nhẫn, giảng được lý do và sống làm gương. Lớp sau hiếu thuận và nghe lời phải.",
           "example": null,
-          "why": "Thiên Lương sáng: che chở, thích chỉ bảo, lấy lẽ phải và kinh nghiệm làm gốc.",
+          "why": "Thiên Lương sáng: che chở, thích chỉ bảo, coi lẽ phải và kinh nghiệm làm gốc.",
           "tip": null,
           "facts": [
             {
@@ -1074,7 +1074,7 @@
           "id": "huynh_de.triet",
           "title": "Một khúc đứt",
           "tone": "toi",
-          "text": "Triệt ở Huynh Đệ: anh chị em có quãng xa nhau, mỗi người một nơi. Nối lại dễ hơn bạn nghĩ.",
+          "text": "Anh chị em có quãng xa nhau, mỗi người một nơi. Nối lại dễ hơn bạn nghĩ.",
           "example": null,
           "why": null,
           "tip": null,

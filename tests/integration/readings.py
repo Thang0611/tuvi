@@ -182,6 +182,14 @@ def exercise_readings(
     assert {item["palace"] for item in exported["readings"]} == set(PALACES)
     assert guest.request("GET", path + "/impact", 200)["readings"] == 2
 
+    # Another prompt writes essays, also about the palace that no book covers for a customer.
+    settings(boss, prompt="luan-1")
+    phase("reading-essay")
+    essay = f"SELECT id FROM tuvi.readings WHERE profile_id='{profile}' AND palace='tat_ach'"
+    shown = guest.request("GET", f"/v1/readings/{sql(essay)}", 200)
+    assert shown["article"]["version"] == 2 and shown["sources"] == []
+    settings(boss, prompt="cung-2")
+
     # A withdrawn book is gone from the next request on, from old articles as well.
     phase("reading-revoke")
     bare = guest.request("GET", path + "/overview", 200)

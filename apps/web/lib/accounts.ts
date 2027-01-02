@@ -5,13 +5,13 @@ export type Sort="newest"|"oldest"|"name";
 
 /** What a person agrees to when an article is written. Other words need another version in
  *  src/application/profiles.py, and everybody is asked again. */
-export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung hoặc chuyên đề và các câu sách khớp với "+
-  "lá số của bạn ở đó, có thể thêm vài câu của những cung mà sách dặn phải xem cùng. Khi bạn hỏi về lá số, máy gửi thêm câu "+
+export const aiNotice="Khi bạn xin một bài luận, máy gửi cho mô hình AI tên cung hoặc chuyên đề, các sao, độ sáng và "+
+  "vị trí của chúng ở cung đó và vài cung liên quan, cùng lời giải nghĩa khớp với lá số của bạn. Khi bạn hỏi về lá số, máy gửi thêm câu "+
   "hỏi và nhiều nhất ba câu bạn hỏi trước đó cùng lời đáp. Máy che trước phần lớn ngày tháng, số dài, địa chỉ thư và "+
   "đường dẫn trong câu hỏi, nhưng có thể sót. Máy không nhận ra tên người, nên bạn đừng viết tên ai. Bài viết xong được gửi cho một mô hình AI thứ hai "+
-  "đọc lại. Tên, email, ngày giờ sinh, mã hồ sơ và các dòng dữ kiện của lá số không được gửi. Nhưng câu sách khớp vì vị trí "+
-  "sao, can hoặc chi của năm sinh, bản mệnh, Cục, giới tính hay cung an Thân, nên người có phần mềm lập lá số có thể dò ngược "+
-  "ra gần đúng ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch vụ trung gian, không phải hãng làm ra "+
+  "đọc lại. Tên, email, ngày giờ sinh và mã hồ sơ không được gửi. Nhưng vị trí các sao, và lời giải nghĩa theo can hoặc chi "+
+  "của năm sinh, bản mệnh, Cục, giới tính hay cung an Thân, nên người có phần mềm lập lá số có thể dò ngược ra gần đúng "+
+  "ngày giờ sinh của bạn. Trang này là bản thử và có thể gửi qua một dịch vụ trung gian, không phải hãng làm ra "+
   "mô hình. Bên cung cấp đứng sau dịch vụ đó có thể giữ lại nội dung, nên hãy chỉ nhập ngày sinh giả. Tắt quyền này lúc nào "+
   "cũng được, khi đó bài đã viết và phần hỏi đáp cũng ẩn đi.";
 

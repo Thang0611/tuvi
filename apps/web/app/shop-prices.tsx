@@ -29,7 +29,7 @@ function PriceList({shop}:{shop:ProductList}) {
     <ShopLinks here="/bang-gia"/>
     <TestNote/>
     {!open && <Paused/>}
-    <p className="shop-lead">Một xu là {dongText(shop.xu_vnd)}. Lập lá số và đọc tổng quan là miễn phí. Bạn chỉ trả tiền cho
+    <p className="shop-lead">Một xu là {dongText(shop.xu_vnd)}. Lập lá số và đọc Bản đồ mười hai cung là miễn phí. Bạn chỉ trả tiền cho
       bài luận và câu hỏi.</p>
 
     <section className="shop-whole" aria-labelledby="whole-title">
@@ -37,6 +37,7 @@ function PriceList({shop}:{shop:ProductList}) {
         <h2 id="whole-title">{whole.name}</h2>
         <p className="shop-price"><strong>{dongText(whole.xu*shop.xu_vnd)}</strong> mỗi phần, tức {xuText(whole.xu)}</p>
         <p>{whole.summary}</p>
+        {shop.gifts.length>0 && <p data-gifts="">Tặng kèm phần {shop.gifts.map(item=>item.name).join(", ")}, không tính tiền.</p>}
         <p>Trước khi trả, bạn thấy đúng danh sách các phần sẽ mở. Phần đã mở thì mở mãi cho lá số đó, và bài được viết khi bạn
           bấm xin. Trả bằng chuyển khoản hoặc bằng xu.</p>
         {open && <PublicLink className="primary" href={buyPath({product:"tron_la_so"})}>Chọn lá số để mở</PublicLink>}
@@ -77,7 +78,7 @@ function PriceList({shop}:{shop:ProductList}) {
 
     <section aria-labelledby="before-title">
       <h2 id="before-title">Xem trước khi mua</h2>
-      <p>Trang <PublicLink href="/mau">Lá số minh họa</PublicLink> cho thấy một lá số trông ra sao. Trang chủ có <PublicLink href="/#bai-mau">một đoạn bài luận mẫu</PublicLink>. Với ngày sinh bạn nhập, phần Tổng quan in các câu sách khớp với từng cung, không mất xu.</p>
+      <p>Trang <PublicLink href="/mau">Lá số minh họa</PublicLink> cho thấy một lá số trông ra sao. Trang chủ có <PublicLink href="/#bai-mau">một đoạn bài luận mẫu</PublicLink>. Với ngày sinh bạn nhập, Bản đồ đọc đủ mười hai cung kèm lý do, không mất xu.</p>
     </section>
 
     <section aria-labelledby="rules-title" className="shop-rules">
@@ -102,6 +103,7 @@ function PriceList({shop}:{shop:ProductList}) {
 /** The palaces stand where a chart has them, so a reader of charts finds them, and the topics under them. */
 function Contents({shop}:{shop:ProductList}) {
   const names=new Map(shop.sections.map(({id,name})=>[id,name]));
+  const gift=shop.gifts.some(({id})=>id==="tat_ach");
   const sold=palaces.filter(id=>names.has(id));
   const topics=shop.sections.filter(({id})=>!sold.some(palace=>palace===id));
   return <section aria-labelledby="contents-title">
@@ -110,19 +112,20 @@ function Contents({shop}:{shop:ProductList}) {
       <ul className="shop-board" aria-label={`${sold.length} cung`}>
         {palaces.map((id,at)=>(names.has(id) || id==="tat_ach") && <li key={id} data-section={id}
           data-never={names.has(id)?undefined:""} style={{gridArea:`p${at}`}}>
-          {names.get(id)??<>Tật Ách <span>không bán</span></>}</li>)}
+          {names.get(id)??<>Tật Ách <span>{gift?"tặng kèm":"không bán"}</span></>}</li>)}
         <li className="shop-board-middle" aria-hidden="true">{sold.length} cung</li>
       </ul>
       <div>
         {topics.length>0 && <>
           <h3>{topics.length} chuyên đề</h3>
           <ul className="shop-topics">{topics.map(({id,name})=><li key={id} data-section={id}>{name}</li>)}</ul>
-          <p>Một chuyên đề ghép câu của nhiều cung mà sách dặn phải xem cùng nhau.</p>
+          <p>Một chuyên đề đọc nhiều cung cùng lúc để trả lời một câu hỏi.</p>
         </>}
         <h3>Vì sao lá số của tôi thiếu vài phần?</h3>
-        <p>Mỗi bài phải dựa vào câu có trong sách. Phần nào sách đang dùng chưa có đủ câu khớp với lá số của bạn thì trang không
-          bán và không tính tiền phần đó.</p>
-        {!names.has("tat_ach") && <p>Cung Tật Ách không bao giờ bán, vì sách viết về cung này nói chuyện bệnh và thương tật.</p>}
+        <p>Mỗi bài phải có đủ căn cứ trên lá số của bạn. Phần nào chưa đủ thì trang không bán và không tính tiền phần đó. Cung
+          nào cũng có lời giải nghĩa miễn phí ở Bản đồ.</p>
+        {!names.has("tat_ach") && <p>Cung Tật Ách không bán riêng. {gift && "Bài luận cung này mở theo Trọn lá số. "}Bài nói về sức
+          chịu đựng và nếp sống, không nói về bệnh.</p>}
       </div>
     </div>
   </section>;

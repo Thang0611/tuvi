@@ -3,13 +3,13 @@ import {accountRequests,AccountRequestError} from "./accounts.ts";
 import {when} from "./format.ts";
 import {count,flag,id,list,maybe,shape,text} from "./guards.ts";
 import {some,words} from "./overview.ts";
-import {isGate,isPending,isSubject,isTopic,isTrade,isTurns,path,refusing,written,type BoardShop,type Gate,type PalaceId,
-  type Reading,type SubjectId,type Turns} from "./readings.ts";
+import {isArticle,isGate,isPending,isSubject,isTopic,isTrade,isTurns,path,refusing,written,type Article,type BoardShop,type Gate,
+  type PalaceId,type Reading,type SubjectId,type Turns} from "./readings.ts";
 import {isCard,type Card} from "./shop.ts";
 
 /** The subject is unknown until the machine has read the question, and stays so when the question stops before that. */
-export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"palace_name"> & {
-  question:string;palace:SubjectId|null;palace_name:string|null;
+export type Question=Omit<Reading,"sources"|"evidence"|"question"|"palace"|"palace_name"|"article"> & {
+  question:string;palace:SubjectId|null;palace_name:string|null;article:Article|null;
 };
 /** Something there are enough statements about, with questions people may start from. */
 export type Subject={id:SubjectId;name:string;questions:string[]};
@@ -24,7 +24,7 @@ export type ThreadBoard={state:Gate;simulated:boolean;consent:boolean;turns:Turn
 export const shortest=3;
 export const longest=500;
 
-const isShape=shape<Question>({...written,palace:maybe(isSubject),palace_name:maybe(words),question:words});
+const isShape=shape<Question>({...written,article:maybe(isArticle),palace:maybe(isSubject),palace_name:maybe(words),question:words});
 /** An answer names what it is about. A finished question has one, and no other. */
 const isQuestion=(value:unknown):value is Question=>isShape(value) && (value.article!==null)===(value.state==="ready") &&
   (value.palace!==null)===(value.palace_name!==null) && (value.article===null || value.palace!==null);
@@ -41,7 +41,7 @@ const refusals:Record<string,string>={
   NO_TURNS_LEFT:"Trang tạm ngừng nhận câu hỏi của bạn, vì bạn đã hết lượt của 24 giờ hoặc đã gửi rất nhiều lần. "+
     "Các câu đã hỏi vẫn đọc được.",
   CONSENT_REQUIRED:"Cần bạn đồng ý cho xử lý dữ liệu bằng AI trước.",
-  NOT_ENOUGH_EVIDENCE:"Chưa đủ câu sách về chuyện này ở lá số của bạn nên máy không trả lời. Hãy chọn chuyện khác.",
+  NOT_ENOUGH_EVIDENCE:"Chưa đủ căn cứ về chuyện này ở lá số của bạn nên máy không trả lời. Hãy chọn chuyện khác.",
   QUESTION_RUNNING:"Câu trước còn đang được trả lời. Hãy chờ xong rồi gửi câu này.",
   NOT_TOLD:"Chúng tôi không luận về bệnh tật, thai nghén, sống chết hay kiện tụng. Nếu bạn lo về sức khỏe, hãy hỏi bác sĩ. "+
     "Câu này không được lưu lại và bạn không mất lượt.",
@@ -128,7 +128,7 @@ export function hasOwnWords(board:ThreadBoard,text:string) {
 
 export const waitingText=({state,palace}:Pick<Question,"state"|"palace">)=>palace===null?"Đang đọc câu hỏi…":
   state==="queued"?"Câu hỏi đang chờ tới lượt…":
-  "AI đang viết lời đáp. Máy kiểm câu dẫn và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
+  "AI đang viết lời đáp. Máy kiểm căn cứ và từ ngữ, rồi một AI thứ hai đọc lại trước khi hiện…";
 /** The server also limits how often somebody sends, whatever comes of it, and does not say which limit it was. */
 export function questionTurns({per_day,left,next_at}:Turns) {
   if (!per_day) return "Hiện chưa mở lượt hỏi nào.";
@@ -149,7 +149,7 @@ export function closedText({state,subjects,total}:ThreadBoard) {
   const still=total?" Các câu đã hỏi vẫn đọc được.":"";
   if (state==="off") return "Phần hỏi đáp đang tạm tắt."+still;
   if (state==="budget") return "Đã chạm mức chi cho AI của tháng này nên tạm ngừng nhận câu hỏi."+still;
-  return subjects.length?null:"Chưa phần nào có đủ câu sách để trả lời câu hỏi."+still;
+  return subjects.length?null:"Chưa phần nào có đủ căn cứ để trả lời câu hỏi."+still;
 }
 /** Whether a question was refused, cannot be sent, or ended because a machine failed. Nobody has read it then, and
  *  whoever wrote it may need people more than an answer. */

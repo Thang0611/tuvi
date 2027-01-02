@@ -31,7 +31,8 @@ _STATE = """
     CASE WHEN o.state='waiting' AND o.expires_at<clock_timestamp() THEN 'expired' ELSE o.state END
 """
 # A section is open when it was bought, or when its article was there before anything was sold. One
-# that was given back or refunded is closed, and so is its article.
+# that was given back or refunded is closed, and so is its article. Tật Ách is never sold: it comes
+# along with a chart that was bought whole.
 _OPEN = """
     SELECT g.section FROM tuvi.grants g
     WHERE g.profile_id=:profile AND g.section IS NOT NULL AND g.returned_at IS NULL
@@ -39,6 +40,10 @@ _OPEN = """
     SELECT r.palace FROM tuvi.readings r
     WHERE r.profile_id=:profile AND r.thread_id IS NULL AND r.state='ready' AND NOT EXISTS (
         SELECT FROM tuvi.grants g WHERE g.profile_id=:profile AND g.section=r.palace)
+    UNION
+    SELECT 'tat_ach' FROM tuvi.grants g JOIN tuvi.orders o ON o.id=g.order_id
+    WHERE g.profile_id=:profile AND g.section IS NOT NULL AND g.returned_at IS NULL
+        AND o.product='tron_la_so'
 """
 _TRANSFER = """
     SELECT t.*, o.code AS order_code, tuvi.profile_decrypt(

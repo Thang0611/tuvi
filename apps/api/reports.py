@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 
-from apps.api import overview
 from apps.api.profiles import PROFILES, Owner, ProfileRoute, chart_of, json_body, object_id
 from apps.api.readings import consent, counted, evidence
 from apps.api.settings import Settings
@@ -21,6 +20,7 @@ from src.adapters.reports import Reports
 from src.adapters.sepay import VIETNAM
 from src.adapters.shop import Shop
 from src.adapters.writers import available
+from src.application.chart_map import chart_map
 from src.application.profiles import invalid
 from src.application.reading import LOCK, ReadingError, reading_key
 from src.application.report import (
@@ -34,7 +34,7 @@ from src.application.report import (
     year_asked,
 )
 from src.application.report_bat_tu import four_pillars
-from src.application.report_templates import TEMPLATES, input_schema
+from src.application.report_templates import OFFERED, TEMPLATES, input_schema
 from src.application.shop import shop_key
 from src.domain.lunar import MAX_YEAR, MIN_YEAR
 from src.domain.periods import for_year
@@ -129,7 +129,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
         data = await json_body(request, {"profile_id", "year"}, ("template",))
         profile, year = object_id(data["profile_id"]), year_asked(data["year"])
         template = data.get("template", TEMPLATE)
-        if year is None or not isinstance(template, str) or template not in TEMPLATES:
+        if year is None or not isinstance(template, str) or template not in OFFERED:
             raise invalid()
         async with store(request, SECONDS) as profiles:
             values, db = await profiles.read(profile), profiles.session
@@ -153,14 +153,17 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
             # Before anything is asked of the AI: a birth too rough for its pillars is refused.
             systems = TEMPLATES[template].systems
             bat_tu = four_pillars(chart["birth"]["input"], year) if "bat_tu" in systems else None
+            served = await shelf.serving(db)
             whole = content(
                 values.values,
                 period,
-                await overview.compose(request.app.state.health.db, shelf, chart),
+                # The words of the books are not printed, so they are not kept either.
+                {"knowledge_version": served and served.version, "sources": [], "sections": []},
                 sections,
                 datetime.now(VIETNAM).date(),
                 template,
                 bat_tu,
+                chart_map(chart),
             )
             if not whole.articles():
                 raise ReadingError(409, "NOT_ENOUGH_EVIDENCE")
@@ -258,7 +261,7 @@ def router(settings: Settings, profile_key: str, shelf: Shelf) -> APIRouter:
                         "conditions": one.conditions,
                         "input": input_schema(one),
                     }
-                    for one in TEMPLATES.values()
+                    for one in map(TEMPLATES.__getitem__, OFFERED)
                 ]
             }
         )

@@ -250,11 +250,16 @@ def _groups(facts: Facts, palace: Palace) -> Iterator[Point]:
 
 
 def _group(here: str, palace: Palace, key: str, seated: list[str]) -> Point | None:
-    seats = tuple(_seat(palace, star) for star in seated)
-    bright = "sang" if any(_tone(palace, star) == "sang" for star in seated) else "toi"
-    return _deep(here, key, bright, "group", seats) or _deep(
-        here, key, "toi" if bright == "sang" else "sang", "group", seats
-    )
+    """A text is written for one light, or for both when there is only one of it. It names the stars
+    that are really there, and of two with a different light the brighter."""
+    told = _book(here).get(key, {})
+    bright = [star for star in seated if _tone(palace, star) == "sang"]
+    if len(told) == 2:
+        seated = bright or seated
+    tone = "sang" if bright and "sang" in told or "toi" not in told else "toi"
+    point = _deep(here, key, tone, "group", tuple(_seat(palace, star) for star in seated))
+    names = " và ".join(filter(None, (", ".join(seated[:-1]), seated[-1])))
+    return point and replace(point, why=point.why.replace("{sao}", names))
 
 
 def _reaching(facts: Facts, palace: Palace, told: set[str]) -> Iterator[Point]:

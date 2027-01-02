@@ -1,17 +1,17 @@
 {
   "templates": [
     {
-      "id": "bao-cao-1",
-      "version": 1,
+      "id": "bao-cao-2",
+      "version": 2,
       "name": "Trọn lá số",
-      "summary": "Báo cáo Tử Vi của một lá số: bảng lá số, câu sách, bài luận và dữ kiện năm xem.",
+      "summary": "Báo cáo Tử Vi của một lá số: bảng lá số, lời giải nghĩa cả mười hai cung, các bài luận bạn đã có và dữ kiện năm xem.",
       "contents": [
         "Lá số",
-        "Tổng quan",
-        "Bài luận từng cung và chuyên đề",
-        "Phần không có bài luận",
+        "Điều nổi bật",
+        "Mười hai cung",
+        "Các chuyên đề",
         "Năm xem",
-        "Giới hạn và nguồn"
+        "Giới hạn và phiên bản"
       ],
       "charts": 1,
       "systems": [
@@ -36,26 +36,26 @@
             "maximum": 2100
           },
           "template": {
-            "const": "bao-cao-1"
+            "const": "bao-cao-2"
           }
         }
       }
     },
     {
-      "id": "song-he-1",
-      "version": 1,
+      "id": "song-he-2",
+      "version": 2,
       "name": "Tử Vi và Bát Tự",
       "summary": "Như báo cáo trọn lá số, thêm bốn trụ, đại vận Bát Tự và phần đặt hai hệ cạnh nhau. Phần Bát Tự chỉ có dữ kiện do máy tính, không có lời luận.",
       "contents": [
         "Lá số",
-        "Tổng quan",
-        "Bài luận từng cung và chuyên đề",
-        "Phần không có bài luận",
+        "Điều nổi bật",
+        "Mười hai cung",
+        "Các chuyên đề",
         "Năm xem",
         "Bát Tự: bốn trụ",
         "Bát Tự: đại vận và năm xem",
         "Điểm chung và khác biệt",
-        "Giới hạn và nguồn"
+        "Giới hạn và phiên bản"
       ],
       "charts": 1,
       "systems": [
@@ -81,7 +81,7 @@
             "maximum": 2100
           },
           "template": {
-            "const": "song-he-1"
+            "const": "song-he-2"
           }
         }
       }

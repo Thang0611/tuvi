@@ -79,7 +79,7 @@ test("FR-29 names a refusal, so the page can offer a way on",async()=>{
     return assert.fail("must refuse");
   };
   for (const [status,code,told] of [[503,"AI_OFF",/tạm tắt.*không mất lượt/],[503,"AI_BUDGET_REACHED",/mức chi.*không mất lượt/],
-    [429,"NO_TURNS_LEFT",/hết lượt.*hoặc/],[403,"CONSENT_REQUIRED",/đồng ý/],[409,"NOT_ENOUGH_EVIDENCE",/câu sách.*chuyện khác/],
+    [429,"NO_TURNS_LEFT",/hết lượt.*hoặc/],[403,"CONSENT_REQUIRED",/đồng ý/],[409,"NOT_ENOUGH_EVIDENCE",/căn cứ.*chuyện khác/],
     [409,"QUESTION_RUNNING",/chờ xong/],[422,"NOT_TOLD",/bác sĩ.*không mất lượt/],
     [422,"INVALID_QUESTION",/3 đến 500/],[404,"NOT_FOUND",/mở cuộc mới/]] as const)
     assert.match(await failure(status,code),told);
@@ -168,7 +168,7 @@ test("FR-29 says why nothing can be asked, and speaks of old questions only wher
   assert.match(closedText({...desk,state:"off"})!,/tạm tắt\. Các câu đã hỏi vẫn đọc được/);
   assert.equal(closedText({...desk,state:"off",total:0}),"Phần hỏi đáp đang tạm tắt.");
   assert.match(closedText({...desk,state:"budget"})!,/mức chi/);
-  assert.match(closedText({...desk,subjects:[]})!,/câu sách/);
+  assert.match(closedText({...desk,subjects:[]})!,/căn cứ/);
 });
 
 test("FR-60 counts the questions that were bought and says when there are none",async()=>{

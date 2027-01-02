@@ -8,7 +8,7 @@
       "id": "tron_la_so",
       "version": 1,
       "name": "Trọn lá số",
-      "summary": "Mở mọi phần có đủ câu sách của một lá số, tính tiền theo số phần mở được. Mỗi phần kèm 2 câu hỏi.",
+      "summary": "Mở mọi phần đọc được của một lá số, tính tiền theo số phần mở được. Mỗi phần kèm 2 câu hỏi.",
       "xu": 9,
       "per_section": true,
       "questions": 2,
@@ -168,6 +168,12 @@
     {
       "id": "quan_ly_tien",
       "name": "Quản lý tiền"
+    }
+  ],
+  "gifts": [
+    {
+      "id": "tat_ach",
+      "name": "Tật Ách"
     }
   ]
 }

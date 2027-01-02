@@ -42,13 +42,12 @@ from src.application.rereading import (
     ENOUGH,
     LEAST_LEFT,
     READ_TOKENS,
-    READER,
-    READER_PROMPT,
-    VERDICTS,
     answer_to,
     cleared,
     faults,
+    parts_of,
     questions,
+    reader_of,
     stamped,
     waiting,
     without,
@@ -284,11 +283,11 @@ def _reread(
 ) -> tuple[Job, tuple[Problem, ...]]:
     """What a second model finds wrong with an article that passed the check, doubts and all."""
     lease = job.id, job.lease
-    asked = questions(article, job.pack, doubts)
+    asked, told = questions(article, job.pack, doubts), reader_of(job.pack)
 
     def found(review: str | None) -> tuple[Problem, ...] | None:
-        answer = answer_to(review, asked)
-        return None if answer is None else faults(answer, len(article["claims"]), doubts)
+        answer = answer_to(review, asked, told.name)
+        return None if answer is None else faults(answer, parts_of(article), doubts, told.faults)
 
     # An answer to other questions, left by another build, judges nothing here. Ask again.
     wrong = found(job.review)
@@ -300,15 +299,15 @@ def _reread(
             _note(hand, lease, waiting(doubts))
 
         def kept(answer: str) -> str | None:
-            review = stamped(answer, asked)
+            review = stamped(answer, asked, told.name)
             return review if found(review) is not None else None
 
         reply = _ask(
             hand,
             job,
             model,
-            Call(READER_PROMPT, asked, READ_TOKENS, job.timeout, VERDICTS),
-            (READER, "reread"),
+            Call(told.prompt, asked, READ_TOKENS, job.timeout, told.shape),
+            (told.name, "reread"),
             """
             UPDATE tuvi.readings SET state='validating',
                 encrypted_review=tuvi.profile_encrypt(%(text)s,%(key)s)
@@ -326,7 +325,7 @@ def _reread(
             raise _Stop(_later(hand, lease, job.attempt, why))
         job = replace(job, review=reply.text)
         wrong = found(job.review)
-    answer = answer_to(job.review, asked)
+    answer = answer_to(job.review, asked, told.name)
     assert answer is not None and wrong is not None  # kept() let no other answer through.
     if passed := cleared(answer, doubts):
         _note(hand, lease, passed)

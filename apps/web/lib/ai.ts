@@ -2,7 +2,7 @@
 import {accountRequests} from "./accounts.ts";
 import {refuse} from "./admin.ts";
 import {count,flag,list,maybe,real,shape,text,type Guard} from "./guards.ts";
-import {hasGround,isArticle,isEvidence,isGate,summary,type Article,type Evidence,type Gate,type ReadingSummary,
+import {hasGround,isEvidence,isGate,isWriting,summary,type Article,type Essay,type Evidence,type Gate,type ReadingSummary,
   type SubjectId} from "./readings.ts";
 
 /** enabled and daily_turns are for articles, chat_enabled and daily_questions for questions. */
@@ -14,7 +14,7 @@ export type AiModel={id:string;name:string;simulated:boolean;input_cents:number;
 export type AiProblem={code:string;at:string;detail:string};
 export type AiTrial=ReadingSummary & {sample:number;palace_name:string;model:string;reader:string|null;
   prompt:string;calls:number;input_tokens:number;output_tokens:number;cost_micro:number;milliseconds:number;problems:AiProblem[];draft:string|null;
-  evidence:Evidence;article:Article|null};
+  evidence:Evidence;article:Article|Essay|null};
 type Tally={code:string;count:number};
 export type AiWeek={ready:number;repaired:number;needs_review:number;canceled:number;median_seconds:number|null;
   reasons:Tally[];problems:Tally[]};
@@ -29,7 +29,7 @@ const tallies=list(shape<Tally>({code:text,count}));
 const isTrial:Guard<AiTrial>=(value):value is AiTrial=>shape<AiTrial>({...summary,sample:count,palace_name:text,
   model:text,reader:maybe(text),prompt:text,calls:count,input_tokens:count,output_tokens:count,cost_micro:count,milliseconds:count,
   problems:list(shape<AiProblem>({code:text,at:text,detail:text})),draft:maybe(text),evidence:isEvidence,
-  article:maybe(isArticle)})(value) && hasGround(value);
+  article:maybe(isWriting)})(value) && hasGround(value);
 const isWeek=shape<AiWeek>({ready:count,repaired:count,needs_review:count,canceled:count,median_seconds:maybe(real),
   reasons:tallies,problems:tallies});
 const isBoard=shape<AiBoard>({
@@ -90,6 +90,17 @@ export const problemNames:Record<string,string>={
   opposite:"Nói ngược ý câu sách",
   reread_opposite:"AI đọc lại thấy ngược ý sách",
   reread_added:"AI đọc lại thấy thêm điều sách không nói",
+  unknown_point:"Dẫn mã luận điểm không có thật",
+  missing_point:"Bỏ sót luận điểm chính",
+  ungrounded:"Có phần không nêu lý do từ lá số",
+  foreign_name:"Nhắc sao hoặc cung ngoài gói",
+  misread:"Nói sai độ sáng hoặc vị trí của sao",
+  cites:"Nhắc tới sách hoặc nguồn",
+  copied:"Chép nguyên câu ghi chép",
+  essay_opposite:"AI đọc lại thấy ngược luận điểm",
+  essay_added:"AI đọc lại thấy thêm điều không có căn cứ",
+  essay_fact:"AI đọc lại thấy sai dữ kiện lá số",
+  essay_vague:"AI đọc lại thấy lời chung chung",
 };
 // A doubt is no fault: code only suspected a word, and the second reader decides. Each code comes in both forms.
 const doubted=["time","absolute","health","money","heavy","opposite"];

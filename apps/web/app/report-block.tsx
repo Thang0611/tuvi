@@ -73,10 +73,10 @@ function Make({board,busy,error,make}:{board:ReportBoard;busy:boolean;error:stri
   const outlook=outlookOf(board);
   const missing=toWrite(board).length;
   return <>
-    <p>Một tệp để lưu lại hoặc in ra, gồm lá số, phần đọc tổng quan, các bài luận của bạn và câu sách kèm số trang. Báo cáo
+    <p>Một tệp để lưu lại hoặc in ra, gồm lá số, lời giải nghĩa đủ mười hai cung và các bài luận của bạn. Báo cáo
       đi kèm những gì bạn đã mua, không tốn thêm tiền.</p>
     <ContentGroups groups={contentGroups(sections)}/>
-    {outlook==="nothing" && <p data-report-closed="nothing">Chưa phần nào đang mở có đủ câu sách để viết bài, nên chưa làm được báo cáo.</p>}
+    {outlook==="nothing" && <p data-report-closed="nothing">Chưa phần nào đang mở có đủ căn cứ để viết bài, nên chưa làm được báo cáo.</p>}
     {(outlook==="off" || outlook==="budget") && <p className="overview-note" data-report-closed={outlook}>Lúc này chưa làm được báo
       cáo: còn {missing} phần chưa có bài, mà {outlook==="off"?"phần viết bài đang tạm tắt":"trang đã chạm mức chi cho AI của tháng này"}.
       Phần đã mở vẫn giữ nguyên.</p>}

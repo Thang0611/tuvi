@@ -15,7 +15,7 @@ export function Shelf({board,profile}:{board:ReadingBoard;profile:string}) {
   const view=shelf(board);
   const {data}=useLoaded(loadShop,nobody);
   if (!view) return null;
-  const {open,locked,missing}=view;
+  const {open,locked,missing,gift}=view;
   const shop=data?.shop;
   const whole=shop && productOf(shop,"tron_la_so");
   const part=shop && productOf(shop,"mot_phan");
@@ -24,7 +24,7 @@ export function Shelf({board,profile}:{board:ReadingBoard;profile:string}) {
   const buying=board.shop?.mode==="open" && board.state==="on";
   return <section className="shop-shelf" aria-labelledby="shelf-title" data-shelf={count}>
     <h3 id="shelf-title" tabIndex={-1}>{count?"Phần chưa mở":"Mọi phần đã mở"}</h3>
-    {!count && <p>{open.length?"Bạn đã mở mọi phần có đủ câu sách của lá số này.":"Chưa phần nào của lá số này có đủ câu sách để mở."}</p>}
+    {!count && <p>{open.length?"Bạn đã mở mọi phần đọc được của lá số này.":"Chưa phần nào của lá số này có đủ căn cứ để mở."}</p>}
     {count>0 && <>
       <TestNote/>
       {board.shop?.mode==="paused"?<Paused/>:!buying && <p className="shop-paused">Phần viết bài đang tạm ngừng nên trang chưa
@@ -44,7 +44,8 @@ export function Shelf({board,profile}:{board:ReadingBoard;profile:string}) {
           aria-label={`Mở lẻ ${subjectText(item.id,item.name)}${part?`, ${dongText(part.xu*1000)}`:""}`}>Mở lẻ</PublicLink>}
       </li>)}</ul>
     </>}
-    {missing.length>0 && <p className="overview-small">Không bán vì chưa đủ câu sách, hoặc vì sách viết về bệnh:{" "}
-      {missing.map(item=>item.name).join(", ")}.</p>}
+    {gift && <p className="overview-small" data-shelf-gift="">Cung {gift.name} không bán riêng, mở theo Trọn lá số.</p>}
+    {missing.length>0 && <p className="overview-small">Không bán vì chưa đủ căn cứ: {missing.map(item=>item.name).join(", ")}.
+      Các cung này vẫn có lời giải nghĩa ở Bản đồ.</p>}
   </section>;
 }

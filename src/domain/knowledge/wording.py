@@ -10,14 +10,14 @@ sees a claim that drifts away from its quotation in other words.
 """
 
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache, partial
 from typing import NamedTuple
 
 from src.domain import tuvi_rules as rules
 from src.domain.knowledge.facts import slug
-from src.domain.knowledge.mentions import find, plain
+from src.domain.knowledge.mentions import Mention, find, plain
 from src.domain.knowledge.tone import HEAVY, bare
 
 
@@ -1094,6 +1094,105 @@ def _lived(told: str, text: str, match: re.Match[str]) -> bool:
     if word.lower() == "hưu":
         return any(_words(item).search(told) for item in (_RETIRED, _unmarked(_RETIRED)))
     return _wrote(told, word)
+
+
+# --- An essay, which tells the chart itself
+
+# How long something takes in a scene of every day, and when it is. What is still to come is not here.
+_SPELL = _words(
+    f"(?:(?:{_SOME}|mỗi|từng|cả|trong|sau|trước|suốt|đầu|cuối|giữa|hằng|hàng|những|các|nhiều|đến|từ) )*"
+    "(?:giây|phút|giờ|tiếng|ngày|buổi|hôm|đêm|tuần|tháng)(?: (?:sau|trước|đầu|cuối|một|hai))*"
+)
+# A longer one may be a scene or a forecast. Whoever reads the essay again decides.
+_YEARS = _words(
+    f"(?:(?:{_SOME}|mỗi|từng|cả|trong|sau|suốt|những|các|nhiều) )*năm(?: (?:sau|trước|đầu|cuối))?"
+)
+_WILL = _words("sẽ")
+# It happens only if something else does, or somebody asks for it.
+_IF_SO = _words("nếu|khi|lúc|hễ|càng|cứ|để|thì|thường|dễ|có thể|đôi khi|có lúc|mỗi lần|ai|gì|nào")
+_CITES = _words(
+    "(?:theo|trong|các|những|nhiều|mấy|cuốn|quyển) (?:cuốn |quyển )?sách(?: (?:tử vi|xưa|cổ|cũ|tướng|số))?"
+    r"(?= (?:viết|nói|cho|ghi|dạy|chép|bảo|dặn|gọi|xem|luận|thì|này|đều)(?!\w)|[,.;:])|"
+    "sách (?:tử vi|xưa|cổ|số|viết|nói|cho (?:rằng|là|biết)|ghi|dạy|chép|bảo|dặn|gọi|luận)|theo sách|"
+    "cổ thư|câu phú|(?:lời|bài) phú|phú (?:rằng|viết|nói|đoán|có câu)|tác giả|trang (?:sách|số)|"
+    "(?:người xưa|cổ nhân|tiền nhân|các cụ|ông bà(?: ta)?|dân gian) (?:viết|nói|dạy|cho|bảo|gọi|có câu|dặn)|"
+    "theo (?:kinh nghiệm|các thầy|thầy|chuyên gia|giới nghiên cứu|trường phái|phái)|"
+    "(?:chuyên gia|nhà nghiên cứu|thầy tử vi)|(?:với )?tư cách (?:là )?(?:người|thầy|một)"
+)
+_BRIGHTLY = (
+    "sáng(?! (?:tạo|suốt|kiến|lập|dạ|ý|láng|trưa|sớm|mai|nay|hôm|chủ))|miếu|vượng|đắc(?: địa)?"
+)
+_LIGHT = (
+    ("toi", _words(rf"(?:kém|thiếu|không|chưa|ít|bớt|chẳng)(?: \w+)? (?:{_BRIGHTLY})|mờ|tối|hãm")),
+    ("sang", _words(_BRIGHTLY)),
+)
+_SEATED = _words("ở|tại|tọa|đóng|nằm|ngồi|đứng|thủ|cư")
+_FROM_AFAR = _words("chiếu|sang|về|từ|hợp|xung|đối|không")
+
+
+class Seat(NamedTuple):
+    """Where a star stands. light: sang, toi or empty when the chart does not say."""
+
+    palace: str
+    light: str
+
+
+def unfit(text: str, names: Collection[str], seats: Mapping[str, Seat]) -> Iterable[Found]:
+    """What an essay may not say. text went through plain().
+
+    It tells its reader which star a judgment comes from, so names and light are allowed, as long as
+    the chart has them. names: as in Mention, all that the essay was given. seats: by full name."""
+    text = _JAPAN.sub(_blank, text)
+    words, mentions = text, find(text)
+    for at, mention in enumerate(mentions):
+        start, end = mention.start, mention.end
+        words = words[:start] + "_" * (end - start) + words[end:]
+        if not mention.names & set(names):
+            yield Found("foreign_name", text[start:end])
+            continue
+        known = [seats[name] for name in mention.names if name in seats]
+        if len(known) == 1:
+            after = mentions[at + 1] if at + 1 < len(mentions) else None
+            if wrong := _misread(text, end, known[0], after):
+                yield Found("misread", text[start:wrong])
+    for match in _CITES.finditer(text):
+        yield Found("cites", match[0])
+    for match in _TIME.search(words):
+        said = match[0]
+        if _SPELL.fullmatch(said) or said.lower() == "năm" and _counts(text, match.end()):
+            continue
+        doubt = any(one.fullmatch(said) for one in (_YEARS, _NEXT_DAYS, _STAGE))
+        yield _found("time", text, match, doubt)
+    for match in _SURE.search(words):
+        will = _WILL.fullmatch(match[0])
+        if will and _IF_SO.search(_half(text, match.start())) or _denied(text, match.start()):
+            continue
+        yield _found("absolute", text, match, will is not None)
+    # A name may hold a word of these lists: "Văn Xương" is no bone.
+    yield from _advice(words, closing=False, advice=True)
+    yield from _grave(words, (), closing=False, advice=True)
+
+
+def _counts(text: str, at: int) -> bool:
+    """Whether "năm" is the number five: a thing follows that can be counted."""
+    after = re.match(r" (\w+)", text[at:])
+    return after is not None and not re.fullmatch(f"{_NEXT}|sinh|{_NUMBER}", after[1])
+
+
+def _misread(text: str, at: int, seat: Seat, after: Mention | None) -> int | None:
+    """Where the words end that give a star another light or another palace than it has."""
+    gap = re.split(r"[,.;:!?]|(?<!\w)(?:và|còn|nhưng|mà|nên|cùng|với)(?!\w)", text[at:])[0]
+    near = gap[: after.start - at] if after else gap
+    near = " ".join(near.split(" ")[:5])
+    for light, pattern in _LIGHT:
+        if match := pattern.search(near):
+            return at + match.end() if seat.light and light != seat.light else None
+    if after and at + len(gap) >= after.start and len(gap[: after.start - at].split()) <= 4:
+        between = text[at : after.start]
+        places = {name for name in after.names if name.startswith("cung ")}
+        if places == after.names and _SEATED.search(between) and not _FROM_AFAR.search(between):
+            return None if f"cung {seat.palace}" in places else after.end
+    return None
 
 
 def holds(quote: str, words: str) -> bool:

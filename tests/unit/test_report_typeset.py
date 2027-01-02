@@ -19,7 +19,8 @@ import typst
 
 from src.adapters import typeset as adapter
 from src.adapters.typeset import CONTENTS, END, MOST_BYTES, Unfit, checked, typeset
-from src.application.report import TEMPLATE, Content
+from src.application.report import FIRST as TEMPLATE
+from src.application.report import Content
 from src.application.report_pages import Pages, Written, pages
 from src.application.shop import SECTIONS
 from src.domain.rule_samples import GENERATED

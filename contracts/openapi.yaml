@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Tử Vi AI · S10, tổng quan, kho tri thức, bài luận, phiếu phản ánh, mua hàng và báo cáo
-  version: 1.24.0
+  version: 1.25.0
 paths:
   /health/live:
     get:
@@ -2070,6 +2070,7 @@ paths:
                 $ref: '#/components/schemas/Reading'
               examples:
                 reading: {externalValue: examples/reading.json}
+                essay: {externalValue: examples/essay.json}
         '401':
           $ref: '#/components/responses/AccountError401'
         '402':
@@ -2746,8 +2747,8 @@ paths:
         một nội dung thì nhận đúng báo cáo đang có, kèm mã 200. Báo cáo cũ của cùng năm và cùng mẫu chưa xong thì
         bị thay. Lỗi riêng: PAYMENT_REQUIRED là lá số còn phần chưa mở, CONSENT_REQUIRED,
         YEAR_OUT_OF_RANGE, AI_OFF, AI_BUDGET_REACHED, NO_TURNS_LEFT, NOT_ENOUGH_EVIDENCE,
-        TOO_MANY_REPORTS. Mẫu song-he-1 cần cùng quyền, thêm TERM_BOUNDARY (giờ sinh chưa đủ chính xác
-        ở ranh tiết khí) và BAT_TU_UNSUPPORTED (ngày sinh trước 02/1900). Khi đó mẫu bao-cao-1 vẫn
+        TOO_MANY_REPORTS. Mẫu song-he-2 cần cùng quyền, thêm TERM_BOUNDARY (giờ sinh chưa đủ chính xác
+        ở ranh tiết khí) và BAT_TU_UNSUPPORTED (ngày sinh trước 02/1900). Khi đó mẫu bao-cao-2 vẫn
         dùng được. Đổi mẫu hoặc năm xem là một báo cáo khác. Mẫu không có trong sổ thì 422.
       security:
       - accountSession: []
@@ -5517,8 +5518,8 @@ components:
               id:
                 type: string
                 enum:
-                - bao-cao-1
-                - song-he-1
+                - bao-cao-2
+                - song-he-2
               version:
                 type: integer
                 minimum: 1
@@ -5556,9 +5557,13 @@ components:
                 - additionalProperties
                 - properties
     ReportTemplateId:
-      description: bao-cao-1 là trọn lá số, song-he-1 là Tử Vi và Bát Tự.
+      description: >-
+        bao-cao-2 là trọn lá số, song-he-2 là Tử Vi và Bát Tự. Hai mã đuôi 1 là mẫu trước, chỉ còn ở báo cáo đã
+        làm, không xin mới được.
       type: string
       enum:
+      - bao-cao-2
+      - song-he-2
       - bao-cao-1
       - song-he-1
     CircleRequest:
@@ -7893,9 +7898,16 @@ components:
           maxItems: 12
           items:
             type: object
-            required: [id, name, statements, own, enough]
+            required: [id, name, statements, own, enough, coverage]
             additionalProperties: false
             properties:
+              coverage:
+                description: >-
+                  Căn cứ của bài luận bản 2 ở cung này, cùng nghĩa với coverage của bản đồ. Null khi cung này chưa
+                  viết theo bản 2, hoặc mẫu lệnh đang chọn là mẫu cũ.
+                oneOf:
+                - $ref: '#/components/schemas/EssayCoverage'
+                - type: 'null'
               id:
                 $ref: '#/components/schemas/ReadingPalace'
               name:
@@ -7962,14 +7974,88 @@ components:
       minItems: 1
       items:
         type: string
-    ReadingArticle:
+    EssayCoverage:
       description: >-
-        Lời của mô hình, đã qua bước kiểm của phần mềm và một mô hình khác đọc lại. Ba phần đầu của
-        một ý tách rời để người đọc biết đâu là lời sách, đâu là suy luận.
+        ready là mọi luận điểm chính có căn cứ riêng cho cung. partial là dữ kiện đủ nhưng một phần lời giải
+        nghĩa dựa trên tính chung của sao.
+      type: string
+      enum: [ready, partial]
+    EssayText:
+      type: string
+      minLength: 1
+    ReadingEssay:
+      description: >-
+        Bài luận bản 2, do mô hình viết từ các luận điểm mà lá số đáp ứng, đã qua bước kiểm của phần mềm và
+        một mô hình khác đọc lại. Bài là văn xuôi liền mạch. Lý do và dữ kiện đi riêng từng phần để trang đặt
+        trong mục mở rộng. Không có tên sách hay câu trích.
       type: object
-      required: [claims, summary, limitations, next_question, withdrawn]
+      required: [version, summary, sections, follow_ups, coverage, limits, points_version, withdrawn]
       additionalProperties: false
       properties:
+        version:
+          const: 2
+        summary:
+          description: Nhận định trung tâm của bài.
+          type: string
+          minLength: 1
+        sections:
+          type: array
+          maxItems: 7
+          items:
+            type: object
+            required: [title, paragraphs, why, facts]
+            additionalProperties: false
+            properties:
+              title:
+                $ref: '#/components/schemas/EssayText'
+              paragraphs:
+                type: array
+                minItems: 1
+                maxItems: 4
+                items:
+                  $ref: '#/components/schemas/EssayText'
+              why:
+                description: Lý do của các luận điểm mà phần này dùng. Lời của bộ luận điểm, không phải của mô hình.
+                type: array
+                items:
+                  type: object
+                  required: [title, text]
+                  additionalProperties: false
+                  properties:
+                    title:
+                      $ref: '#/components/schemas/EssayText'
+                    text:
+                      $ref: '#/components/schemas/EssayText'
+              facts:
+                $ref: '#/components/schemas/ReadingGrounds'
+        follow_ups:
+          description: Câu hỏi người đọc có thể muốn hỏi tiếp về chính họ.
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/EssayText'
+        coverage:
+          $ref: '#/components/schemas/EssayCoverage'
+        limits:
+          description: Điều người đọc cần biết về mức căn cứ. Null khi không có gì phải nói.
+          type: [string, 'null']
+        points_version:
+          description: Phiên bản bộ luận điểm.
+          type: string
+        withdrawn:
+          description: Số phần bị ẩn vì căn cứ của chúng đã bị thu hồi.
+          type: integer
+          minimum: 0
+    ReadingArticle:
+      description: >-
+        Bài luận bản 1, và lời đáp của mọi câu hỏi. Lời của mô hình, đã qua bước kiểm của phần mềm và một mô
+        hình khác đọc lại.
+      type: object
+      required: [version, claims, summary, limitations, next_question, withdrawn]
+      additionalProperties: false
+      properties:
+        version:
+          const: 1
         claims:
           type: array
           items:
@@ -8139,6 +8225,7 @@ components:
           description: Null khi bài chưa xong hoặc không qua bước kiểm. Khi đó chỉ có căn cứ.
           oneOf:
           - $ref: '#/components/schemas/ReadingArticle'
+          - $ref: '#/components/schemas/ReadingEssay'
           - type: 'null'
     Thread:
       type: object
@@ -8501,6 +8588,7 @@ components:
         article:
           oneOf:
           - $ref: '#/components/schemas/ReadingArticle'
+          - $ref: '#/components/schemas/ReadingEssay'
           - type: 'null'
     AiBoard:
       type: object
@@ -9388,7 +9476,7 @@ components:
           minimum: 1
     ProductId:
       description: >-
-        tron_la_so mở mọi phần có đủ câu sách của một lá số. mot_phan mở một cung hoặc một chuyên
+        tron_la_so mở mọi phần có đủ căn cứ của một lá số. mot_phan mở một cung hoặc một chuyên
         đề. cau_hoi là gói câu hỏi dùng cho mọi hồ sơ. the_30_ngay là thẻ hỏi mỗi ngày của một hồ sơ,
         mỗi hồ sơ chỉ có một thẻ còn hạn. nap_* là nạp xu.
       type: string
@@ -9438,7 +9526,7 @@ components:
           format: date-time
     ProductList:
       type: object
-      required: [mode, test, xu_vnd, typical_sections, products, sections]
+      required: [mode, test, xu_vnd, typical_sections, products, sections, gifts]
       additionalProperties: false
       properties:
         mode:
@@ -9458,9 +9546,17 @@ components:
           items:
             $ref: '#/components/schemas/Product'
         sections:
-          description: Mục lục. Lá số nào cũng chỉ mở được những phần có đủ câu sách.
+          description: Mục lục. Lá số nào cũng chỉ mở được những phần có đủ căn cứ.
           type: array
           maxItems: 15
+          items:
+            $ref: '#/components/schemas/ShopSection'
+        gifts:
+          description: >-
+            Phần không bán riêng, mở theo Trọn lá số mà không tính tiền. Trống khi chưa viết được bài cho phần nào
+            như vậy.
+          type: array
+          maxItems: 1
           items:
             $ref: '#/components/schemas/ShopSection'
     ShopSection:
@@ -9677,7 +9773,7 @@ components:
           minimum: 1900
           maximum: 2100
         template:
-          description: Bỏ trống là bao-cao-1.
+          description: Bỏ trống là bao-cao-2. Không nhận hai mã đuôi 1.
           $ref: '#/components/schemas/ReportTemplateId'
     ReportContents:
       description: >-

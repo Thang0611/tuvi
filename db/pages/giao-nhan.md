@@ -21,5 +21,5 @@ Dùng được trên điện thoại, máy tính bảng và máy tính có trìn
 
 - Cần Internet và trình duyệt bật JavaScript.
 - Không biết giờ sinh thì một số phần không lập được, và phần đó không bán.
-- Phần nào không đủ căn cứ trong sách thì không bán. Trang không luận về bệnh tật.
-- Bài luận do AI viết dựa trên sách, có thể có chỗ chưa đúng. Hãy báo lại để được xem xét.
+- Phần nào chưa đủ căn cứ trên lá số thì không bán. Trang không luận về bệnh tật.
+- Bài luận do AI viết từ dữ kiện lá số của bạn, có thể có chỗ chưa đúng. Hãy báo lại để được xem xét.

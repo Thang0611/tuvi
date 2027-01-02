@@ -8,10 +8,12 @@ from typing import Any
 import pytest
 
 from src.adapters.typeset import typeset
-from src.application.report import TEMPLATE, Content, ReportError
+from src.application.report import FIRST as TEMPLATE
+from src.application.report import Content, ReportError
 from src.application.report_bat_tu import BAT_TU, TU_VI, four_pillars
 from src.application.report_pages import Misfit, Pages, pages
-from src.application.report_templates import BOTH, TEMPLATES, input_schema
+from src.application.report_templates import BOTH_FIRST as BOTH
+from src.application.report_templates import OFFERED, TEMPLATES, input_schema
 from tests.unit.test_report_pages import CODE, FULLEST, articles, frozen, made
 from tests.unit.test_report_typeset import longest
 
@@ -51,10 +53,11 @@ def built(result: Pages) -> bytes:
 
 
 def test_the_list_of_templates_holds_together() -> None:
-    assert list(TEMPLATES) == [TEMPLATE, BOTH]
+    assert list(TEMPLATES) == [*OFFERED, TEMPLATE, BOTH]
+    assert OFFERED == ("bao-cao-2", "song-he-2")
     for ident, one in TEMPLATES.items():
         assert one.id == ident and one.version >= 1 and one.charts == 1
-        assert (WORKER / one.file).is_file() and one.file == f"{ident}.typ"
+        assert (WORKER / one.file).is_file()
         assert one.contents and one.name and one.summary and one.conditions
         schema = input_schema(one)
         assert schema["required"] == ["profile_id", "year"]

@@ -39,16 +39,21 @@ def test_every_section_is_named_with_the_reason_it_has_no_article() -> None:
     assert kinds["quan_loc"] == "closed"
 
 
-def test_the_palace_of_illness_is_never_read_even_when_it_was_opened() -> None:
+def test_an_essay_about_the_palace_of_illness_is_taken_along_and_never_ordered() -> None:
     counts = {ident: Count(9, 9) for ident in SECTIONS}
-    kinds = {row["id"]: row["kind"] for row in contents(counts, SECTIONS, SECTIONS)}
-    assert kinds["tat_ach"] == "silent"
+    for opened, written, kind in (
+        (SECTIONS, SECTIONS, "article"),
+        (SECTIONS, (), "silent"),
+        ((), SECTIONS, "silent"),
+    ):
+        kinds = {row["id"]: row["kind"] for row in contents(counts, opened, written)}
+        assert kinds["tat_ach"] == kind
 
 
 def test_the_same_content_has_the_same_mark_on_another_day() -> None:
     mark = made().mark(KEY)
     assert made(made_on="2027-03-04").mark(KEY) == mark
-    for change in ({"name": "Tên khác"}, {"period": {"year": 2028}}, {"template": "bao-cao-2"}):
+    for change in ({"name": "Tên khác"}, {"period": {"year": 2028}}, {"template": "bao-cao-1"}):
         assert made(**change).mark(KEY) != mark
     assert made().mark("cd" * 32) != mark
 

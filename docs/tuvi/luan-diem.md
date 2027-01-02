@@ -23,9 +23,9 @@ Lớp luận điểm là kiến thức viết sẵn bằng lời của dự án,
 | C4 | B | Lời nhắc viết `luan-1` và lời nhắc đọc lại `soat-6`. Chọn ở trang cài đặt AI như các bản trước. Cung ngoài Quan Lộc và Tật Ách vẫn dùng lối cũ | `src/application/reading.py`, `src/application/rereading.py` |
 | C5 | B | Bảng bài luận có thêm `coverage` cho từng cung | `apps/api/readings.py` |
 | C6 | B | Bài bản 2 gửi tên sao và độ sáng của cung cho AI. Lời xin đồng ý phải nói rõ, nên `ai_processing` có phiên bản mới và khách được hỏi lại | `src/application/profiles.py`, `apps/web/lib/accounts.ts` |
-| C7 | B | PDF in được bài bản 2. Tật Ách chỉ vào PDF khi đã có bài | `src/application/report.py`, `report_pages.py` |
+| C7 | B | PDF có hai mẫu mới `bao-cao-2` và `song-he-2`: đủ mười hai cung, cung chưa có bài thì in phần giải nghĩa của bản đồ kèm trạng thái. Hai mẫu cũ chỉ còn để mở báo cáo đã làm | `src/application/report.py`, `report_templates.py`, `report_book.py`, `apps/worker/bao-cao-2.typ` |
 | C8 | B | Chat: giữ nguyên, vẫn từ chối câu hỏi về bệnh và Tật Ách. Câu từ chối chỉ người hỏi sang bản đồ | `src/application/chat.py` |
-| C9 | B | Bảng giá: Tật Ách đọc được nhưng chưa bán, không tính vào giá gói cho tới khi chủ dự án quyết | `apps/api/shop.py`, `apps/web/app/shop-prices.tsx` |
+| C9 | B | Bảng giá: Tật Ách không bán riêng và không tính vào giá. Ai mở Trọn lá số thì được viết bài này kèm theo, trường `gifts` của danh sách sản phẩm nói rõ điều đó | `src/application/shop.py`, `src/adapters/shop.py`, `apps/api/shop.py`, `apps/web/app/shop-prices.tsx`, `shop-shelf.tsx` |
 
 API tổng quan cũ (`/overview`) giữ nguyên. Trang quản trị và PDF còn dùng nó.
 
@@ -48,11 +48,21 @@ palaces: đủ 12 mục, theo thứ tự cung trên lá số kể từ Mệnh
 
 ```text
 version: 2, points_version, palace, coverage
-points: 3–6 mục {id: "P1", key, title, tone, lead, judgment, why, when, scene, tip, fact_ids}
+points: 3–7 mục {id: "P1", key, title, tone, lead, judgment, why, when, scene, tip, fact_ids}
+around: ba cung liên quan nhất, mỗi cung một ý chính, để bài nối cung này với cả lá số
+seats, seat_ids: sao và độ sáng của các cung được phép nhắc
 facts: {id: câu dữ kiện}
 ```
 
-Mô hình trả `{summary, sections: [{point_id, title, paragraphs}], follow_ups}`. Mã kiểm: đủ các ý dẫn, không ý lạ, tên sao và độ sáng nằm trong gói, không nhắc sách, không bệnh, không tuổi thọ, không thời điểm, không hứa chắc.
+`statements` là tối đa 8 câu trong kho sách nói về chính cung này hoặc ba cung liên quan. Mô hình đọc chúng như ghi chép nghề, không được nói là lấy từ sách. Câu hai phía trái nhau, câu nói chung cho mọi người và câu đã cắt chữ nặng bị bỏ.
+
+Mô hình trả `{summary, sections: [{title, paragraphs, point_ids, note_ids}], follow_ups}`. Mã kiểm ở `src/domain/knowledge/essay.py`: đủ các ý chính, không ý lạ, tên sao và độ sáng có trong gói, không nhắc sách, không bệnh, không tuổi thọ, không thời điểm, không hứa chắc. Sau đó mô hình thứ hai đọc lại theo `soat-6`.
+
+API trả `{version: 2, summary, sections: [{title, paragraphs, why: [{title, text}], facts: [{id, text}]}], follow_ups, coverage, limits, points_version, withdrawn}`.
+
+### Công tắc
+
+`luan-1` ở trang cài đặt AI là công tắc duy nhất. Khi chọn bản này, Quan Lộc và Tật Ách theo lối mới; mười cung kia và ba chuyên đề vẫn theo `cung-2`. Chọn lại `cung-2` là về như cũ, bài đã viết vẫn đọc được.
 
 ## Ranh giới của Tật Ách
 

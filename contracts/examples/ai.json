@@ -60,7 +60,8 @@
     }
   ],
   "prompts": [
-    "cung-2"
+    "cung-2",
+    "luan-1"
   ],
   "month": {
     "spent_micro": 20260,
@@ -280,6 +281,7 @@
         ]
       },
       "article": {
+        "version": 1,
         "claims": [
           {
             "title": "Lời viết thử của máy giả lập",

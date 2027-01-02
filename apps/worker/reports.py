@@ -30,7 +30,8 @@ from src.adapters.typeset import File, Unfit, typeset
 from src.application.profiles import NOTICES
 from src.application.reading import LOCK
 from src.application.report import Content
-from src.application.report_pages import Misfit, Written, pages, quoted
+from src.application.report_book import printed
+from src.application.report_pages import Misfit, Written, quoted
 from src.application.report_templates import TEMPLATES
 
 # How often an article may fail for what it says, in a day and over all reports of a chart, because
@@ -224,7 +225,7 @@ def _make(hand: Hand, job: Job) -> tuple[File, list[str]]:
             {"key": hand.reading_key, "id": job.id},
         )
     ]
-    result = pages(whole, code, found, _withdrawn(hand, quoted(whole, found)))
+    result = printed(whole, code, found, _withdrawn(hand, quoted(whole, found)))
     source = Path(__file__).with_name(TEMPLATES[whole.template].file).read_bytes()
     return typeset(source, result.data, result.chapters), result.units
 

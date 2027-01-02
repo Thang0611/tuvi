@@ -3,7 +3,7 @@
 import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {accountApi,AccountRequestError,aiNotice,type Profile} from "../lib/accounts";
 import {when} from "../lib/format";
-import {readingApi,RefusedError,subjectText} from "../lib/readings";
+import {amountText,readingApi,RefusedError,subjectText} from "../lib/readings";
 import {buyPath,changeText,dongText,isTrading,cardText,needsChart,opensParts,orderPath,payNames,price,productIds,productOf,quoteEnd,readChoice,shelf,
   shopApi,sumText,topUps,xuText,type Choice,type Order,type PayWith,type Product,type ProductId,type ProductList,
   type Quoting} from "../lib/shop";
@@ -198,9 +198,9 @@ function Parts({profile,choice,change,product,shop,stock,setStock,hint,sessionLo
   },[board,profile,setStock]);
   if (!view || !stock) return <LoadState ready={false} error={error} reload={reload}/>;
   const {locked,open,missing}=view;
-  const left=missing.length>0 && ` ${missing.length} phần chưa đủ câu sách nên không bán.`;
+  const left=missing.length>0 && ` ${missing.length} phần chưa đủ căn cứ nên không bán.`;
   if (!locked.length) return <p className="shop-state" role="status" data-buy-parts="0">
-    {open.length?`Mọi phần có đủ câu sách của lá số này đều đã mở (${open.length} phần).`:"Chưa phần nào của lá số này có đủ câu sách."}
+    {open.length?`Mọi phần đọc được của lá số này đều đã mở (${open.length} phần).`:"Chưa phần nào của lá số này có đủ căn cứ."}
     {left}</p>;
   const unit=productOf(shop,product).xu;
   if (product==="tron_la_so") return <p role="status" data-buy-parts={locked.length}>Lá số này còn {locked.length} phần mở được:{" "}
@@ -211,7 +211,7 @@ function Parts({profile,choice,change,product,shop,stock,setStock,hint,sessionLo
       <select name="section" required value={locked.some(item=>item.id===choice.section)?choice.section:""} aria-describedby={hint}
         onChange={event=>change({...choice,section:event.currentTarget.value as Choice["section"]})}>
         <option value="" disabled>Chọn một phần</option>
-        {locked.map(item=><option key={item.id} value={item.id}>{subjectText(item.id,item.name)} ({item.statements} câu sách)</option>)}
+        {locked.map(item=><option key={item.id} value={item.id}>{subjectText(item.id,item.name)} ({amountText(item)})</option>)}
       </select>
     </label>
     <p id={hint} className="shop-small" data-buy-parts={locked.length}>Danh sách chỉ có phần chưa mở.{left}</p>

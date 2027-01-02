@@ -181,6 +181,6 @@ function Sections({report:{sections,year}}:{report:Report}) {
       <span>{sectionName(item)}</span><span>{sectionStates[item.state!]}</span>
     </li>)}</ul>}
     <ContentGroups groups={contentGroups(complete?sections:sections.filter(item=>item.state===null))}/>
-    <p>Tệp còn có bìa, lá số, phần đọc tổng quan, dữ kiện của năm {year}, câu sách kèm số trang và giới hạn của báo cáo.</p>
+    <p>Tệp còn có bìa, lá số, lời giải nghĩa của những cung chưa có bài, dữ kiện của năm {year} và giới hạn của báo cáo.</p>
   </section>;
 }

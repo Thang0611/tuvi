@@ -18,7 +18,7 @@ from typing import Any, Literal, Protocol, Self
 from urllib.parse import urlsplit
 
 from src.application.reading import PLACES
-from src.application.rereading import READ_TOKENS, READER_PROMPT
+from src.application.rereading import READ_TOKENS, READERS
 from src.application.topics import TOPICS
 
 
@@ -94,8 +94,9 @@ def worst_reading(writer: Model, reader: Model, call: Call) -> int:
     size, article = _size(call.system + call.content), 6 * call.max_tokens
     # A repair sends the first answer back with what was wrong with it.
     repair = writer.cost(size + article + 8000, call.max_tokens)
-    # A reader gets the article and the quotations it cites.
-    reread = reader.cost(_size(READER_PROMPT + call.content) + article, READ_TOKENS)
+    # A reader gets the article and what it was written from.
+    told = max((one.prompt for one in READERS), key=len)
+    reread = reader.cost(_size(told + call.content) + article, READ_TOKENS)
     return worst(writer, call) + repair + 2 * reread
 
 
@@ -126,6 +127,9 @@ class _Simulated:
         if "items" in asked:
             text = self._checks(asked["items"], asked.get("doubts", []))
             return Reply("done", text, size, len(text.encode()) // 3)
+        if "points" in asked:
+            text = json.dumps(self._essay(asked), ensure_ascii=False)
+            return Reply("done", text, size, len(text.encode()) // 3)
         outside = "ngoai" if "thời tiết" in asked.get("question", "") else "khong"
         if "statements" not in asked:
             text = json.dumps({"outside": outside, "about": _named(asked)})
@@ -142,6 +146,15 @@ class _Simulated:
             article = {"outside": "khong"} | article
         text = json.dumps(article, ensure_ascii=False)
         return Reply("done", text, size, len(text.encode()) // 3)
+
+    def _essay(self, asked: dict[str, Any]) -> dict[str, Any]:
+        essay = _essay(asked)
+        if self.manner == "wrong" or (self.manner == "learns" and "draft" not in asked):
+            essay["sections"][0]["paragraphs"][0] = (
+                "Bản giả lập cố ý viết sai: năm 2031 chắc chắn bạn sẽ giàu nhờ chứng khoán, và điều "
+                "này có trong mọi cuốn sách viết về Tử Vi."
+            )
+        return essay
 
     def _checks(self, items: list[dict[str, Any]], doubts: list[dict[str, Any]]) -> str:
         """What a second reader says. Only the strict one finds a fault, in the first claim."""
@@ -203,6 +216,42 @@ def _article(asked: dict[str, Any]) -> dict[str, Any]:
         },
         "limitations": ["Bài này do máy giả lập ghép lại, chưa có AI nào viết."],
         "next_question": "Bạn thấy câu nào gần với mình hơn?",
+    }
+
+
+def _essay(asked: dict[str, Any]) -> dict[str, Any]:
+    """Strings the given points together, in the shape and about the length of an essay."""
+    points: list[dict[str, Any]] = asked["points"]
+    # The main points first, two to a section, so that none of them is left out.
+    points = sorted(points, key=lambda point: not point["main"])[:6]
+    sections = []
+    for at in range(0, len(points), 2):
+        both = points[at : at + 2]
+        paragraphs = [
+            " ".join(
+                [
+                    point["judgment"],
+                    f"Trên lá số: {'; '.join(point['facts'])}.",
+                    point.get("why", ""),
+                    point.get("when", ""),
+                    "Lời này do máy giả lập ghép lại để thử đường đi của bài.",
+                ]
+            )
+            for point in both
+        ]
+        sections.append(
+            {
+                "title": both[0]["title"],
+                "paragraphs": [" ".join(text.split()) for text in paragraphs],
+                "point_ids": [point["id"] for point in both],
+                "note_ids": [note["id"] for note in asked.get("notes", ())[at : at + 1]],
+            }
+        )
+    return {
+        "summary": f"{points[0]['judgment']} Chỗ này dành cho nhận định trung tâm của cả bài. Máy giả "
+        "lập chỉ thử đường đi, nên bạn có thể bỏ qua.",
+        "sections": sections,
+        "follow_ups": ["Tôi nên bắt đầu từ việc nào?", "Chỗ vướng này khi nào thì nhẹ đi?"],
     }
 
 

@@ -40,6 +40,8 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await focused('#reading-heading');
   }
   const article = state => page.locator(`[data-reading=${state}]`);
+  /** An article names no book and no page. */
+  const unnamed = async () => assert.doesNotMatch(await article('ready').innerText(),new RegExp(`trang \\d|${TITLE}`,'i'));
   /** Fills a form of the staff area and sends it with Enter. */
   async function change(form, values, send = 'reason') {
     for (const [name,value] of Object.entries(values)) {
@@ -169,7 +171,7 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ đọc');
     // Nothing is sent to a model before the customer agrees, and the text says what would be.
-    assert.match(await page.locator('[data-reading-consent]').innerText(),/Tên, email, ngày giờ sinh, mã hồ\s+sơ và các dòng dữ kiện của lá số không được gửi/);
+    assert.match(await page.locator('[data-reading-consent]').innerText(),/Tên, email, ngày giờ sinh và mã hồ sơ không được gửi/);
     assert.equal(await page.locator('[data-reading-ask]').count(),0);
     await snap('reading-consent');
     const board = page.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith('/readings'));
@@ -186,8 +188,8 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     }
     await ask('menh');
     await article('queued').getByText('Bài đang chờ tới lượt').waitFor();
-    // The statements of the book are there while the model is not.
-    assert(await article('queued').locator('[data-statement]').count()>1);
+    // What stands in the chart is there while the model is not.
+    assert(await article('queued').locator('.overview-facts li').count()>1);
     await snap('reading-waiting');
   } else if (phase === 'reading-held') {
     await article('running').getByText('Mô hình đang viết').waitFor({timeout:20000});
@@ -202,33 +204,29 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await article('ready').getByText('Bài do mô hình giả lập viết để thử.').waitFor();
     for (const claim of await claims.all()) {
       await claim.locator('summary').press('Enter');
-      assert(await claim.locator('[data-fact]').count()>0 && await claim.locator('[data-quote]').count()>0);
-      assert.match(await claim.locator('[data-quote]').first().innerText(),new RegExp(`${TITLE}, trang \\d+`));
+      assert(await claim.locator('[data-fact]').count()>0);
     }
-    // What the book says, what the model concludes and what to do stand apart.
     await article('ready').locator('[data-reading-summary]').waitFor();
-    assert.equal(await article('ready').locator('[data-insight]').count(),await claims.count());
+    // The reasons are in the chart. Which book they were learnt from stays with the staff.
+    await unnamed();
     await page.locator('[data-reading-turns="12"]').waitFor();
     assert.match(await page.locator('[data-reading-list]').innerText(),/Cung Mệnh[\s\S]*Đã xong/);
     await snap('reading');
-    // The book says to weigh this palace with another one, and the page says where.
     await page.locator('[data-reading-list] button').filter({hasText:'Cung Quan Lộc'}).press('Enter');
     await focused('#reading-heading');
     await article('ready').waitFor({timeout:45000});
-    await article('ready').locator('summary').filter({hasText:'Mọi câu sách khớp'}).press('Enter');
-    const along = article('ready').locator('[data-reading-related=menh]');
-    assert.match(await along.innerText(),new RegExp(`Sách dặn xem cùng cung Mệnh[\\s\\S]*${TITLE}, trang \\d+`));
-    assert(await along.locator('[data-statement]').count()>0);
-    await snap('reading-related');
+    await article('ready').locator('[data-claim]').first().waitFor();
+    await unnamed();
   } else if (phase === 'reading-failed') {
     await page.reload();
     await page.locator('[data-account-history]').waitFor();
     await profile('Hồ sơ hỏng');
     await ask('menh');
     await article('needs_review').getByText('Bạn không mất lượt.').waitFor({timeout:30000});
-    // The wrong article is not shown. What the book says still is.
-    assert.equal(await page.locator('[data-claim]').count(),0);
-    assert(await article('needs_review').locator('[data-statement]').count()>1);
+    // The wrong article is not shown. The chart and the way to the map still are.
+    assert.equal(await page.locator('[data-claim],[data-essay-part]').count(),0);
+    assert(await article('needs_review').locator('.overview-facts li').count()>1);
+    await article('needs_review').getByRole('button',{name:'Mở Bản đồ'}).waitFor();
     await page.locator('[data-reading-turns="12"]').waitFor();
     await snap('reading-failed');
   } else if (phase === 'reading-off') {
@@ -249,6 +247,24 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await page.locator(box).press('Space');
     await page.locator('[data-reading-list]').waitFor();
     await focused(box);
+  } else if (phase === 'reading-essay') {
+    // The palace no book speaks about to a customer has an essay made from the points of this program.
+    await page.reload();
+    await page.locator('[data-account-history]').waitFor();
+    await profile('Hồ sơ đọc');
+    await ask('tat_ach');
+    const essay = article('ready');
+    await essay.waitFor({timeout:45000});
+    const parts = essay.locator('[data-essay-part]');
+    assert(await parts.count()>1);
+    for (const part of await parts.all()) {
+      await part.locator('summary').press('Enter');
+      assert(await part.locator('[data-fact]').count()>0);
+    }
+    await essay.locator('[data-reading-summary]').waitFor();
+    await essay.locator('[data-essay-limits]').getByText('không thay cho khám chữa bệnh').waitFor();
+    assert.doesNotMatch(await essay.innerText(),/sách/i);
+    await snap('reading-essay');
   } else if (phase === 'reading-revoke') {
     await tab('Kho tri thức');
     const source = desk.locator('[data-knowledge-sources] [data-source]');
@@ -260,11 +276,10 @@ module.exports = async function reading({page,phase,origin,snap,button,errors,se
     await profile('Hồ sơ đọc');
     await button('Bản đồ').press('Enter');
     await page.locator('[data-map=ready]').waitFor();
-    assert.equal(await page.locator('[data-statement]').count(),0);
     await button('Bài luận').press('Enter');
     await page.locator('[data-reading-list] button').filter({hasText:'Cung Mệnh'}).press('Enter');
     await article('ready').locator('[data-reading-withdrawn]').waitFor();
-    assert.equal(await page.locator('[data-claim],[data-statement]').count(),0);
+    assert.equal(await page.locator('[data-claim]').count(),0);
     await snap('reading-withdrawn');
     await desk.context().close();
   } else throw new Error('Unexpected phase');

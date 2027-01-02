@@ -12,6 +12,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from types import ModuleType
 from typing import Any
 
 from src.domain.knowledge.mentions import plain
@@ -40,6 +41,18 @@ CODES = {
     "opposite": "Nhận định đang nói ngược ý câu sách.",
     "reread_opposite": "Người soát thấy chỗ này nói ngược ý câu sách. Viết lại cho đúng ý.",
     "reread_added": "Người soát thấy chỗ này thêm điều câu sách không nói. Bỏ phần thêm.",
+    # Of an essay, which is written from points and names the chart: see essay.py.
+    "unknown_point": "Mã này không có trong gói.",
+    "missing_point": "Ý chính này chưa có phần nào nhận. Đưa nó vào bài.",
+    "ungrounded": "Phần này chưa nói lý do từ lá số. Gọi tên một sao hay dấu hiệu có trong gói.",
+    "foreign_name": "Sao, cung hay dấu hiệu này không có trong gói. Bỏ đi.",
+    "misread": "Nói sai độ sáng hay vị trí của sao. Xem lại dữ kiện trong gói.",
+    "cites": "Không nhắc tới sách, tác giả, lời người xưa hay chuyên gia. Nói thẳng điều đó.",
+    "copied": "Chỗ này chép nguyên ghi chép. Viết lại bằng lời của bài.",
+    "essay_opposite": "Người soát thấy chỗ này nói ngược luận điểm. Viết lại cho đúng chiều.",
+    "essay_added": "Người soát thấy chỗ này gán cho người đọc điều gói không có. Bỏ phần thêm.",
+    "essay_fact": "Người soát thấy chỗ này nói sai dữ kiện của lá số. Xem lại facts.",
+    "essay_vague": "Người soát thấy phần này chung chung, ai đọc cũng đúng. Viết cho đúng lá số này.",
 }
 _WORDS: dict[str, Any] = {"type": "string"}
 _MANY: dict[str, Any] = {"type": "array", "items": _WORDS}
@@ -120,14 +133,27 @@ class Verdict:
 
 
 def form(pack: Mapping[str, Any]) -> dict[str, Any]:
-    """The shape of what is asked for: an article, or the answer to a question."""
+    """The shape of what is asked for: an article, an essay, or the answer to a question."""
+    if "plan" in pack:
+        shape: dict[str, Any] = _essay().SHAPE
+        return shape
     return ANSWER if "question" in pack else SHAPE
+
+
+def _essay() -> ModuleType:
+    """It is built from the parts of this file, so this file can only ask for it when it is used."""
+    from src.domain.knowledge import essay
+
+    return essay
 
 
 def verify(text: str, pack: Mapping[str, Any]) -> Verdict:
     """pack: palace {id, name}, facts {ID: text} and statements with id, palace, quote, facts,
     opposed, layer and polarity. With a question in it, the text is an answer: it may rest on the
-    one statement that fits, and it may say that there is none."""
+    one statement that fits, and it may say that there is none. With a plan in it, it is an essay."""
+    if "plan" in pack:
+        verdict: Verdict = _essay().check(text, pack)
+        return verdict
     value, asked = _json(text), "question" in pack
     if asked:
         said = value.pop("outside", None) if isinstance(value, dict) else None

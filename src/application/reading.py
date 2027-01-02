@@ -12,6 +12,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from hashlib import sha256
 from typing import Any, NamedTuple
 
+from src.application import essay
 from src.application.overview import PERSON, one_palace
 from src.application.topics import TOPICS, Topic
 from src.domain import tuvi_rules as rules
@@ -187,9 +188,12 @@ PROMPTS = {
     "cung-2": _PALACE + _CLAIMS + _SUMMARY + _RULES,
     "chu-de-1": _TOPIC + _CLAIMS + _SUMMARY + _RULES,
     "hoi-1": _QUESTION + _CLAIMS + _ANSWER + _RULES,
+    essay.ESSAY: essay.PROMPT,
 }
-# The settings choose among the prompts for a palace. The other two follow from what is asked.
-PALACE_PROMPTS = ("cung-2",)
+# The settings choose among the prompts for a palace. The other two follow from what is asked. An
+# essay needs points of its own, so the palaces without them stay with the prompt before it.
+PLAIN = "cung-2"
+PALACE_PROMPTS = (PLAIN, essay.ESSAY)
 TOPIC_PROMPT, QUESTION_PROMPT = "chu-de-1", "hoi-1"
 
 
@@ -373,10 +377,16 @@ def _related(
 
 
 class Count(NamedTuple):
-    """own: how many rest on more than the frame, which hundreds of births share."""
+    """own: how many rest on more than the frame, which hundreds of births share. coverage: how far
+    an essay would be covered, where essays are written."""
 
     statements: int = 0
     own: int = 0
+    coverage: str | None = None
+
+    @property
+    def enough(self) -> bool:
+        return self.statements >= LEAST or self.coverage is not None
 
 
 def quotable(
@@ -426,6 +436,8 @@ def message(
     pack: Mapping[str, Any], draft: str | None = None, problems: Iterable[Problem] = ()
 ) -> str:
     """The whole of what a model is sent besides the prompt."""
+    if "plan" in pack:
+        return essay.message(pack, draft, problems)
     if "choices" in pack:
         # Nobody knows yet what the question is about. Nothing of the chart is needed to tell.
         return json.dumps(_unsorted(pack["question"]), ensure_ascii=False)
@@ -480,7 +492,9 @@ def prompt_of(pack: Mapping[str, Any], palace: str) -> str:
     """The prompt for this pack. The settings choose the one for a palace."""
     if "question" in pack:
         return QUESTION_PROMPT
-    return TOPIC_PROMPT if "topic" in pack else palace
+    if "topic" in pack:
+        return TOPIC_PROMPT
+    return essay.ESSAY if "plan" in pack else PLAIN if palace == essay.ESSAY else palace
 
 
 def fingerprint(pack: Mapping[str, Any], writer: Sequence[str], key: str) -> str:
@@ -507,6 +521,8 @@ def reader_article(
     pack: Mapping[str, Any], article: Mapping[str, Any], gone: Collection[str]
 ) -> dict[str, Any]:
     """gone: statements withdrawn since. A claim resting on one of them goes with it."""
+    if "plan" in pack:
+        return essay.reader_essay(pack, article, gone)
     units = {item["id"]: item["unit"] for item in pack["statements"]}
 
     def grounds(item: Mapping[str, Any]) -> dict[str, Any]:
@@ -526,6 +542,7 @@ def reader_article(
     ]
     summary = article.get("summary")
     return {
+        "version": 1,
         "claims": kept,
         "summary": {"text": summary["text"]} | grounds(summary)
         if summary and stands(summary)
@@ -555,7 +572,10 @@ def evidence_view(pack: Mapping[str, Any], gone: Collection[str]) -> dict[str, A
 
 
 def units_of(pack: Mapping[str, Any]) -> set[str]:
-    """Every statement a stored reading shows, whether the article cites it or not."""
+    """Every statement a stored reading shows, whether the article cites it or not. An essay shows
+    none, and a part of it may still rest on one."""
+    if "plan" in pack:
+        return {item["unit"] for item in pack["statements"]}
     evidence = pack["evidence"]
     parts = [evidence, *evidence.get("related", ())]
     return {row["id"] for part in parts for row in part["statements"]}

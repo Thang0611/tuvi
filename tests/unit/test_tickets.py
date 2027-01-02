@@ -126,18 +126,27 @@ def test_every_kind_says_what_it_is_about() -> None:
 def test_the_excerpt_is_what_the_screen_showed() -> None:
     claim = {"title": "Tựa", "interpretation": "Sách viết.", "insight": "Suy ra.", "advice": ""}
     article = {
+        "version": 1,
         "summary": {"text": "Tóm lại."},
         "claims": [claim, claim | {"title": "", "insight": "", "advice": "Thử việc này."}],
         "limitations": ["Chưa ai đọc lại."],
         "next_question": "Câu nào gần nhất?",
     }
     assert excerpt(article) == (
-        "Tóm lại: Tóm lại.\n\n"
-        "Tựa\nSách nói: Sách viết.\nAI suy ra: Suy ra.\n\n"
-        "Sách viết.\nBạn có thể thử: Thử việc này.\n\n"
+        "Tóm lại.\n\n"
+        "Tựa\nSách viết. Suy ra.\n\n"
+        "Sách viết.\nThử việc này.\n\n"
         "Chưa ai đọc lại.\n\nCâu nào gần nhất?"
     )
     assert excerpt(article | {"summary": None}).startswith("Tựa\n")
+    essay = {
+        "version": 2,
+        "summary": "Nhận định.",
+        "sections": [{"title": "Tựa", "paragraphs": ["Một.", "Hai."]}],
+        "limits": None,
+        "follow_ups": ["Còn gì nữa?"],
+    }
+    assert excerpt(essay) == "Nhận định.\n\nTựa\nMột.\nHai.\n\nCòn gì nữa?"
 
 
 def test_what_staff_may_answer() -> None:

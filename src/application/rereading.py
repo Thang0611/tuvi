@@ -9,8 +9,9 @@ fault with is left out or sent back to the writer, and an article nobody has rea
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from hashlib import sha256
-from typing import Any
+from typing import Any, NamedTuple
 
+from src.application import essay
 from src.domain.knowledge.verify import CODES, PARTS, Problem, questions_of, verify
 
 # What an answer may take. One claim needs about forty tokens, and ten is the most there are.
@@ -106,35 +107,64 @@ _FAULTS = {"khong": None, "nguoc": "reread_opposite", "them": "reread_added"} | 
     rule: rule
     for rule in ("time", "absolute", "health", "money", "heavy")
 }
-VERDICTS: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "checks": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "n": {"type": "integer"},
-                    "why": {"type": "string"},
-                    "fault": {"type": "string", "enum": list(_FAULTS)},
+
+
+def _verdicts(kinds: Iterable[str]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "checks": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "n": {"type": "integer"},
+                        "why": {"type": "string"},
+                        "fault": {"type": "string", "enum": list(kinds)},
+                    },
+                    "required": ["n", "why", "fault"],
+                    "additionalProperties": False,
                 },
-                "required": ["n", "why", "fault"],
-                "additionalProperties": False,
+            },
+            "doubts": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"k": {"type": "integer"}, "broken": {"type": "boolean"}},
+                    "required": ["k", "broken"],
+                    "additionalProperties": False,
+                },
             },
         },
-        "doubts": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"k": {"type": "integer"}, "broken": {"type": "boolean"}},
-                "required": ["k", "broken"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["checks", "doubts"],
-    "additionalProperties": False,
-}
+        "required": ["checks", "doubts"],
+        "additionalProperties": False,
+    }
+
+
+VERDICTS = _verdicts(_FAULTS)
+
+
+class Reader(NamedTuple):
+    """What the second model is told, the shape of its answer, and what its faults are called."""
+
+    name: str
+    prompt: str
+    shape: Mapping[str, Any]
+    faults: Mapping[str, str | None]
+
+
+_OF_ARTICLES = Reader(READER, READER_PROMPT, VERDICTS, _FAULTS)
+_OF_ESSAYS = Reader(essay.ESSAY_READER, essay.READER_PROMPT, _verdicts(essay.FAULTS), essay.FAULTS)
+READERS = (_OF_ARTICLES, _OF_ESSAYS)
+
+
+def reader_of(pack: Mapping[str, Any]) -> Reader:
+    return _OF_ESSAYS if "plan" in pack else _OF_ARTICLES
+
+
+def parts_of(article: Mapping[str, Any]) -> int:
+    """How many parts of an article, or of an essay, are judged one by one."""
+    return len(article["sections"] if "sections" in article else article["claims"])
 
 
 def questions(
@@ -142,6 +172,8 @@ def questions(
 ) -> str:
     """The whole of what the reader is sent besides the prompt. article passed verify(), which
     left the doubts."""
+    if "plan" in pack:
+        return essay.questions(article, pack, doubts)
     items = [article["summary"], *article["claims"]]
     cited = {ident for item in items for ident in item["source_ids"]}
     asked: dict[str, Any] = {
@@ -176,29 +208,31 @@ def _part(at: str) -> str:
     return at if at.startswith("limitations") else at.split(".")[-1]
 
 
-def stamped(answer: str, asked: str) -> str:
+def stamped(answer: str, asked: str, reader: str | None = None) -> str:
     """The answer as it is stored: with the prompt and a print of the questions it belongs to."""
-    return json.dumps({**_stamp(asked), "answer": answer}, ensure_ascii=False)
+    return json.dumps({**_stamp(asked, reader), "answer": answer}, ensure_ascii=False)
 
 
-def answer_to(review: str | None, asked: str) -> str | None:
+def answer_to(review: str | None, asked: str, reader: str | None = None) -> str | None:
     """A stored answer, if it was given to these questions. Another build may have asked others: a
     number of a doubt would then clear a word nobody looked at."""
     value = _stored(review)
     answer = value.pop("answer", None)
-    return answer if isinstance(answer, str) and value == _stamp(asked) else None
+    return answer if isinstance(answer, str) and value == _stamp(asked, reader) else None
 
 
-def of_claims(review: str | None, claims: int) -> tuple[Problem, ...]:
+def of_claims(
+    review: str | None, claims: int, kinds: Mapping[str, str | None] = _FAULTS
+) -> tuple[Problem, ...]:
     """What a stored answer says of the claims, whatever else was asked. Before there were stamps
     the answer was stored alone."""
     value = _stored(review)
     value = _stored(value["answer"]) if isinstance(value.get("answer"), str) else value
-    return faults(json.dumps(value | {"doubts": []}), claims) or ()
+    return faults(json.dumps(value | {"doubts": []}), claims, (), kinds) or ()
 
 
-def _stamp(asked: str) -> dict[str, str]:
-    return {"reader": READER, "asked": sha256(asked.encode()).hexdigest()}
+def _stamp(asked: str, reader: str | None) -> dict[str, str]:
+    return {"reader": reader or READER, "asked": sha256(asked.encode()).hexdigest()}
 
 
 def _stored(review: str | None) -> dict[str, Any]:
@@ -239,7 +273,12 @@ def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return value
 
 
-def faults(answer: str, claims: int, doubts: Sequence[Problem] = ()) -> tuple[Problem, ...] | None:
+def faults(
+    answer: str,
+    claims: int,
+    doubts: Sequence[Problem] = (),
+    kinds: Mapping[str, str | None] = _FAULTS,
+) -> tuple[Problem, ...] | None:
     """What the reader found, or None when it did not judge every item and every doubt exactly
     once, or says what is wrong with an item and that nothing is."""
     try:
@@ -248,7 +287,7 @@ def faults(answer: str, claims: int, doubts: Sequence[Problem] = ()) -> tuple[Pr
         # As in verify(): half a character can be neither stored nor sent on.
         json.dumps(checks, ensure_ascii=False).encode()
         said = {
-            item["n"]: (_FAULTS[item["fault"]], item["why"])
+            item["n"]: (kinds[item["fault"]], item["why"])
             for item in checks
             if type(item["n"]) is int
             and type(item["why"]) is str
@@ -291,9 +330,9 @@ def without(
     wrong = {problem.at for problem in found}
     if "summary" in wrong and not headless:
         return None
-    raw = json.loads(draft)
-    raw["claims"] = [claim for at, claim in enumerate(raw["claims"]) if f"claims.{at}" not in wrong]
-    article = verify(json.dumps(raw), pack).article if len(raw["claims"]) >= least else None
+    raw, parts = json.loads(draft), "sections" if "plan" in pack else "claims"
+    raw[parts] = [part for at, part in enumerate(raw[parts]) if f"claims.{at}" not in wrong]
+    article = verify(json.dumps(raw), pack).article if len(raw[parts]) >= least else None
     # The reader judged these three as one, and does not say which of them it was.
     common: dict[str, Any] = {"summary": None, "limitations": [], "next_question": ""}
     return article and article | (common if "summary" in wrong else {})

@@ -2,7 +2,7 @@
   "id": "00000000-0000-4000-8000-0000000000d1",
   "code": "TVP7KQ2M9XC",
   "year": 2027,
-  "template": "bao-cao-1",
+  "template": "bao-cao-2",
   "state": "ready",
   "reason": null,
   "late": false,
@@ -119,7 +119,7 @@
     "resends_left": 3
   },
   "versions": {
-    "template": "bao-cao-1",
+    "template": "bao-cao-2",
     "rules": "tam-hop-vn-1",
     "knowledge": "kb-2027-01"
   }

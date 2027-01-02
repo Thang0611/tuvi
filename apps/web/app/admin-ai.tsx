@@ -214,11 +214,12 @@ function Trial({trial}:{trial:AiTrial}) {
       {" "}{number(trial.milliseconds)} mili giây.{reason && ` ${reasonNames[reason]}.`}</p>
     {problems.length>0 && <ul className="admin-lines">{problems.map(({code,at,detail},index)=>
       <li key={index} data-ai-problem={code}><strong>{problemNames[code]??code}</strong>{at && ` (${at})`}. {detail}</li>)}</ul>}
-    {article?.summary && <p>{article.summary.text}</p>}
-    {article && <ol className="admin-lines">{article.claims.map((claim,index)=>
+    {article?.summary && <p>{article.version===2?article.summary:article.summary.text}</p>}
+    {article && <ol className="admin-lines">{article.version===2?article.sections.map(({title,paragraphs},index)=>
+      <li key={index}><strong>{title}.</strong> {paragraphs.join(" ")}</li>):article.claims.map((claim,index)=>
       <li key={index}><strong>{claim.title}.</strong> {claim.interpretation} {claim.insight} {claim.advice}</li>)}</ol>}
-    <details><summary>Câu sách của lần thử: {quotes.length}</summary>
-      <ul className="admin-lines">{quotes.map(item=><li key={item.id}>{item.quote}</li>)}</ul></details>
+    {quotes.length>0 && <details><summary>Câu sách của lần thử: {quotes.length}</summary>
+      <ul className="admin-lines">{quotes.map(item=><li key={item.id}>{item.quote}</li>)}</ul></details>}
     {draft && <details><summary>Nguyên văn trả lời cuối</summary><pre className="ai-draft">{draft}</pre></details>}
   </li>;
 }

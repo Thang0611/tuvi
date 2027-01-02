@@ -12,6 +12,7 @@ from src.application.reading import (
     ANSWERABLE,
     PLACES,
     PROMPTS,
+    Count,
     compose,
     evidence_view,
     fingerprint,
@@ -118,7 +119,7 @@ def test_the_count_of_a_topic_is_what_its_pack_would_hold() -> None:
         for topic in TOPICS:
             pack = pack_of(topic, source)
             layers = [item["layer"] for item in pack["statements"]] if pack else []
-            assert counts[topic] == (len(layers), layers.count("rieng"))
+            assert counts[topic] == Count(len(layers), layers.count("rieng"))
     assert not any(any(count) for count in quotable(CHART, None).values())
 
 

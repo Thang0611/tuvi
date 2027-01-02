@@ -2,15 +2,14 @@
 
 import {useCallback,useEffect,useRef,useState} from "react";
 import {when} from "../lib/format";
-import {allStatements,askKey,isLate,isPending,kept as still,readingApi,readText,RefusedError,reworded,stopText,
-  type SubjectId} from "../lib/readings";
+import {askKey,isLate,isPending,kept as still,readText,RefusedError,reworded,stopText,type SubjectId} from "../lib/readings";
 import {buyPath,cardLeft} from "../lib/shop";
 import {aboutText,boughtText,closedText,emptied,hasOwnWords,isUsedUp,isWaiting,longest,questionTurns,shortest,soldRefusals,suggestions,
   threadApi,unheard,waitingText,withQuestion,type Question,type ThreadBoard} from "../lib/threads";
 import {tidy} from "../lib/tickets";
 import {AccountError,useAccountOperation} from "./account-access";
 import type {Agreement} from "./account-profiles";
-import {Books,CutNote,goTo,Quotations} from "./chart-overview";
+import {goTo} from "./chart-overview";
 import {Help,Listeners} from "./help";
 import {LoadState,Notice,useLoaded} from "./loaded";
 import {ClaimText,WrittenWith} from "./profile-reading";
@@ -114,14 +113,13 @@ export function ProfileChat({profile,agreement,sessionLost,offer=null}:{
   return <section className="overview chat" aria-labelledby="chat-title" data-chat={state}>
     {heading}
     <Notice text={notice}/>
-    <p>Bạn hỏi một câu, AI trả lời dựa vào những câu sách khớp với lá số của bạn. Lời đáp được kiểm như bài luận, và
-      vẫn có thể sót.</p>
+    <p>Bạn hỏi một câu, AI trả lời dựa vào dữ kiện trên lá số của bạn. Lời đáp được kiểm như bài luận, và vẫn có thể sót.</p>
     <LoadState ready error={error} reload={reload}/>
     {!allowed && <div data-chat-consent="">
       <p>Phần này cần quyền xử lý dữ liệu bằng AI.{total>0 && ` ${total} câu bạn đã hỏi đang được ẩn đi.`}</p>
       <button type="button" className="plain" onClick={()=>goTo("reading-title")}>Xem và chọn ở phần Bài luận</button>
     </div>}
-    {allowed && thread && messages.length>0 && <Conversation key={thread.id} board={board} asked={asked} sessionLost={sessionLost}
+    {allowed && thread && messages.length>0 && <Conversation key={thread.id} board={board} asked={asked}
       remove={()=>setRemoving(true)}/>}
     {allowed && closed && <p data-chat-closed="">{closed}</p>}
     {allowed && !closed && (help?<Help focus lead={unanswered}>
@@ -217,8 +215,8 @@ function Suggested({board,about,busy,pick}:{
 }
 
 /** Oldest first. asked is the question that was sent from this page a moment ago. */
-function Conversation({board,asked,sessionLost,remove}:{
-  board:ThreadBoard;asked:string;sessionLost:()=>void;remove:()=>void;
+function Conversation({board,asked,remove}:{
+  board:ThreadBoard;asked:string;remove:()=>void;
 }) {
   const {messages,total}=board;
   const [start,setStart]=useState(Math.max(0,messages.length-recent));
@@ -231,12 +229,12 @@ function Conversation({board,asked,sessionLost,remove}:{
       setStart(0);
     }}>Xem {start} câu cũ hơn</button>}
     <ol className="chat-turns">{messages.slice(start).map(turn=><Turn key={turn.id} turn={turn} sold={board.shop!==null}
-      focus={turn.id===asked || turn.id===revealed} sessionLost={sessionLost} remove={remove}/>)}</ol>
+      focus={turn.id===asked || turn.id===revealed} remove={remove}/>)}</ol>
   </>;
 }
 
-function Turn({turn,sold,focus,sessionLost,remove}:{
-  turn:Question;sold:boolean;focus:boolean;sessionLost:()=>void;remove:()=>void;
+function Turn({turn,sold,focus,remove}:{
+  turn:Question;sold:boolean;focus:boolean;remove:()=>void;
 }) {
   const lost=sold?still.question:still.turn;
   const {state,reason,article}=turn;
@@ -263,41 +261,17 @@ function Turn({turn,sold,focus,sessionLost,remove}:{
     </Help>:reason && !watched && <p>{stopText(reason,lost)}</p>}
     {reason==="not_told" && <Listeners className="overview-small"/>}
     {article && <div className="chat-answer">
-      {article.withdrawn>0 && <p className="overview-note">{article.withdrawn} ý đã được gỡ vì câu sách làm căn cứ không còn
-        được dùng.</p>}
+      {article.withdrawn>0 && <p className="overview-note">{article.withdrawn} ý đã được gỡ vì căn cứ của nó không còn được
+        dùng.</p>}
       {article.summary && <p className="chat-summary" data-chat-summary="">{article.summary.text}</p>}
-      <ol className="reading-claims">{article.claims.map((claim,index)=>
-        <li key={index} data-claim=""><ClaimText claim={claim}/></li>)}</ol>
+      {article.claims.map((claim,index)=><section key={index} className="reading-part" data-claim="">
+        <ClaimText claim={claim}/></section>)}
       {article.limitations.map(line=><p key={line} className="overview-small">{line}</p>)}
       <p className="overview-status">{readText(turn,"Lời đáp")}</p>
-      {article.claims.length>0 && <Grounds turn={turn} sessionLost={sessionLost}/>}
+      <WrittenWith reading={turn}/>
       <details><summary>Góp ý về lời đáp này</summary><ReadingFeedback reading={turn.id} name="Lời đáp này"/></details>
     </div>}
   </li>;
-}
-
-/** The quotations behind an answer. Most readers never open them, so they are not asked for before somebody does. */
-function Grounds({turn,sessionLost}:{turn:Question;sessionLost:()=>void}) {
-  const [opened,setOpened]=useState(false);
-  return <details data-chat-grounds="" onToggle={event=>event.currentTarget.open && setOpened(true)}>
-    <summary>Câu sách làm căn cứ</summary>
-    {opened && <Quoted turn={turn} sessionLost={sessionLost}/>}
-  </details>;
-}
-
-function Quoted({turn,sessionLost}:{turn:Question;sessionLost:()=>void}) {
-  const load=useCallback((signal:AbortSignal)=>readingApi.read(turn.id,signal),[turn.id]);
-  const {data,error,reload}=useLoaded(load,sessionLost);
-  if (!data) return <LoadState ready={false} error={error} reload={reload}/>;
-  const {article,evidence,sources}=data;
-  const cited=new Set([...article?.claims??[],...article?.summary?[article.summary]:[]].flatMap(part=>part.statements));
-  const statements=allStatements(evidence).filter(item=>cited.has(item.id));
-  return <div className="overview-quotes">
-    <CutNote items={statements}/>
-    <Quotations statements={statements} titles={new Map(sources.map(book=>[book.id,book.title]))}/>
-    <Books items={sources}/>
-    <WrittenWith reading={data}/>
-  </div>;
 }
 
 const unanswered="Trang không trả lời được câu này.";
