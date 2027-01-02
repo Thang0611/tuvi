@@ -30,7 +30,7 @@ def stars() -> dict[str, object]:
     """What a star says in each palace, by the name of its page. Stars that speak together share the words."""
     keys = {star: slug(star) for star in _ORDER}
     keys.update({star: key for key, members in _GROUPS for star in members})
-    told = {}
+    told: dict[str, object] = {}
     for star, key in keys.items():
         palaces = [
             {
