@@ -205,6 +205,16 @@
   .shop-locked { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 
+/* On a PC the whole choice fits one screen. */
+@media (min-width: 60rem) {
+  .shop .shop-form { max-width: none }
+  .shop-form > :not(.shop-choices) { max-width: 46rem }
+  .shop .shop-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 16px; align-items: stretch }
+  .shop .shop-choices:has(> label:nth-of-type(3)) { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .shop .shop-choices > legend { grid-column: 1/-1 }
+  .shop .shop-choices > label { margin: 0 }
+}
+
 /* A code for xu: the field and its button on one line where there is room */
 .shop .shop-gift { padding: 0; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 8px }
 .shop .shop-gift label { flex: 1 1 14rem; max-width: 22rem; margin: 0 }
